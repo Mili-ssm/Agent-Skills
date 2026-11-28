@@ -762,3 +762,108 @@ def test_codex_catalog_entry_not_an_object(mini_repo):
     put(mini_repo, ".agents/plugins/marketplace.json", json.dumps({"plugins": ["x"]}))
     [error] = codex_errors()
     assert "plugin entry 'x' is not an object" in error
+
+
+# --- release gate (ADR 0027): latest_tag, check_tag_manifest, check_release_tag ---
+
+TAGS = "memory-v1.2.0 memory-v1.10.0 memory-v1.10.0-rc1 agent-skills-v9.0.0 junk"
+
+
+@pytest.mark.parametrize(
+    ("name", "stdout", "expected"),
+    [
+        ("memory", TAGS, ("memory-v1.10.0", "1.10.0")),
+        ("agent-skills", TAGS, ("agent-skills-v9.0.0", "9.0.0")),
+        ("memory", "", None),
+        ("other", TAGS, None),
+    ],
+    ids=["highest-semver", "only-its-plugin", "empty", "no-match"],
+)
+def test_latest_tag_picks_highest_semver_of_its_plugin(name, stdout, expected):
+    assert validate.latest_tag(name, stdout) == expected
+
+
+def run_git(root: Path, *args: str) -> None:
+    subprocess.run(
+        ["git", "-C", str(root), "-c", "user.name=t", "-c", "user.email=t@example.com", *args],
+        check=True,
+        capture_output=True,
+    )
+
+
+def release_repo(root: Path, monkeypatch: pytest.MonkeyPatch, *, tag: bool = True) -> str:
+    """Git repo with plugin `p` at 1.0.0, tagged `p-v1.0.0` unless `tag` is False; returns the manifest path."""
+    manifest = "plugins/p/.claude-plugin/plugin.json"
+    put(root, manifest, json.dumps({"name": "p", "version": "1.0.0"}))
+    put(root, "plugins/p/notes.md", "one\n")
+    run_git(root, "init", "-q")
+    run_git(root, "add", ".")
+    run_git(root, "commit", "-q", "-m", "init")
+    if tag:
+        run_git(root, "tag", "p-v1.0.0")
+    monkeypatch.setattr(validate, "ROOT", root)
+    return manifest
+
+
+def release_errors(version: str | None) -> list[str]:
+    errors: list[str] = []
+    validate.check_release_tag("p", version, errors)
+    return errors
+
+
+@pytest.mark.parametrize(
+    ("case", "expected"),
+    [
+        ("same-version-no-change", None),
+        ("same-version-changed", "bump it"),
+        ("below-latest-tag", "below the latest tag"),
+        ("bumped-with-changes", None),
+        ("no-tags", None),
+    ],
+)
+def test_release_tag_decision_table(tmp_path, monkeypatch, case, expected):
+    manifest = release_repo(tmp_path, monkeypatch, tag=case != "no-tags")
+    version = "1.0.0"
+    if case == "same-version-changed":
+        put(tmp_path, "plugins/p/notes.md", "two\n")
+    elif case in {"below-latest-tag", "bumped-with-changes"}:
+        version = "0.9.0" if case == "below-latest-tag" else "1.1.0"
+        put(tmp_path, manifest, json.dumps({"name": "p", "version": version}))
+        put(tmp_path, "plugins/p/notes.md", "two\n")
+    errors = release_errors(version)
+    if expected is None:
+        assert errors == []
+    else:
+        [error] = errors
+        assert expected in error
+
+
+@pytest.mark.parametrize(
+    ("committed", "found"),
+    [
+        (json.dumps({"version": "2.0.0"}), "'2.0.0'"),
+        ("{bad json", "None"),
+        (None, "None"),
+    ],
+    ids=["other-version", "unparsable-json", "no-manifest"],
+)
+def test_tag_manifest_mismatch_is_reported(tmp_path, monkeypatch, committed, found):
+    manifest = "plugins/p/.claude-plugin/plugin.json"
+    put(tmp_path, "plugins/p/notes.md", "one\n")
+    if committed is not None:
+        put(tmp_path, manifest, committed)
+    run_git(tmp_path, "init", "-q")
+    run_git(tmp_path, "add", ".")
+    run_git(tmp_path, "commit", "-q", "-m", "init")
+    run_git(tmp_path, "tag", "p-v1.0.0")
+    monkeypatch.setattr(validate, "ROOT", tmp_path)
+    errors: list[str] = []
+    validate.check_tag_manifest(manifest, "p-v1.0.0", "1.0.0", errors)
+    assert errors == [f"{manifest}: at tag p-v1.0.0 the version is {found}, the tag says '1.0.0'"]
+
+
+def test_release_tag_outside_git_reports_error(tmp_path, monkeypatch):
+    monkeypatch.setattr(validate, "ROOT", tmp_path)
+    monkeypatch.setenv("GIT_CEILING_DIRECTORIES", str(tmp_path.parent))
+    [error] = release_errors("1.0.0")
+    assert error.startswith("p: cannot list git tags")
