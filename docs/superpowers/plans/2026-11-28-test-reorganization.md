@@ -237,6 +237,8 @@ Outcome: T7 (`core/file_journal`) and T10 (`core/safe_io`) pass; the `safe_io` s
 
 ### Task 21: One shared claude fake
 
+- [x] Done: commits 6ead6e5..98d4974, reviewed.
+
 Outcome: `support/fakes/claude.py` (plan-based, on `codex_fake.py`'s plan/count/log protocol) and `support/fakes/codex.py` (today's `tests/codex_fake.py`) replace the inline fake-claude scripts and the in-process `run_session`/`_ask` patches where the code path already takes `--claude`; one file group per commit; assertions unchanged.
 
 ### Task 22: Remaining launchers, hermetic uv cache, full push gate
