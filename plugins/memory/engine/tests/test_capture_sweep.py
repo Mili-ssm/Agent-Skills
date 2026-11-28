@@ -10,6 +10,7 @@ from pathlib import Path
 import pytest
 from capture import state as capture_state
 from core import jobs
+from support.capture import entry
 from support.launch import run_entry
 from test_capture_auto import (
     CAPTURE,
@@ -21,7 +22,6 @@ from test_capture_auto import (
     status,
     world,
 )
-from test_mem_capture import entry
 
 __all__ = ["world"]  # re-exported: pytest finds the fixture in this module by its name
 

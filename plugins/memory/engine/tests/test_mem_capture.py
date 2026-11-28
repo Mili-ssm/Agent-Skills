@@ -3,7 +3,6 @@
 import datetime
 import json
 import os
-import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -12,6 +11,7 @@ from types import SimpleNamespace
 import pytest
 from entry import capture as capture_entry
 from memories import records
+from support.capture import FAKE, GOOD, OWNER, entry, needs_uv
 from support.launch import dispatch_mem, mem_run, run_entry
 from support.paths import PLUGIN
 
@@ -26,55 +26,11 @@ WRITTEN_THREE = 3
 RULES_CHARS = 30_000
 WORK_PLACEHOLDER = "{work}"  # the brief must not leave this template field unfilled
 
-needs_uv = pytest.mark.skipif(shutil.which("uv") is None, reason="uv is not installed")
-
-FAKE = """#!/usr/bin/env python3
-import json, os, shutil, sys
-mode = os.environ.get("FAKE_MODE", "good")
-if mode == "never":
-    sys.exit("the fake must not be called")
-settings = sys.argv[sys.argv.index("--settings") + 1]
-with open(os.environ["FAKE_CALLS"], "a") as f:
-    f.write(json.dumps({"args": sys.argv[1:], "cwd": os.getcwd(), "files": sorted(os.listdir(".")),
-                        "settings": open(settings).read()}) + "\\n")
-if os.environ.get("FAKE_COPY_RULES"):
-    shutil.copy("rules.txt", os.environ["FAKE_COPY_RULES"])
-if os.environ.get("FAKE_DELETE"):
-    os.remove(os.environ["FAKE_DELETE"])
-if os.environ.get("FAKE_COPY_RECORDED"):
-    shutil.copy("recorded.txt", os.environ["FAKE_COPY_RECORDED"])
-if mode == "good":
-    shutil.copy(os.environ["FAKE_CANDIDATES"], "candidates.json")
-elif mode == "badjson":
-    open("candidates.json", "w").write("not json")
-if mode == "exit1":
-    sys.exit(1)
-print(json.dumps({"type": "result", "is_error": False, "result": "done", "total_cost_usd": 0.03}))
-"""
-
-OWNER = (
-    "No, never mock the database in these tests because a mock hid a broken migration last month."
-)
-GOOD = {
-    "kind": "lesson",
-    "signal": "owner_correction",
-    "reach": "project",
-    "weight": "medium",
-    "form": "recommendation",
-    "claim": "Do not mock the database in this project's tests: a mock hid a broken migration.",
-    "context": "when writing tests that touch storage",
-    "evidence": "never mock the database in these tests",
-    "same_as": None,
-}
 PARAPHRASE = {
     **GOOD,
     "claim": "Prefer a real database over a mock when testing storage code here.",
     "evidence": "the owner asked us to stop mocking the database",
 }
-
-
-def entry(kind, content):
-    return {"type": kind, "message": {"content": content}}
 
 
 def transcript(path, owners=(OWNER, "ok, continue", "run the suite again")):

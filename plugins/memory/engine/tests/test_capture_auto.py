@@ -6,8 +6,6 @@ import shutil
 import subprocess
 import sys
 import time
-from collections.abc import Callable
-from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
@@ -15,12 +13,14 @@ from capture import extract as capture_extract
 from capture import state as capture_state
 from core import jobs
 from entry import capture as capture_entry
+from support.capture import GOOD, SPEC, entry, hook, lines_for, mem, needs_uv, world
 from support.launch import dispatch_mem, mem_run, run_entry
 from support.paths import PLUGIN
-from test_mem_capture import FAKE, GOOD, OWNER, entry, needs_uv
 
 CAPTURE = [sys.executable, str(PLUGIN / "engine" / "run.py"), "--bin", "mem-capture"]
 MEM = PLUGIN / "bin" / "mem"
+
+__all__ = ["world"]  # re-exported: pytest finds the fixture in this module by its name
 
 
 SECOND = {
@@ -30,7 +30,6 @@ SECOND = {
 }
 
 
-SPEC = "OAOAOAOAOAAA"
 LINES = len(SPEC)  # lines of the base transcript; it holds 4 owner lines
 AFTER_APPEND = 18  # lines once `append(..., "OAOAOA")` has run on it
 AFTER_SHORT = 20  # lines once a short remainder and then "OAOAOA" were appended
@@ -45,80 +44,9 @@ MAX_WINDOWS = capture_state.MAX_WINDOWS
 MAX_NEW = capture_state.MAX_NEW_PER_TRIGGER
 
 
-def lines_for(spec, start=0, pad=0):
-    """One JSONL line per letter: O is an owner line (`pad` characters longer), A an assistant line."""
-    out = []
-    for i, kind in enumerate(spec, start):
-        if kind == "O":
-            out.append(
-                entry("user", (OWNER if i == 0 else f"{OWNER} (point {i})") + " x" * (pad // 2))
-            )
-        else:
-            out.append(entry("assistant", [{"type": "text", "text": f"Working on item {i}."}]))
-    return "".join(json.dumps(x) + "\n" for x in out)
-
-
-def build(path, spec):
-    path.write_text(lines_for(spec), encoding="utf-8")
-    return path
-
-
 def append(path, spec):
     with path.open("a", encoding="utf-8") as f:
         f.write(lines_for(spec, len(path.read_text().splitlines())))
-
-
-@dataclass
-class World:
-    """The folders, the fake `claude` and the helpers one test works with."""
-
-    tmp: Path
-    fake: Path
-    cands: Path
-    data: Path
-    cdir: Path
-    project: Path
-    transcript: Path
-    calls: Callable[[], list[dict]]
-
-
-@pytest.fixture
-def world(tmp_path, monkeypatch):
-    fake = tmp_path / "fake-claude"
-    fake.write_text(FAKE)
-    fake.chmod(0o755)
-    cands = tmp_path / "cands.json"
-    cands.write_text(json.dumps([GOOD]))
-    monkeypatch.setenv("FAKE_CALLS", str(tmp_path / "calls"))
-    monkeypatch.setenv("FAKE_CANDIDATES", str(cands))
-    monkeypatch.setenv("TMPDIR", str(tmp_path / "tmp"))
-    monkeypatch.setenv("MEM_MEMORIES", str(tmp_path / "gmem"))
-    monkeypatch.setenv("HOME", str(tmp_path / "home"))
-    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path / "config"))
-    monkeypatch.setenv("MEM_CAPTURE_DELAY", "0")
-    (tmp_path / "tmp").mkdir()
-
-    calls_file = tmp_path / "calls"
-    w = World(
-        tmp=tmp_path,
-        fake=fake,
-        cands=cands,
-        data=Path(os.environ["MEM_DATA"]),
-        cdir=capture_state.capture_dir(Path(os.environ["MEM_DATA"])),
-        project=tmp_path / "project",
-        transcript=tmp_path / "sessions" / "abc.jsonl",
-        calls=lambda: (
-            [json.loads(x) for x in calls_file.read_text().splitlines()]
-            if calls_file.exists()
-            else []
-        ),
-    )
-    w.project.mkdir()
-    subprocess.run(["git", "init", "-q", str(w.project)], check=True)
-    mem(w, "remember", "--kind", "lesson", "--claim", "Always run the validator before a commit.")
-    (tmp_path / "sessions").mkdir()
-    build(w.transcript, SPEC)
-    return w
 
 
 def env_of(w, option="true", mode="good", extra=None, project=True):
@@ -126,21 +54,6 @@ def env_of(w, option="true", mode="good", extra=None, project=True):
     if option is not None:
         base[capture_state.OPTION] = option
     return {**base, "FAKE_MODE": mode, **(extra or {})}
-
-
-def mem(w, *args, env=None):
-    done = mem_run(
-        *args, env={**os.environ, "MEM_PROJECT": str(w.project), **(env or {})}, cwd=w.project
-    )
-    assert done.returncode == 0, done.stderr
-    return done.stdout
-
-
-def hook(w, cwd=None, transcript=None):
-    return json.dumps({
-        "transcript_path": str(transcript or w.transcript),
-        "cwd": str(cwd or w.project),
-    })
 
 
 def auto_process(w, trigger="session-end", stdin=None, **kw):

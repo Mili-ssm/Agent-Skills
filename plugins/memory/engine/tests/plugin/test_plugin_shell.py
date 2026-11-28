@@ -10,11 +10,10 @@ import pytest
 from commands import hooks
 from core import store_git
 from session import handoff
+from support.capture import FAKE, world
+from support.capture import hook as capture_hook
 from support.paths import ENGINE, PLUGIN
 from support.store import FULL_TAIL, NOTE
-from test_capture_auto import hook as capture_hook
-from test_capture_auto import world
-from test_mem_capture import FAKE
 
 __all__ = ["world"]  # re-exported: pytest finds the fixture in this module by its name
 
