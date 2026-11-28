@@ -2,7 +2,7 @@ import pytest
 import yaml
 from notes import check as check_rules
 from notes import note as note_files
-from test_check import edit, know
+from notes_world import edit, know
 
 LINE_AFTER_BOM_FRONTMATTER = 4
 DUPLICATE_KEY_LINE = 2

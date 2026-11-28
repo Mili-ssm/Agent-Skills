@@ -3,26 +3,9 @@ import re
 import mem
 import pytest
 from notes import check as check_rules
+from notes_world import edit, has, know, lit
 
 TWO = 2  # entries a case below expects to be reported
-
-
-def has(problems, path, kw):
-    return any(p.path == path and kw in p.message for p in problems)
-
-
-def lit(root):
-    return root / "literature" / "computing" / "2017-vaswani-attention.md"
-
-
-def know(root):
-    return root / "knowledge" / "computing" / "attention-replaces-recurrence.md"
-
-
-def edit(path, old, new):
-    text = path.read_text(encoding="utf-8")
-    assert old in text
-    path.write_text(text.replace(old, new), encoding="utf-8")
 
 
 def test_valid_hub_has_no_problems(hub_root):

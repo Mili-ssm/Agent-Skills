@@ -3,7 +3,7 @@ import pytest
 from notes import check as check_rules
 from notes import index as index_files
 from notes import note as note_files
-from test_check import has, know, lit
+from notes_world import has, know, lit
 
 TWO_ROWS = 2  # a note filed under two topics is listed twice
 
