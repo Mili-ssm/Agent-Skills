@@ -177,9 +177,13 @@ Outcome: no test reads a `_MOVED` name defined in `commands/memory.py` or `comma
 
 ### Task 11: Retarget `mem.<name>` reads of `notes.*` names
 
+- [x] Done: commits 4ab1cb5..ae7e33e, reviewed.
+
 Outcome: as Task 10 for the `_MOVED` names defined in `notes.note`, `notes.search`, `notes.check` and `notes.index` (25 names after Task 10; the plan's first grouping by `commands.*` modules did not match the code, ruling 2026-11-28). Readers include `test_find_new`, `test_core`, `test_index_links`, `test_check`, `test_related_mentions`, `test_store`, `test_consolidation`; each touched file made fully clean (its `SLOW_UNTIL_CLEAN` entries into the file, `conftest` re-export uses to `support.store`, its `ALLOWED` edges and ceiling adjusted) and moved by what it tests. `FROZEN_MOVED` and `CEILING` shrink.
 
 ### Task 12: Retarget the last names and delete the shim
+
+- [x] Done: commits ae7e33e..d401dce, reviewed.
 
 Outcome: as Task 10 for the names defined in `commands.common`, `commands.hooks`, `commands.read`, `commands.edit` and `memories.matching`; then `_MOVED`, `_MOVED_MODULES`, `mem.__getattr__` and `tests/architecture/test_mem_moved.py` are deleted, the `conftest` re-export of `usage_log_path` is gone, and every file in `SLOW_UNTIL_CLEAN` is either clean with its own marks or listed with the reason it stays.
 
