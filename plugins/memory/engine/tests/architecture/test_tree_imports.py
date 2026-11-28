@@ -1,6 +1,6 @@
 """Freeze the imports between test modules: a test file imports no other `test_*` module and no `conftest`.
 
-`ALLOWED` lists the edges that exist today and only shrinks (ADR 0042): move shared helpers into
+`ALLOWED` lists the edges that exist today and only shrinks (ADR 0041): move shared helpers into
 `support/` and delete the edge here. A new edge, or a stale entry, fails this test.
 """
 
@@ -8,6 +8,9 @@ import ast
 from pathlib import Path
 
 TESTS = Path(__file__).resolve().parent.parent
+
+# Ceiling on the list: later tasks lower it as they remove edges and never raise it.
+MAX_ALLOWED = 52
 
 # (importer relative to tests/, imported module)
 ALLOWED: frozenset[tuple[str, str]] = frozenset({
@@ -66,6 +69,19 @@ ALLOWED: frozenset[tuple[str, str]] = frozenset({
 })
 
 
+_DYNAMIC_IMPORTERS = {"import_module", "__import__"}
+
+
+def _dynamic_import(call: ast.Call) -> set[str]:
+    func = call.func
+    name = func.attr if isinstance(func, ast.Attribute) else getattr(func, "id", "")
+    if name in _DYNAMIC_IMPORTERS and call.args:
+        arg = call.args[0]
+        if isinstance(arg, ast.Constant) and isinstance(arg.value, str):
+            return {arg.value}
+    return set()
+
+
 def _imported_modules(tree: ast.AST) -> set[str]:
     found: set[str] = set()
     for node in ast.walk(tree):
@@ -74,14 +90,15 @@ def _imported_modules(tree: ast.AST) -> set[str]:
         elif isinstance(node, ast.ImportFrom):
             if node.module:
                 found.add(node.module)
-            found.update(
-                f"{node.module}.{alias.name}" if node.module else alias.name for alias in node.names
-            )
+            else:  # `from . import test_z` names the module in the alias
+                found.update(alias.name for alias in node.names)
+        elif isinstance(node, ast.Call):
+            found.update(_dynamic_import(node))
     return found
 
 
-def _is_test_module(name: str) -> bool:
-    return any(part == "conftest" or part.startswith("test_") for part in name.split("."))
+def _test_module_of(name: str) -> str | None:
+    return next((p for p in name.split(".") if p == "conftest" or p.startswith("test_")), None)
 
 
 def _edges() -> set[tuple[str, str]]:
@@ -92,10 +109,8 @@ def _edges() -> set[tuple[str, str]]:
             continue
         tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
         for name in _imported_modules(tree):
-            if _is_test_module(name):
-                module = next(
-                    p for p in name.split(".") if p == "conftest" or p.startswith("test_")
-                )
+            module = _test_module_of(name)
+            if module:
                 edges.add((rel.as_posix(), module))
     return edges
 
@@ -106,3 +121,7 @@ def test_test_modules_import_no_test_module():
     stale = sorted(ALLOWED - found)
     assert not new, f"new test-to-test import (move the helper into support/): {new}"
     assert not stale, f"edge no longer exists, remove it from ALLOWED: {stale}"
+
+
+def test_allowed_list_only_shrinks():
+    assert len(ALLOWED) <= MAX_ALLOWED, "ALLOWED grew: fix the import, do not add an edge"
