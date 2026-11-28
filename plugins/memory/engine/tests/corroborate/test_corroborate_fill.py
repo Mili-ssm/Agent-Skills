@@ -36,14 +36,13 @@ from corroborate_world import (
     model,
     project_records,
     run,
+    run_main,
     snapshot,
     status,
     two_projects,
     w,
 )
 from memories import records
-
-pytestmark = pytest.mark.slow
 
 __all__ = ["w"]  # re-exported: pytest finds the fixture in this module by its name
 
@@ -104,7 +103,7 @@ def fill_answer(w, items):
 
 
 def fill_run(w, *args, **kw):
-    return run(w, *args, cmd="fill", **kw)
+    return run_main(w, *args, cmd="fill", **kw)
 
 
 def cut_problems(out):
@@ -138,12 +137,13 @@ def proposal(w, g):
     return shared, gid
 
 
+@pytest.mark.slow  # the one `fill` test through the real launcher process
 def test_fill_dry_run_writes_the_proposal_and_changes_nothing(w):
     g = fill_world(w)
     shared, gid = proposal(w, g)
     before = snapshot(w)
     out = w.tmp / "proposal.json"
-    done = fill_run(w, "--dry-run", "--out", str(out))
+    done = run(w, "--dry-run", "--out", str(out), cmd="fill")
     assert done.returncode == 0, done.stderr
     assert "4 lessons asked, 2 kept, 2 to edit, 1 dropped" in done.stdout, done.stdout
     items = json.loads(out.read_text())
@@ -289,7 +289,7 @@ def test_fill_items_write_exactly_the_file_and_undo_puts_them_back(w):
     assert not (w.cdir / "seen.json").exists() and not (w.cdir / "status.json").exists()
     (stamp,) = [p.name for p in (w.cdir / "runs").iterdir()]
     assert stamp in done.stdout
-    undone = run(w, stamp, cmd="undo", claude=False)
+    undone = run_main(w, stamp, cmd="undo", claude=False)
     assert undone.returncode == 0, undone.stderr
     assert snapshot(w) == before and not (w.cdir / "seen.json").exists()
 
@@ -437,6 +437,7 @@ def test_fill_items_apply_an_item_without_handle_and_scope_by_its_id(w):
     assert log_lines(w)[-1]["fill"] == {"asked": 2, "written": 2, "dropped": 0, "failed": 0}
 
 
+@pytest.mark.slow
 def test_fill_items_start_no_settling_run(w):
     g = fill_world(w)
     out, _shared, _gid = fill_file(w, g)
@@ -589,8 +590,8 @@ def test_fill_items_and_undo_behave_as_before_through_apply_fill(w):
     assert (
         stamp.endswith("-fill") and (w.cdir / "runs" / stamp / "fill").exists()
     )  # never shares a name with a pass run
-    assert run(w, cmd="status", claude=False).returncode == 0
-    assert run(w, stamp, cmd="undo", claude=False).returncode == 0
+    assert run_main(w, cmd="status", claude=False).returncode == 0
+    assert run_main(w, stamp, cmd="undo", claude=False).returncode == 0
     assert snapshot(w) == before and not (w.cdir / "seen.json").exists()
 
 
@@ -742,7 +743,7 @@ def test_an_applied_short_form_that_was_undone_is_not_written_again(w, monkeypat
     answers(w, monkeypatch)
     assert auto(w)["written"] == 1
     (run_dir,) = fill_runs(w)
-    assert run(w, run_dir.name, cmd="undo", claude=False).returncode == 0
+    assert run_main(w, run_dir.name, cmd="undo", claude=False).returncode == 0
     assert by_claim(w, NARROW).short is None
     again = auto(w)
     assert calls(w) == SESSION_PAIR and again["asked"] == 0 and by_claim(w, NARROW).short is None
@@ -919,7 +920,7 @@ def test_undo_of_an_automatic_fill_run_restores_the_records(w, monkeypatch):
     assert auto(w)["written"] == FILL_WORLD_LESSONS
     assert snapshot(w) != before
     (run_dir,) = fill_runs(w)
-    assert run(w, run_dir.name, cmd="undo", claude=False).returncode == 0
+    assert run_main(w, run_dir.name, cmd="undo", claude=False).returncode == 0
     assert snapshot(w) == before and not (w.cdir / "seen.json").exists()
 
 
@@ -927,7 +928,7 @@ def test_auto_runs_the_fill_after_the_pass_and_logs_its_counts(w, monkeypatch):
     fill_world(w)
     model(w, [])
     answers(w, monkeypatch)
-    done = run(w, cmd="auto", env={OPTION: "true"})
+    done = run_main(w, cmd="auto", env={OPTION: "true"})
     assert done.returncode == 0 and not done.stdout and not done.stderr
     lines = log_lines(w)
     (filled,) = [x for x in lines if "fill" in x]
@@ -946,7 +947,7 @@ def test_auto_skips_the_fill_when_loaded_rules_is_off(w, monkeypatch):
     model(w, [])
     answers(w, monkeypatch)
     for env in ({"MEM_LOADED_RULES": "off"}, {"CLAUDE_PLUGIN_OPTION_LOADED_RULES": "false"}):
-        done = run(w, cmd="auto", env={OPTION: "true", **env})
+        done = run_main(w, cmd="auto", env={OPTION: "true", **env})
         assert done.returncode == 0 and not done.stdout and not done.stderr
         assert not any("fill" in x for x in log_lines(w)) and "fill" not in status(w)
         assert not (w.cdir / "fill-attempts.json").exists()
@@ -1300,26 +1301,26 @@ def test_the_pass_applies_cases_to_the_global_record(w):
     a, b = ident(w, "Brief the subagent"), ident(w, "Give a subagent")
     model(w, [group(a, b)])
     before = _records_only(w)
-    assert run(w).returncode == 0
+    assert run_main(w).returncode == 0
     (g,) = globals_(w)
     assert sorted(records.sessions(g)) == ["session s1", "session s2"]
     assert sorted(g.log) == ["2026-11-20 session s1 failed", "2026-11-21 session s2 worked"]
     assert log_lines(w)[-1]["written"] == 1 and log_lines(w)[-1]["sightings"] == 0
     stamp = Path(status(w)["log"]).name
-    assert run(w, stamp, cmd="undo", claude=False).returncode == 0
+    assert run_main(w, stamp, cmd="undo", claude=False).returncode == 0
     assert _records_only(w) == before
     # a sighting: a global record exists and the project member of s2 brings its session with its case
     glob(w, BRIEF, ("s1",), project=w.pa)
     (gm,) = list(globals_(w))
     model(w, [group(f"g:{gm.handle}", ident(w, "Give a subagent"))])
     before = _records_only(w)
-    assert run(w).returncode == 0
+    assert run_main(w).returncode == 0
     (g,) = globals_(w)
     assert records.sessions(g).count("session s2") == 1 and g.log == [
         "2026-11-21 session s2 worked"
     ]
     assert log_lines(w)[-1]["sightings"] == 1 and log_lines(w)[-1]["cases"] == 1
-    assert run(w, Path(status(w)["log"]).name, cmd="undo", claude=False).returncode == 0
+    assert run_main(w, Path(status(w)["log"]).name, cmd="undo", claude=False).returncode == 0
     assert _records_only(w) == before
 
 
@@ -1335,15 +1336,16 @@ def test_the_pass_repairs_a_half_applied_sighting(w):
     gm = glob(w, BRIEF, ("s1", "s2"), project=w.pa)
     model(w, [group(f"g:{gm.handle}", ident(w, "Give a subagent"))])
     before = _records_only(w)
-    assert run(w).returncode == 0
+    assert run_main(w).returncode == 0
     (g,) = globals_(w)
     assert sorted(g.log) == ["2026-11-19 session s2 failed", "2026-11-21 session s2 worked"]
     line = log_lines(w)[-1]
     assert (line["sightings"], line["cases"]) == (0, 2)
-    assert run(w, Path(status(w)["log"]).name, cmd="undo", claude=False).returncode == 0
+    assert run_main(w, Path(status(w)["log"]).name, cmd="undo", claude=False).returncode == 0
     assert _records_only(w) == before
 
 
+@pytest.mark.slow
 def test_a_failed_case_call_still_counts_the_sighting(w):
     _two_cases(w)
     gm = glob(w, BRIEF, ("s1",), project=w.pa)
@@ -1359,6 +1361,7 @@ def test_a_failed_case_call_still_counts_the_sighting(w):
     assert (line["sightings"], line["failed_actions"]) == (1, 1)
 
 
+@pytest.mark.slow
 def test_a_failed_case_call_after_a_global_write_still_counts_the_write(w):
     _with_log(w, w.pa, BRIEF, "s1", ["2026-11-20 session s1 failed"])
     _with_log(w, w.pb, BRIEF2, "s2", ["2026-11-21 session s2 worked"])
