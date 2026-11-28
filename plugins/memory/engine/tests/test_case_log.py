@@ -24,6 +24,7 @@ from support.lessons import (
     worse_lesson,
     write,
 )
+from support.paths import PLUGIN
 from support.store import gfolder
 
 # re-exported: pytest finds the fixture in this module by its name
@@ -37,7 +38,7 @@ OBSERVED_TWICE = 2
 MIN_ROWS = 2
 ROW_FIELDS = 7
 
-MEM = Path(__file__).resolve().parents[2] / "bin" / "mem"
+MEM = PLUGIN / "bin" / "mem"
 
 D1, D2 = datetime.date(2026, 11, 20), datetime.date(2026, 11, 25)
 KEY = "0123456789ab"

@@ -2,16 +2,16 @@ import json
 import os
 import subprocess
 import time
-from pathlib import Path
 
 import pytest
+from support.paths import PLUGIN
 
 pytestmark = pytest.mark.slow
 
 SUMMARY_CHARS = 5_000_000
 TIME_LIMIT = 2
 OUT_LIMIT = 300
-MEM = Path(__file__).resolve().parents[2] / "bin" / "mem"
+MEM = PLUGIN / "bin" / "mem"
 
 BLOCK = "Earlier text\nnot yet recorded: the cache key ignores the locale\nHANDOFF\ntask: add the retry\nstate: tests written\nnext: implement backoff\nverified: unit tests pass\nunverified: staging\nplan: docs/plans/p.md\n"
 
