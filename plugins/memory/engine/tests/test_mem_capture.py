@@ -28,7 +28,7 @@ WRITTEN_THREE = 3
 RULES_CHARS = 30_000
 WORK_PLACEHOLDER = "{work}"  # the brief must not leave this template field unfilled
 
-pytestmark = pytest.mark.skipif(shutil.which("uv") is None, reason="uv is not installed")
+needs_uv = pytest.mark.skipif(shutil.which("uv") is None, reason="uv is not installed")
 
 FAKE = """#!/usr/bin/env python3
 import json, os, shutil, sys
@@ -194,6 +194,7 @@ def test_main_takes_its_arguments_from_argv(world, capsys):
     assert result(world)["candidates"] == [{**GOOD}]
 
 
+@needs_uv
 @pytest.mark.slow
 def test_run_writes_validated_candidates(world):
     done = run_process(world)
@@ -633,6 +634,7 @@ def test_a_new_lesson_is_written_with_its_fields(world):
     )
 
 
+@needs_uv
 @pytest.mark.slow
 def test_write_works_as_a_process_calling_the_real_mem(world):
     world.cands.write_text(json.dumps([GOOD]))

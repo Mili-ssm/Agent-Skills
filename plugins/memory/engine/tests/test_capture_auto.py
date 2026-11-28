@@ -20,12 +20,10 @@ from core import jobs
 from entry import capture as capture_entry
 from support.launch import dispatch_mem, mem_run
 from support.paths import PLUGIN
-from test_mem_capture import FAKE, GOOD, OWNER, entry
+from test_mem_capture import FAKE, GOOD, OWNER, entry, needs_uv
 
 CAPTURE = [sys.executable, str(PLUGIN / "engine" / "run.py"), "--bin", "mem-capture"]
 MEM = PLUGIN / "bin" / "mem"
-
-pytestmark = pytest.mark.skipif(shutil.which("uv") is None, reason="uv is not installed")
 
 SECOND = {
     **GOOD,
@@ -237,6 +235,7 @@ def test_off_by_default(world):
     assert auto(world, option="yes").returncode == 0 and not world.cdir.exists()
 
 
+@needs_uv
 @pytest.mark.slow
 def test_auto_and_ack_work_as_processes(world):
     failed = auto_process(world, mode="exit1")
@@ -405,6 +404,19 @@ def test_mem_failure_is_a_failed_window(world):
     assert failure(world).startswith("Automatic capture failed on")
 
 
+@needs_uv
+@pytest.mark.slow
+def test_mem_without_uv_is_a_failed_window_as_a_process(world):
+    shims = world.tmp / "shims"  # everything the run needs except uv, so `bin/mem` exits 127
+    shims.mkdir()
+    for tool in ("bash", "env", "python3", "git", "dirname", "readlink"):
+        (shims / tool).symlink_to(shutil.which(tool))
+    done = auto_process(world, extra={"PATH": str(shims)})
+    assert done.returncode == 0
+    assert offset_of(world) == 0 and capture_state.read_session(world.data, "abc")["attempts"] == 1
+    assert failure(world).startswith("Automatic capture failed on")
+
+
 def test_no_memory_folder_skips(world):
     other = world.tmp / "bare"
     other.mkdir()
@@ -451,6 +463,7 @@ def test_lock_wait_gives_up(world):
     assert log_lines(world)[-1]["skipped"] == "another capture is running"
 
 
+@needs_uv
 @pytest.mark.slow
 def test_waits_for_the_lock_then_continues(world):
     fd = held_lock(world)
@@ -624,7 +637,7 @@ def test_budget_option_reaches_the_session(world):
 
 def load_capture(monkeypatch, world, started, detached=False):
     """mem-capture as a module in this process, its `bin/mem` calls in-process and `mem-corroborate` replaced by a script
-    that records its arguments. The detached pass starts for real only when `detached` is true (a slow test)."""
+    that records its arguments. The detached pass starts for real only when `detached` is true (a slow test unless the command cannot start)."""
     module = capture_entry
     monkeypatch.setattr(subprocess, "run", dispatch_mem(subprocess.run))
     if not detached:
