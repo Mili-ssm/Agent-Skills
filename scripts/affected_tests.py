@@ -14,6 +14,8 @@ Standard library only, like `scripts/validate.py`.
 from __future__ import annotations
 
 import argparse
+import posixpath
+import shlex
 import subprocess
 import sys
 from pathlib import Path
@@ -37,6 +39,11 @@ SCRIPTS_PREFIXES = ("scripts/", "shared/", "plugins/agent-skills/", "user-config
 MODS = ("tool-fold", "plan-progress")
 ENGINE_ARGS = ["-q", "-n", "auto"]
 KINDS = ("engine", "scripts", "studies", "mods")
+HELPER_FOLDERS = ("support",)  # engine test folders that hold helpers, not tests
+
+
+class GitError(RuntimeError):
+    """A git query failed; the message is git's own."""
 
 
 def _engine_command(target: str, slow: bool) -> list[str]:
@@ -53,7 +60,7 @@ def _engine_folder(rest: list[str]) -> str | None:
     """The test folder for a path inside the engine (`rest` = its parts), or None for the whole suite."""
     head, tail = rest[0], rest[1:]
     if head == "tests":
-        name = tail[0] if len(tail) > 1 else None  # tests/<pkg>/..., not a top-level test file
+        name = tail[0] if len(tail) > 1 and tail[0] not in HELPER_FOLDERS else None
     elif head == "entry":
         name = Path(tail[0]).stem if len(tail) == 1 else None
     else:
@@ -86,8 +93,20 @@ def _command(path: str, kind: str, slow: bool) -> list[str]:
     return SCRIPTS_CMD if kind == "scripts" else STUDIES_CMD
 
 
+def _normalize(path: str) -> str | None:
+    """Repository-relative POSIX path; None for a path outside the repository."""
+    if Path(path).is_absolute():
+        try:
+            path = Path(path).relative_to(ROOT).as_posix()
+        except ValueError:
+            return None
+    rel = posixpath.normpath(path)
+    return None if rel == ".." or rel.startswith("../") else rel
+
+
 def _tagged(paths: list[str], slow: bool) -> list[tuple[str, list[str]]]:
-    kinds = [(path, _kind(path)) for path in paths]
+    rels = [rel for rel in map(_normalize, paths) if rel]
+    kinds = [(path, _kind(path)) for path in rels]
     found = [(kind, _command(path, kind, slow)) for path, kind in kinds if kind]
     whole = _engine_command(f"{ENGINE}/tests", slow)
     has_whole = ("engine", whole) in found
@@ -104,15 +123,20 @@ def commands(paths: list[str], *, slow: bool = False) -> list[list[str]]:
 
 
 def changed_paths(base: str) -> list[str]:
-    """Files changed since `base` (merge-base diff), staged or not, plus untracked files."""
+    """Files changed since `base` (merge-base diff), staged or not, plus untracked files.
+
+    Renames list both paths, so the old location's tests run too. Raises GitError when git fails.
+    """
     queries = (
-        ["git", "diff", "--name-only", f"{base}...HEAD"],
-        ["git", "diff", "--name-only", "HEAD"],
+        ["git", "diff", "--name-only", "--no-renames", f"{base}...HEAD"],
+        ["git", "diff", "--name-only", "--no-renames", "HEAD"],
         ["git", "ls-files", "--others", "--exclude-standard"],
     )
     names: list[str] = []
     for query in queries:
         out = subprocess.run(query, cwd=ROOT, capture_output=True, text=True, check=False)
+        if out.returncode:
+            raise GitError(out.stderr.strip() or f"{shlex.join(query)} failed")
         names += [line for line in out.stdout.splitlines() if line and line not in names]
     return names
 
@@ -127,11 +151,22 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--only", choices=KINDS)
     args = parser.parse_args(argv)
-    paths = args.paths or changed_paths(args.base)
+    try:
+        paths = args.paths or changed_paths(args.base)
+    except GitError as err:
+        print(f"affected_tests: {err}", file=sys.stderr)
+        return 2
     chosen = [argv for kind, argv in _tagged(paths, args.slow) if args.only in {None, kind}]
     for cmd in chosen:
-        print(" ".join(cmd), flush=True)
-        if args.run and subprocess.run(cmd, cwd=ROOT, check=False).returncode:
+        print(shlex.join(cmd), flush=True)
+        if not args.run:
+            continue
+        try:
+            failed = subprocess.run(cmd, cwd=ROOT, check=False).returncode
+        except FileNotFoundError:
+            print(f"affected_tests: skipped {shlex.join(cmd)} ({cmd[0]} not found)", flush=True)
+            continue
+        if failed:
             return 1
     return 0
 
