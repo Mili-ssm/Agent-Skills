@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING
 import pytest
 import validate
 from conftest import EXTRA_AGENT, MEMORY_AGENT, MEMORY_SKILL, SKILL, run_checks
+from gitrepo import commit_and_tag
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -783,24 +784,12 @@ def test_latest_tag_picks_highest_semver_of_its_plugin(name, stdout, expected):
     assert validate.latest_tag(name, stdout) == expected
 
 
-def run_git(root: Path, *args: str) -> None:
-    subprocess.run(
-        ["git", "-C", str(root), "-c", "user.name=t", "-c", "user.email=t@example.com", *args],
-        check=True,
-        capture_output=True,
-    )
-
-
 def release_repo(root: Path, monkeypatch: pytest.MonkeyPatch, *, tag: bool = True) -> str:
     """Git repo with plugin `p` at 1.0.0, tagged `p-v1.0.0` unless `tag` is False; returns the manifest path."""
     manifest = "plugins/p/.claude-plugin/plugin.json"
     put(root, manifest, json.dumps({"name": "p", "version": "1.0.0"}))
     put(root, "plugins/p/notes.md", "one\n")
-    run_git(root, "init", "-q")
-    run_git(root, "add", ".")
-    run_git(root, "commit", "-q", "-m", "init")
-    if tag:
-        run_git(root, "tag", "p-v1.0.0")
+    commit_and_tag(root, "p-v1.0.0" if tag else None)
     monkeypatch.setattr(validate, "ROOT", root)
     return manifest
 
@@ -852,10 +841,7 @@ def test_tag_manifest_mismatch_is_reported(tmp_path, monkeypatch, committed, fou
     put(tmp_path, "plugins/p/notes.md", "one\n")
     if committed is not None:
         put(tmp_path, manifest, committed)
-    run_git(tmp_path, "init", "-q")
-    run_git(tmp_path, "add", ".")
-    run_git(tmp_path, "commit", "-q", "-m", "init")
-    run_git(tmp_path, "tag", "p-v1.0.0")
+    commit_and_tag(tmp_path, "p-v1.0.0")
     monkeypatch.setattr(validate, "ROOT", tmp_path)
     errors: list[str] = []
     validate.check_tag_manifest(manifest, "p-v1.0.0", "1.0.0", errors)
