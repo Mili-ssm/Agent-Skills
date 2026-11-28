@@ -145,6 +145,14 @@ Engine commands add `-n auto` and, unless `--slow`, `-m "not slow"`.
 
 Reached 2026-11-28 (commits 31ba9236..ff70b2a1); figures in the ledger and `task-7b-report.md`; awaiting the owner's go.
 
+Pilot figures (settle, 2026-11-28): folder 27.6 → 16.2 s serial, 5.3 → ~4 s with `-n auto`; settle fast tier 115 tests in 1.6 s, 12 of 127 tests still `slow`; `entry/settle.py` coverage 51 → 91% (fast tier) / 99%. Engine: fast tier 2,922 tests in 8.7–22.8 s (load 7–13), full suite 3,733 tests in 69–91 s.
+
+Lessons for Tasks 8–17:
+- `main(argv)` alone saves little while the launcher calls `bin/mem` through uv; the lowered tests need `support/launch.inprocess_mem` installed over `synthesize.pipeline.mem`, plus a `slow` test comparing it with the real call.
+- Run-folder names (second + pid) collide in-process; the settle `world` fixture pins `settle.time.strftime` for that format.
+- A rename changes `ALLOWED` keys, so the move commit carries those keys (Global Constraints amended).
+- `slow` covers every interpreter launch, `/bin/sh` fakes included (ADR 0040); 836 of 3,700 tests were marked, so most of the remaining speed-up comes from lowering corroborate and capture.
+
 The controller stops and reports to the owner: Task 5 fast-tier and full times, Task 7 figures, and anything that surprised the pilot. Kill criteria: settle fast tier ≥ 10 s, or lowered `run` tests still ≥ 1 s each → re-plan the launcher approach before Tasks 12–16. Rollout starts only on the owner's go, after the controller splits Tasks 8–17 into brief-sized tasks.
 
 ### Task 8: Move the free files
