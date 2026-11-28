@@ -2,7 +2,7 @@ import json
 
 import pytest
 from commands import hooks
-from test_session_index import TODAY, hook_run, proj, write
+from session_world import TODAY, hook_run, proj, write
 
 __all__ = ["proj"]  # re-exported: pytest finds the fixture in this module by its name
 
