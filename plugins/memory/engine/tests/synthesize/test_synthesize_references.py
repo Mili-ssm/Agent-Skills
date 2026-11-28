@@ -138,8 +138,8 @@ def test_no_references_skips_the_step(ms, fake, store, tmp_path):
 
 
 @pytest.fixture
-def failing_session(request, tmp_path):
-    """Make the fake reference session fail as the test parameter says (`error` or `silent`)."""
+def failing_session(request, tmp_path, fake):
+    """Make the fake reference session fail as the test parameter says (`error` or `silent`); after `fake` installs it."""
     fail_session(tmp_path, request.param)
 
 
