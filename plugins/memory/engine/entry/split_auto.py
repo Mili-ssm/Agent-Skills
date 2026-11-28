@@ -29,7 +29,7 @@ from entry import integrate
 
 EDITOR_MODEL = "sonnet"
 CHECKER_MODEL = "haiku"
-CHECKER_EFFORT = "medium"
+CHECKER_EFFORT = sp.CHEAP
 BRIEFS = Path(__file__).resolve().parents[1] / "split" / "briefs"
 GROUP = re.compile(r"[0-9a-f]{32}\Z")
 CANDIDATE_LINE = re.compile(r"\s+s:(\S+)\s+(\S+)\s+\d+ notes\Z")
@@ -381,8 +381,11 @@ def apply(run: Run, proposal: dict, file: Path) -> None:
     write_private(run.intent, json.dumps(intent))
     found = run.mem("--apply", str(file), "--group", group)
     if found.returncode == 0:
-        run.intent.unlink()
         run.committed(group)
+        try:
+            run.intent.unlink()
+        except OSError as exc:  # the group stays reported; the next run reconciles the leftover intent as committed
+            run.fail(f"split intent of committed group {group} not removed: {exc}")
         return
     detail = (found.stderr or found.stdout).strip()[:FAILURE_CUT]
     if reconcile(run):  # False: committed after all, or a failure is already recorded

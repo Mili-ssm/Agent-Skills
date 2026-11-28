@@ -2,9 +2,13 @@
 
 import hashlib
 import json
+import os
 import re
 import subprocess
+import sys
+from pathlib import Path
 
+import mem
 import pytest
 from core import headless
 from entry import split_auto
@@ -14,6 +18,7 @@ from test_split_plan import world  # ruff: ignore[unused-import]
 PARENT = "General introduction.\n\nSources: [n5](../knowledge/test/n5.md)"
 GROUP = "cd" * 16
 FAKE_COST = 0.02
+EXIT_INJECTED = 77
 
 
 def stream(answer, cost=FAKE_COST, known=True):
@@ -47,8 +52,12 @@ def editor(body, **over):
     return stream(json.dumps(data))
 
 
+def approve_text(cmd):
+    return json.dumps({"digest": digest_in(cmd), "verdict": "approve"})
+
+
 def approve(cmd):
-    return stream(json.dumps({"digest": digest_in(cmd), "verdict": "approve"}))
+    return stream(approve_text(cmd))
 
 
 def snapshot(root):
@@ -202,28 +211,165 @@ def test_committed_group_is_reported_not_reapplied(world, monkeypatch, tmp_path)
     assert not intent.exists() and snapshot(root) == after_commit
 
 
-def test_pending_journal_is_recovered(world, monkeypatch):
+def prepared_file(root, body, tmp_path):
+    proposal = json.loads(
+        sp.mem(root, {}, "synthesis", "split", "--candidate", "s:parent#part", "child").stdout
+    )["proposal"]
+    proposal.update(parent_text=PARENT, child_heading="Details", child_text=body)
+    file = tmp_path / "p.json"
+    file.write_text(json.dumps(proposal))
+    return file
+
+
+def crash_apply(root, file, group):
+    """A real `--apply` killed mid-write: leaves a pending `.split-recovery` journal."""
+    code = (
+        "import os, sys\nfrom core import safe_io\nimport mem\nold = safe_io.replace_file\nn = 0\n"
+        "def replace(*a, **kw):\n global n\n n += 1\n if n == 3: os._exit(77)\n return old(*a, **kw)\n"
+        "safe_io.replace_file = replace\nsys.exit(mem.main(sys.argv[1:]))\n"
+    )
+    engine = Path(mem.__file__).parent
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            code,
+            "--root",
+            str(root),
+            "synthesis",
+            "split",
+            "--apply",
+            str(file),
+            "--group",
+            group,
+        ],
+        env={**os.environ, "PYTHONPATH": str(engine)},
+        cwd=engine,
+        check=False,
+    )
+    assert result.returncode == EXIT_INJECTED
+
+
+def test_pending_journal_is_recovered(world, monkeypatch, tmp_path):
     root, body, _ = world
-    group = GROUP
-    intent = write_intent(root, group)
-    calls = []
-    real = sp.mem
+    before = snapshot(root)
+    crash_apply(root, prepared_file(root, body, tmp_path), GROUP)
+    status = sp.mem(root, {}, "synthesis", "split", "--status")
+    assert json.loads(status.stdout)["pending"]
+    intent = write_intent(root, GROUP)
+    real, after_recover = sp.mem, []
 
     def spy(store, env, *args, **kw):
-        calls.append(args)
-        if args[:3] == ("synthesis", "split", "--status"):
-            return subprocess.CompletedProcess(
-                args, 0, json.dumps({"pending": True, "groups": []}), ""
-            )
+        found = real(store, env, *args, **kw)
         if args[:3] == ("synthesis", "split", "--recover"):
-            return subprocess.CompletedProcess(args, 0, "recovered", "")
-        return real(store, env, *args, **kw)
+            assert found.returncode == 0
+            after_recover.append(snapshot(root))
+        return found
 
     monkeypatch.setattr(split_auto.sp, "mem", spy)
     Fake(monkeypatch, editor(body), approve)
     result = run(root)
-    assert ("synthesis", "split", "--recover") in calls
-    assert not intent.exists() and result.group and result.group != group
+    assert after_recover == [before]
+    assert not json.loads(real(root, {}, "synthesis", "split", "--status").stdout)["pending"]
+    assert not intent.exists() and result.group and result.group != GROUP
+
+
+def test_intent_without_receipt_is_reconciled_before_a_new_split(world, monkeypatch):
+    root, body, _ = world
+    intent = write_intent(root, GROUP)
+    Fake(monkeypatch, editor(body), approve)
+    result = run(root)
+    assert result.group and result.group != GROUP and not result.failures
+    assert not intent.exists()
+    assert not (root / ".split-history" / f"{GROUP}.json").exists()
+
+
+def failing_apply(monkeypatch, apply_first):
+    """`--apply` returns exit 2; with `apply_first` the real apply runs before (a commit whose exit was lost)."""
+    real = sp.mem
+
+    def spy(store, env, *args, **kw):
+        if args[:3] == ("synthesis", "split", "--apply"):
+            if apply_first:
+                real(store, env, *args, **kw)
+            return subprocess.CompletedProcess(args, 2, "", "boom")
+        return real(store, env, *args, **kw)
+
+    monkeypatch.setattr(split_auto.sp, "mem", spy)
+
+
+def test_failed_apply_that_committed_is_reported_as_committed(world, monkeypatch):
+    root, body, _ = world
+    failing_apply(monkeypatch, apply_first=True)
+    Fake(monkeypatch, editor(body), approve)
+    result = run(root)
+    assert result.group and result.undo and not result.failures
+    assert (root / "syntheses/child.md").exists()
+    assert not split_auto.state_folder(root).joinpath(split_auto.INTENT).exists()
+
+
+def test_failed_apply_that_did_not_commit_is_a_visible_failure(world, monkeypatch):
+    root, body, _ = world
+    failing_apply(monkeypatch, apply_first=False)
+    Fake(monkeypatch, editor(body), approve)
+    before = snapshot(root)
+    result = run(root)
+    assert result.group is None and any("--apply failed" in f for f in result.failures)
+    assert snapshot(root) == before
+    assert not split_auto.state_folder(root).joinpath(split_auto.INTENT).exists()
+
+
+def test_intent_removal_failure_keeps_the_committed_group(world, monkeypatch):
+    root, body, _ = world
+    Fake(monkeypatch, editor(body), approve)
+    real = Path.unlink
+
+    def unlink(self, *a, **kw):
+        if self.name == split_auto.INTENT:
+            raise OSError("denied")
+        return real(self, *a, **kw)
+
+    monkeypatch.setattr(Path, "unlink", unlink)
+    result = run(root)
+    assert result.group and result.undo and any("not removed" in f for f in result.failures)
+    assert (root / "syntheses/child.md").exists()
+
+
+def test_unknown_checker_spend_applies_nothing(world, monkeypatch):
+    root, body, _ = world
+    Fake(monkeypatch, editor(body), lambda c: stream(approve_text(c), known=False))
+    before = snapshot(root)
+    result = run(root)
+    assert result.group is None and not result.cost_known and result.failures
+    assert snapshot(root) == before
+    assert not split_auto.state_folder(root).joinpath(split_auto.INTENT).exists()
+
+
+def test_checker_spend_above_remaining_applies_nothing(world, monkeypatch):
+    root, body, _ = world
+    Fake(monkeypatch, editor(body), lambda c: stream(approve_text(c), cost=5.0))
+    before = snapshot(root)
+    result = run(root)
+    assert result.group is None and "budget spent" in result.failures
+    assert snapshot(root) == before
+    assert not split_auto.state_folder(root).joinpath(split_auto.INTENT).exists()
+
+
+def test_store_changed_after_the_checker_approved_is_refused(world, monkeypatch):
+    root, body, _ = world
+
+    def approve_then_change(cmd):
+        note = root / "knowledge/test/n5.md"
+        note.write_text(note.read_text().replace("[root]", "[child]"))
+        return approve(cmd)
+
+    Fake(monkeypatch, editor(body), approve_then_change)
+    result = run(root)
+    changed = snapshot(root)
+    assert result.group is None and any("--apply failed" in f for f in result.failures)
+    assert not (root / "syntheses/child.md").exists()
+    assert not split_auto.state_folder(root).joinpath(split_auto.INTENT).exists()
+    assert snapshot(root) == changed
 
 
 def test_failed_recover_is_a_visible_failure(world, monkeypatch):
