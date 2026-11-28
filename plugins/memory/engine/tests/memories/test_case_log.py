@@ -7,8 +7,8 @@ import mem
 import pytest
 from capture import extract as capture_extract
 from commands import hooks
+from core import safe_io
 from memories import records, rules
-from patching import patch_all
 from support.lessons import (
     CATEGORY,
     FIT,
@@ -75,11 +75,20 @@ def test_what_is_not_a_case():
         assert records.case(text) is None
 
 
+def spy_writes(real, writes):
+    """`safe_io.replace_file` that notes each write in `writes` and performs it."""
+
+    def replace_file(*args, **kwargs):
+        writes.append(1)
+        return real(*args, **kwargs)
+
+    return replace_file
+
+
 def test_add_sighting_records_the_case_of_a_new_session(tmp_path, monkeypatch):
     m = transcript(tmp_path)
     writes = []
-    real = records.update
-    patch_all(monkeypatch, "update", lambda *a, **k: writes.append(1) or real(*a, **k))
+    monkeypatch.setattr(safe_io, "replace_file", spy_writes(safe_io.replace_file, writes))
     got, new = records.add_sighting(m, f"session s2 project {KEY}", D2, outcome="failed")
     assert new and len(writes) == 1
     assert got.sources == [f"session s1 project {KEY}", f"session s2 project {KEY}"]
@@ -1221,8 +1230,7 @@ def test_a_counted_session_that_gains_a_project_keeps_its_log(tmp_path, monkeypa
     m = transcript(tmp_path, project=None)
     m, _ = records.add_case(m, "session s1", D1, "failed", D1)
     writes = []
-    real = records.update
-    patch_all(monkeypatch, "update", lambda *a, **k: writes.append(1) or real(*a, **k))
+    monkeypatch.setattr(safe_io, "replace_file", spy_writes(safe_io.replace_file, writes))
     got, new = records.add_sighting(m, f"session s1 project {KEY}", D2, outcome="failed")
     assert new and len(writes) == 1
     assert got.sources == [f"session s1 project {KEY}"] and got.log == [
