@@ -654,6 +654,7 @@ json.dump([{"a": p["a"], "b": p["b"], "decision": "supersede", "reason": "newer"
 print(json.dumps({"type": "result", "is_error": False, "result": "ok", "total_cost_usd": 0.03}))
 """
 PAIR = {"a": "old-one", "b": "new-one"}
+USAGE_ERROR = 2  # the exit code of an `argparse` error
 
 
 @pytest.fixture
@@ -694,16 +695,22 @@ def fake_mem(monkeypatch):
     """An autospec double for the `mem` dispatcher: `due` and `pending` succeed; `apply` answers as configured."""
     double = mock.create_autospec(synth_pipeline.mem)
     apply = {"returncode": 0, "stdout": "applied\told-one\tnew-one\n", "stderr": ""}
+    due = {"returncode": 0, "stdout": "1 waiting", "stderr": ""}
+    pending = {"returncode": 0, "stdout": json.dumps([PAIR]), "stderr": ""}
 
     def answer(_store, _env, *args, **_kw):
         if args[:2] == ("settle", "due"):
-            return subprocess.CompletedProcess(args, 0, "1 waiting", "")
+            return subprocess.CompletedProcess(args, **due)
         if args[:2] == ("settle", "pending"):
-            return subprocess.CompletedProcess(args, 0, json.dumps([PAIR]), "")
+            if pending.get("raises"):
+                raise RuntimeError(pending["raises"])
+            return subprocess.CompletedProcess(
+                args, **{k: v for k, v in pending.items() if k != "raises"}
+            )
         return subprocess.CompletedProcess(args, **apply)
 
     double.side_effect = answer
-    double.apply = apply
+    double.apply, double.due, double.pending = apply, due, pending
     monkeypatch.setattr(synth_pipeline, "mem", double)
     return double
 
@@ -771,3 +778,75 @@ def test_partial_apply_is_reported(run_with_fake_claude, fake_mem, cli):
     assert "state failed" in out
     assert "applied: 1 applied, 1 failed" in out
     assert "reason: a settling was only partly done: see the log" in out
+
+
+def test_a_failed_due_check_is_a_failure_that_starts_nothing(
+    run_with_fake_claude, fake_mem, cli, settle_store
+):
+    fake_mem.due.update(returncode=3, stdout="", stderr="no way")
+    assert run_with_fake_claude() == (0, "", "")
+    out = cli("status")[1]
+    assert (
+        settle.State(settle_store).status()["failure"]["reason"] == "mem settle due failed: no way"
+    )
+    assert "unacknowledged failure: yes" in out
+    assert not any(c.args[2:4] == ("settle", "pending") for c in fake_mem.call_args_list)
+
+
+@pytest.mark.parametrize(
+    ("pending", "reason"),
+    [
+        ({"returncode": 2, "stdout": "", "stderr": "boom"}, "mem settle pending failed: boom"),
+        ({"stdout": "not json"}, "mem settle pending gave no JSON list"),
+        ({"stdout": '{"a": 1}'}, "mem settle pending gave no JSON list"),
+        ({"raises": "unexpected"}, "RuntimeError: unexpected"),
+    ],
+)
+def test_a_bad_pending_answer_fails_the_run(run_with_fake_claude, fake_mem, cli, pending, reason):
+    fake_mem.pending.update(pending)
+    assert run_with_fake_claude() == (0, "", "")
+    out = cli("status")[1]
+    assert "state failed" in out and f"reason: {reason}" in out
+    assert not any(c.args[2:4] == ("settle", "apply") for c in fake_mem.call_args_list)
+
+
+def test_a_run_without_a_claude_binary_is_a_failure(cli, fake_mem):
+    assert cli("run", "--claude", "", "--minutes", "0") == (0, "", "")
+    assert "no claude binary" in cli("status")[1]
+
+
+@pytest.mark.parametrize(
+    ("value", "budget"),
+    [
+        (None, settle.DEFAULT_BUDGET),
+        ("x", settle.DEFAULT_BUDGET),
+        ("0", settle.DEFAULT_BUDGET),
+        ("-1", settle.DEFAULT_BUDGET),
+        ("0.6", 0.6),
+        (0.3, 0.3),
+    ],
+)
+def test_the_budget_falls_back_to_the_default_unless_positive(value, budget):
+    assert settle.budget_of(value) == budget
+
+
+@pytest.mark.parametrize("command", ["status", "ack"])
+def test_a_missing_store_is_refused_by_status_and_ack(tmp_path, capsys, command):
+    code = settle.main([command, "--store", str(tmp_path / "none")])
+    assert (code, capsys.readouterr().err) == (2, f"mem-settle: no store at {tmp_path / 'none'}\n")
+
+
+def test_a_run_on_a_missing_store_is_silent(tmp_path, capsys):
+    assert settle.main(["run", "--store", str(tmp_path / "none")]) == 0
+    assert capsys.readouterr() == ("", "")
+
+
+def test_a_configured_memories_folder_reaches_the_mem_calls(monkeypatch, tmp_path):
+    monkeypatch.setenv("MEM_MEMORIES", str(tmp_path / "m"))
+    assert settle.run_env(tmp_path)["MEM_MEMORIES"] == str(tmp_path / "m")
+
+
+def test_a_command_is_required(capsys):
+    with pytest.raises(SystemExit) as stop:
+        settle.main([])
+    assert stop.value.code == USAGE_ERROR and "a command is required" in capsys.readouterr().err

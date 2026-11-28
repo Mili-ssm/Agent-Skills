@@ -2,21 +2,36 @@
 
 import json
 import os
-import shutil
 import subprocess
-import sys
 import time
-from pathlib import Path
-from types import SimpleNamespace
 
 import mem
 import pytest
 from core import jobs
+from entry import settle
 from settle import state as settle_state
 from settle import verdicts as settle_verdicts
+from settle_world import (
+    NEW,
+    OLD,
+    calls,
+    needs_uv,
+    on,
+    put,
+    remember,
+    seed,
+    settle_main,
+    settle_process,
+    settle_run,
+    status,
+    text_of,
+    wait_status,
+    world,
+)
 from support.paths import PLUGIN
 
-SETTLE = [sys.executable, str(PLUGIN / "engine" / "run.py"), "--bin", "mem-settle"]
+__all__ = ["on", "world"]  # re-exported: pytest finds these fixtures in this module by their names
+
 SESSION_ENV = PLUGIN / "hooks" / "session-env.sh"
 SESSION_END = PLUGIN / "hooks" / "session-end.sh"
 # Negative waits: how long to wait before concluding that a trigger did NOT start a detached run. Measured 2026-11-25
@@ -26,106 +41,11 @@ SESSION_END = PLUGIN / "hooks" / "session-end.sh"
 NEGATIVE_WINDOW = 1.5
 RETURN_LIMIT = 5  # seconds a hook or write may take to return: the run must be detached
 SECOND_CALL = 2
-OLD, NEW = (
-    "Use the build cache for every release build.",
-    "Use the build cache for every release build today.",
-)
-
-pytestmark = [
-    pytest.mark.slow,
-    pytest.mark.skipif(shutil.which("uv") is None, reason="uv is not installed"),
-]
-
-FAKE = """#!/usr/bin/env python3
-import json, os, sys
-with open(os.environ["FAKE_CALLS"], "a") as f:
-    f.write(json.dumps(sys.argv[1:]) + "\\n")
-mode = os.environ.get("FAKE_MODE", "good")
-if mode in ("good", "badjson"):
-    if mode == "badjson":
-        open("verdicts.json", "w").write("not json")
-    else:
-        pairs = json.load(open("pairs.json"))
-        json.dump([{"a": p["a"], "b": p["b"], "decision": "supersede", "reason": "the newer one corrects it"}
-                   for p in pairs], open("verdicts.json", "w"))
-if mode == "error":
-    print(json.dumps({"type": "result", "is_error": True, "result": "boom", "total_cost_usd": 0.02}))
-else:
-    print(json.dumps({"type": "result", "is_error": False, "result": "2", "total_cost_usd": 0.03}))
-"""
 
 
-def put(folder, handle, claim, created):
-    folder.mkdir(parents=True, exist_ok=True)
-    (folder / f"{handle}.md").write_text(
-        f"---\nkind: lesson\nclaim: {claim}\ncreated: '{created}'\nobserved: 1\nstatus: active\n---\n",
-        encoding="utf-8",
-    )
-
-
-@pytest.fixture
-def world(tmp_path, monkeypatch):
-    store = tmp_path / "store"
-    subprocess.run(
-        [str(PLUGIN / "bin" / "mem"), "init", str(store)],
-        check=True,
-        capture_output=True,
-        env=os.environ,
-    )
-    folder = store / "memories"
-    folder.mkdir(exist_ok=True)
-    fake = tmp_path / "fake-claude"
-    fake.write_text(FAKE)
-    fake.chmod(0o755)
-    monkeypatch.setenv("FAKE_CALLS", str(tmp_path / "calls"))
-    monkeypatch.setenv("MEM_STORE", str(store))
-    monkeypatch.setenv("HOME", str(tmp_path))
-
-    w = SimpleNamespace()
-    w.store, w.folder, w.fake, w.calls, w.tmp = store, folder, fake, tmp_path / "calls", tmp_path
-    w.state = settle_state.settle_dir(Path(os.environ["MEM_DATA"]), store)
-    return w
-
-
-def seed(w, new=True):
-    """An old memory judged by the first use, then (optionally) a new look-alike."""
-    put(w.folder, "old-one", OLD, "2026-11-01")
-    assert mem.main(["--root", str(w.store), "settle", "log"]) == 0
-    if new:
-        put(w.folder, "new-one", NEW, "2026-11-16")
-
-
-def settle_run(w, *args, mode="good", env=None):
-    return subprocess.run(
-        [*SETTLE, "run", "--store", str(w.store), "--claude", str(w.fake), *args],
-        env={**os.environ, "FAKE_MODE": mode, **(env or {})},
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-
-
-def calls(w):
-    return len(w.calls.read_text().splitlines()) if w.calls.exists() else 0
-
-
-def status(w):
-    return json.loads((w.state / "status.json").read_text())
-
-
-def wait_status(w, seconds=30):
-    end = time.time() + seconds
-    while time.time() < end:
-        if (w.state / "status.json").exists() and status(w).get("state") in {"ok", "failed"}:
-            return True
-        time.sleep(0.2)
-    return False
-
-
-def text_of(w, capsys):
-    capsys.readouterr()
-    assert mem.main(["--root", str(w.store), "session-index"]) == 0
-    return capsys.readouterr().out
+def slow_process(test):
+    """A real process, a detached run or a negative wait: the slow tier, and it needs `uv`."""
+    return pytest.mark.slow(needs_uv(test))
 
 
 def test_a_run_with_pairs_starts_one_limited_session_and_applies_the_verdicts(world):
@@ -190,12 +110,7 @@ def test_a_bad_session_is_a_failure_that_applies_nothing_and_shows_at_session_st
         if ln.startswith("Automatic settling failed")
     ]
     assert len(line) == 1 and why in line[0] and "mem-settle ack" in line[0]
-    subprocess.run(
-        [*SETTLE, "ack", "--store", str(world.store)],
-        env=os.environ,
-        check=True,
-        capture_output=True,
-    )
+    assert settle_main("ack", "--store", str(world.store)).returncode == 0
     assert "Automatic settling failed" not in text_of(world, capsys)
 
 
@@ -226,18 +141,36 @@ def test_a_held_lock_makes_a_second_run_exit_silently(world):
 
 def test_dry_run_starts_and_changes_nothing(world):
     seed(world)
-    done = subprocess.run(
-        [*SETTLE, "run", "--dry-run", "--store", str(world.store), "--minutes", "0"],
-        env=os.environ,
-        capture_output=True,
-        text=True,
-        check=False,
-    )
+    done = settle_main("run", "--dry-run", "--store", str(world.store), "--minutes", "0")
     assert (
         "would start" in done.stdout
         and calls(world) == 0
         and not (world.state / "status.json").exists()
     )
+
+
+@slow_process
+def test_self_check_passes_in_process(monkeypatch, capsys):
+    """`--self-check` points the process environment at a temporary folder; the monkeypatch puts it back."""
+    for name in ("MEM_DATA", "XDG_DATA_HOME", "MEM_PROJECT", "XDG_CONFIG_HOME", "MEM_MEMORIES"):
+        monkeypatch.setenv(name, "x")
+    assert settle.main(["--self-check"]) == 0
+    assert "self-check passed" in capsys.readouterr().out
+
+
+@slow_process
+def test_the_launcher_runs_every_command_as_a_process(world):
+    """`run`, `--dry-run`, `status` and `ack` through `bin/mem-settle`: the exit codes and the output of a real process."""
+    seed(world)
+    store = ["--store", str(world.store)]
+    dry = settle_process(world, "run", "--dry-run", *store, "--minutes", "0")
+    assert dry.returncode == 0 and "would start" in dry.stdout and calls(world) == 0
+    done = settle_process(world, "run", *store, "--claude", str(world.fake))
+    assert done.returncode == 0 and not done.stdout and not done.stderr and calls(world) == 1
+    shown = settle_process(world, "status", *store)
+    assert shown.returncode == 0 and "state ok" in shown.stdout
+    acked = settle_process(world, "ack", *store)
+    assert acked.returncode == 0 and "acknowledged" in acked.stdout
 
 
 def test_the_session_start_text_has_one_settled_line_until_ack_or_undo(world, capsys):
@@ -257,27 +190,7 @@ def test_the_session_start_text_has_one_settled_line_until_ack_or_undo(world, ca
 # ---- the trigger in the write path ----
 
 
-@pytest.fixture
-def on(monkeypatch, world):
-    monkeypatch.setenv(settle_state.ENV_FLAG, "1")
-    monkeypatch.setenv(settle_state.ENV_MINUTES, "30")
-    monkeypatch.setenv(settle_state.ENV_CLAUDE, str(world.fake))
-
-
-def remember(w, *extra, claim=NEW):
-    return mem.main([
-        "--root",
-        str(w.store),
-        "remember",
-        "--global",
-        "--kind",
-        "lesson",
-        "--claim",
-        claim,
-        *extra,
-    ])
-
-
+@slow_process
 def test_a_global_write_starts_the_run_when_the_variables_are_set(world, on):
     seed(world, new=False)
     started = time.time()
@@ -285,6 +198,7 @@ def test_a_global_write_starts_the_run_when_the_variables_are_set(world, on):
     assert wait_status(world) and status(world)["state"] == "ok" and calls(world) == 1
 
 
+@slow_process
 def test_a_memory_edit_starts_the_run_too(world, on, capsys):
     seed(world, new=False)
     put(world.folder, "new-one", "A different claim about zebra windows.", "2026-11-16")
@@ -310,6 +224,7 @@ def test_a_memory_edit_starts_the_run_too(world, on, capsys):
     assert wait_status(world) and calls(world) == 1
 
 
+@slow_process
 def test_no_variable_no_trigger(world, monkeypatch):
     seed(world, new=False)
     for name in (settle_state.ENV_FLAG, settle_state.ENV_MINUTES, settle_state.ENV_CLAUDE):
@@ -319,6 +234,7 @@ def test_no_variable_no_trigger(world, monkeypatch):
     assert calls(world) == 0 and not (world.state / "status.json").exists()
 
 
+@slow_process
 def test_a_pipeline_write_does_not_trigger(world, on):
     seed(world, new=False)
     assert remember(world, "--origin", "pipeline") == 0
@@ -326,6 +242,7 @@ def test_a_pipeline_write_does_not_trigger(world, on):
     assert calls(world) == 0 and not (world.state / "status.json").exists()
 
 
+@slow_process
 def test_a_project_write_does_not_trigger(world, on, tmp_path, monkeypatch):
     seed(world, new=False)
     project = tmp_path / "proj"
@@ -351,6 +268,7 @@ def test_a_broken_trigger_never_fails_the_write(world, on, monkeypatch):
     assert remember(world, claim="Another unrelated claim about zebras.") == 0
 
 
+@slow_process
 def test_a_recent_apply_keeps_the_trigger_quiet(world, on):
     seed(world, new=False)
     state = settle_verdicts.load_state(world.folder)
@@ -373,6 +291,7 @@ def hook_env(w, **extra):
     }
 
 
+@slow_process
 def test_session_start_hook_exports_the_variables_and_initializes_the_state_only_when_on(world):
     put(world.folder, "old-one", OLD, "2026-11-01")
     off = world.tmp / "env-off"
@@ -409,6 +328,7 @@ def test_session_start_hook_exports_the_variables_and_initializes_the_state_only
     )
 
 
+@slow_process
 def test_session_end_hook_starts_the_run_only_when_the_option_is_true(world):
     seed(world)
     for value in ("false", ""):
