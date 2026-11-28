@@ -17,16 +17,20 @@ def inprocess_mem(
     `pipeline.mem` does; the environment, folder and standard input come back after the call, also on an error."""
     saved_env, saved_cwd, saved_stdin = dict(os.environ), Path.cwd(), sys.stdin
     out, err = io.StringIO(), io.StringIO()
-    os.environ.clear()
-    os.environ.update({**env, "MEM_STORE": str(store)})
-    os.chdir(store)
-    sys.stdin = io.StringIO(stdin or "")
     try:
+        os.environ.clear()
+        os.environ.update({**env, "MEM_STORE": str(store)})
+        os.chdir(store)
+        sys.stdin = io.StringIO(stdin or "")
         with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
             try:
                 code = mem.main(list(args))
             except SystemExit as stop:
-                code = stop.code if isinstance(stop.code, int) else int(stop.code is not None)
+                if isinstance(stop.code, int) or stop.code is None:
+                    code = stop.code or 0
+                else:  # a process prints the message to stderr and exits 1
+                    print(stop.code, file=sys.stderr)
+                    code = 1
     finally:
         sys.stdin = saved_stdin
         os.chdir(saved_cwd)

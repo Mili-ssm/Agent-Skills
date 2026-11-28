@@ -93,17 +93,25 @@ def seed(w, new=True):
 
 
 def settle_main(*argv):
-    """`settle.main(argv)` with its output captured; the process environment must come back unchanged, but for the
-    `MEM_RUNNER` that `--runner` pins on purpose (the caller's monkeypatch restores it)."""
-    before = dict(os.environ)
+    """`settle.main(argv)` with its output captured; the process environment must come back unchanged. `--runner`
+    pins `MEM_RUNNER` on purpose: it is registered with a monkeypatch (and so restored) around the call, and the
+    environment is compared without it."""
     out, err = io.StringIO(), io.StringIO()
-    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
-        code = settle.main(list(argv))
-    after = dict(os.environ)
-    if "--runner" in argv:
-        after["MEM_RUNNER"] = before.get("MEM_RUNNER", "")
-        before["MEM_RUNNER"] = before.get("MEM_RUNNER", "")
-    assert after == before
+    with pytest.MonkeyPatch.context() as patch:
+        current = os.environ.get("MEM_RUNNER")
+        patch.setenv("MEM_RUNNER", "")  # records the original state (absent or set) for the undo
+        if current is None:
+            patch.delenv("MEM_RUNNER")
+        else:
+            patch.setenv("MEM_RUNNER", current)
+        before = dict(os.environ)
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = settle.main(list(argv))
+        if "--runner" not in argv:  # only the flag may change it
+            assert os.environ.get("MEM_RUNNER") == current
+        assert {k: v for k, v in os.environ.items() if k != "MEM_RUNNER"} == {
+            k: v for k, v in before.items() if k != "MEM_RUNNER"
+        }
     return SimpleNamespace(returncode=code, stdout=out.getvalue(), stderr=err.getvalue())
 
 

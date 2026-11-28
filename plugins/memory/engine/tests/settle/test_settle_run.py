@@ -149,6 +149,12 @@ def test_dry_run_starts_and_changes_nothing(world):
     )
 
 
+def test_the_runner_flag_does_not_leak_into_later_tests(world):
+    done = settle_main("run", "--dry-run", "--runner", "codex", "--store", str(world.store))
+    assert done.returncode == 0
+    assert "MEM_RUNNER" not in os.environ
+
+
 @slow_process
 def test_self_check_passes_in_process(monkeypatch, capsys):
     """`--self-check` points the process environment at a temporary folder; the monkeypatch puts it back."""
@@ -160,7 +166,7 @@ def test_self_check_passes_in_process(monkeypatch, capsys):
 
 @slow_process
 def test_the_launcher_runs_every_command_as_a_process(world):
-    """`run`, `--dry-run`, `status` and `ack` through `bin/mem-settle`: the exit codes and the output of a real process."""
+    """`run`, `--dry-run`, `status`, `ack` and `--self-check` through `bin/mem-settle`: the exit codes and the output of a real process."""
     seed(world)
     store = ["--store", str(world.store)]
     dry = settle_process(world, "run", "--dry-run", *store, "--minutes", "0")
@@ -171,6 +177,8 @@ def test_the_launcher_runs_every_command_as_a_process(world):
     assert shown.returncode == 0 and "state ok" in shown.stdout
     acked = settle_process(world, "ack", *store)
     assert acked.returncode == 0 and "acknowledged" in acked.stdout
+    checked = settle_process(world, "--self-check")
+    assert checked.returncode == 0 and "self-check passed" in checked.stdout
 
 
 def test_the_session_start_text_has_one_settled_line_until_ack_or_undo(world, capsys):
