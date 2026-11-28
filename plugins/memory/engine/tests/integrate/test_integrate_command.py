@@ -537,3 +537,24 @@ def test_io_failure_rolls_back_or_leaves_recovery(store_with_part, monkeypatch, 
     if rollback_fails:
         assert store.mem("synthesis", "integrate", "--recover")[0] == 0
     assert (store.snapshot(), store.log_lines()) == before
+
+
+def test_legacy_log_entries_preserve_group_detection_and_line_boundaries(store_with_part):
+    store = store_with_part
+    group = "c" * 32
+    log = store.root / ".curation-log"
+    original = log.read_bytes()
+    legacy = json.dumps(
+        {"handle": "legacy", "group": group, "before": "a\u2028b"}, ensure_ascii=False
+    )
+    log.write_bytes(original + b"malformed legacy\n" + legacy.encode())
+    path = store.write("rows-legacy.txt", row("n-new", store) + "\n")
+    code, _, err = store.mem("synthesis", "integrate", path, "--group", group)
+    assert code == USAGE_EXIT and "already committed" in err
+    assert log.read_bytes() == original + b"malformed legacy\n" + legacy.encode()
+    new_group = "d" * 32
+    code, _, err = store.mem("synthesis", "integrate", path, "--group", new_group)
+    assert (code, err) == (0, "")
+    lines = log.read_text(encoding="utf-8").split("\n")
+    assert lines[-2] and json.loads(lines[-2])["group"] == new_group
+    assert legacy in lines

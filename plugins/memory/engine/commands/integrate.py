@@ -18,6 +18,7 @@ from typing import TYPE_CHECKING, Any
 import yaml
 from core import safe_io
 from core.file_journal import FileJournal
+from integrate.log import log_entries
 from integrate.rows import check_claim, parse_rows
 from memories import records
 from notes import note as note_files
@@ -343,7 +344,10 @@ def _write(root: Path, changes: dict[Path, tuple[bytes, bytes]], group: str) -> 
         "integrate",
         group=group,
     ).encode("utf-8")
-    writes = {**changes, log: (old_log, (old_log or b"") + entries)}
+    prefix = old_log or b""
+    if prefix and not prefix.endswith(b"\n"):
+        prefix += b"\n"
+    writes = {**changes, log: (old_log, prefix + entries)}
     journal.publish(writes)
     try:
         for path, (_, after) in writes.items():
@@ -365,10 +369,8 @@ def _check_group(root: Path, group: str) -> None:
         raise ValueError("invalid integration group")
     log = root / records.CURATION_LOG
     safe_io.refuse_symlink_chain(root, log)
-    if log.exists():
-        for line in log.read_text(encoding="utf-8").splitlines():
-            if json.loads(line).get("group") == group:
-                raise ValueError("integration group already committed")
+    if any(entry.get("group") == group for _, entry in log_entries(root)):
+        raise ValueError("integration group already committed")
 
 
 def _check_notes(root: Path, rows: list[Row], filename: str) -> None:
