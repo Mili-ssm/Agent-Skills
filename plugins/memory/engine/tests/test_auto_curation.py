@@ -850,5 +850,39 @@ def test_unknown_split_spend_stops_the_run_and_marks_retry(world, monkeypatch):
     assert s["state"] == "failed" and s["retry"] == ["split"]
 
 
+def test_split_spend_over_its_budget_without_failures_stops_and_keeps_the_mark(world, monkeypatch):
+    memories(world, 3)
+    mod, _, _ = _with_split(world, monkeypatch, [_job(0.1)], [_split_result(0.95)])
+    mod.cmd_run(world.store, str(world.fake), "1.0", 3)
+    s = status(world)
+    assert s["retry"] == ["split"] and s["state"] == "failed" and "over the budget" in s["reason"]
+
+
+def test_integrate_spend_over_its_budget_stops_the_run_and_keeps_the_mark(world, monkeypatch):
+    memories(world, 3)
+    mod, _, budgets = _with_split(world, monkeypatch, [_job(2.0)], [])
+    mod.cmd_run(world.store, str(world.fake), "1.0", 3)
+    s = status(world)
+    assert budgets == [] and "integrate" in s["retry"]
+
+
+def test_split_spending_its_whole_budget_stays_within_the_run_budget(world, monkeypatch):
+    memories(world, 3)
+    mod, _, budgets = _with_split(world, monkeypatch, [_job(0.1)], [_split_result(0.85)])
+    mod.cmd_run(world.store, str(world.fake), "1.0", 3)
+    s = status(world)
+    assert budgets == [pytest.approx(0.85)]
+    assert s["state"] == "ok" and s["cost"] <= 1.0 + 1e-9 and s["retry"] == []
+
+
+def test_a_split_abstention_clears_the_retry_without_a_failure(world, monkeypatch):
+    memories(world, 3)
+    declined = SimpleNamespace(**{**_split_result(0.03).__dict__, "declined": True})
+    mod, _, _ = _with_split(world, monkeypatch, [_job(0.0)], [declined])
+    mod.cmd_run(world.store, str(world.fake), "1.0", 3)
+    s = status(world)
+    assert s["state"] == "ok" and s["retry"] == [] and "split:" not in session_text(world)
+
+
 def mod_no_cost():
     return sp.NO_COST

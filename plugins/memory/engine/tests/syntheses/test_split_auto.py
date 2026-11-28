@@ -92,17 +92,46 @@ def test_valid_proposal_applies_and_undo_restores(world, monkeypatch):
     assert {p: b for p, b in after.items() if not skip & set(p.parts)} == before
 
 
-def test_checker_abstains_leaves_store_unchanged(world, monkeypatch):
+def abstain(cmd):
+    return stream(json.dumps({"digest": digest_in(cmd), "verdict": "abstain"}))
+
+
+def test_checker_abstention_is_a_recorded_decision_not_a_failure(world, monkeypatch):
     root, body, _ = world
-    Fake(
-        monkeypatch,
-        editor(body),
-        lambda c: stream(json.dumps({"digest": digest_in(c), "verdict": "abstain"})),
-    )
+    Fake(monkeypatch, editor(body), abstain)
     before = snapshot(root)
     result = run(root)
-    assert result.group is None and any("did not approve" in f for f in result.failures)
-    assert snapshot(root) == before
+    assert result.group is None and result.declined and not result.failures
+    declined = split_auto.state_folder(root) / split_auto.DECLINED
+    assert len(json.loads(declined.read_text())) == 1
+    skip = {declined}
+    assert {p: b for p, b in snapshot(root).items() if p not in skip} == before
+
+
+def test_declined_candidate_is_skipped_while_its_snapshot_is_unchanged(world, monkeypatch):
+    root, body, _ = world
+    Fake(monkeypatch, editor(body), abstain)
+    run(root)
+    fake = Fake(monkeypatch)  # any session would pop from an empty queue
+    again = run(root)
+    assert not fake.argvs and not again.failures and again.cost == 0 and not again.declined
+
+
+def test_declined_candidate_is_proposed_again_after_its_snapshot_changes(world, monkeypatch):
+    root, body, _ = world
+    Fake(monkeypatch, editor(body), abstain)
+    run(root)
+    note = root / "knowledge/test/n5.md"
+    before = sp.mem(root, {}, "synthesis", "split", "--candidate", "s:parent#part", "child")
+    note.write_text(note.read_text() + "\nA new line.\n")
+    after = sp.mem(root, {}, "synthesis", "split", "--candidate", "s:parent#part", "child")
+    if (
+        json.loads(before.stdout)["proposal"]["expected"]
+        == json.loads(after.stdout)["proposal"]["expected"]
+    ):
+        pytest.skip("this edit does not change the snapshot")
+    fake = Fake(monkeypatch, editor(body), abstain)
+    assert run(root).declined and not fake.steps
 
 
 def test_wrong_digest_does_not_apply(world, monkeypatch):

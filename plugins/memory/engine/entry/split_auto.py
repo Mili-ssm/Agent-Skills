@@ -38,6 +38,7 @@ EDITOR_KEYS = {"parent_text", "child_heading", "child_text"}
 CHECKER_KEYS = {"digest", "verdict"}
 APPROVE = "approve"
 INTENT = "intent.json"
+DECLINED = "declined.json"
 FAILURE_CUT = integrate.FAILURE_CUT
 
 
@@ -48,6 +49,7 @@ class SplitResult:
     failures: list[str] = field(default_factory=list)
     group: str | None = None
     undo: str | None = None
+    declined: bool = False  # the checker abstained: a decision, recorded, not a failure
 
 
 def state_folder(store: Path) -> Path:
@@ -92,6 +94,32 @@ class Run:
         fd = os.open(self.root / "log.txt", os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o600)
         with os.fdopen(fd, "a") as f:
             f.write(f"{time.strftime('%H:%M:%S')} {text}\n")
+
+    @property
+    def declined_file(self) -> Path:
+        return self.folder / DECLINED
+
+    def declined(self) -> list[dict]:
+        try:
+            data = json.loads(self.declined_file.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return []
+        return [d for d in data if isinstance(d, dict)] if isinstance(data, list) else []
+
+    @staticmethod
+    def decline_key(info: dict) -> dict:
+        base = info["proposal"]
+        return {"part": base["part"], "topic": base["topic"], "expected": base["expected"]}
+
+    def is_declined(self, info: dict) -> bool:
+        return self.decline_key(info) in self.declined()
+
+    def decline(self, info: dict) -> None:
+        """Remembers an abstention so the same snapshot is not proposed (and paid for) again."""
+        jobs.private_dir(self.folder)
+        write_private(self.declined_file, json.dumps([*self.declined(), self.decline_key(info)]))
+        self.result.declined = True
+        self.log("the checker abstained: candidate declined until its snapshot changes")
 
     def fail(self, text: str) -> None:
         self.result.failures.append(text)
@@ -303,6 +331,9 @@ def pick(run: Run) -> dict | None:  # ruff: ignore[complex-structure]
         if info.get("conflicts"):
             run.log(f"skipped s:{part} {topic}: conflicts with {info['conflicts']}")
             continue
+        if run.is_declined(info):
+            run.log(f"skipped s:{part} {topic}: the checker abstained on this snapshot")
+            continue
         return info
     run.log("every split candidate is ambiguous")
     return None
@@ -361,7 +392,7 @@ def check(run: Run, info: dict, proposal: dict) -> bool:
         run.fail("the checker answer is malformed or names another proposal: nothing applied")
         return False
     if verdict["verdict"] != APPROVE:
-        run.fail(f"the checker did not approve ({verdict['verdict'][:40]}): nothing applied")
+        run.decline(info)
         return False
     return True
 

@@ -246,6 +246,14 @@ def _synthesize(ctx: RunContext, acct: dict, env: dict) -> None:
                     acct["failures"].append(f"topic {row['topic']}: {row['status']}")
 
 
+def _overspent(cost: float, remaining: float, log, phase: str) -> bool:
+    """A phase that spent more than the budget it was given: logged; the caller stops the run and keeps its mark."""
+    over = cost > remaining + integrate.EPSILON
+    if over:
+        log(f"{phase}: spent more than the budget it was given")
+    return over
+
+
 def _integrate(ctx: RunContext, acct: dict) -> None:
     """Joins loose notes to their syntheses with the budget left. No budget left is no start: the phase stays marked
     for retry without a failure. A failure, or a halt on spend or on an unsettled intent, stops the run."""
@@ -270,12 +278,14 @@ def _integrate(ctx: RunContext, acct: dict) -> None:
             f"undo: mem-integrate --undo {record.run_id}"
         )
     log(f"integrate: cost={record.cost:.3f} failures={len(record.failures)}")
-    if record.failures:
+    over = _overspent(record.cost, remaining, log, INTEGRATE)
+    if record.failures or over:
         acct["retry"].add(INTEGRATE)
     else:
         acct["retry"].discard(INTEGRATE)
-    if record.failures or job.spend_halted or job.unresolved:
-        acct["stop"] = True
+    acct["stop"] = acct["stop"] or bool(
+        record.failures or over or job.spend_halted or job.unresolved
+    )
 
 
 def _split(ctx: RunContext, acct: dict) -> None:
@@ -298,6 +308,8 @@ def _split(ctx: RunContext, acct: dict) -> None:
     log(f"split: cost={result.cost:.3f} failures={len(result.failures)}")
     if result.failures or not result.cost_known:
         acct["stop"] = True
+    elif _overspent(result.cost, remaining, log, SPLIT):
+        acct["stop"] = True  # the mark stays
     else:
         acct["retry"].discard(SPLIT)
 
