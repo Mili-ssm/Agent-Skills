@@ -8,6 +8,7 @@ import pytest
 from core import jobs, safe_io
 from memories import records
 from notes import index as index_files
+from research import checks as research_checks
 from settle import verdicts as settle_verdicts
 from syntheses import project as ps
 
@@ -15,6 +16,7 @@ TODAY = datetime.date(2026, 11, 24)
 MODE_GROUP_READABLE = 0o644
 MODE_PRIVATE = 0o600
 EXIT_REFUSED = 2
+USAGE_ERROR = 2  # the exit code of a refused `mem` call
 
 
 def memory(folder, claim="Keep the cache warm."):
@@ -351,3 +353,175 @@ def test_unsafe_path_from_a_command_is_a_refusal_not_a_traceback(tmp_path, monke
         and "Traceback" not in err
     )
     assert list(target.iterdir()) == []
+
+
+def test_append_text_creates_a_new_file_with_the_default_mode_and_appends(tmp_path):
+    log = tmp_path / "log.txt"
+    safe_io.append_text(log, "a\n")
+    safe_io.append_text(log, "b")
+    assert log.read_text() == "a\nb"
+    mask = os.umask(0)
+    os.umask(mask)
+    assert stat.S_IMODE(log.stat().st_mode) == MODE_GROUP_READABLE & ~mask
+
+
+def test_append_text_refuses_a_symlink_target_and_a_dangling_one(tmp_path):
+    victim = tmp_path / "victim.txt"
+    victim.write_text("precious")
+    for link, target in (("live", victim), ("dangling", tmp_path / "absent")):
+        (tmp_path / link).symlink_to(target)
+        with pytest.raises(OSError):
+            safe_io.append_text(tmp_path / link, "x")
+    assert victim.read_text() == "precious"
+    assert not (tmp_path / "absent").exists()
+
+
+def test_body_file_allowed_in_a_sandbox(tmp_path, monkeypatch):
+    inside, outside = tmp_path / "in", tmp_path / "out"
+    inside.mkdir()
+    outside.mkdir()
+    (inside / "ok.md").write_text("x")
+    (outside / "secret.md").write_text("x")
+    monkeypatch.setenv("MEM_SANDBOX", "1")
+    monkeypatch.delenv("MEM_SANDBOX_ROOTS", raising=False)
+    monkeypatch.chdir(inside)
+    assert safe_io.body_file_allowed("-")
+    assert safe_io.body_file_allowed(str(inside / "ok.md"))
+    assert safe_io.body_file_allowed("ok.md")
+    assert not safe_io.body_file_allowed(str(outside / "secret.md"))
+    monkeypatch.setenv("MEM_SANDBOX_ROOTS", str(outside))
+    assert safe_io.body_file_allowed(str(outside / "secret.md"))
+
+
+def test_sandbox_refuses_network_import_urls_and_outside_body_files(
+    hub_root, tmp_path, monkeypatch, capsys
+):
+    inside, outside = tmp_path / "in", tmp_path / "out"
+    inside.mkdir()
+    outside.mkdir()
+    body = outside / "body.md"
+    body.write_text("## Claim\n\nx\n")
+    monkeypatch.setenv("MEM_SANDBOX", "1")
+    monkeypatch.setenv("MEM_SANDBOX_ROOTS", str(inside))
+    monkeypatch.chdir(inside)
+    with pytest.raises(research_checks.FetchRefusedError, match="network access is off"):
+        research_checks.fetch_raw("http://example.com/", lambda _: 10)
+    assert mem.main(["--root", str(hub_root), "import", str(outside)]) == USAGE_ERROR
+    assert mem.main(["--root", str(hub_root), "fetch-sources"]) == USAGE_ERROR
+    assert (
+        mem.main([
+            "--root",
+            str(hub_root),
+            "new",
+            "literature",
+            "--url",
+            "http://example.com/x",
+            "--title",
+            "T",
+            "--author",
+            "A",
+            "--year",
+            "2020",
+            "--kind",
+            "paper",
+            "--level",
+            "basic",
+            "--slug",
+            "t",
+            "--topics",
+            "computing",
+        ])
+        == USAGE_ERROR
+    )
+    assert (
+        mem.main([
+            "--root",
+            str(hub_root),
+            "new",
+            "knowledge",
+            "--slug",
+            "s",
+            "--claim",
+            "c",
+            "--topics",
+            "biology",
+            "--confidence",
+            "low",
+            "--level",
+            "beginner",
+            "--origin",
+            "research",
+            "--body-file",
+            str(body),
+        ])
+        == USAGE_ERROR
+    )
+    assert "outside the folders" in capsys.readouterr().err
+    near = inside / "body.md"
+    near.write_text("## Claim\n\nx\n")
+    link = inside / "link.md"
+    link.symlink_to(body)
+    assert (
+        mem.main([
+            "--root",
+            str(hub_root),
+            "new",
+            "knowledge",
+            "--slug",
+            "s",
+            "--claim",
+            "c",
+            "--topics",
+            "biology",
+            "--confidence",
+            "low",
+            "--level",
+            "beginner",
+            "--origin",
+            "research",
+            "--body-file",
+            str(link),
+        ])
+        == USAGE_ERROR
+    )  # a symlink out of the roots is outside
+    monkeypatch.delenv("MEM_SANDBOX")
+    with pytest.raises(
+        research_checks.FetchError
+    ):  # without the sandbox the call goes on (refused later: no host)
+        research_checks.fetch_raw("ftp://example.com/", lambda _: 10)
+
+
+@pytest.mark.parametrize(
+    "key", ["body_file", "note_body_file", "summary_file", "from_file", "file"]
+)
+def test_sandbox_checks_every_file_option(tmp_path, monkeypatch, key):
+    inside, outside = tmp_path / "in", tmp_path / "out"
+    inside.mkdir()
+    outside.mkdir()
+    (outside / "secret.txt").write_text("secret")
+    monkeypatch.setenv("MEM_SANDBOX", "1")
+    monkeypatch.setenv("MEM_SANDBOX_ROOTS", str(inside))
+    monkeypatch.chdir(inside)
+    assert safe_io.sandbox_refusal("synthesis", {key: str(outside / "secret.txt")})
+    assert safe_io.sandbox_refusal("synthesis", {key: str(inside / "ok.md")}) is None
+
+
+@pytest.mark.parametrize(
+    "key,value", [("all_projects", True), ("project", "other"), ("project", ["other"])]
+)
+def test_sandbox_refuses_other_projects(monkeypatch, key, value):
+    monkeypatch.setenv("MEM_SANDBOX", "1")
+    refusal = safe_io.sandbox_refusal("search", {key: value})
+    assert refusal is not None and "off in this session" in refusal
+    assert safe_io.sandbox_refusal("search", {key: [] if key == "project" else False}) is None
+    assert safe_io.sandbox_refusal("curate", {"project": None, "is_project": True}) is None
+    monkeypatch.delenv("MEM_SANDBOX")
+    assert safe_io.sandbox_refusal("search", {key: value}) is None
+
+
+def test_sandbox_refuses_all_projects_on_the_command_line(monkeypatch, capsys):
+    monkeypatch.setenv("MEM_SANDBOX", "1")
+    assert mem.main(["search", "x", "--all-projects"]) == USAGE_ERROR
+    assert "--all-projects is off in this session" in capsys.readouterr().err
+    assert mem.main(["memories", "--project", "other"]) == USAGE_ERROR
+    assert "--project is off in this session" in capsys.readouterr().err
