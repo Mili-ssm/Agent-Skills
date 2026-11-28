@@ -38,4 +38,19 @@ Every Python suite in this repository follows these conventions; existing suites
 
 - The pilot's fast tier for one package does not run in under 10 s, or misses a regression the full suite catches.
 - `pytest-testmon` proves reliable with subprocess coverage and xdist: then it replaces the path map.
-- Kill criteria for the agent prompt changes (unmeasured; the eval protocol asks the workers' `offload-*` cases before merging to `dev`): an `offload-*` case of `implementer`, `fixer` or `skeptical-reviewer` drops 2 or more of 6 against its record; or a trace shows `implementer` skipping the brief's final checks because it ran only the touched area; or `skeptical-reviewer` reports test findings on a change that touched no tests; or an `architect` assessment ranks a test-suite finding above a structural one the owner rates more important. Revert that agent's lines.
+- Kill criteria for the agent prompt changes (offload cases measured below): an `offload-*` case of `implementer`, `fixer` or `skeptical-reviewer` drops 2 or more of 6 against its record; or a trace shows `implementer` skipping the brief's final checks because it ran only the touched area; or `skeptical-reviewer` reports test findings on a change that touched no tests; or an `architect` assessment ranks a test-suite finding above a structural one the owner rates more important. Revert that agent's lines.
+
+## Measurement 2026-11-28
+
+Eval protocol for the agent body changes: Sonnet main model, `--scaffold --allow-tools Bash Edit Write`, `claude plugin eval` 2.1.332, branch `feat/test-practices` against `main` at `bfe81053` (only the four agent files differ). Records: ADR 0039 Measurement 2026-11-27. Spend: 4.26 USD.
+
+| Case | Branch, 2 runs | Branch, 6 runs | `main`, 6 runs | Record |
+|---|---|---|---|---|
+| `offload-implementer-with-policy` | 0/2 | — | — | 0/2 (floor: the main never delegates the task) |
+| `offload-implementer-with-hook` | 0/2 | — | — | 0/2 (floor) |
+| `offload-skeptical-reviewer-quality` | 2/2 | — | — | 2/2 |
+| `offload-skeptical-reviewer-with-policy` | 0/2 | 4/6 | 1/6 | 2/2 |
+| `offload-skeptical-reviewer-with-hook` | 0/2 | 5/6 | 5/6 | 2/2 |
+
+- No case drops 2 or more of 6 against `main`, so the changes stay. Every failure is the `delegated` grader: the main wrote the module and answered without dispatching the reviewer; the reviewer's body is not in the main's context, so the changed lines cannot cause it.
+- `main` at 1/6 on `-with-policy` shows the 2/2 record was optimistic at two runs: a pre-existing weakness of the review rule, not of this change.

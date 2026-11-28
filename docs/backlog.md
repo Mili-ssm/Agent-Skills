@@ -52,6 +52,7 @@ Done 2026-11-25 (branch `feat/repo-tooling`, ADR 0029): Q1, Q2, Q3, A9, A10, B9â
 
 | Pri | ID | Task | Check |
 |---|---|---|---|
+| medium | â€” | `offload-skeptical-reviewer-with-policy` dispatched the reviewer in 1/6 runs on `main` and 4/6 on the 1.6.0 branch (record 2/2 at two runs): the main writes a 60-line module and answers without a review | ADR 0040 Measurement 2026-11-28; rerun at 6 runs after a change to the review rule |
 | high | B1b | Remainder of B1: the `skeptical-reviewer` description and README row still name change review only | Eval protocol |
 | medium | B2 | `doc-curator` applies edits only on `Mode: apply` | One trace |
 | medium | P2 | `pre-mortem` description opens with another agent's name | Eval protocol |
