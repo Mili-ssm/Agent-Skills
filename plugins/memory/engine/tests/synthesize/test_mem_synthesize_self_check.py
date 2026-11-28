@@ -3,7 +3,10 @@
 import subprocess
 import sys
 
+import pytest
 from support.paths import ENGINE
+
+pytestmark = pytest.mark.slow
 
 RUN = ENGINE / "run.py"
 

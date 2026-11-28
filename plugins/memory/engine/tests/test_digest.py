@@ -843,6 +843,7 @@ def test_a_broken_digest_file_leaves_the_grouped_block(tmp_path, monkeypatch, ca
     assert _run(capsys, "session-index") == grouped
 
 
+@pytest.mark.slow
 def test_the_hooks_pass_the_digest_value(tmp_path):
     home, store, proj, data = (
         tmp_path / "home",
@@ -930,6 +931,7 @@ def test_the_hooks_pass_the_digest_value(tmp_path):
     assert "export MEM_RULES_LAYOUT=digest" in envfile.read_text().splitlines()
 
 
+@pytest.mark.slow
 def test_session_start_text_stays_printable(tmp_path, monkeypatch, capsys):
     """As many lessons as load (the longest short forms) and many more left out, a full digest and a full index."""
     folder, _proj, data = _store(tmp_path, monkeypatch, n=0)

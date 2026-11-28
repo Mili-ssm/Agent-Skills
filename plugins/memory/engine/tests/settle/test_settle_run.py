@@ -125,6 +125,7 @@ def text_of(w, capsys):
     return capsys.readouterr().out
 
 
+@pytest.mark.slow
 def test_a_run_with_pairs_starts_one_limited_session_and_applies_the_verdicts(world):
     seed(world)
     done = settle_run(world)
@@ -152,6 +153,7 @@ def test_a_run_with_pairs_starts_one_limited_session_and_applies_the_verdicts(wo
     assert "status: active" in (world.folder / "new-one.md").read_text()
 
 
+@pytest.mark.slow
 def test_a_run_without_pairs_starts_no_session(world):
     seed(world, new=False)
     put(world.folder, "other-one", "Zebra migration windows differ per region.", "2026-11-16")
@@ -160,6 +162,7 @@ def test_a_run_without_pairs_starts_no_session(world):
     assert status(world)["state"] == "ok" and status(world)["pairs"] == 0
 
 
+@pytest.mark.slow
 def test_nothing_new_starts_nothing_and_leaves_no_status(world):
     seed(world, new=False)
     assert (
@@ -169,6 +172,7 @@ def test_nothing_new_starts_nothing_and_leaves_no_status(world):
     )
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize(
     "mode,why",
     [("nofile", "no verdicts file"), ("badjson", "not valid JSON"), ("error", "session failed")],
@@ -196,6 +200,7 @@ def test_a_bad_session_is_a_failure_that_applies_nothing_and_shows_at_session_st
     assert "Automatic settling failed" not in text_of(world, capsys)
 
 
+@pytest.mark.slow
 def test_a_failed_run_is_not_retried_within_the_minutes(world):
     seed(world)
     settle_run(world, "--minutes", "30", mode="nofile")
@@ -221,6 +226,7 @@ def test_a_held_lock_makes_a_second_run_exit_silently(world):
         os.close(fd)
 
 
+@pytest.mark.slow
 def test_dry_run_starts_and_changes_nothing(world):
     seed(world)
     done = subprocess.run(
@@ -237,6 +243,7 @@ def test_dry_run_starts_and_changes_nothing(world):
     )
 
 
+@pytest.mark.slow
 def test_the_session_start_text_has_one_settled_line_until_ack_or_undo(world, capsys):
     seed(world)
     settle_run(world)
@@ -275,6 +282,7 @@ def remember(w, *extra, claim=NEW):
     ])
 
 
+@pytest.mark.slow
 def test_a_global_write_starts_the_run_when_the_variables_are_set(world, on):
     seed(world, new=False)
     started = time.time()
@@ -282,6 +290,7 @@ def test_a_global_write_starts_the_run_when_the_variables_are_set(world, on):
     assert wait_status(world) and status(world)["state"] == "ok" and calls(world) == 1
 
 
+@pytest.mark.slow
 def test_a_memory_edit_starts_the_run_too(world, on, capsys):
     seed(world, new=False)
     put(world.folder, "new-one", "A different claim about zebra windows.", "2026-11-16")
@@ -307,6 +316,7 @@ def test_a_memory_edit_starts_the_run_too(world, on, capsys):
     assert wait_status(world) and calls(world) == 1
 
 
+@pytest.mark.slow
 def test_no_variable_no_trigger(world, monkeypatch):
     seed(world, new=False)
     for name in (settle_state.ENV_FLAG, settle_state.ENV_MINUTES, settle_state.ENV_CLAUDE):
@@ -316,6 +326,7 @@ def test_no_variable_no_trigger(world, monkeypatch):
     assert calls(world) == 0 and not (world.state / "status.json").exists()
 
 
+@pytest.mark.slow
 def test_a_pipeline_write_does_not_trigger(world, on):
     seed(world, new=False)
     assert remember(world, "--origin", "pipeline") == 0
@@ -323,6 +334,7 @@ def test_a_pipeline_write_does_not_trigger(world, on):
     assert calls(world) == 0 and not (world.state / "status.json").exists()
 
 
+@pytest.mark.slow
 def test_a_project_write_does_not_trigger(world, on, tmp_path, monkeypatch):
     seed(world, new=False)
     project = tmp_path / "proj"
@@ -348,6 +360,7 @@ def test_a_broken_trigger_never_fails_the_write(world, on, monkeypatch):
     assert remember(world, claim="Another unrelated claim about zebras.") == 0
 
 
+@pytest.mark.slow
 def test_a_recent_apply_keeps_the_trigger_quiet(world, on):
     seed(world, new=False)
     state = settle_verdicts.load_state(world.folder)
@@ -406,6 +419,7 @@ def test_session_start_hook_exports_the_variables_and_initializes_the_state_only
     )
 
 
+@pytest.mark.slow
 def test_session_end_hook_starts_the_run_only_when_the_option_is_true(world):
     seed(world)
     for value in ("false", ""):

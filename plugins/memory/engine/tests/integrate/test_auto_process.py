@@ -10,6 +10,7 @@ import time
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+import pytest
 from core import auto_state, jobs
 from integrate import state as run_state
 from integrate_world import (  # ruff: ignore[unused-import]  (a fixture)
@@ -19,6 +20,8 @@ from integrate_world import (  # ruff: ignore[unused-import]  (a fixture)
     world,
 )
 from support.paths import ENGINE
+
+pytestmark = pytest.mark.slow
 
 if TYPE_CHECKING:
     from integrate_world import World

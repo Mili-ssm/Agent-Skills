@@ -19,6 +19,8 @@ from integrate_world import (  # ruff: ignore[unused-import]  (a fixture)
 )
 from support.paths import ENGINE
 
+pytestmark = pytest.mark.slow
+
 if TYPE_CHECKING:
     from integrate_world import World
 

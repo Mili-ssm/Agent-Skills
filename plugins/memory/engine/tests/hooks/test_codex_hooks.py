@@ -6,6 +6,7 @@ import shutil
 import subprocess
 import time
 
+import pytest
 from session import handoff
 from support.paths import PLUGIN
 
@@ -89,6 +90,7 @@ def test_pre_compact_claude_output_unchanged(tmp_path):
     assert done.returncode == 0 and done.stdout == handoff.INSTRUCTION + "\n"
 
 
+@pytest.mark.slow
 def test_session_end_and_pre_compact_read_option_files_on_codex(tmp_path):
     root = _plugin_copy(tmp_path)
     for name, trigger in (("session-end.sh", "session-end"), ("pre-compact.sh", "pre-compact")):

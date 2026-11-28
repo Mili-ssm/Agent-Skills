@@ -483,6 +483,7 @@ def test_a_changed_lesson_and_a_failed_edit_count_nothing(project, gfolder, word
     assert state == before and giveup == []
 
 
+@pytest.mark.slow
 def test_a_lesson_cut_only_by_the_cap_is_a_candidate(project, gfolder):
     for n in range(
         FIT

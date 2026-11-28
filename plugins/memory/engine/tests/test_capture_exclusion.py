@@ -3,10 +3,13 @@
 import os
 import subprocess
 
+import pytest
 from core import jobs
 from test_capture_auto import CAPTURE, auto, env_of, hook, offset_of, world
 from test_capture_sweep import DAY, start, swept
 from test_capture_sweep_codex import here, mod, rollout
+
+pytestmark = pytest.mark.slow
 
 __all__ = ["here", "mod", "world"]
 

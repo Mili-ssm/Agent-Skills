@@ -6,6 +6,7 @@ from __future__ import annotations
 import json
 from subprocess import CompletedProcess
 
+import pytest
 from entry import integrate as entry
 from integrate import state as run_state
 from integrate import undo as run_undo
@@ -16,6 +17,8 @@ from integrate_world import (  # ruff: ignore[unused-import]  (a fixture)
     store_with_part,
     world,
 )
+
+pytestmark = pytest.mark.slow
 
 REFUSED = 2
 

@@ -48,3 +48,22 @@ def isolated_env(monkeypatch, tmp_path):
     for name in [n for n in os.environ if n.startswith(("MEM_", "CLAUDE_PLUGIN_OPTION_"))]:
         if name not in {"MEM_DATA", "MEM_PROJECT"}:
             monkeypatch.delenv(name, raising=False)
+
+
+# Files (and single tests, as `file::test`) that need the `slow` mark but still have Ruff or basedpyright findings,
+# so a mark line inside them would fail the pre-commit check on the whole file. Task 10 moves each mark into its
+# file once the findings are fixed and empties this set. Paths are relative to this folder.
+SLOW_UNTIL_CLEAN: frozenset[str] = frozenset({
+    "test_rules_session.py",
+    "test_case_log.py::test_a_lesson_left_out_by_the_cap_is_listed_as_such",
+    "test_case_log.py::test_rules_more_has_the_column",
+    "research/test_research_checks.py::test_apply_writes_the_marks_and_the_finding",
+})
+
+
+def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
+    for item in items:
+        rel = item.path.relative_to(Path(__file__).parent).as_posix()
+        name = getattr(item, "originalname", item.name)
+        if rel in SLOW_UNTIL_CLEAN or f"{rel}::{name}" in SLOW_UNTIL_CLEAN:
+            item.add_marker(pytest.mark.slow)

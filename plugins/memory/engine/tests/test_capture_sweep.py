@@ -243,6 +243,7 @@ def test_at_most_ten_candidates_are_examined(world, mod, monkeypatch):
     assert {stem for _n, stem in reads} == {f"s{n:02d}" for n in range(10)}
 
 
+@pytest.mark.slow
 def test_a_long_session_continues_at_the_next_start(world, mod, monkeypatch):
     long_file(world, "long")
     start(mod, world, monkeypatch)

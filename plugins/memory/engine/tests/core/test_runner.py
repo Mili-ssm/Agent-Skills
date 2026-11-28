@@ -317,6 +317,7 @@ def test_run_codex_captures_stderr_and_decodes_utf8(tmp_path: Path) -> None:
     assert raw == runner.CodexRaw("\u00e9 \ufffd", False, 2, "bad flag")
 
 
+@pytest.mark.slow
 def test_run_codex_timeout_keeps_partial(tmp_path: Path) -> None:
     raw = runner.run_codex(
         [sys.executable, "-u", "-c", "import time; print('partial', flush=True); time.sleep(30)"],
@@ -462,6 +463,7 @@ def test_codex_failure_does_not_expose_sensitive_error_text() -> None:
     assert "exit 1" in out.error
 
 
+@pytest.mark.slow
 def test_codex_timeout_terminates_child_holding_pipe(tmp_path: Path) -> None:
     pidfile = tmp_path / "child.pid"
     script = (

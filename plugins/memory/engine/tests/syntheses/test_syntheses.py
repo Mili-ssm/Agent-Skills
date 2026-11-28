@@ -242,6 +242,7 @@ def test_show_whole_outline_section_and_part(run, made, tmp_path):
     assert run("show", "s:nope")[0] == 1
 
 
+@pytest.mark.slow
 def test_a_synthesis_of_thousands_of_lines_has_a_cheap_outline(run, made, tmp_path):
     for i in range(BIG_PARTS):
         add(

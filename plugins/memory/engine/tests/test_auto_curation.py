@@ -25,7 +25,7 @@ AUTO = [sys.executable, str(PLUGIN / "engine" / "run.py"), "--bin", "mem-auto"]
 SESSION_END = PLUGIN / "hooks" / "session-end.sh"
 
 needs_uv = pytest.mark.skipif(shutil.which("uv") is None, reason="uv is not installed")
-pytestmark = needs_uv
+pytestmark = [pytest.mark.slow, needs_uv]
 
 FAKE = """#!/bin/sh
 echo call >> "$FAKE_CALLS"

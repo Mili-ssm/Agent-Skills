@@ -7,6 +7,8 @@
 import ast
 from pathlib import Path
 
+import pytest
+
 TESTS = Path(__file__).resolve().parent.parent
 
 # Ceiling on the list: later tasks lower it as they remove edges and never raise it.
@@ -110,6 +112,7 @@ def _edges() -> set[tuple[str, str]]:
     return edges
 
 
+@pytest.mark.slow
 def test_test_modules_import_no_test_module():
     found = _edges()
     new = sorted(found - ALLOWED)

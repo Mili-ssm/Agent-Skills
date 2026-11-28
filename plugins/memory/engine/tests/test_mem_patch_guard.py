@@ -90,6 +90,7 @@ def _scanned_files() -> list[Path]:
     )
 
 
+@pytest.mark.slow
 def test_no_patch_of_a_name_mem_does_not_define():
     problems = _violations(_scanned_files(), _defined_in_mem())
     assert not problems, "patch the module that defines the name:\n" + "\n".join(problems)

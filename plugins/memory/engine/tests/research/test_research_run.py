@@ -26,7 +26,10 @@ FAKE_TOKEN = "ghp_" + "a" * 36  # built from parts: obviously fake
 LEAKY = "Internal builds ship with the key " + FAKE_TOKEN
 ANSWER = "ANSWERMARK from memory (attention-replaces-recurrence)"
 
-pytestmark = pytest.mark.skipif(shutil.which("uv") is None, reason="uv is not installed")
+pytestmark = [
+    pytest.mark.slow,
+    pytest.mark.skipif(shutil.which("uv") is None, reason="uv is not installed"),
+]
 
 FAKE = """#!/usr/bin/env python3
 import json, os, shutil, sys

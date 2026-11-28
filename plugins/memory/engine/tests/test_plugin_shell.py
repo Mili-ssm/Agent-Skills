@@ -689,6 +689,7 @@ def _wait_lines(path, count, seconds=8):
     return path.read_text().split() if path.exists() else []
 
 
+@pytest.mark.slow
 def test_session_end_returns_before_commit_finishes(tmp_path):
     root, env, order = _stub_plugin(tmp_path, SLOW_COMMIT_SECONDS)
     started = time.monotonic()
@@ -704,6 +705,7 @@ def test_session_end_returns_before_commit_finishes(tmp_path):
     assert _wait_lines(order, 1, 5)[:1] == ["commit"]  # the marker appears within 5 s
 
 
+@pytest.mark.slow
 def test_session_end_commits_before_auto_runs(tmp_path):
     root, env, order = _stub_plugin(tmp_path, 1)
     subprocess.run(
@@ -799,6 +801,7 @@ def test_pre_compact_text_unchanged_with_capture_on(world):
     )
 
 
+@pytest.mark.slow
 @needs_uv
 @pytest.mark.parametrize("name", ["pre-compact.sh", "session-end.sh"])
 def test_hook_starts_capture_only_when_on(world, name):
@@ -873,6 +876,7 @@ def test_session_index_text_is_the_same_with_capture_on_and_off(world):
     assert on.stdout == off.stdout and on.stdout.startswith("memory: the mem command")
 
 
+@pytest.mark.slow
 @needs_uv
 def test_session_index_starts_the_sweep_only_when_on(world):
     _idle_session(world)

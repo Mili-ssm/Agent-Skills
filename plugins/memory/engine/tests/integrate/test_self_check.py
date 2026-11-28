@@ -15,6 +15,8 @@ from integrate_world import (  # ruff: ignore[unused-import]  (fixtures)
 )
 from synthesize import pipeline as sp
 
+pytestmark = pytest.mark.slow
+
 UNREADABLE_ANSWERS = [
     "Permission denied: cannot open the file",
     "I cannot read the file you named.",

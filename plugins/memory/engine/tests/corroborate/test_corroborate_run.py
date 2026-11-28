@@ -39,6 +39,8 @@ from corroborate_world import (
 )
 from memories import records
 
+pytestmark = pytest.mark.slow
+
 __all__ = ["w"]  # re-exported: pytest finds the fixture in this module by its name
 
 CALLS_PER_PASS = 2  # one model call to group, one to verify

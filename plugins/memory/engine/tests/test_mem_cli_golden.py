@@ -87,6 +87,7 @@ def _collect(capsys: pytest.CaptureFixture[str]) -> dict[str, dict[str, object]]
     return golden
 
 
+@pytest.mark.slow
 def test_cli_matches_golden(store, capsys):
     actual = _collect(capsys)
     if os.environ.get("UPDATE_GOLDEN"):

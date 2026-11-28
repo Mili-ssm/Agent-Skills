@@ -1,5 +1,6 @@
 import ast
 
+import pytest
 from memories import records
 from support.paths import PLUGIN
 
@@ -47,6 +48,7 @@ def _reached_names():
     return reached
 
 
+@pytest.mark.slow
 def test_every_attribute_importers_reach_through_records_is_there():
     reached = _reached_names()
     assert "update" in reached  # the scan finds the usual users

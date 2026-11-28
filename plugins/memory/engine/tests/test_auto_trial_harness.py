@@ -4,7 +4,10 @@ against a fake `claude`, no network and no cost."""
 import subprocess
 import sys
 
+import pytest
 from support.paths import PLUGIN
+
+pytestmark = pytest.mark.slow
 
 HARNESS = PLUGIN / "evals" / "auto" / "run_trial.py"
 

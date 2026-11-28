@@ -43,6 +43,8 @@ from corroborate_world import (
 )
 from memories import records
 
+pytestmark = pytest.mark.slow
+
 __all__ = ["w"]  # re-exported: pytest finds the fixture in this module by its name
 
 EXIT_USAGE = 2  # `mem-corroborate` exit status for a bad command line

@@ -107,6 +107,7 @@ def test_run_raw_timeout_keeps_partial_output(tmp_path: Path, errors: str | None
     assert raw.stdout == "partial\n"
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("errors", [None, "replace"])
 def test_run_raw_timeout_inside_a_multibyte_character_drops_only_the_fragment(
     tmp_path: Path, errors: str | None

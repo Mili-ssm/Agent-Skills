@@ -1502,6 +1502,7 @@ def test_count_failure_keeps_the_rules(project, gfolder, monkeypatch):
     assert text.splitlines()[1:] == clean.splitlines()[1:]
 
 
+@pytest.mark.slow
 def test_session_index_near_the_budget_is_fast(project, gfolder):
     words = [f"w{i}" for i in range(2000)]
     project.mkdir(parents=True, exist_ok=True)

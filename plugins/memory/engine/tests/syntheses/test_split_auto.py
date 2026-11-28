@@ -15,6 +15,8 @@ from entry import split_auto
 from synthesize import pipeline as sp
 from test_split_plan import world  # ruff: ignore[unused-import]
 
+pytestmark = pytest.mark.slow
+
 PARENT = "General introduction.\n\nSources: [n5](../knowledge/test/n5.md)"
 GROUP = "cd" * 16
 FAKE_COST = 0.02

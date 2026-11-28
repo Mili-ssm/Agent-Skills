@@ -21,6 +21,8 @@ from integrate_world import (  # ruff: ignore[unused-import]  (a fixture)
 )
 from synthesize import run as synth_run
 
+pytestmark = pytest.mark.slow
+
 CUTOFF = LONG_AGO + 1000
 ONE_RUN_SESSIONS = 2
 FOUR_SESSIONS = 4

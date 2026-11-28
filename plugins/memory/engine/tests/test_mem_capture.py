@@ -281,6 +281,7 @@ def remember(w, *extra, claim):
     return done.stdout
 
 
+@pytest.mark.slow
 def test_retired_memories_are_not_recorded_and_global_ones_are(world):
     live, gone, glob = (
         "Always run the validator before a commit.",
@@ -663,6 +664,7 @@ def test_same_as_adds_this_session_and_establishes_a_medium_record(world):
     assert "written 0 new, 1 sightings, 0 skipped" in done.stdout
 
 
+@pytest.mark.slow
 def test_a_second_run_counts_nothing_twice(world):
     first = go(
         world,
@@ -693,6 +695,7 @@ def test_two_candidates_with_one_claim_count_once(world):
     assert len(files(world)) == 1
 
 
+@pytest.mark.slow
 def test_a_claim_the_owners_agent_wrote_by_hand_gains_this_session_once(world):
     remember(world, claim=GOOD["claim"])
     assert go(world, [GOOD]).returncode == 0
@@ -1129,6 +1132,7 @@ def test_capture_passes_signal_and_transcript_day(world):
     ]
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("by_handle", [False, True])
 def test_capture_reports_a_new_case_of_a_counted_session(world, by_handle):
     rework = {**GOOD, "signal": "rework"}
