@@ -11,7 +11,7 @@ process (sessions run with hooks disabled; the engine writes those settings).
 The curator phase starts the agent `memory:memory-curator`, which needs the installed plugin, so it cannot run in
 isolation. Every run is therefore **retry-only**: the child pre-writes the auto status with `retry` naming the phase
 under test and runs `mem-auto run --threshold 1000000`, so exactly the marked phases run (no curator, no synthesis).
-The child sets `SPLIT_ENABLED = True` for the split scenarios only; the integrate scenario leaves it off.
+The child sets `SPLIT_ENABLED` explicitly: on for `split`, `interrupt` and `budget`, off for `integrate`. The exit status is 0 only when every scenario passes (`abstained` and `not reached` are inconclusive).
 
 ## Scenarios
 

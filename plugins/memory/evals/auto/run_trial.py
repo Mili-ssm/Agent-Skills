@@ -354,9 +354,8 @@ def split_scenario(setup: Setup, budget: float) -> tuple[dict, float]:
     check_before = check_output(setup)
     ran = run_auto(setup, budget, ["split"], split=True)
     declined = Path(setup.env["MEM_DATA"]) / "split" / split_auto_id(setup.store) / "declined.json"
-    if (
-        declined.is_file()
-    ):  # the checker abstained: a recorded decision, not a failure (commit 7fc8df1)
+    # a checker abstention is a decision; a proposal the preview refused is declined too but records a failure
+    if declined.is_file() and not ran.status.get("failure"):
         return {
             "verdict": "abstained",
             "criteria": {
@@ -533,7 +532,9 @@ def main(argv: list[str]) -> int:
     if not args.scenario:
         parser.error("name at least one --scenario, or use --self-check")
     rows = run_scenarios(args)
-    return 0 if all(r["verdict"] in {"pass", "abstained", "not reached"} for r in rows) else 1
+    return (
+        0 if all(r["verdict"] == "pass" for r in rows) else 1
+    )  # abstained / not reached are inconclusive
 
 
 if __name__ == "__main__":
