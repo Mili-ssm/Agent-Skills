@@ -5,23 +5,30 @@ import subprocess
 
 import pytest
 from core import jobs
-from test_capture_auto import CAPTURE, auto, env_of, hook, offset_of, world
+from test_capture_auto import CAPTURE, auto, env_of, hook, offset_of, run_main, world
 from test_capture_sweep import DAY, start, swept
 from test_capture_sweep_codex import here, mod, rollout
-
-pytestmark = pytest.mark.slow
 
 __all__ = ["here", "mod", "world"]
 
 
 def exclude(world, transcript):
-    return subprocess.run(
-        [*CAPTURE, "exclude", "--transcript", str(transcript)],
+    return run_main(["exclude", "--transcript", str(transcript)], dict(os.environ))
+
+
+@pytest.mark.slow
+def test_exclude_works_as_a_process(world):
+    done = subprocess.run(
+        [*CAPTURE, "exclude", "--transcript", str(world.transcript)],
         check=False,
         capture_output=True,
         text=True,
         timeout=30,
     )
+    assert (
+        done.returncode == 0 and done.stdout == "Automatic capture excluded for this transcript.\n"
+    )
+    assert auto(world).returncode == 0 and not world.calls() and offset_of(world) == 0
 
 
 def test_excluded_thread_is_never_automatically_read(world, mod, here, monkeypatch):
@@ -38,9 +45,31 @@ def test_excluded_thread_is_never_automatically_read(world, mod, here, monkeypat
     assert list((world.project / ".memory").rglob("*")) == before
 
 
-def test_bad_exclusion_registry_fails_closed(world):
-    world.cdir.mkdir(parents=True, exist_ok=True)
-    (world.cdir / "excluded.json").write_text("{bad")
+def _registry_folder(w):
+    (w.cdir / "excluded.json").mkdir(parents=True)
+
+
+def _registry_text(text):
+    def write(w):
+        w.cdir.mkdir(parents=True, exist_ok=True)
+        (w.cdir / "excluded.json").write_text(text)
+
+    return write
+
+
+@pytest.mark.parametrize(
+    "damage",
+    [
+        _registry_text("{bad"),
+        _registry_text('{"transcripts":[1]}'),
+        _registry_text("[]"),
+        _registry_text('{"transcripts":"x"}'),
+        _registry_folder,
+    ],
+    ids=["bad-json", "non-string-entry", "list", "string-transcripts", "folder"],
+)
+def test_bad_exclusion_registry_fails_closed(world, damage):
+    damage(world)
     assert auto(world).returncode == 0
     assert not world.calls()
     assert offset_of(world) == 0
@@ -51,13 +80,9 @@ def test_exclusion_waits_for_capture_lock(world):
     fd = jobs.take_run_lock(world.cdir)
     assert fd is not None
     try:
-        done = subprocess.run(
-            [*CAPTURE, "exclude", "--transcript", str(world.transcript)],
-            check=False,
-            env={**os.environ, "MEM_CAPTURE_LOCK_WAIT": "0"},
-            capture_output=True,
-            text=True,
-            timeout=30,
+        done = run_main(
+            ["exclude", "--transcript", str(world.transcript)],
+            {**os.environ, "MEM_CAPTURE_LOCK_WAIT": "0"},
         )
         assert done.returncode != 0
     finally:
@@ -67,6 +92,7 @@ def test_exclusion_waits_for_capture_lock(world):
     assert not world.calls()
 
 
+@pytest.mark.slow
 def test_queued_capture_rechecks_exclusion(world):
     process = subprocess.Popen(
         [*CAPTURE, "auto", "--trigger", "pre-compact", "--claude", str(world.fake)],
