@@ -38,10 +38,10 @@ ALLOWED: frozenset[tuple[str, str]] = frozenset({
     ("test_digest.py", "test_rules_session"),
     ("test_fetch_sources.py", "test_find_new"),
     ("notes/test_index_links.py", "test_check"),
-    ("test_paging.py", "test_search_stats"),
-    ("test_plugin_shell.py", "test_capture_auto"),
-    ("test_plugin_shell.py", "test_mem_capture"),
-    ("test_plugin_shell.py", "test_store_git"),
+    ("commands/test_paging.py", "test_search_stats"),
+    ("plugin/test_plugin_shell.py", "test_capture_auto"),
+    ("plugin/test_plugin_shell.py", "test_mem_capture"),
+    ("plugin/test_plugin_shell.py", "test_store_git"),
     ("notes/test_related_mentions.py", "test_find_new"),
     ("notes/test_requirements.py", "test_find_new"),
     ("test_resolve.py", "test_find_new"),
@@ -53,8 +53,8 @@ ALLOWED: frozenset[tuple[str, str]] = frozenset({
     ("test_search_stats.py", "test_find_new"),
     ("test_show.py", "test_find_new"),
     ("notes/test_size_topic_and_retest_rules.py", "test_find_new"),
-    ("test_usage_log.py", "test_find_new"),
-    ("test_usage_log.py", "test_show"),
+    ("commands/test_usage_log.py", "test_find_new"),
+    ("commands/test_usage_log.py", "test_show"),
 })
 
 
