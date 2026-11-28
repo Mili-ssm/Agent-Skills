@@ -22,8 +22,6 @@ from test_capture_auto import (
 )
 from test_mem_capture import entry
 
-pytestmark = pytest.mark.slow
-
 __all__ = ["world"]  # re-exported: pytest finds the fixture in this module by its name
 
 DAY = 86400
@@ -62,7 +60,9 @@ def start(module, w, monkeypatch, transcript=None, env=True):
             json.dumps({"transcript_path": str(transcript or w.transcript), "cwd": str(w.project)})
         ),
     )
-    module.sweep(str(w.fake))
+    before, folder = dict(os.environ), Path.cwd()
+    assert module.main(["sweep", "--claude", str(w.fake)]) == 0
+    assert dict(os.environ) == before and Path.cwd() == folder
 
 
 def swept(w):
@@ -178,6 +178,7 @@ def test_the_first_cwd_is_found_without_reading_the_whole_file(world, mod):
     assert mod.count_lines(path) == SMALL_FILE_LINES
 
 
+@pytest.mark.slow
 def test_the_command_exits_0_and_prints_nothing(world):
     make(world, "idle")
     done = subprocess.run(
