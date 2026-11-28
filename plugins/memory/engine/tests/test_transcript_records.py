@@ -6,6 +6,7 @@ from dataclasses import replace
 
 import mem
 import pytest
+from commands import curate
 from memories import records
 
 EXIT_USAGE = 2
@@ -272,7 +273,7 @@ def test_curate_lists_unconfirmed_transcript_memories(project, capsys):
     assert "expired" not in out and "not confirmed in 90 days" not in out
     assert lapsed.handle not in section  # lapsed: not live, so not waiting either
     size = len(records.load_memories(project, "project"))
-    before = mem._decisions(records.load_memories(project, "project"), today).keys()
+    before = curate._decisions(records.load_memories(project, "project"), today).keys()
     for n in range(10):
         records.write_memory(
             project,
@@ -288,7 +289,7 @@ def test_curate_lists_unconfirmed_transcript_memories(project, capsys):
     after = records.load_memories(project, "project")
     assert len(after) == size + 10
     assert (
-        mem._decisions(after, today).keys() == before
+        curate._decisions(after, today).keys() == before
     )  # unconfirmed memories from a transcript are not counted
 
 

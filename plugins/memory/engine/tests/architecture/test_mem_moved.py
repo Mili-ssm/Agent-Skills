@@ -1,4 +1,4 @@
-"""`mem` keeps serving the names that moved out of it: callers and tests read them as `mem.<name>`."""
+"""`mem` keeps serving the names that moved out of it until the last reader is retargeted; at zero names this file is deleted with `_MOVED` (ADR 0042)."""
 
 import ast
 
@@ -34,12 +34,51 @@ def test_moved_name_maps_to_the_module_that_defines_it(name):
     assert module in mem._MOVED_MODULES
 
 
-MAX_MOVED = (
-    41  # ADR 0042: `_MOVED` only shrinks; Tasks 10-12 of the test reorganization lower it to zero
-)
+FROZEN_MOVED = frozenset({
+    "FrontmatterError",
+    "HubLoader",
+    "INDEX_END",
+    "INDEX_START",
+    "MAX_FILE_BYTES",
+    "MAX_KNOWLEDGE_NAME",
+    "NO_STORE",
+    "NewNoteError",
+    "RELATIONS",
+    "_INDEX_LIMIT",
+    "_INDEX_RULES",
+    "_LOCAL_DIRS",
+    "_check_terms",
+    "_count_notes",
+    "_matching_notes",
+    "_mention_pattern",
+    "ancestors",
+    "apply_index",
+    "build_corpus",
+    "check",
+    "data_dir",
+    "descendants",
+    "discover_notes",
+    "find",
+    "leaf_topics",
+    "load_topics",
+    "load_yaml",
+    "log_usage",
+    "new_note",
+    "passages",
+    "resolve_root",
+    "root_topics",
+    "search",
+    "session_index",
+    "signal_text",
+    "slugify",
+    "split_frontmatter",
+    "tokenize",
+    "topic_tree",
+    "unlinked_mentions",
+})  # ADR 0042: only shrinks; delete a name once no test reads it as `mem.<name>`; the file goes at zero
 
 
 def test_moved_shim_does_not_grow():
-    assert len(mem._MOVED) <= MAX_MOVED, (
+    assert set(mem._MOVED) <= FROZEN_MOVED, (
         "retarget the reader to the defining module instead of adding a name to `_MOVED`"
     )

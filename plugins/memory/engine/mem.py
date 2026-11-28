@@ -78,7 +78,6 @@ _MOVED: dict[str, str] = {
     "_LOCAL_DIRS": "notes.check",
     "_check_terms": "commands.common",
     "_count_notes": "commands.hooks",
-    "_decisions": "commands.curate",
     "_matching_notes": "notes.search",
     "_mention_pattern": "notes.search",
     "ancestors": "notes.note",
