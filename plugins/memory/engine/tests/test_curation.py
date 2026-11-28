@@ -11,8 +11,9 @@ import pytest
 from commands import common, curate, hooks
 from corroborate import decide as corroborate_decide
 from memories import records
+from support.store import TODAY, days_ago, gfolder, put
 
-TODAY = datetime.date.today()
+__all__ = ["gfolder"]  # re-exported: pytest finds the fixture in this module by its name
 
 EXIT_REFUSED = 2  # mem's exit code for a refused or invalid command
 EXIT_FORBIDDEN_TERM = 4  # mem's exit code when a global text holds a forbidden term
@@ -30,15 +31,6 @@ CHANGED_AFTER_PASS = 70  # memories written after the last curation pass
 SESSION_SECONDS_LIMIT = 2  # half the session hook's 4 s allowance
 
 
-class PutFields(TypedDict, total=False):
-    kind: str
-    status: str
-    created: str | None
-    observed: int
-    body: str
-    extra: str
-
-
 class MemFields(TypedDict, total=False):
     status: str
     created: datetime.date
@@ -50,10 +42,6 @@ class StuckFields(TypedDict, total=False):
     claim: str
     extra: str
     digest: str | None
-
-
-def days_ago(n):
-    return (TODAY - datetime.timedelta(days=n)).isoformat()
 
 
 def git(cwd, *args):
@@ -69,29 +57,6 @@ def project(tmp_path, monkeypatch):
     git(root, "init", "-q")
     monkeypatch.setenv("MEM_PROJECT", str(root))
     return root / ".memory"
-
-
-@pytest.fixture
-def gfolder(tmp_path, monkeypatch):
-    folder = tmp_path / "gmem"
-    monkeypatch.setenv("MEM_MEMORIES", str(folder))
-    return folder
-
-
-def put(folder, handle, claim, **fields: Unpack[PutFields]):
-    kind = fields.get("kind", "lesson")
-    status = fields.get("status", "active")
-    created = fields.get("created")
-    observed = fields.get("observed", 1)
-    body = fields.get("body", "")
-    extra = fields.get("extra", "")
-    folder.mkdir(parents=True, exist_ok=True)
-    text = (
-        f"---\nkind: {kind}\nclaim: {claim}\ncreated: '{created or days_ago(1)}'\nobserved: {observed}\n"
-        f"status: {status}\n{extra}---\n{body}"
-    )
-    (folder / f"{handle}.md").write_text(text, encoding="utf-8")
-    return folder / f"{handle}.md"
 
 
 def run(capsys, *argv):

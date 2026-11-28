@@ -14,8 +14,8 @@ from core import jobs, store_git
 from entry import settle
 from memories import records
 from settle import verdicts as settle_verdicts
+from support.store import days_ago, gfolder, put
 from synthesize import pipeline as synth_pipeline
-from test_curation import days_ago, gfolder, put
 
 # re-exported: pytest finds the fixture in this module by its name
 __all__ = ["gfolder"]

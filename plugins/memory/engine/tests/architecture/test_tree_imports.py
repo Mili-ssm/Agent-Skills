@@ -12,7 +12,7 @@ import pytest
 TESTS = Path(__file__).resolve().parent.parent
 
 # Ceiling on the list: later tasks lower it as they remove edges and never raise it.
-MAX_ALLOWED = 46
+MAX_ALLOWED = 45
 
 # (importer relative to tests/, imported module)
 ALLOWED: frozenset[tuple[str, str]] = frozenset({
@@ -55,7 +55,6 @@ ALLOWED: frozenset[tuple[str, str]] = frozenset({
     ("test_search_links.py", "conftest"),
     ("test_search_links.py", "test_search_stats"),
     ("test_search_stats.py", "test_find_new"),
-    ("test_settle.py", "test_curation"),
     ("test_show.py", "test_find_new"),
     ("test_size_topic_and_retest_rules.py", "test_find_new"),
     ("test_store.py", "conftest"),
