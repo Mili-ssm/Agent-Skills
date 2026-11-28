@@ -1,5 +1,7 @@
 """`bin/mem-capture auto` and `ack`: the background capture, with a fake `claude` and invented transcripts."""
 
+import contextlib
+import io
 import json
 import os
 import shutil
@@ -9,22 +11,21 @@ import time
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from capture import extract as capture_extract
 from capture import state as capture_state
 from core import jobs
 from entry import capture as capture_entry
+from support.launch import dispatch_mem, mem_run
 from support.paths import PLUGIN
 from test_mem_capture import FAKE, GOOD, OWNER, entry
 
 CAPTURE = [sys.executable, str(PLUGIN / "engine" / "run.py"), "--bin", "mem-capture"]
 MEM = PLUGIN / "bin" / "mem"
 
-pytestmark = [
-    pytest.mark.slow,
-    pytest.mark.skipif(shutil.which("uv") is None, reason="uv is not installed"),
-]
+pytestmark = pytest.mark.skipif(shutil.which("uv") is None, reason="uv is not installed")
 
 SECOND = {
     **GOOD,
@@ -132,13 +133,8 @@ def env_of(w, option="true", mode="good", extra=None, project=True):
 
 
 def mem(w, *args, env=None):
-    done = subprocess.run(
-        [str(MEM), *args],
-        env={**os.environ, "MEM_PROJECT": str(w.project), **(env or {})},
-        check=False,
-        capture_output=True,
-        text=True,
-        cwd=w.project,
+    done = mem_run(
+        *args, env={**os.environ, "MEM_PROJECT": str(w.project), **(env or {})}, cwd=w.project
     )
     assert done.returncode == 0, done.stderr
     return done.stdout
@@ -151,7 +147,8 @@ def hook(w, cwd=None, transcript=None):
     })
 
 
-def auto(w, trigger="session-end", stdin=None, **kw):
+def auto_process(w, trigger="session-end", stdin=None, **kw):
+    """`auto` as a real `bin/mem-capture` process: the one launch check of the command (the others run in-process)."""
     cmd = [*CAPTURE, "auto", "--trigger", trigger, "--claude", str(w.fake)]
     return subprocess.run(
         cmd,
@@ -162,6 +159,42 @@ def auto(w, trigger="session-end", stdin=None, **kw):
         text=True,
         timeout=120,
     )
+
+
+def no_corroboration(claude):
+    """Stands in for `start_corroboration`: the detached pass is checked by the tests that start it for real."""
+
+
+def run_main(argv, env, stdin="", cwd=None, run_mem=mem_run):
+    """`capture_entry.main(argv)` in-process, as `bin/mem-capture *argv` would run: `env` is the whole environment
+    `cwd` the working folder, `stdin` the hook JSON, the `bin/mem` calls run in-process
+    (`run_mem`; the fake `claude` stays a process) and no detached pass starts. The environment and the working
+    folder must come back unchanged."""
+    out, err = io.StringIO(), io.StringIO()
+    with pytest.MonkeyPatch.context() as patch:
+        for name in set(os.environ) - set(env):
+            patch.delenv(name)
+        for name, value in env.items():
+            patch.setenv(name, value)
+        patch.setattr(subprocess, "run", dispatch_mem(subprocess.run, run_mem))
+        patch.setattr(capture_entry, "start_corroboration", no_corroboration)
+        patch.setattr(sys, "stdin", io.StringIO(stdin))
+        if cwd is not None:
+            patch.chdir(cwd)
+        before, folder = dict(os.environ), Path.cwd()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            try:
+                code = capture_entry.main(argv)
+            except SystemExit as stop:  # argparse: the process would exit with this code
+                code = stop.code
+        assert dict(os.environ) == before and Path.cwd() == folder
+    return SimpleNamespace(returncode=code, stdout=out.getvalue(), stderr=err.getvalue())
+
+
+def auto(w, trigger="session-end", stdin=None, run_mem=mem_run, **kw):
+    """The same call as `auto_process`, in-process."""
+    argv = ["auto", "--trigger", trigger, "--claude", str(w.fake)]
+    return run_main(argv, env_of(w, **kw), hook(w) if stdin is None else stdin, run_mem=run_mem)
 
 
 def failure(w) -> str:
@@ -202,6 +235,21 @@ def test_off_by_default(world):
     assert done.returncode == 0 and not done.stdout and not done.stderr
     assert not world.cdir.exists() and world.calls() == []
     assert auto(world, option="yes").returncode == 0 and not world.cdir.exists()
+
+
+@pytest.mark.slow
+def test_auto_and_ack_work_as_processes(world):
+    failed = auto_process(world, mode="exit1")
+    assert failed.returncode == 0 and not failed.stdout
+    assert failure(world).startswith("Automatic capture failed on")
+    ack = subprocess.run(
+        [*CAPTURE, "ack"], env=env_of(world), check=False, capture_output=True, text=True
+    )
+    assert ack.returncode == 0 and ack.stdout == "acknowledged: the failure line is cleared\n"
+    assert capture_state.failure_line(world.data, time.time()) is None
+    done = auto_process(world)
+    assert done.returncode == 0 and not done.stdout and not done.stderr
+    assert offset_of(world) == LINES and status(world)["state"] == "ok"
 
 
 def test_first_run_writes_and_saves_offset(world):
@@ -314,13 +362,7 @@ def test_failure_leaves_a_line_and_keeps_offset(world):
     assert saved == {"offset": 0, "attempts": 1}
     assert status(world)["state"] == "failed"
     assert failure(world).startswith("Automatic capture failed on")
-    ack = subprocess.run(
-        [*CAPTURE, "ack"],
-        env=env_of(world),
-        check=False,
-        capture_output=True,
-        text=True,
-    )
+    ack = run_main(["ack"], env_of(world))
     assert ack.returncode == 0 and capture_state.failure_line(world.data, time.time()) is None
 
 
@@ -329,15 +371,10 @@ def test_no_claude_binary_is_a_skip_with_no_retry(world, monkeypatch):
     shims = world.tmp / "noclaude"  # git only: no claude on PATH
     shims.mkdir()
     (shims / "git").symlink_to(shutil.which("git"))
-    cmd = [*CAPTURE, "auto", "--trigger", "session-end"]
-    done = subprocess.run(
-        cmd,
-        input=hook(world),
-        env=env_of(world, extra={"PATH": str(shims)}),
-        check=False,
-        capture_output=True,
-        text=True,
-        timeout=120,
+    done = run_main(
+        ["auto", "--trigger", "session-end"],
+        env_of(world, extra={"PATH": str(shims)}),
+        hook(world),
     )
     assert done.returncode == 0
     assert status(world)["state"] == "ok" and not status(world).get("failure")
@@ -356,12 +393,13 @@ def test_second_failure_skips_the_window(world):
     assert window(world)["lines"] == [13, 18]
 
 
+def mem_without_uv(*args, env=None, cwd=None, stdin=None):
+    """`bin/mem` as a PATH without `uv` makes it end: exit 127."""
+    return subprocess.CompletedProcess(args, 127, "", "uv: command not found")
+
+
 def test_mem_failure_is_a_failed_window(world):
-    shims = world.tmp / "shims"  # everything the run needs except uv, so `bin/mem` exits 127
-    shims.mkdir()
-    for tool in ("bash", "env", "python3", "git", "dirname", "readlink"):
-        (shims / tool).symlink_to(shutil.which(tool))
-    done = auto(world, extra={"PATH": str(shims)})
+    done = auto(world, run_mem=mem_without_uv)
     assert done.returncode == 0
     assert offset_of(world) == 0 and capture_state.read_session(world.data, "abc")["attempts"] == 1
     assert failure(world).startswith("Automatic capture failed on")
@@ -406,13 +444,14 @@ def test_shrunk_transcript_resets_offset(world):
 def test_lock_wait_gives_up(world):
     fd = held_lock(world)
     try:
-        done = auto(world, extra={"MEM_CAPTURE_LOCK_WAIT": "1"})
+        done = auto(world, extra={"MEM_CAPTURE_LOCK_WAIT": "0.1"})
     finally:
         os.close(fd)
     assert done.returncode == 0 and world.calls() == []
     assert log_lines(world)[-1]["skipped"] == "another capture is running"
 
 
+@pytest.mark.slow
 def test_waits_for_the_lock_then_continues(world):
     fd = held_lock(world)
     cmd = [
@@ -445,6 +484,7 @@ def test_waits_for_the_lock_then_continues(world):
     assert status(world)["started"] >= began + HOLD
 
 
+@pytest.mark.slow
 def test_pre_compact_waits_then_reads_the_memory(world):
     mem(world, "remember", "--kind", "lesson", "--claim", GOOD["claim"])
     began = time.time()
@@ -490,28 +530,14 @@ def test_log_line_has_no_text(world):
 def test_session_index_shows_the_failure_line(world):
     assert auto(world, mode="exit1").returncode == 0
     assert "Automatic capture failed on" in mem(world, "session-index")
-    ack = subprocess.run(
-        [*CAPTURE, "ack"],
-        env=env_of(world),
-        check=False,
-        capture_output=True,
-        text=True,
-    )
+    ack = run_main(["ack"], env_of(world))
     assert ack.returncode == 0
     assert "Automatic capture failed on" not in mem(world, "session-index")
 
 
 def run_raw(world, stdin, cwd, extra=None):
-    cmd = [*CAPTURE, "auto", "--trigger", "session-end", "--claude", str(world.fake)]
-    return subprocess.run(
-        cmd,
-        input=stdin,
-        env=env_of(world, extra=extra),
-        check=False,
-        capture_output=True,
-        text=True,
-        cwd=cwd,
-    )
+    argv = ["auto", "--trigger", "session-end", "--claude", str(world.fake)]
+    return run_main(argv, env_of(world, extra=extra), stdin, cwd=cwd)
 
 
 @pytest.mark.parametrize("cwd", [None, "", 5, "NOPE"])
@@ -544,14 +570,7 @@ def stale_status(world, age, state="running"):
 
 
 def ack(world):
-    done = subprocess.run(
-        [*CAPTURE, "ack"],
-        env=env_of(world),
-        check=False,
-        capture_output=True,
-        text=True,
-    )
-    assert done.returncode == 0
+    assert run_main(["ack"], env_of(world)).returncode == 0
 
 
 def test_ack_clears_a_run_that_did_not_finish(world):
@@ -603,9 +622,13 @@ def test_budget_option_reaches_the_session(world):
     assert float(args[args.index("--max-budget-usd") + 1]) == pytest.approx(0.25)
 
 
-def load_capture(monkeypatch, world, started):
-    """mem-capture as a module in this process, with `mem-corroborate` replaced by a script that records its arguments."""
+def load_capture(monkeypatch, world, started, detached=False):
+    """mem-capture as a module in this process, its `bin/mem` calls in-process and `mem-corroborate` replaced by a script
+    that records its arguments. The detached pass starts for real only when `detached` is true (a slow test)."""
     module = capture_entry
+    monkeypatch.setattr(subprocess, "run", dispatch_mem(subprocess.run))
+    if not detached:
+        monkeypatch.setattr(module, "start_corroboration", no_corroboration)
     fake = world.tmp / "fake-corroborate"
     fake.write_text(f'#!/bin/sh\necho "$@" >> {started}\n')
     fake.chmod(0o755)
@@ -623,18 +646,20 @@ def wait_for(path, seconds=10):
     return path.exists()
 
 
+@pytest.mark.slow
 def test_a_capture_that_wrote_starts_the_corroboration_pass(world, monkeypatch):
     started = world.tmp / "started"
-    module = load_capture(monkeypatch, world, started)
+    module = load_capture(monkeypatch, world, started, detached=True)
     module.auto_run("session-end", world.transcript, world.project, str(world.fake))
     assert wait_for(started)
     assert started.read_text().split() == ["auto", "--claude", str(world.fake)]
     assert log_lines(world)[-1]["written"]["remembered"] == 1
 
 
+@pytest.mark.slow
 def test_a_capture_that_wrote_nothing_does_not_start_it(world, monkeypatch):
     started = world.tmp / "started"
-    module = load_capture(monkeypatch, world, started)
+    module = load_capture(monkeypatch, world, started, detached=True)
     set_cands(world, [])
     module.auto_run("session-end", world.transcript, world.project, str(world.fake))
     time.sleep(1)
@@ -645,9 +670,10 @@ def test_a_capture_that_wrote_nothing_does_not_start_it(world, monkeypatch):
     }
 
 
+@pytest.mark.slow
 def test_a_failed_capture_does_not_start_it(world, monkeypatch):
     started = world.tmp / "started"
-    module = load_capture(monkeypatch, world, started)
+    module = load_capture(monkeypatch, world, started, detached=True)
     monkeypatch.setenv("FAKE_MODE", "exit1")
     module.auto_run("session-end", world.transcript, world.project, str(world.fake))
     time.sleep(1)
@@ -655,7 +681,7 @@ def test_a_failed_capture_does_not_start_it(world, monkeypatch):
 
 
 def test_a_pass_that_cannot_start_leaves_the_capture_result_alone(world, monkeypatch):
-    module = load_capture(monkeypatch, world, world.tmp / "started")
+    module = load_capture(monkeypatch, world, world.tmp / "started", detached=True)
     monkeypatch.setattr(module, "CORROBORATE", world.tmp / "does-not-exist")
     module.auto_run("session-end", world.transcript, world.project, str(world.fake))
     assert (
