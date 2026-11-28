@@ -1,5 +1,6 @@
 """`capture_state`: the state of background captures (per-session offsets, failure line, run pruning)."""
 
+import datetime
 import os
 import subprocess
 import sys
@@ -9,6 +10,7 @@ from pathlib import Path
 import pytest
 from capture import state as capture_state
 from core import jobs
+from entry import capture as capture_entry
 
 OFFSET = 42
 PRIVATE_FILE = 0o600
@@ -132,3 +134,101 @@ def test_capture_state_imports_without_yaml_records_or_capture_extract():
     )
     done = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=False)
     assert done.returncode == 0, done.stderr
+
+
+@pytest.mark.parametrize(
+    "contents",
+    ['{"transcripts":[1]}', "[]", '{"transcripts":"x"}', "{bad", "[" * 100000],
+    ids=["non-string-item", "list", "string-list", "bad-json", "deep-nesting"],
+)
+def test_a_malformed_exclusion_registry_fails_closed(tmp_path, contents):
+    (tmp_path / "capture").mkdir()
+    (tmp_path / "capture" / "excluded.json").write_text(contents)
+    with pytest.raises(capture_state.ExclusionRegistryError):
+        capture_state.exclusions(tmp_path)
+    with pytest.raises(capture_state.ExclusionRegistryError):
+        capture_state.is_excluded(tmp_path, tmp_path / "t.jsonl")
+    with pytest.raises(capture_state.ExclusionRegistryError):
+        capture_state.exclude(tmp_path, tmp_path / "t.jsonl")
+    assert (tmp_path / "capture" / "excluded.json").read_text() == contents  # nothing overwritten
+
+
+def test_an_unreadable_exclusion_registry_fails_closed(tmp_path):
+    (tmp_path / "capture" / "excluded.json").mkdir(
+        parents=True
+    )  # a directory: read_text raises OSError
+    with pytest.raises(capture_state.ExclusionRegistryError):
+        capture_state.exclusions(tmp_path)
+
+
+def test_a_missing_exclusion_registry_excludes_nothing_and_exclude_round_trips(tmp_path):
+    transcript = tmp_path / "t.jsonl"
+    assert capture_state.exclusions(tmp_path) == set()
+    assert not capture_state.is_excluded(tmp_path, transcript)
+    (tmp_path / "capture").mkdir()  # the caller holds the capture lock, so the folder exists
+    capture_state.exclude(tmp_path, transcript)
+    assert capture_state.is_excluded(tmp_path, transcript)
+    assert not capture_state.is_excluded(tmp_path, tmp_path / "other.jsonl")
+
+
+def _utc(day, hour, minute, second):
+    """A UTC timestamp in January 2026."""
+    return datetime.datetime(2026, 1, day, hour, minute, second, tzinfo=datetime.UTC).timestamp()
+
+
+def test_the_daily_sweep_count_resets_at_utc_midnight(tmp_path):
+    before_midnight = _utc(1, 23, 59, 59)
+    midnight = _utc(2, 0, 0, 0)
+    assert capture_state.sweeps_today(tmp_path, before_midnight) == 0
+    for _ in range(capture_state.SWEEP_MAX_PER_DAY):
+        capture_state.note_sweep(tmp_path, before_midnight)
+    assert capture_state.sweeps_today(tmp_path, before_midnight) == capture_state.SWEEP_MAX_PER_DAY
+    assert capture_state.sweeps_today(tmp_path, midnight) == 0
+    capture_state.note_sweep(tmp_path, midnight)
+    assert capture_state.sweeps_today(tmp_path, midnight) == 1
+    assert (
+        capture_state.sweeps_today(tmp_path, before_midnight) == 0
+    )  # the file now holds the new day
+
+
+def test_a_corrupt_sweep_day_file_counts_zero(tmp_path):
+    (tmp_path / "capture").mkdir()
+    now = _utc(1, 12, 0, 0)
+    for contents in (
+        '{"day": "2026-01-01", "count": -3}',
+        '{"day": "2026-01-01", "count": true}',
+        "[]",
+    ):
+        (tmp_path / "capture" / capture_state.SWEEP_DAY_NAME).write_text(contents)
+        assert capture_state.sweeps_today(tmp_path, now) == 0
+
+
+def test_the_sweep_cap_stops_at_the_per_day_limit(tmp_path):
+    now = _utc(1, 12, 0, 0)
+    limit = capture_state.SWEEP_MAX_PER_DAY
+    for _ in range(limit - 1):
+        capture_state.note_sweep(tmp_path, now)
+    assert not capture_entry._sweep_limit_reached(tmp_path, now, 0, 0)
+    capture_state.note_sweep(tmp_path, now)
+    assert capture_entry._sweep_limit_reached(tmp_path, now, 0, 0)
+
+
+@pytest.mark.parametrize(
+    ("age", "swept"),
+    [
+        (capture_state.SWEEP_IDLE_SECONDS - 1, False),
+        (capture_state.SWEEP_IDLE_SECONDS, True),
+        (capture_state.SWEEP_IDLE_SECONDS + 1, True),
+        (capture_state.SWEEP_MAX_AGE_DAYS * 86400, True),
+        (capture_state.SWEEP_MAX_AGE_DAYS * 86400 + 1, False),
+    ],
+    ids=["idle-1", "idle", "idle+1", "max-age", "max-age+1"],
+)
+def test_sweep_eligibility_boundaries_are_inclusive(tmp_path, age, swept):
+    now = _utc(10, 12, 0, 0)
+    current, other = tmp_path / "current.jsonl", tmp_path / "other.jsonl"
+    current.write_text("{}\n")
+    other.write_text("{}\n")
+    os.utime(other, (now - age, now - age))
+    found = capture_entry._idle_sessions(current, now, codex=False)
+    assert [path for _, _, path in found] == ([other] if swept else [])
