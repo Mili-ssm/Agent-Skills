@@ -149,6 +149,14 @@ def result(w):
     return json.loads(w.out.read_text())
 
 
+def test_main_takes_its_arguments_from_argv(world, capsys):
+    argv = ["run", "--transcript", str(world.transcript), "--out", str(world.out)]
+    argv += ["--project", str(world.project), "--claude", str(world.fake)]
+    assert capture_entry.main(argv) == 0
+    assert capsys.readouterr().out == "mem-capture: 1 kept, 1 dropped, lines 1-6, cost 0.030\n"
+    assert result(world)["candidates"] == [{**GOOD}]
+
+
 @pytest.mark.slow
 def test_run_writes_validated_candidates(world):
     done = run(world)

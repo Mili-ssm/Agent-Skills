@@ -1315,7 +1315,7 @@ def cmd_exclude(args: argparse.Namespace) -> int:
     return 0
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
     commands = parser.add_subparsers(dest="command", required=True)
     exclude = commands.add_parser(
@@ -1390,7 +1390,7 @@ def main() -> int:
         "ack", help="clear the failure line left by a failed automatic capture"
     )
     ack.set_defaults(func=lambda _args: cmd_ack())
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     if (
         args.command not in {"ack", "exclude"}
         and (refused := codex_pass.refuse_codex("mem-capture", getattr(args, "runner", None)))
