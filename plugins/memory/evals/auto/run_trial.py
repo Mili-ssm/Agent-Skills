@@ -332,10 +332,16 @@ def split_scenario(setup: Setup, budget: float) -> tuple[dict, float]:
     before = split_trial.snapshot(setup.store)
     check_before = check_output(setup)
     ran = run_auto(setup, budget, ["split"], split=True)
-    if "the checker did not approve" in ran.status.get("reason", ""):
+    declined = Path(setup.env["MEM_DATA"]) / "split" / split_auto_id(setup.store) / "declined.json"
+    if (
+        declined.is_file()
+    ):  # the checker abstained: a recorded decision, not a failure (commit 7fc8df1)
         return {
             "verdict": "abstained",
-            "criteria": {"reason": ran.status["reason"][:200]},
+            "criteria": {
+                "state_ok": ran.status.get("state") == "ok",
+                "retry_cleared": "split" not in ran.status.get("retry", []),
+            },
         }, ran.cost
     groups = SPLIT_GROUP.findall(ran.log)
     criteria: dict = {
