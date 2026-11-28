@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-import os
 import sys
 from pathlib import Path
 
@@ -12,6 +11,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import validate
+from isolation import drop_inherited_env
 
 SKILL = "demo-skill"
 EXTRA_AGENT = "demo-reviewer"  # a non-worker agent, so it needs a command
@@ -21,9 +21,7 @@ MEMORY_AGENT = "memo-agent"
 
 @pytest.fixture(autouse=True)
 def hermetic_git_env(monkeypatch: pytest.MonkeyPatch) -> None:
-    """A linked worktree exports GIT_DIR to hooks: a test running raw `git` would write to the caller's repository."""
-    for name in [n for n in os.environ if n.startswith("GIT_")]:
-        monkeypatch.delenv(name)
+    drop_inherited_env(monkeypatch)
 
 
 def write(path: Path, text: str) -> None:

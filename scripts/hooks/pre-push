@@ -6,9 +6,11 @@ cd "${0%/*}/../.." || exit 1
 # Inside a linked worktree git exports GIT_DIR and friends to hooks: a test running raw git would write to the pushed branch.
 for name in $(env | sed -n 's/^\(GIT_[A-Za-z0-9_]*\)=.*/\1/p'); do unset "$name"; done
 # /tmp has a quota on this machine
-TMPDIR="${XDG_CACHE_HOME:-$HOME/.cache}/agent-skills-tmp"
-export TMPDIR
-mkdir -p "$TMPDIR"
+cache_base=${XDG_CACHE_HOME:-${HOME:+$HOME/.cache}}
+if [ -n "$cache_base" ] && mkdir -p "$cache_base/agent-skills-tmp" 2>/dev/null; then
+    TMPDIR="$cache_base/agent-skills-tmp"
+    export TMPDIR
+fi
 
 status=0
 run() {

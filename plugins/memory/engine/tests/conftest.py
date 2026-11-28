@@ -8,7 +8,7 @@ import pytest
 ENGINE = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ENGINE))
 
-from entry.settle import SESSION_VARS
+from support.isolation import drop_inherited_env
 
 FIXTURE = Path(__file__).resolve().parent / "fixtures" / "valid"
 # Read before any test points HOME at a temp dir: `bin/mem` runs `uv run --script`, and an empty uv cache
@@ -31,9 +31,7 @@ def hub_root(tmp_path: Path) -> Path:
 
 @pytest.fixture(autouse=True)
 def isolated_env(monkeypatch, tmp_path):
-    # a worktree exports GIT_DIR to hooks, and a session its own variables: tests must not act on or read them
-    for name in [n for n in os.environ if n.startswith("GIT_") or n in SESSION_VARS]:
-        monkeypatch.delenv(name)
+    drop_inherited_env(monkeypatch)
     monkeypatch.setenv("MEM_DATA", str(tmp_path / "mem-data"))
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "mem-config"))
     monkeypatch.setenv(
