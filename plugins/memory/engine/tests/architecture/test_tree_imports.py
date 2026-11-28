@@ -1,7 +1,6 @@
 """Freeze the imports between test modules: a test file imports no other `test_*` module and no `conftest`.
 
-`ALLOWED` lists the edges that exist today and only shrinks (ADR 0041): move shared helpers into
-`support/` and delete the edge here. A new edge, or a stale entry, fails this test.
+Shared helpers live in `support/` (across folders) or in the folder's `<name>_world.py` module (ADR 0041).
 """
 
 import ast
@@ -10,13 +9,6 @@ from pathlib import Path
 import pytest
 
 TESTS = Path(__file__).resolve().parent.parent
-
-# Ceiling on the list: later tasks lower it as they remove edges and never raise it.
-MAX_ALLOWED = 0
-
-# (importer relative to tests/, imported module)
-ALLOWED: frozenset[tuple[str, str]] = frozenset()
-
 
 _DYNAMIC_IMPORTERS = {"import_module", "__import__"}
 
@@ -51,6 +43,7 @@ def _test_module_of(name: str) -> str | None:
 
 
 def _edges() -> set[tuple[str, str]]:
+    # (importer relative to tests/, imported test module)
     edges: set[tuple[str, str]] = set()
     for path in sorted(TESTS.rglob("*.py")):
         rel = path.relative_to(TESTS)
@@ -66,12 +59,7 @@ def _edges() -> set[tuple[str, str]]:
 
 @pytest.mark.slow
 def test_test_modules_import_no_test_module():
-    found = _edges()
-    new = sorted(found - ALLOWED)
-    stale = sorted(ALLOWED - found)
-    assert not new, f"new test-to-test import (move the helper into support/): {new}"
-    assert not stale, f"edge no longer exists, remove it from ALLOWED: {stale}"
-
-
-def test_allowed_list_only_shrinks():
-    assert len(ALLOWED) <= MAX_ALLOWED, "ALLOWED grew: fix the import, do not add an edge"
+    found = sorted(_edges())
+    assert not found, (
+        f"test-to-test import (move the helper into support/ or a *_world module): {found}"
+    )
