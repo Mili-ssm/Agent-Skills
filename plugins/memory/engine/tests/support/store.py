@@ -8,6 +8,26 @@ import pytest
 TODAY = datetime.date.today()
 
 
+NOTE = """---
+claim: {claim}
+topics: [notes]
+confidence: medium
+level: intermediate
+origin: literature
+updated: 2026-11-07
+---
+
+## Claim
+
+C.
+
+## Evidence
+
+E.
+{tail}"""
+FULL_TAIL = "\n## Applies when\n\nA.\n\n## Does not apply when\n\nB.\n"
+
+
 def write_note(root, rel, text):
     path = root / rel
     path.parent.mkdir(parents=True, exist_ok=True)

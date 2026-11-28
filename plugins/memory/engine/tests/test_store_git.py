@@ -10,6 +10,7 @@ import mem
 import pytest
 from core import auto_state, jobs, store_git
 from notes import check as check_rules
+from support.store import FULL_TAIL, NOTE
 
 REAL_RUN = subprocess.run
 SHORT_LOCK_WAIT = 0.2
@@ -505,25 +506,6 @@ def test_trimming_waits_for_nothing_when_the_commit_lock_is_busy(repo):
 
 
 # --- notes that fail `mem check` are held back (gap G1) ---
-
-NOTE = """---
-claim: {claim}
-topics: [notes]
-confidence: medium
-level: intermediate
-origin: literature
-updated: 2026-11-07
----
-
-## Claim
-
-C.
-
-## Evidence
-
-E.
-{tail}"""
-FULL_TAIL = "\n## Applies when\n\nA.\n\n## Does not apply when\n\nB.\n"
 
 
 def note(store, name, *, valid=True, claim=None):
