@@ -3,7 +3,7 @@
 from support.paths import ENGINE
 
 MEM_PY = ENGINE / "mem.py"
-CEILING = 1389  # lines; final value of A5 (plan 2026-11-26-memory-mem-split.md): the parser (948 lines), the dispatch and `_MOVED`; it only goes down
+CEILING = 1258  # lines; the parser (948 lines), the dispatch and `_MOVED` (ADR 0042 shrinks it); it only goes down
 
 
 def test_mem_py_stays_under_its_line_ceiling():

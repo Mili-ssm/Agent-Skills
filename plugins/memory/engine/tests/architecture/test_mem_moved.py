@@ -32,3 +32,14 @@ def test_moved_name_maps_to_the_module_that_defines_it(name):
     path = ENGINE / (module.replace(".", "/") + ".py")
     assert name in _defined_names(path.read_text(encoding="utf-8"))
     assert module in mem._MOVED_MODULES
+
+
+MAX_MOVED = (
+    41  # ADR 0042: `_MOVED` only shrinks; Tasks 10-12 of the test reorganization lower it to zero
+)
+
+
+def test_moved_shim_does_not_grow():
+    assert len(mem._MOVED) <= MAX_MOVED, (
+        "retarget the reader to the defining module instead of adding a name to `_MOVED`"
+    )
