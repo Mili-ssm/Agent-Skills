@@ -1,19 +1,26 @@
 """`bin/mem-corroborate`: the pass that matches lessons by meaning, with a fake `claude` and invented lessons."""
 
+import contextlib
 import datetime
+import io
+import itertools
 import json
 import os
 import shutil
 import subprocess
 import sys
+import time
 from pathlib import Path
+from types import SimpleNamespace
 from typing import TypedDict, Unpack
 
 import pytest
 from core import jobs
 from corroborate import decide as corroborate_decide
 from corroborate import reword as corroborate_reword
+from entry import corroborate
 from memories import records
+from support.launch import inprocess_run
 from support.paths import PLUGIN
 
 CORR = PLUGIN / "bin" / "mem-corroborate"
@@ -202,6 +209,83 @@ def run(w, *args, **options: Unpack[RunOptions]):
     ]
     argv = [*entry, cmd, *(["--claude", str(w.fake)] if claude else []), *args]
     return subprocess.run(argv, env=full, capture_output=True, text=True, timeout=300, check=False)
+
+
+RUN_STAMP = "%Y%m%d-%H%M%S"  # the run folder name in `corroborate.run`: second and process id
+
+
+def mem_run(*args, env=None, cwd=None, stdin=None):
+    """`bin/mem *args` in-process, with `env` (default: the test's environment) as the whole environment."""
+    return inprocess_run(
+        list(args), dict(os.environ if env is None else env), cwd or Path.cwd(), stdin
+    )
+
+
+_RUN_STAMPS = (
+    itertools.count()
+)  # one count for the whole process: a run folder name never repeats across tests
+
+
+def _dispatch_mem(real_run):
+    """A `subprocess.run` that answers the `bin/mem` calls in-process; the fake `claude` stays a process."""
+
+    def dispatch(command, *a, **kw):
+        if command and command[0] == str(MEM):
+            done = mem_run(
+                *command[1:], env=kw.get("env"), cwd=kw.get("cwd"), stdin=kw.get("input")
+            )
+            return subprocess.CompletedProcess(command, done.returncode, done.stdout, done.stderr)
+        return real_run(command, *a, **kw)
+
+    return dispatch
+
+
+def _unique_run_folders(patch):
+    """Runs of one process within a second would share a run folder (named by second and process id)."""
+    real_strftime = time.strftime
+    patch.setattr(
+        time,
+        "strftime",
+        lambda fmt, *a: (
+            real_strftime(fmt, *a) + (f"-{next(_RUN_STAMPS)}" if fmt == RUN_STAMP else "")
+        ),
+    )
+
+
+def _env_without_runner(argv):
+    """The environment to compare after a call; `--runner` pins `MEM_RUNNER` on purpose, so it is left out then."""
+    return {k: v for k, v in os.environ.items() if k != "MEM_RUNNER" or "--runner" not in argv}
+
+
+def run_main(w, *args, **options: Unpack[RunOptions]):
+    """The same call as `run`, in-process through `corroborate.main(argv)`, with the output captured and the `bin/mem`
+    calls of the pass dispatched in-process too (`corr`, a copy of the command, is not supported: use `run`). The
+    process environment must come back unchanged (`MEM_RUNNER` is registered with a monkeypatch around the call)."""
+    assert options.get("corr") is None
+    cmd = options.get("cmd", "run")
+    argv = [cmd, *(["--claude", str(w.fake)] if options.get("claude", True) else []), *args]
+    out, err = io.StringIO(), io.StringIO()
+    with pytest.MonkeyPatch.context() as patch:
+        current = os.environ.get("MEM_RUNNER")
+        patch.setenv("MEM_RUNNER", "")  # records the original state (absent or set) for the undo
+        if current is None:
+            patch.delenv("MEM_RUNNER")
+        else:
+            patch.setenv("MEM_RUNNER", current)
+        patch.delenv("MEM_PROJECT", raising=False)
+        patch.setenv("FAKE_MODE", options.get("mode", "good"))
+        for name, value in (options.get("env") or {}).items():
+            patch.setenv(name, value)
+        patch.setattr(subprocess, "run", _dispatch_mem(subprocess.run))
+        _unique_run_folders(patch)
+        before = _env_without_runner(argv)
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            try:
+                code = corroborate.main(argv)
+            except SystemExit as stop:  # argparse: the process would exit with this code
+                code = stop.code
+        assert _env_without_runner(argv) == before
+    return SimpleNamespace(returncode=code, stdout=out.getvalue(), stderr=err.getvalue())
 
 
 def status(w):

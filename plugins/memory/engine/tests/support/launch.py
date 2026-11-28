@@ -10,17 +10,17 @@ from pathlib import Path
 import mem
 
 
-def inprocess_mem(
-    store: Path, env: dict, *args: str, stdin: str | None = None
+def inprocess_run(
+    args: list[str], env: dict, cwd: Path, stdin: str | None = None
 ) -> subprocess.CompletedProcess[str]:
-    """Run `mem *args` on `store` with `env` as the whole environment and the store as the working folder, as
-    `pipeline.mem` does; the environment, folder and standard input come back after the call, also on an error."""
+    """Run `mem *args` with `env` as the whole environment and `cwd` as the working folder, as a `bin/mem` process
+    would; the environment, folder and standard input come back after the call, also on an error."""
     saved_env, saved_cwd, saved_stdin = dict(os.environ), Path.cwd(), sys.stdin
     out, err = io.StringIO(), io.StringIO()
     try:
         os.environ.clear()
-        os.environ.update({**env, "MEM_STORE": str(store)})
-        os.chdir(store)
+        os.environ.update(env)
+        os.chdir(cwd)
         sys.stdin = io.StringIO(stdin or "")
         with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
             try:
@@ -37,3 +37,10 @@ def inprocess_mem(
         os.environ.clear()
         os.environ.update(saved_env)
     return subprocess.CompletedProcess(list(args), code, out.getvalue(), err.getvalue())
+
+
+def inprocess_mem(
+    store: Path, env: dict, *args: str, stdin: str | None = None
+) -> subprocess.CompletedProcess[str]:
+    """`inprocess_run` as `synthesize.pipeline.mem` calls it: `store` is the working folder and `MEM_STORE`."""
+    return inprocess_run(list(args), {**env, "MEM_STORE": str(store)}, store, stdin)

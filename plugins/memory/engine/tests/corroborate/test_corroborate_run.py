@@ -4,7 +4,6 @@ import datetime
 import json
 import os
 import stat
-import subprocess
 from pathlib import Path
 
 import pytest
@@ -15,7 +14,6 @@ from corroborate import state as corroborate_state
 from corroborate_world import (
     BRIEF,
     BRIEF2,
-    MEM,
     OPTION,
     PLUGIN,
     TODAY,
@@ -28,9 +26,11 @@ from corroborate_world import (
     lesson,
     lessons,
     log_lines,
+    mem_run,
     model,
     project_records,
     run,
+    run_main,
     snapshot,
     status,
     two_projects,
@@ -39,8 +39,6 @@ from corroborate_world import (
 )
 from entry import corroborate
 from memories import records
-
-pytestmark = pytest.mark.slow
 
 __all__ = ["w"]  # re-exported: pytest finds the fixture in this module by its name
 
@@ -66,7 +64,7 @@ def test_main_takes_its_arguments_from_argv(w, capsys):
 def test_two_projects_make_one_established_global_record(w):
     a, b = two_projects(w)
     model(w, [group(a, b)])
-    done = run(w)
+    done = run_main(w)
     assert done.returncode == 0, done.stderr
     (g,) = globals_(w)
     assert g.claim.startswith("Hand a subagent the check")
@@ -90,18 +88,16 @@ def test_one_project_makes_a_quarantined_record(w):
     lesson(w, w.pa, BRIEF, ("s1",))
     a = ident(w, "Brief the subagent")
     model(w, [group(a)])
-    assert run(w).returncode == 0
+    assert run_main(w).returncode == 0
     (g,) = globals_(w)
     assert records.standing(g) == "unconfirmed" and records.quarantined(g)
     assert (
         g.body.strip()
         == "Written by the corroboration pass; its sightings are the sessions and projects in `sources`."
     )
-    found = subprocess.run(
-        [str(MEM), "search", "acceptance"],
-        capture_output=True,
-        text=True,
-        check=False,
+    found = mem_run(
+        "search",
+        "acceptance",
         env={k: v for k, v in os.environ.items() if k != "MEM_PROJECT"},
         cwd=w.tmp,
     )
@@ -115,7 +111,7 @@ def test_rerun_after_a_stop_joins_the_record(w):
     lesson(w, w.pa, BRIEF, ("s1",))
     lesson(w, w.pb, BRIEF2, ("s2",))
     model(w, [group(f"g:{g.handle}", ident(w, "Brief the subagent"), ident(w, "Give a subagent"))])
-    assert run(w).returncode == 0
+    assert run_main(w).returncode == 0
     (only,) = globals_(w)
     assert only.handle == g.handle and len(records.projects(only)) == PAIR_SIZE
     for project in (w.pa, w.pb):
@@ -138,7 +134,7 @@ def test_two_global_records_of_one_lesson_are_merged(w):
         project=w.pb,
     )
     model(w, [group(f"g:{old.handle}", f"g:{new.handle}")])
-    assert run(w).returncode == 0
+    assert run_main(w).returncode == 0
     kept = {m.handle: m for m in records.load_memories(w.gmem, "global")}
     assert kept[new.handle].status == "superseded" and kept[old.handle].status == "active"
     assert {"session s1", "session s2"} <= set(records.sessions(kept[old.handle]))
@@ -148,9 +144,9 @@ def test_two_global_records_of_one_lesson_are_merged(w):
 def test_nothing_new_starts_no_model(w):
     a, b = two_projects(w)
     model(w, [group(a, b)])
-    assert run(w).returncode == 0
+    assert run_main(w).returncode == 0
     before = calls(w)
-    again = run(w, mode="never")
+    again = run_main(w, mode="never")
     assert again.returncode == 0 and calls(w) == before
     assert log_lines(w)[-1]["skipped"] == "nothing new"
 
@@ -159,7 +155,7 @@ def test_bad_model_file_writes_nothing(w):
     two_projects(w)
     model(w, "this is not json", verdicts=None)
     before = snapshot(w)
-    assert run(w).returncode == 0
+    assert run_main(w).returncode == 0
     assert status(w)["state"] == "ok" and log_lines(w)[-1]["dropped"] > 0
     assert snapshot(w) == before and calls(w) == 1
 
@@ -168,7 +164,7 @@ def test_unverified_group_is_not_applied(w):
     a, b = two_projects(w)
     model(w, [group(a, b)], [verdict(1, same=False)])
     before = snapshot(w)
-    assert run(w).returncode == 0
+    assert run_main(w).returncode == 0
     assert snapshot(w) == before
     seen = json.loads((w.cdir / "seen.json").read_text())
     assert len(seen["refused"]) == PAIR_SIZE
@@ -179,7 +175,7 @@ def test_a_group_refused_only_for_its_rewording_is_not_applied_and_not_marked(w)
     a, b = two_projects(w)
     model(w, [group(a, b)], [verdict(1, faithful=False)])
     before = snapshot(w)
-    assert run(w).returncode == 0
+    assert run_main(w).returncode == 0
     assert snapshot(w) == before
     assert not json.loads((w.cdir / "seen.json").read_text()).get(
         "refused"
@@ -192,7 +188,7 @@ def test_missing_verdicts_apply_nothing(w, verdicts):
     a, b = two_projects(w)
     model(w, [group(a, b)], verdicts)
     before = snapshot(w)
-    assert run(w).returncode == 0
+    assert run_main(w).returncode == 0
     assert snapshot(w) == before and calls(w) == CALLS_PER_PASS
     assert log_lines(w)[-1]["verified"] == 0
 
@@ -212,7 +208,7 @@ def test_existing_global_claim_is_never_rewritten(w):
             )
         ],
     )
-    assert run(w).returncode == 0
+    assert run_main(w).returncode == 0
     (after,) = globals_(w)
     assert after.claim == g.claim and "different wording" not in after.path.read_text()
 
@@ -223,13 +219,13 @@ def test_forbidden_term_refuses_the_group_once(w):
     terms.write_text("zebra\n")
     a, b = two_projects(w)
     model(w, [group(a, b, claim="Hand a subagent the check first, as the zebra team found.")])
-    assert run(w).returncode == 0
+    assert run_main(w).returncode == 0
     line = log_lines(w)[-1]
     assert line["refused"] == 1 and line["links"] == 0 and status(w)["state"] == "ok"
     assert globals_(w) == []
     for project in (w.pa, w.pb):
         assert not any(m.general for m in project_records(project).values())
-    again = run(w, mode="never")
+    again = run_main(w, mode="never")
     assert again.returncode == 0 and log_lines(w)[-1]["skipped"] == "nothing new"
 
 
@@ -237,7 +233,7 @@ def test_same_project_duplicates_are_merged(w):
     older = lesson(w, w.pa, BRIEF, ("s1",), created=TODAY - datetime.timedelta(days=2))
     newer = lesson(w, w.pa, BRIEF2, ("s2",))
     model(w, [group(ident(w, "Brief the subagent"), ident(w, "Give a subagent"))])
-    assert run(w).returncode == 0
+    assert run_main(w).returncode == 0
     found = project_records(w.pa)
     assert found[newer.handle].status == "superseded" and found[older.handle].status == "active"
     assert {"session s1", "session s2"} <= set(records.sessions(found[older.handle]))
@@ -256,7 +252,7 @@ def test_refused_merge_is_counted_not_forced(w):
         w, w.pa, "Run the whole suite 3 times before a release to catch flaky tests.", ("s2",)
     )
     model(w, [group(ident(w, "suite 2 times"), ident(w, "suite 3 times"))])
-    assert run(w).returncode == 0
+    assert run_main(w).returncode == 0
     line = log_lines(w)[-1]
     assert line["merges"] == 0 and line["refused"] == 1
     found = project_records(w.pa)
@@ -297,10 +293,11 @@ def full_run(w):
     )
     model(w, [first, second])
     before = snapshot(w)
-    assert run(w).returncode == 0
+    assert run_main(w).returncode == 0
     return before, g
 
 
+@pytest.mark.slow
 def test_undo_restores_every_file(w):
     before, _ = full_run(w)
     line = log_lines(w)[-1]
@@ -318,7 +315,7 @@ def test_undo_refuses_when_a_file_changed(w):
     edited = next(m for m in globals_(w) if "Read a failing" in m.claim)
     edited.path.write_text(edited.path.read_text() + "\nedited by the owner\n")
     after[str(edited.path)] = edited.path.read_bytes()
-    done = run(w, Path(status(w)["log"]).name, cmd="undo", claude=False)
+    done = run_main(w, Path(status(w)["log"]).name, cmd="undo", claude=False)
     assert done.returncode == 1 and edited.path.name in done.stderr
     assert snapshot(w) == after
 
@@ -327,7 +324,7 @@ def test_groups_file_starts_no_model(w):
     a, b = two_projects(w)
     reviewed = w.tmp / "reviewed.json"
     reviewed.write_text(json.dumps({"groups": [group(a, b)]}))
-    done = run(w, "--groups", str(reviewed), mode="never")
+    done = run_main(w, "--groups", str(reviewed), mode="never")
     assert done.returncode == 0, done.stderr
     assert len(globals_(w)) == 1 and calls(w) == 0
 
@@ -337,13 +334,14 @@ def test_dry_run_writes_only_the_out_file(w):
     model(w, [group(a, b)])
     before = snapshot(w)
     out = w.tmp / "plan.json"
-    done = run(w, "--dry-run", "--out", str(out))
+    done = run_main(w, "--dry-run", "--out", str(out))
     assert done.returncode == 0, done.stderr
     plan = json.loads(out.read_text())
     assert plan["plan"][0]["actions"][0]["kind"] == "write_global" and plan["verdicts"]["verdicts"]
     assert snapshot(w) == before and calls(w) == CALLS_PER_PASS and not w.cdir.exists()
 
 
+@pytest.mark.slow
 def test_auto_does_nothing_without_the_option(w):
     two_projects(w)
     done = run(w, cmd="auto")
@@ -359,12 +357,13 @@ def test_lock_held_skips(w):
     held = jobs.take_run_lock(w.cdir)
     assert held is not None
     try:
-        done = run(w, mode="never")
+        done = run_main(w, mode="never")
     finally:
         os.close(held)
     assert done.returncode == 0 and "lock" in log_lines(w)[-1]["skipped"] and calls(w) == 0
 
 
+@pytest.mark.slow
 def test_model_failure_leaves_a_failure_line_until_ack(w):
     two_projects(w)
     done = run(w, mode="exit1")
@@ -378,7 +377,7 @@ def test_model_failure_leaves_a_failure_line_until_ack(w):
 def test_no_project_name_or_path_in_log_and_lessons_file(w):
     a, b = two_projects(w)
     model(w, [group(a, b)])
-    assert run(w).returncode == 0
+    assert run_main(w).returncode == 0
     run_dir = Path(status(w)["log"])
     texts = [
         (w.cdir / "log.jsonl").read_text(),
@@ -396,20 +395,22 @@ def test_promote_done_to_names_an_existing_global_record(w):
         w, "Hand a subagent the check that tells it the task is done before it starts.", ("s1",)
     )
     env = {**os.environ, "MEM_PROJECT": str(w.pa)}
-    bad = subprocess.run(
-        [str(MEM), "promote", "--done", f"m:{m.handle}", "--to", "m:nope"],
+    bad = mem_run(
+        "promote",
+        "--done",
+        f"m:{m.handle}",
+        "--to",
+        "m:nope",
         env=env,
-        capture_output=True,
-        text=True,
-        check=False,
     )
     assert bad.returncode == EXIT_USAGE and project_records(w.pa)[m.handle].general is None
-    good = subprocess.run(
-        [str(MEM), "promote", "--done", f"m:{m.handle}", "--to", f"m:{g.handle}"],
+    good = mem_run(
+        "promote",
+        "--done",
+        f"m:{m.handle}",
+        "--to",
+        f"m:{g.handle}",
         env=env,
-        capture_output=True,
-        text=True,
-        check=False,
     )
     assert good.returncode == 0 and project_records(w.pa)[m.handle].general == g.handle
 
@@ -426,6 +427,7 @@ def key_of(x):
     )
 
 
+@pytest.mark.slow
 def test_a_failing_mem_call_is_a_failure_not_a_refusal(w):
     a, b = two_projects(w)
     model(w, [group(a, b)])
@@ -453,12 +455,12 @@ def test_a_session_that_leaves_no_file_saves_no_fingerprint(w, missing):
     model(w, [group(a, b)], None if missing == "verdicts" else "all")
     if missing == "groups":
         os.environ.pop("FAKE_GROUPS")
-    assert run(w).returncode == 0
+    assert run_main(w).returncode == 0
     assert status(w)["state"] == "ok" and log_lines(w)[-1]["dropped"] > 0
     assert "fingerprint" not in seen(w) and not seen(w).get("refused")
     first = calls(w)
     model(w, [group(a, b)])
-    assert run(w).returncode == 0 and calls(w) > first and len(globals_(w)) == 1
+    assert run_main(w).returncode == 0 and calls(w) > first and len(globals_(w)) == 1
 
 
 def merged_then_refused(w):
@@ -481,7 +483,7 @@ def merged_then_refused(w):
     ]
     model(w, [group(*ids, claim="Hand a subagent the check first, as the zebra team found.")])
     before = snapshot(w)
-    assert run(w).returncode == 0
+    assert run_main(w).returncode == 0
     return before, terms
 
 
@@ -500,7 +502,7 @@ def test_a_refused_group_is_not_applied_again_until_a_lesson_changes(w):
     terms.write_text("zebra\n")
     a, b = two_projects(w)
     model(w, [group(a, b, claim="Hand a subagent the check first, as the zebra team found.")])
-    assert run(w).returncode == 0 and log_lines(w)[-1]["refused"] == 1
+    assert run_main(w).returncode == 0 and log_lines(w)[-1]["refused"] == 1
     terms.unlink()
     lesson(
         w,
@@ -510,7 +512,7 @@ def test_a_refused_group_is_not_applied_again_until_a_lesson_changes(w):
     a, b = ident(w, "Brief the subagent"), ident(w, "Give a subagent")
     model(w, [group(a, b)])
     first = calls(w)
-    assert run(w).returncode == 0
+    assert run_main(w).returncode == 0
     line = log_lines(w)[-1]
     assert (
         calls(w) == first + 1
@@ -520,16 +522,15 @@ def test_a_refused_group_is_not_applied_again_until_a_lesson_changes(w):
     assert globals_(w) == []
     env = {**os.environ, "MEM_PROJECT": str(w.pa)}
     handle = ident(w, "Brief the subagent").split(":")[-1]
-    done = subprocess.run(
-        [str(MEM), "confirm", f"m:{handle}", "--source=session s9"],
+    done = mem_run(
+        "confirm",
+        f"m:{handle}",
+        "--source=session s9",
         env=env,
-        capture_output=True,
-        text=True,
-        check=False,
         cwd=w.tmp,
     )
     assert done.returncode == 0, done.stderr
-    assert run(w).returncode == 0 and len(globals_(w)) == 1
+    assert run_main(w).returncode == 0 and len(globals_(w)) == 1
 
 
 def test_undo_can_be_repeated_after_an_interruption(w):
@@ -537,14 +538,14 @@ def test_undo_can_be_repeated_after_an_interruption(w):
     stamp = Path(status(w)["log"]).name
     w.gmem.chmod(0o500)
     try:
-        broken = run(w, stamp, cmd="undo", claude=False)
+        broken = run_main(w, stamp, cmd="undo", claude=False)
     finally:
         w.gmem.chmod(0o700)
     assert broken.returncode == 1 and ".md" in broken.stderr and snapshot(w) != before
-    done = run(w, stamp, cmd="undo", claude=False)
+    done = run_main(w, stamp, cmd="undo", claude=False)
     assert done.returncode == 0, done.stderr
     assert snapshot(w) == before
-    again = run(w, stamp, cmd="undo", claude=False)
+    again = run_main(w, stamp, cmd="undo", claude=False)
     assert again.returncode == 0 and "already undone" in again.stdout
 
 
@@ -559,7 +560,7 @@ def test_undo_restores_the_curation_log_too(w):
         w.gmem.glob(".curation-log")
     )
     assert seeded.read_bytes() != before[str(seeded)]
-    done = run(w, Path(status(w)["log"]).name, cmd="undo", claude=False)
+    done = run_main(w, Path(status(w)["log"]).name, cmd="undo", claude=False)
     assert done.returncode == 0, done.stderr
     assert snapshot(w) == before and logs
 
@@ -567,11 +568,11 @@ def test_undo_restores_the_curation_log_too(w):
 def test_undo_clears_the_fingerprint_and_the_marks_of_the_run(w):
     before, _ = merged_then_refused(w)
     assert "fingerprint" in seen(w) and seen(w)["refused"]
-    assert run(w, Path(status(w)["log"]).name, cmd="undo", claude=False).returncode == 0
+    assert run_main(w, Path(status(w)["log"]).name, cmd="undo", claude=False).returncode == 0
     assert snapshot(w) == before
     assert "fingerprint" not in seen(w) and not seen(w).get("refused")
     first = calls(w)
-    assert run(w).returncode == 0 and calls(w) > first
+    assert run_main(w).returncode == 0 and calls(w) > first
 
 
 def test_restored_files_are_private(w):
@@ -580,7 +581,7 @@ def test_restored_files_are_private(w):
         records.project_dir(w.pb).glob("*.md")
     ):
         p.chmod(0o644)
-    done = run(w, Path(status(w)["log"]).name, cmd="undo", claude=False)
+    done = run_main(w, Path(status(w)["log"]).name, cmd="undo", claude=False)
     assert done.returncode == 0, done.stderr
     for p in records.project_dir(w.pa).glob("*.md"):
         assert stat.S_IMODE(p.stat().st_mode) == PRIVATE_FILE_MODE
@@ -594,10 +595,10 @@ def test_a_run_that_skips_leaves_no_run_folder(w):
     a, b = two_projects(w)
     model(w, [group(a, b)])
     env = {OPTION: "true"}
-    assert run(w, cmd="auto", env=env).returncode == 0
+    assert run_main(w, cmd="auto", env=env).returncode == 0
     assert len(runs_of(w)) == 1
     for _ in range(3):
-        assert run(w, cmd="auto", env=env, mode="never").returncode == 0
+        assert run_main(w, cmd="auto", env=env, mode="never").returncode == 0
     held = jobs.take_run_lock(w.cdir)
     assert held is not None
     try:
@@ -606,7 +607,7 @@ def test_a_run_that_skips_leaves_no_run_folder(w):
             w.pa,
             "Read the failing test output to the end before changing code, because the cause is often there.",
         )
-        assert run(w, mode="never").returncode == 0
+        assert run_main(w, mode="never").returncode == 0
     finally:
         os.close(held)
     assert len(runs_of(w)) == 1
@@ -623,21 +624,22 @@ def test_old_run_folders_are_pruned_after_a_failure(w):
     capture_state_now = __import__("time").time()
     for d in runs.iterdir():
         os.utime(d, (capture_state_now - 3600 - int(d.name[4:]) * 60,) * 2)
-    assert run(w, mode="exit1").returncode == 1
+    assert run_main(w, mode="exit1").returncode == 1
     assert len(runs_of(w)) == capture_state.KEEP_RUNS
 
 
 def test_a_failure_stays_until_ack(w):
     a, b = two_projects(w)
-    assert run(w, mode="exit1").returncode == 1
+    assert run_main(w, mode="exit1").returncode == 1
     assert jobs.failure(status(w), 0)
     model(w, [group(a, b)])
-    assert run(w).returncode == 0 and status(w)["state"] == "ok"
+    assert run_main(w).returncode == 0 and status(w)["state"] == "ok"
     assert jobs.failure(status(w), 0)
-    assert run(w, cmd="ack", claude=False).returncode == 0
+    assert run_main(w, cmd="ack", claude=False).returncode == 0
     assert jobs.failure(status(w), 0) is None
 
 
+@pytest.mark.slow
 def test_the_session_has_only_read_and_write_and_no_mem(w):
     a, b = two_projects(w)
     model(w, [group(a, b)])
@@ -653,7 +655,7 @@ def test_dry_run_out_inside_a_repository_is_refused(w):
     two_projects(w)
     repo = w.tmp / "repo"
     (repo / ".git").mkdir(parents=True)
-    done = run(w, "--dry-run", "--out", str(repo / "plan.json"), mode="never")
+    done = run_main(w, "--dry-run", "--out", str(repo / "plan.json"), mode="never")
     assert (
         done.returncode == EXIT_USAGE
         and "repository" in done.stderr
@@ -668,7 +670,7 @@ def test_dry_run_out_is_private_even_when_it_exists(w):
     out = w.tmp / "plan.json"
     out.write_text("old")
     out.chmod(0o644)
-    assert run(w, "--dry-run", "--out", str(out)).returncode == 0
+    assert run_main(w, "--dry-run", "--out", str(out)).returncode == 0
     assert stat.S_IMODE(out.stat().st_mode) == PRIVATE_FILE_MODE and "plan" in json.loads(
         out.read_text()
     )
@@ -676,15 +678,16 @@ def test_dry_run_out_is_private_even_when_it_exists(w):
 
 def test_the_log_line_holds_a_fixed_reason_only(w):
     two_projects(w)
-    assert run(w, mode="exit1").returncode == 1
+    assert run_main(w, mode="exit1").returncode == 1
     assert log_lines(w)[-1]["failed"] == "session error"
     (w.data / "projects.json").write_text("{not json /secret/path")
-    assert run(w, mode="exit1").returncode == 1
+    assert run_main(w, mode="exit1").returncode == 1
     assert log_lines(w)[-1]["failed"] == "registry unreadable"
     assert "secret" not in (w.cdir / "log.jsonl").read_text()
     assert "registry" in (Path(status(w)["log"]) / "log.txt").read_text()
 
 
+@pytest.mark.slow
 def test_undecodable_mem_output_is_not_a_failure(w):
     a, b = two_projects(w)
     model(w, [group(a, b)])
@@ -701,7 +704,7 @@ def test_the_status_keeps_a_fixed_reason_and_the_detail_stays_in_the_run_log(w):
     two_projects(w)
     data = w.tmp / "quokka-data"
     (data / "projects.json").mkdir(parents=True)  # unreadable: the OSError names this path
-    assert run(w, env={"MEM_DATA": str(data)}).returncode == 1
+    assert run_main(w, env={"MEM_DATA": str(data)}).returncode == 1
     cdir = data / "corroborate"
     failure = jobs.read_json(cdir / "status.json")["failure"]
     assert failure["reason"] == "registry unreadable"
@@ -714,6 +717,7 @@ def always_failing_promote(w):
     return fake_plugin(w, 'if [ "$1" = promote ]; then echo boom >&2; exit 2; fi')
 
 
+@pytest.mark.slow
 def test_repeated_failures_give_up_until_a_lesson_changes(w):
     a, b = two_projects(w)
     model(w, [group(a, b)])
@@ -730,6 +734,7 @@ def test_repeated_failures_give_up_until_a_lesson_changes(w):
     assert run(w, corr=broken).returncode == 0 and calls(w) == CALLS_THREE_PASSES
 
 
+@pytest.mark.slow
 def test_a_clean_run_or_other_lessons_clear_the_retry(w):
     a, b = two_projects(w)
     model(w, [group(a, b)])
@@ -764,21 +769,23 @@ def test_a_group_without_a_verdict_makes_the_run_incomplete(w):
         ],
         [verdict(1)],
     )
-    assert run(w).returncode == 0
+    assert run_main(w).returncode == 0
     assert "fingerprint" not in seen(w) and seen(w)["retry"]["count"] == 1
     first = calls(w)
-    assert run(w).returncode == 0 and calls(w) == first + 2
+    assert run_main(w).returncode == 0 and calls(w) == first + 2
 
 
 def test_old_run_folders_are_pruned_when_a_run_skips(w):
     a, b = two_projects(w)
     model(w, [group(a, b)])
-    assert run(w).returncode == 0
+    assert run_main(w).returncode == 0
     runs = w.cdir / "runs"
     old = __import__("time").time() - 3600
     for i in range(capture_state.KEEP_RUNS + 5):
         d = runs / f"old-{i:02d}"
         d.mkdir()
         os.utime(d, (old - i * 60,) * 2)
-    assert run(w, mode="never").returncode == 0 and log_lines(w)[-1]["skipped"] == "nothing new"
+    assert (
+        run_main(w, mode="never").returncode == 0 and log_lines(w)[-1]["skipped"] == "nothing new"
+    )
     assert len(runs_of(w)) == capture_state.KEEP_RUNS
