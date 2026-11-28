@@ -3,8 +3,8 @@ import subprocess
 
 import mem
 import pytest
-from conftest import usage_log_path
 from memories import records
+from support.store import usage_log_path
 
 RC_FORBIDDEN = 4
 RC_SOFT = 5

@@ -2,7 +2,7 @@ import json
 
 import mem
 from commands import read
-from conftest import usage_log_path
+from support.store import usage_log_path
 
 
 def run(root, capsys, *argv):

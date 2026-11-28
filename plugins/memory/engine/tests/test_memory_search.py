@@ -3,8 +3,8 @@ from typing import TypedDict, Unpack
 
 import mem
 import pytest
-from conftest import usage_log_path
 from memories import records
+from support.store import usage_log_path
 
 PER_SCOPE_LIMIT = 3
 MEMORY_SECTION_LINES = 2

@@ -4,15 +4,15 @@ import sys
 from pathlib import Path
 
 import pytest
+from support.paths import ENGINE, FIXTURE
+from support.store import usage_log_path  # ruff: ignore[unused-import]  re-export for the importers that wait for Task 10
 
-ENGINE = Path(__file__).resolve().parent.parent
 # Resolved on purpose: `pythonpath = ..` in pytest.ini keeps a literal `tests/..`, and engine modules derive
 # `bin/mem` from their own `__file__` (`corroborate/run.py`).
 sys.path.insert(0, str(ENGINE))
 
 from support.isolation import drop_inherited_env
 
-FIXTURE = Path(__file__).resolve().parent / "fixtures" / "valid"
 # Read before any test points HOME at a temp dir: `bin/mem` runs `uv run --script`, and an empty uv cache
 # per test costs about 0.35 s per launch plus a network fetch of its dependencies.
 UV_CACHE = os.environ.get("UV_CACHE_DIR") or str(
@@ -48,7 +48,3 @@ def isolated_env(monkeypatch, tmp_path):
     for name in [n for n in os.environ if n.startswith(("MEM_", "CLAUDE_PLUGIN_OPTION_"))]:
         if name not in {"MEM_DATA", "MEM_PROJECT"}:
             monkeypatch.delenv(name, raising=False)
-
-
-def usage_log_path() -> Path:
-    return Path(os.environ["MEM_DATA"]) / "usage" / "log.jsonl"

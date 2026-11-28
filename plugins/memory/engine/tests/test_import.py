@@ -8,8 +8,9 @@ from pathlib import Path
 import mem
 import pytest
 from commands import sources
-from conftest import FIXTURE, usage_log_path
 from notes.note import load_topics
+from support.paths import FIXTURE
+from support.store import usage_log_path
 
 EXPECTED_REPORT_LINES = 7
 EXPECTED_FILES = 2

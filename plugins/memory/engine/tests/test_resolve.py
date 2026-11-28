@@ -2,9 +2,9 @@ import json
 
 import mem
 from commands import common, read
-from conftest import usage_log_path
 from notes import check as check_rules
 from notes import note as notes_mod
+from support.store import usage_log_path
 from test_find_new import write_note
 from test_search_stats import add
 
