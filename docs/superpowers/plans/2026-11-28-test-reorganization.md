@@ -225,6 +225,8 @@ Outcome: `entry/capture.main(argv)`; the capture process tests (top-level `test_
 
 ### Task 19: Capture chain moves
 
+- [x] Done: commits 762e568..9b00ca3, reviewed.
+
 Outcome: `tests/capture/capture_world.py` holds the chain's shared helpers; the five capture files move bottom-up (one commit each) into `tests/capture/`; `test_plugin_shell` into `tests/plugin/`; `ALLOWED` shrinks by the chain's edges. Check: identity; files alone pass.
 
 ### Task 20: Core seams, misfiled tests and `patching.py`
