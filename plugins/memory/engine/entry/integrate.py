@@ -28,14 +28,17 @@ import re
 import shutil
 import sys
 import time
+import uuid
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from core import auto_state, codex_pass, headless, jobs, runner
+from core.file_journal import FileJournal
 from integrate import answers, plan
 from integrate import state as run_state
 from integrate import undo as run_undo
+from integrate.log import log_entries
 from integrate.rows import row_line
 from synthesize import pipeline as sp
 from synthesize import run as synth_run
@@ -297,26 +300,93 @@ def check_input(cand: dict, rows: list[Row]) -> dict:
     return {"parts": part_texts, "rows": items}
 
 
-def apply_rows(job: Job, work: Path, synthesis: str, rows: list[Row]) -> tuple[int, int] | None:
+def apply_rows(
+    job: Job, work: Path, synthesis: str, rows: list[Row], digests: dict[str, str]
+) -> tuple[int, int] | None:
     """Applies the rows with one `mem synthesis integrate`; (applied, refused) and the group recorded, or None
-    (a failure recorded) when the command failed."""
+    (a failure recorded) when the command failed. An intent file written first lets the next run settle an apply
+    this process did not live to record (`reconcile`); `digests` maps note handle to digest."""
     rows_file = work / "rows.txt"
     rows_file.write_text("\n".join(row_line(r) for r in rows) + "\n", encoding="utf-8")
-    found = sp.mem(job.store, job.env, "synthesis", "integrate", str(rows_file))
+    notes = [{"handle": h, "digest": digests[h]} for h in dict.fromkeys(r.note for r in rows)]
+    group = uuid.uuid4().hex
+    expect = work / "expect-notes.json"
+    expect.write_text(json.dumps({n["handle"]: n["digest"] for n in notes}), encoding="utf-8")
+    run_state.write_intent(job.folder, run_state.Intent(group, synthesis, notes, job.record.run_id))
+    found = sp.mem(
+        job.store,
+        job.env,
+        "synthesis",
+        "integrate",
+        str(rows_file),
+        "--group",
+        group,
+        "--expect-notes",
+        str(expect),
+    )
     job.log(f"apply: exit {found.returncode}\n{found.stdout.strip()}\n{found.stderr.strip()}")
     if found.returncode:
         job.fail(
             f"mem synthesis integrate failed: {(found.stderr or found.stdout).strip()[:FAILURE_CUT]}"
         )
+        reconcile(job)
         return None
     lines = found.stdout.splitlines()
     for line in lines:
         if line.startswith("group\t"):
-            group = run_state.GroupRecord([f"s:{synthesis}"], line.split("\t", 1)[1], "integrate")
-            job.record.groups.append(group)
+            record = run_state.GroupRecord([f"s:{synthesis}"], line.split("\t", 1)[1], "integrate")
+            job.record.groups.append(record)
             run_state.write_record(job.folder, job.record)
     count = {w: sum(x.startswith(w + "\t") for x in lines) for w in ("applied", "refused")}
     return count["applied"], count["refused"]
+
+
+def _recover(job: Job) -> bool:
+    """Rolls back a pending integration journal; False (a failure recorded) when that failed."""
+    if not FileJournal(job.store.resolve(), ".integrate-recovery").pending():
+        return True
+    found = sp.mem(job.store, job.env, "synthesis", "integrate", "--recover")
+    job.log(f"recover: exit {found.returncode} {found.stdout.strip()} {found.stderr.strip()}")
+    if found.returncode:
+        text = (found.stderr or found.stdout).strip()[:FAILURE_CUT]
+        job.fail(f"mem synthesis integrate --recover failed: {text}")
+        return False
+    return True
+
+
+def _adopt(job: Job, intent: run_state.Intent) -> None:
+    """Records a committed group the run did not see and marks its notes done."""
+    if all(g.group_id != intent.group for g in job.record.groups):
+        job.record.groups.append(
+            run_state.GroupRecord([f"s:{intent.synthesis}"], intent.group, "integrate")
+        )
+        run_state.write_record(job.folder, job.record)
+    for note in intent.notes:
+        run_state.mark_done(job.folder, note["handle"], note["digest"])
+
+
+def reconcile(job: Job) -> bool:
+    """Settles an intent a dead or failed apply left: rolls back a pending journal, then, when the intent's group
+    is in the curation log, records it and marks its notes done; otherwise the notes stay eligible. False (a
+    failure recorded, the intent kept) when the intent is malformed or recovery failed."""
+    try:
+        intent = run_state.read_intent(job.folder)
+    except run_state.IntentError as exc:
+        job.fail(
+            f"unreadable intent file {job.folder / run_state.INTENT_FILE}: {exc}"[:FAILURE_CUT]
+        )
+        return False
+    if intent is None:
+        return True
+    if not _recover(job):
+        return False
+    committed = any(entry.get("group") == intent.group for _, entry in log_entries(job.store))
+    if committed:
+        _adopt(job, intent)
+    run_state.delete_intent(job.folder)
+    state = "committed" if committed else "not committed"
+    job.log(f"reconciled group {intent.group}: {state}")
+    return True
 
 
 def ask_readable(
@@ -375,12 +445,13 @@ def integrate_synthesis(job: Job, index: int, cand: dict) -> None:
     if kept is None:
         return  # nothing is marked done: a failed session is tried again
     if kept:
-        counts = apply_rows(job, work, syn, kept)
+        counts = apply_rows(job, work, syn, kept, {n["handle"]: n["digest"] for n in cand["notes"]})
         if counts is None:
             return  # a failed apply marks nothing done: the notes are offered again
         tally.applied, tally.refused = counts[0], tally.refused + counts[1]
     for note in cand["notes"]:
         run_state.mark_done(job.folder, note["handle"], note["digest"])
+    run_state.delete_intent(job.folder)
 
 
 def table(tallies: list[Tally]) -> str:
@@ -400,6 +471,8 @@ def report(job: Job) -> None:
 
 
 def work_steps(job: Job) -> None:
+    if not reconcile(job):
+        return
     found = candidates(job)
     for index, cand in enumerate(found or []):
         integrate_synthesis(job, index, cand)
@@ -410,30 +483,38 @@ def work_steps(job: Job) -> None:
             return
 
 
+def run_locked(
+    store: Path, claude: str | None, budget: float, *, stop_on_failure: bool = False
+) -> Job:
+    """A run for a caller that already holds the store run lock (`mem-auto`, or `cmd_run`); the finished job: its
+    record holds the cost, failures and groups, `spend_halted` says a spend stopped it."""
+    run_id = f"{time.strftime('%Y%m%d-%H%M%S')}-{os.getpid()}"
+    record = run_state.RunRecord(run_id, time.strftime("%Y-%m-%dT%H:%M:%S%z"))
+    job = Job(
+        store,
+        run_env(store),
+        claude or "",
+        budget,
+        state_folder(store),
+        record,
+        stop_on_failure=stop_on_failure,
+    )
+    jobs.private_dir(job.root)
+    run_state.write_record(job.folder, record)
+    if not job.claude:
+        job.fail("no claude binary (--claude, CLAUDE_CODE_EXECPATH or PATH)")
+    else:
+        _guarded(job)
+    return job
+
+
 def cmd_run(store: Path, claude: str | None, budget_arg: str | None) -> int:
-    folder = state_folder(store)
     fd = jobs.take_run_lock(auto_state.auto_dir(synth_run.state_dir(), store))
     if fd is None:
         print("mem-integrate: a run holds the lock")
         return 0
     try:
-        run_id = f"{time.strftime('%Y%m%d-%H%M%S')}-{os.getpid()}"
-        record = run_state.RunRecord(run_id, time.strftime("%Y-%m-%dT%H:%M:%S%z"))
-        job = Job(
-            store,
-            run_env(store),
-            claude or "",
-            budget_of(budget_arg),
-            folder,
-            record,
-        )
-        jobs.private_dir(job.root)
-        run_state.write_record(folder, record)
-        if not job.claude:
-            job.fail("no claude binary (--claude, CLAUDE_CODE_EXECPATH or PATH)")
-        else:
-            _guarded(job)
-        report(job)
+        report(run_locked(store, claude, budget_of(budget_arg)))
     finally:
         os.close(fd)
     return 0
