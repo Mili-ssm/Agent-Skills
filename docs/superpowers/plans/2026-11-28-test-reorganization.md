@@ -219,6 +219,8 @@ Outcome: T8 and T9 (`functional.md` § 5) pass; the clock reaches `capture/state
 
 ### Task 18: Capture launcher in-process
 
+- [x] Done: commits ad01f17..6224a3b, reviewed.
+
 Outcome: `entry/capture.main(argv)`; the capture process tests (top-level `test_mem_capture`, `test_capture_auto`, `test_capture_sweep`, `test_capture_sweep_codex`, `test_capture_exclusion`) lowered where they test rules rather than the process. Check: as Task 15.
 
 ### Task 19: Capture chain moves
