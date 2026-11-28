@@ -21,7 +21,10 @@ from test_mem_capture import FAKE, GOOD, OWNER, entry
 CAPTURE = [sys.executable, str(PLUGIN / "engine" / "run.py"), "--bin", "mem-capture"]
 MEM = PLUGIN / "bin" / "mem"
 
-pytestmark = pytest.mark.skipif(shutil.which("uv") is None, reason="uv is not installed")
+pytestmark = [
+    pytest.mark.slow,
+    pytest.mark.skipif(shutil.which("uv") is None, reason="uv is not installed"),
+]
 
 SECOND = {
     **GOOD,
@@ -231,7 +234,6 @@ def test_second_run_reads_only_new_lines(world):
     )
 
 
-@pytest.mark.slow
 def test_same_session_twice_adds_no_sighting(world):
     assert auto(world).returncode == 0
     handle = window(world)["written"][0]["handle"]
@@ -243,7 +245,6 @@ def test_same_session_twice_adds_no_sighting(world):
     assert shown.count("session abc") == 1, shown
 
 
-@pytest.mark.slow
 def test_short_remainder_keeps_offset(world):
     assert auto(world).returncode == 0
     append(world.transcript, "OA")
@@ -271,7 +272,6 @@ def test_long_stretch_stops_at_max_windows(world):
     assert len(world.calls()) > MAX_WINDOWS and window(world)["lines"][0] == stopped + 1
 
 
-@pytest.mark.slow
 def test_stops_after_five_new_records(world):
     world.transcript.write_text(lines_for("O" * LONG, pad=1900))
     words = ["alpha", "bravo", "charlie", "delta", "echo"]
@@ -403,7 +403,6 @@ def test_shrunk_transcript_resets_offset(world):
     assert window(world)["lines"] == [1, 12] and offset_of(world) == LINES
 
 
-@pytest.mark.slow
 def test_lock_wait_gives_up(world):
     fd = held_lock(world)
     try:
@@ -446,7 +445,6 @@ def test_waits_for_the_lock_then_continues(world):
     assert status(world)["started"] >= began + HOLD
 
 
-@pytest.mark.slow
 def test_pre_compact_waits_then_reads_the_memory(world):
     mem(world, "remember", "--kind", "lesson", "--claim", GOOD["claim"])
     began = time.time()
@@ -634,7 +632,6 @@ def test_a_capture_that_wrote_starts_the_corroboration_pass(world, monkeypatch):
     assert log_lines(world)[-1]["written"]["remembered"] == 1
 
 
-@pytest.mark.slow
 def test_a_capture_that_wrote_nothing_does_not_start_it(world, monkeypatch):
     started = world.tmp / "started"
     module = load_capture(monkeypatch, world, started)
@@ -648,7 +645,6 @@ def test_a_capture_that_wrote_nothing_does_not_start_it(world, monkeypatch):
     }
 
 
-@pytest.mark.slow
 def test_a_failed_capture_does_not_start_it(world, monkeypatch):
     started = world.tmp / "started"
     module = load_capture(monkeypatch, world, started)

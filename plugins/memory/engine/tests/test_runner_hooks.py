@@ -11,6 +11,8 @@ from pathlib import Path
 import pytest
 from support.paths import PLUGIN
 
+pytestmark = pytest.mark.slow
+
 HOOKS = PLUGIN / "hooks"
 BINS = ("mem", "mem-auto", "mem-settle", "mem-capture")
 STUB = '#!/bin/sh\necho "$(basename "$0") option=${MEM_RUNNER_OPTION-unset} runner=${MEM_RUNNER-unset}" > "$PASS_LOG"\n'

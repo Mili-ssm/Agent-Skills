@@ -142,6 +142,7 @@ def _commit_in_process(store, name):
     store_git.commit_if_changed(Path(store), f"mem {name}")
 
 
+@pytest.mark.slow
 def test_concurrent_commits_both_land(repo):
     procs = [
         multiprocessing.Process(target=_commit_in_process, args=(str(repo), n)) for n in ("a", "b")

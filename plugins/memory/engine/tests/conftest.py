@@ -55,9 +55,21 @@ def isolated_env(monkeypatch, tmp_path):
 # file once the findings are fixed and empties this set. Paths are relative to this folder.
 SLOW_UNTIL_CLEAN: frozenset[str] = frozenset({
     "test_rules_session.py",
+    "test_compact_log.py",
+    "test_case_log.py::test_confirm_records_outcome_and_day",
+    "test_case_log.py::test_confirm_refuses_a_wrong_day",
+    "test_case_log.py::test_remember_of_a_known_claim_passes_the_case",
+    "test_case_log.py::test_confirm_adds_a_case_to_a_counted_session_and_says_so",
+    "test_case_log.py::test_confirm_of_a_counted_session_without_outcome_changes_nothing",
+    "test_case_log.py::test_remember_of_a_known_claim_adds_a_case_to_a_counted_session",
+    "test_case_log.py::test_confirm_needs_source_for_outcome_and_day",
+    "test_case_log.py::test_remember_needs_source_for_outcome_and_day",
+    "test_case_log.py::test_a_case_cannot_be_dated_in_the_future",
+    "test_case_log.py::test_confirm_with_a_new_case_and_until_says_both",
     "test_case_log.py::test_a_lesson_left_out_by_the_cap_is_listed_as_such",
     "test_case_log.py::test_rules_more_has_the_column",
     "research/test_research_checks.py::test_apply_writes_the_marks_and_the_finding",
+    "research/test_research_checks.py::test_apply_reports_a_failing_command",
 })
 
 

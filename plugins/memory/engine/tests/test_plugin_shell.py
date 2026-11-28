@@ -42,6 +42,7 @@ def run(
     )
 
 
+@pytest.mark.slow
 @needs_uv
 def test_mem_searches_the_configured_store(hub_root, tmp_path):
     r = run(
@@ -55,6 +56,7 @@ def test_mem_searches_the_configured_store(hub_root, tmp_path):
     assert r.returncode == 0 and "attention" in r.stdout.lower()
 
 
+@pytest.mark.slow
 @needs_uv
 def test_mem_store_path_with_spaces(hub_root, tmp_path):
     spaced = tmp_path / "my store"
@@ -70,6 +72,7 @@ def test_mem_store_path_with_spaces(hub_root, tmp_path):
     assert r.returncode == 0
 
 
+@pytest.mark.slow
 @needs_uv
 def test_mem_without_store(tmp_path):
     r = run(
@@ -96,6 +99,7 @@ def test_mem_without_uv(tmp_path):
     )
 
 
+@pytest.mark.slow
 def test_hook_writes_config_and_env(tmp_path):
     envfile = tmp_path / "env"
     envfile.write_text("")
@@ -118,6 +122,7 @@ def test_hook_writes_config_and_env(tmp_path):
     assert out == "/a path/store"
 
 
+@pytest.mark.slow
 @needs_uv
 def test_hook_without_option_makes_the_default_store_once(tmp_path):
     envfile = tmp_path / "env"
@@ -145,6 +150,7 @@ def test_hook_without_option_makes_the_default_store_once(tmp_path):
     assert (default / "marker").exists()  # an existing default store is not initialized again
 
 
+@pytest.mark.slow
 def test_hook_without_option_is_silent_when_init_fails(tmp_path):
     blocker = tmp_path / "file"
     blocker.write_text("")
@@ -152,6 +158,7 @@ def test_hook_without_option_is_silent_when_init_fails(tmp_path):
     assert r.returncode == 0 and not r.stdout and not r.stderr
 
 
+@pytest.mark.slow
 def test_hook_with_the_option_does_not_make_the_default_store(tmp_path):
     r = run(
         [str(HOOK)],
@@ -164,6 +171,7 @@ def test_hook_with_the_option_does_not_make_the_default_store(tmp_path):
     assert r.returncode == 0 and not (tmp_path / "share").exists()
 
 
+@pytest.mark.slow
 def test_hook_is_silent_when_the_env_file_cannot_be_written(tmp_path):
     r = run(
         [str(HOOK)],
@@ -176,6 +184,7 @@ def test_hook_is_silent_when_the_env_file_cannot_be_written(tmp_path):
     assert r.returncode == 0 and not r.stdout and not r.stderr
 
 
+@pytest.mark.slow
 def test_hook_handles_the_memories_option_like_the_store(tmp_path):
     envfile = tmp_path / "env"
     envfile.write_text("")
@@ -199,6 +208,7 @@ def test_hook_handles_the_memories_option_like_the_store(tmp_path):
     assert not (tmp_path / "c" / "agent-memory" / "memories").exists()
 
 
+@pytest.mark.slow
 def test_hook_keeps_each_option_independent(tmp_path):
     env = {"XDG_CONFIG_HOME": str(tmp_path / "c")}
     run(
@@ -266,6 +276,7 @@ def test_hooks_json_names_the_scripts():
     assert cfg["SessionEnd"][0]["hooks"][0]["command"].endswith("/hooks/session-end.sh")
 
 
+@pytest.mark.slow
 def test_subagent_start_prints_the_json_text():
     r = run([str(HOOKS / "subagent-start.sh")], {})
     assert r.returncode == 0 and not r.stderr
@@ -274,11 +285,13 @@ def test_subagent_start_prints_the_json_text():
     assert len(SUBAGENT_TEXT) <= SUBAGENT_TEXT_LIMIT
 
 
+@pytest.mark.slow
 def test_pre_compact_prints_the_handoff_instruction():
     r = run([str(HOOKS / "pre-compact.sh")], {})
     assert r.returncode == 0 and r.stdout == handoff.INSTRUCTION + "\n" and not r.stderr
 
 
+@pytest.mark.slow
 @needs_uv
 def test_session_index_hook_with_spaced_store_and_logs(hub_root, tmp_path):
     spaced = tmp_path / "my store"
@@ -385,6 +398,7 @@ def _agent_input(prompt, tmp_path):
     })
 
 
+@pytest.mark.slow
 @needs_uv
 def test_signal_hook_prints_the_updated_input(tmp_path):
     brief = "Check how retries without idempotency keys duplicate side effects."
@@ -399,6 +413,7 @@ def test_signal_hook_prints_the_updated_input(tmp_path):
     assert spec["updatedInput"]["subagent_type"] == "Explore"
 
 
+@pytest.mark.slow
 @needs_uv
 @pytest.mark.parametrize("stdin", ["", "not json", '{"tool_name": "Agent"}'])
 def test_signal_hook_is_silent_on_bad_input(tmp_path, stdin):
@@ -406,6 +421,7 @@ def test_signal_hook_is_silent_on_bad_input(tmp_path, stdin):
     assert r.returncode == 0 and not r.stdout and not r.stderr
 
 
+@pytest.mark.slow
 @needs_uv
 def test_signal_hook_is_silent_without_a_match(tmp_path):
     r = _signal(tmp_path, _agent_input("Write a poem about the sea.", tmp_path))
@@ -427,6 +443,7 @@ def test_signal_hook_without_uv_is_silent(tmp_path):
     assert r.returncode == 0 and not r.stdout and not r.stderr
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize(
     "agent",
     [
@@ -449,6 +466,7 @@ def test_subagent_start_is_silent_for_the_plugins_own_agents(agent):
     assert r.returncode == 0 and not r.stdout and not r.stderr
 
 
+@pytest.mark.slow
 def test_subagent_start_still_speaks_to_other_agents():
     r = subprocess.run(
         [str(HOOKS / "subagent-start.sh")],
@@ -461,6 +479,7 @@ def test_subagent_start_still_speaks_to_other_agents():
     assert json.loads(r.stdout)["hookSpecificOutput"]["additionalContext"] == SUBAGENT_TEXT
 
 
+@pytest.mark.slow
 @needs_uv
 def test_session_index_hook_finds_the_default_store(tmp_path):
     share = tmp_path / "share"
@@ -491,6 +510,7 @@ def test_session_index_hook_finds_the_default_store(tmp_path):
     assert r.returncode == 0 and not r.stderr and " Store: 0 notes." in r.stdout.split("\n")[0]
 
 
+@pytest.mark.slow
 @needs_uv
 def test_clearing_the_store_option_removes_the_old_config_file_and_falls_back_to_the_default(
     tmp_path,
@@ -518,6 +538,7 @@ def test_clearing_the_store_option_removes_the_old_config_file_and_falls_back_to
     assert out == str(tmp_path / "share" / "agent-memory" / "store")
 
 
+@pytest.mark.slow
 def test_session_index_falls_back_to_the_fixed_rules_when_mem_cannot_run(tmp_path):
     # No uv on the path: the hook must still open the session with the rules, and they must be the engine's own.
     r = subprocess.run(
@@ -570,6 +591,7 @@ def _session_end(tmp_path, store, fake_git=None):
     )
 
 
+@pytest.mark.slow
 @needs_uv
 def test_session_end_hook_commits_the_store(hub_root, tmp_path):
     sys_path = str(ENGINE)
@@ -612,6 +634,7 @@ def test_session_end_hook_commits_the_store(hub_root, tmp_path):
     assert rec["hook"] == "session-end" and "ms" in rec
 
 
+@pytest.mark.slow
 @needs_uv
 def test_session_end_hook_commits_a_valid_note_through_the_gate(tmp_path, monkeypatch):
     monkeypatch.setenv("GIT_CONFIG_GLOBAL", os.devnull)
@@ -636,6 +659,7 @@ def test_session_end_hook_commits_a_valid_note_through_the_gate(tmp_path, monkey
     assert "knowledge/notes/good.md" in tracked
 
 
+@pytest.mark.slow
 @needs_uv
 def test_session_end_hook_exits_0_when_git_fails(hub_root, tmp_path):
     subprocess.run(["git", "-C", str(hub_root), "init", "-q"], check=True)
@@ -643,6 +667,7 @@ def test_session_end_hook_exits_0_when_git_fails(hub_root, tmp_path):
     assert r.returncode == 0 and not r.stdout and not r.stderr
 
 
+@pytest.mark.slow
 @needs_uv
 @pytest.mark.skipif(shutil.which("timeout") is None, reason="no timeout command")
 def test_session_end_hook_exits_0_when_git_hangs(hub_root, tmp_path):
@@ -790,6 +815,7 @@ def _wait_calls(w, count, seconds=15):
     return w.calls()
 
 
+@pytest.mark.slow
 @needs_uv
 def test_pre_compact_text_unchanged_with_capture_on(world):
     on, _ = _run_hook(world, "pre-compact.sh", "true")
@@ -814,6 +840,7 @@ def test_hook_starts_capture_only_when_on(world, name):
     assert len(_wait_calls(world, 1)) == 1
 
 
+@pytest.mark.slow
 @needs_uv
 @pytest.mark.skipif(shutil.which("timeout") is None, reason="no timeout command")
 def test_session_end_starts_capture_when_the_commit_hangs(world):
@@ -835,6 +862,7 @@ def test_session_end_starts_capture_when_the_commit_hangs(world):
     assert len(_wait_calls(world, 1)) == 1
 
 
+@pytest.mark.slow
 @needs_uv
 @pytest.mark.parametrize("name", ["pre-compact.sh", "session-end.sh"])
 def test_hooks_return_fast_with_capture_on(world, name):
@@ -868,6 +896,7 @@ def _idle_session(w):
     os.utime(old, (stamp, stamp))
 
 
+@pytest.mark.slow
 @needs_uv
 def test_session_index_text_is_the_same_with_capture_on_and_off(world):
     on = _session_index(world, "true")
@@ -888,6 +917,7 @@ def test_session_index_starts_the_sweep_only_when_on(world):
     assert len(_wait_calls(world, 1)) == 1
 
 
+@pytest.mark.slow
 @needs_uv
 def test_session_index_exits_0_when_mem_capture_is_missing(world, tmp_path):
     plugin = tmp_path / "plugin"
@@ -908,6 +938,7 @@ def test_session_index_exits_0_when_mem_capture_is_missing(world, tmp_path):
     assert done.returncode == 0 and done.stdout.startswith("memory: the mem command")
 
 
+@pytest.mark.slow
 @needs_uv
 def test_session_index_returns_fast_with_capture_on(world):
     _idle_session(world)

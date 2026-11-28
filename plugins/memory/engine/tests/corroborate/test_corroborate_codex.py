@@ -24,6 +24,8 @@ from corroborate_world import (
 from test_corroborate_digest import digest_world
 from test_corroborate_fill import answers, one_lesson
 
+pytestmark = pytest.mark.slow
+
 __all__ = ["w"]  # re-exported: pytest finds the fixture in this module by its name
 
 TOKENS = 1000
@@ -42,7 +44,6 @@ def codex(w, monkeypatch):
     return codex_fake.install(w.tmp, monkeypatch)
 
 
-@pytest.mark.slow
 def test_codex_run_applies_the_group_and_records_tokens_and_runner(w, codex):
     a, b = two_projects(w)
     model(w, [group(a, b)])
@@ -62,7 +63,6 @@ def test_codex_run_applies_the_group_and_records_tokens_and_runner(w, codex):
     assert [c["argv"][c["argv"].index("-s") + 1] for c in codex.calls] == ["workspace-write"] * 2
 
 
-@pytest.mark.slow
 def test_codex_environment_has_home_in_the_run_folder_and_no_store(w, codex):
     a, b = two_projects(w)
     model(w, [group(a, b)])
@@ -170,14 +170,12 @@ def _staged_run(w, codex, *args, **env):
     return run(w, *args, env=env)
 
 
-@pytest.mark.slow
 def test_the_flag_beats_mem_runner(w, codex):
     done = _staged_run(w, codex, "--runner", "codex", MEM_RUNNER="claude")
     assert done.returncode == 0, done.stderr
     assert status(w)["runner"] == "codex"
 
 
-@pytest.mark.slow
 def test_the_plugin_option_alone_picks_codex(w, codex, monkeypatch):
     monkeypatch.delenv("MEM_RUNNER")
     done = _staged_run(w, codex, MEM_RUNNER_OPTION="codex")
@@ -185,7 +183,6 @@ def test_the_plugin_option_alone_picks_codex(w, codex, monkeypatch):
     assert status(w)["runner"] == "codex"
 
 
-@pytest.mark.slow
 def test_every_codex_prompt_ends_with_the_addendum_and_starts_with_the_brief(w, codex):
     a, b = two_projects(w)
     model(w, [group(a, b)])

@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 from typing import TypedDict, Unpack
 
+import pytest
 from commands.common import data_dir
 from core import jobs
 from corroborate import digest as corroborate_digest
@@ -12,6 +13,8 @@ from corroborate import run as corroborate_run
 from corroborate_world import TODAY, calls, globals_, run, snapshot, w
 from digest import lessons as digest_module
 from memories import records
+
+pytestmark = pytest.mark.slow
 
 __all__ = ["w"]  # re-exported: pytest finds the fixture in this module by its name
 

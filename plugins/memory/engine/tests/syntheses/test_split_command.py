@@ -86,6 +86,7 @@ def test_refuses_undo_after_edit(world, tmp_path, capsys):
     assert (root / "syntheses/child.md").read_text() == "later edit"
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("operation", ["apply", "undo"])
 @pytest.mark.parametrize("failure", ["error", "exit"])
 def test_interrupted_write_and_recovery(world, tmp_path, capsys, monkeypatch, operation, failure):  # ruff: ignore[too-many-arguments, too-many-positional-arguments]

@@ -103,6 +103,7 @@ def test_remove_deletes_our_launcher_and_is_idempotent(tmp_path, home):
     assert _install(tmp_path / "bin", "--remove") == 0
 
 
+@pytest.mark.slow
 def test_each_launcher_runs_its_own_plugin_command(tmp_path, home, monkeypatch):
     root = tmp_path / "root"
     _fake_plugin(root, "p")
@@ -112,6 +113,7 @@ def test_each_launcher_runs_its_own_plugin_command(tmp_path, home, monkeypatch):
         assert _run_launcher(tmp_path / "bin" / name, home, tmp_path).stdout == f"{name}:p:a b\n"
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize(
     ("name", "suffix"),
     [("recorded", ""), ("recorded", "\n"), ("recorded", "\r\n"), ("with space", "\n")],
@@ -137,6 +139,7 @@ def test_launcher_follows_the_record_then_the_embedded_root_then_fails(
     assert f"{embedded}/bin/mem install-command" in r.stderr
 
 
+@pytest.mark.slow
 def test_launcher_reads_the_record_from_xdg_state_without_mem_data(tmp_path, home):
     recorded = tmp_path / "recorded"
     _fake_plugin(recorded, "recorded")
@@ -191,6 +194,7 @@ def _run_guarded(launcher: Path, home: Path, tmp_path: Path):
     )
 
 
+@pytest.mark.slow
 def test_launcher_skips_a_candidate_that_loops_back_to_itself(tmp_path, home, monkeypatch):
     root = tmp_path / "root"
     (root / "bin").mkdir(parents=True)
@@ -204,6 +208,7 @@ def test_launcher_skips_a_candidate_that_loops_back_to_itself(tmp_path, home, mo
     assert _run_guarded(launcher, home, tmp_path).returncode == NOT_FOUND
 
 
+@pytest.mark.slow
 def test_launcher_survives_a_root_with_shell_metacharacters(tmp_path, home):
     root = tmp_path / 'we"ird $x `y` z'
     text = install.launcher_text(root)
@@ -251,6 +256,7 @@ def _subagent(env: dict[str, str], script: Path = HOOKS / "subagent-start.sh") -
     return json.loads(r.stdout)["hookSpecificOutput"]["additionalContext"]
 
 
+@pytest.mark.slow
 def test_subagent_start_names_the_plugin_launcher_for_codex_without_mem(tmp_path):
     odd = tmp_path / 'we"ird\\dir'
     (odd / "hooks").mkdir(parents=True)
@@ -274,6 +280,7 @@ CLAUDE_SUBAGENT_TEXT = (
 )
 
 
+@pytest.mark.slow
 def test_subagent_start_claude_output_is_byte_identical_to_the_original():
     r = subprocess.run(
         [str(HOOKS / "subagent-start.sh")],

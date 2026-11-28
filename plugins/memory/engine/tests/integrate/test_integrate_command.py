@@ -452,6 +452,7 @@ def test_preallocated_group_and_duplicate_rejected(store_with_part):
     assert store.mem("synthesis", "integrate", path, "--group", "INVALID")[0] == USAGE_EXIT
 
 
+@pytest.mark.slow
 def test_crash_recovery_and_committed_group_before_output(store_with_part):
     store = store_with_part
     group = "b" * 32

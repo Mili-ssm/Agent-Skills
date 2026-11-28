@@ -301,6 +301,7 @@ def test_import_skips_symlinks_at_any_depth(source, dest, tmp_path, capsys):
     )
 
 
+@pytest.mark.slow
 def test_interrupted_overwrite_is_recoverable_in_another_process(source, dest, capsys, monkeypatch):
     assert run(dest, source, capsys)[0] == 0
     notes = sorted([*(source / "knowledge").rglob("*.md"), *(source / "literature").rglob("*.md")])
@@ -336,6 +337,7 @@ def test_interrupted_overwrite_is_recoverable_in_another_process(source, dest, c
     assert run(dest, source, capsys, "--overwrite")[0] == 0
 
 
+@pytest.mark.slow
 def test_import_recovery_after_process_exits_before_index(source, dest, capsys):
     assert run(dest, source, capsys)[0] == 0
     path = Path("knowledge/computing/attention-replaces-recurrence.md")

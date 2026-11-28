@@ -5,7 +5,10 @@ import os
 import shutil
 import subprocess
 
+import pytest
 from support.paths import PLUGIN
+
+pytestmark = pytest.mark.slow
 
 HELPER = PLUGIN / "hooks" / "codex-options.sh"
 

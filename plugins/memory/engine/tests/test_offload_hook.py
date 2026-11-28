@@ -8,7 +8,10 @@ import shutil
 import subprocess
 from typing import TYPE_CHECKING
 
+import pytest
 from support.paths import PLUGIN
+
+pytestmark = pytest.mark.slow
 
 if TYPE_CHECKING:
     from pathlib import Path

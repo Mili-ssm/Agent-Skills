@@ -10,6 +10,8 @@ from entry import settle
 from settle import state as settle_state
 from test_settle_run import on, remember, seed, settle_run, status, world
 
+pytestmark = pytest.mark.slow
+
 __all__ = ["on", "world"]  # re-exported: pytest finds the fixture in this module by its name
 
 WRITE_VERDICTS = (
@@ -25,7 +27,6 @@ def codex(world, monkeypatch):
     return codex_fake.install(world.tmp, monkeypatch)
 
 
-@pytest.mark.slow
 def test_codex_run_applies_the_verdicts_and_records_tokens_and_runner(world, codex):
     seed(world)
     codex.plan({"py": WRITE_VERDICTS, "answer": "1", "tokens": TOKENS})
@@ -40,7 +41,6 @@ def test_codex_run_applies_the_verdicts_and_records_tokens_and_runner(world, cod
     assert Path(call["argv"][call["argv"].index("-C") + 1]) == Path(call["cwd"])
 
 
-@pytest.mark.slow
 def test_codex_environment_has_home_in_the_run_folder_and_no_store(world, codex):
     seed(world)
     codex.plan({"py": WRITE_VERDICTS, "answer": "1"})
@@ -50,7 +50,6 @@ def test_codex_environment_has_home_in_the_run_folder_and_no_store(world, codex)
     assert "MEM_STORE" not in call["env"]
 
 
-@pytest.mark.slow
 @pytest.mark.parametrize(
     "step", [{"silent": True, "exit": 1}, {"answer": None}, {"answer": "1", "exit": 3}]
 )
@@ -63,7 +62,6 @@ def test_a_codex_session_without_a_result_is_a_failure_that_applies_nothing(worl
     assert "status: superseded" not in (world.folder / "old-one.md").read_text()
 
 
-@pytest.mark.slow
 @pytest.mark.parametrize(
     ("step", "shown"),
     [
@@ -82,7 +80,6 @@ def test_the_codex_failure_reason_reaches_the_status(world, codex, step, shown):
     assert "the session ended without a result: " in reason and shown in reason
 
 
-@pytest.mark.slow
 def test_a_codex_timeout_reaches_the_status(world, codex, monkeypatch):
     monkeypatch.setattr(
         runners, "run_codex", lambda *a, **k: runners.CodexRaw("", True, None, "slow")
@@ -92,7 +89,6 @@ def test_a_codex_timeout_reaches_the_status(world, codex, monkeypatch):
     assert "the session timed out" in status(world)["reason"]
 
 
-@pytest.mark.slow
 def test_codex_tokens_at_the_cap_fail_the_run_too(world, codex, monkeypatch):
     monkeypatch.setenv("MEM_CODEX_TOKENS", str(TOKENS))
     seed(world)
@@ -101,7 +97,6 @@ def test_codex_tokens_at_the_cap_fail_the_run_too(world, codex, monkeypatch):
     assert f"reached the cap {TOKENS}" in status(world)["reason"]
 
 
-@pytest.mark.slow
 def test_codex_tokens_over_the_cap_fail_the_run(world, codex, monkeypatch):
     monkeypatch.setenv("MEM_CODEX_TOKENS", "100")
     seed(world)
@@ -110,7 +105,6 @@ def test_codex_tokens_over_the_cap_fail_the_run(world, codex, monkeypatch):
     assert "reached the cap 100" in status(world)["reason"]
 
 
-@pytest.mark.slow
 def test_no_codex_binary_is_a_failure(world, codex, monkeypatch):
     monkeypatch.setattr(runners, "find_codex", lambda env=None: None)
     seed(world)
@@ -118,7 +112,6 @@ def test_no_codex_binary_is_a_failure(world, codex, monkeypatch):
     assert codex_pass.NO_CODEX in status(world)["reason"] and not codex.calls
 
 
-@pytest.mark.slow
 def test_the_flag_beats_mem_runner(world, codex):
     seed(world)
     codex.plan({"py": WRITE_VERDICTS, "answer": "1", "tokens": TOKENS})
@@ -127,7 +120,6 @@ def test_the_flag_beats_mem_runner(world, codex):
     assert len(codex.calls) == 1
 
 
-@pytest.mark.slow
 def test_the_plugin_option_alone_picks_codex_for_a_started_run(world, codex, monkeypatch):
     """What a hook-started settle sees: `MEM_RUNNER_OPTION` and no `MEM_RUNNER`; Codex is found by `MEM_CODEX`."""
     monkeypatch.delenv("MEM_RUNNER")
@@ -153,7 +145,6 @@ def test_the_write_path_trigger_hands_the_plugin_option_to_the_run(world, on, mo
     assert env["MEM_RUNNER_OPTION"] == "codex" and "MEM_RUNNER" not in env
 
 
-@pytest.mark.slow
 def test_the_codex_brief_carries_the_merge_addendum_and_the_claude_one_does_not(world, codex):
     seed(world)
     codex.plan({"py": WRITE_VERDICTS, "answer": "1"})
@@ -163,7 +154,6 @@ def test_the_codex_brief_carries_the_merge_addendum_and_the_claude_one_does_not(
     assert settle.CODEX_ADDENDUM not in settle.sp.brief("settle", PAIRS_FILE="p", VERDICTS_FILE="v")
 
 
-@pytest.mark.slow
 def test_over_cap_does_not_apply_verdicts(world, codex, monkeypatch):
     monkeypatch.setenv("MEM_CODEX_TOKENS", "100")
     seed(world)
@@ -173,7 +163,6 @@ def test_over_cap_does_not_apply_verdicts(world, codex, monkeypatch):
     assert status(world)["tokens"] == TOKENS
 
 
-@pytest.mark.slow
 def test_codex_failure_status_and_session_log_omit_error_contents(world, codex):
     secret = "fixture-sensitive-token"
     seed(world)

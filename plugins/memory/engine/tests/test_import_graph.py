@@ -47,6 +47,7 @@ def _source(name: str) -> Path:
     return path / "__init__.py" if path.is_dir() else path.with_suffix(".py")
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize(
     "module", [*NOTE_MODULES, *SYNTHESES_MODULES, "session.notices", "commands.split_plan"]
 )
@@ -58,6 +59,7 @@ def test_module_imports_without_mem(module):
     assert result.returncode == 0, result.stderr
 
 
+@pytest.mark.slow
 def test_note_module_imports_only_core_yaml_load():
     code = (
         "import sys; before = set(sys.modules); from notes import note; "
@@ -70,6 +72,7 @@ def test_note_module_imports_only_core_yaml_load():
     assert result.returncode == 0, result.stderr
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("module", PURE_CHECK_MODULES)
 def test_check_stays_pure(module):
     """The check family imports no git or subprocess code (a library it loads may use subprocess)."""

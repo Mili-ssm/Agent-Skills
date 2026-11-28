@@ -6,6 +6,7 @@ import sys
 import time
 from pathlib import Path
 
+import pytest
 from capture import state as capture_state
 from core import jobs
 
@@ -122,6 +123,7 @@ def test_failure_line_survives_a_malformed_at(tmp_path):
     assert line.startswith("Automatic capture failed on ") and "r; log:" in line
 
 
+@pytest.mark.slow
 def test_capture_state_imports_without_yaml_records_or_capture_extract():
     engine = str(Path(capture_state.__file__).parent.parent)
     code = (

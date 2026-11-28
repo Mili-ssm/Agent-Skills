@@ -309,6 +309,7 @@ def test_run_codex_passes_prompt_on_stdin(tmp_path: Path) -> None:
     assert raw == runner.CodexRaw("hello", False, 0, "")
 
 
+@pytest.mark.slow
 def test_run_codex_captures_stderr_and_decodes_utf8(tmp_path: Path) -> None:
     cmd = ["sh", "-c", "printf '\\303\\251 \\377'; printf 'bad flag' >&2; exit 2"]
     raw = runner.run_codex(

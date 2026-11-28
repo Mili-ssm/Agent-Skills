@@ -60,6 +60,7 @@ def test_the_settle_write_path_starts_the_launcher_without_an_interpreter(monkey
     assert os.access(started[0][0], os.X_OK)
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("name", LAUNCHERS)
 def test_launcher_without_uv_exits_127_with_a_message(name, tmp_path):
     shim = tmp_path / "shim"
@@ -78,6 +79,7 @@ def test_launcher_without_uv_exits_127_with_a_message(name, tmp_path):
     assert done.stderr.startswith(f"{name}: uv is not installed (https://docs.astral.sh/uv/)")
 
 
+@pytest.mark.slow
 @pytest.mark.skipif(shutil.which("uv") is None, reason="uv is not installed")
 @pytest.mark.parametrize("name", LAUNCHERS)
 def test_launcher_runs_help_through_uv(name):
@@ -93,6 +95,7 @@ def test_launcher_runs_help_through_uv(name):
     assert f"usage: {name}" in done.stdout
 
 
+@pytest.mark.slow
 def test_run_rejects_an_unknown_bin_name():
     run = BIN.parent / "engine" / "run.py"
     done = subprocess.run(

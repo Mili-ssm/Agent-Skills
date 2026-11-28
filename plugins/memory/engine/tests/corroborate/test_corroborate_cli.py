@@ -30,6 +30,8 @@ from corroborate_world import (
     worse_one,
 )
 
+pytestmark = pytest.mark.slow
+
 __all__ = ["w"]  # re-exported: pytest finds the fixture in this module by its name
 
 USAGE_EXIT = 2  # exit code for a refused command line
@@ -39,7 +41,6 @@ USAGE_EXIT = 2  # exit code for a refused command line
 REWORD_OPTION = "CLAUDE_PLUGIN_OPTION_AUTO_REWORD"
 
 
-@pytest.mark.slow
 def test_auto_runs_reword_only_with_the_option(w, monkeypatch):
     worse_one(w)
     model(w, [])
@@ -104,7 +105,6 @@ def test_a_failure_in_reword_does_not_fail_auto(w, monkeypatch):
 LAYOUT_OPTION = "CLAUDE_PLUGIN_OPTION_RULES_LAYOUT"
 
 
-@pytest.mark.slow
 def test_auto_runs_digest_only_with_the_layout(w, monkeypatch):
     worse_one(w)
     model(w, [])
@@ -142,7 +142,6 @@ def test_a_failure_in_digest_does_not_fail_auto(w, monkeypatch):
     assert any("fill" in x for x in lines) and not any("digest" in x for x in lines)
 
 
-@pytest.mark.slow
 def test_auto_without_the_layout_is_as_before(w, monkeypatch):
     worse_one(w)
     model(w, [])

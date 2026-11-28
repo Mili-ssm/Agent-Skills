@@ -10,6 +10,8 @@ from pathlib import Path
 import pytest
 from support.paths import PLUGIN
 
+pytestmark = pytest.mark.slow
+
 BIN = PLUGIN / "bin"
 MEM = PLUGIN / "engine" / "mem.py"
 A = "../knowledge/computing/attention-replaces-recurrence.md"

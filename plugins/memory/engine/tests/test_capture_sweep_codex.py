@@ -11,6 +11,8 @@ from capture import state as capture_state
 from test_capture_auto import SPEC, load_capture, world
 from test_capture_sweep import DAY, start, swept
 
+pytestmark = pytest.mark.slow
+
 __all__ = ["world"]  # re-exported: pytest finds the fixture in this module by its name
 
 

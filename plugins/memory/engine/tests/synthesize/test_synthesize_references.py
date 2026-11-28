@@ -107,6 +107,7 @@ def text(store):
 REFS = f"alpha | 2 | {B}\nbeta | 1 | {B}\nalpha | 3 | none\n"
 
 
+@pytest.mark.slow
 @pytest.mark.usefixtures("pipeline")
 def test_a_successful_topic_gets_references_and_the_table_shows_them(ms, fake, store, tmp_path):
     answer(tmp_path, REFS)
@@ -143,6 +144,7 @@ def failing_session(request, monkeypatch):
     monkeypatch.setenv("FAKE_MODE", request.param)
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("failing_session", ["error", "silent"], indirect=True)
 @pytest.mark.usefixtures("pipeline", "failing_session")
 def test_a_failed_reference_step_keeps_the_synthesis_and_a_later_backfill_sends_it(
@@ -214,6 +216,7 @@ def test_no_reference_session_starts_below_its_usual_cost(ms, fake, store, tmp_p
     assert not sessions(tmp_path)
 
 
+@pytest.mark.slow
 @pytest.mark.usefixtures("pipeline")
 def test_a_failing_mem_check_after_the_references_fails_the_topic(
     ms, fake, store, tmp_path, monkeypatch
@@ -230,6 +233,7 @@ def test_a_failing_mem_check_after_the_references_fails_the_topic(
     assert f"mem restore s:{TOPIC}" in row["status"] and row["refs"] == APPLIED
 
 
+@pytest.mark.slow
 @pytest.mark.usefixtures("pipeline")
 def test_a_failing_mem_check_with_no_reference_written_is_not_blamed_on_the_step(
     ms, fake, store, tmp_path, monkeypatch
@@ -241,6 +245,7 @@ def test_a_failing_mem_check_with_no_reference_written_is_not_blamed_on_the_step
     assert code == 0 and row["status"].startswith("ok, references not added: "), row
 
 
+@pytest.mark.slow
 @pytest.mark.usefixtures("pipeline")
 def test_a_successful_step_is_marked_done_like_backfill_does(ms, fake, store, tmp_path):
     answer(tmp_path, REFS)
@@ -276,6 +281,7 @@ def test_a_failed_topic_gets_no_reference_session(ms, fake, store, tmp_path):
     assert code == 1 and row["status"].startswith("failed") and not sessions(tmp_path)
 
 
+@pytest.mark.slow
 @pytest.mark.usefixtures("pipeline")
 def test_the_reference_session_has_only_read(ms, fake, store, tmp_path):
     answer(tmp_path, REFS)
@@ -287,6 +293,7 @@ def test_the_reference_session_has_only_read(ms, fake, store, tmp_path):
     assert argv[argv.index("--model") + 1] == "haiku" and "--max-budget-usd" in argv
 
 
+@pytest.mark.slow
 @pytest.mark.usefixtures("pipeline")
 def test_restore_undoes_the_references_and_the_next_one_the_step_before(ms, fake, store, tmp_path):
     answer(tmp_path, REFS)

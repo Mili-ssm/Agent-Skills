@@ -133,6 +133,7 @@ def test_select_skips_url_only_fully_referenced_and_done_parts(full):
     assert [p["handle"] for p in bf.select(path, {"beta": "stale"})] == ["alpha", "beta"]
 
 
+@pytest.mark.slow
 def test_session_has_only_read_and_no_other_permission(ms, fake, full, tmp_path):
     answer(tmp_path, f"beta | 1 | {B}\n")
     backfill(ms, fake, full)
@@ -150,6 +151,7 @@ def test_session_has_only_read_and_no_other_permission(ms, fake, full, tmp_path)
     assert "--max-budget-usd" in argv
 
 
+@pytest.mark.slow
 def test_valid_lines_apply_and_nothing_else_changes(ms, fake, full, tmp_path):
     answer(tmp_path, ANSWER)
     before_words = words(full)
@@ -186,6 +188,7 @@ def test_valid_lines_apply_and_nothing_else_changes(ms, fake, full, tmp_path):
     assert "none: alpha | 3 | Third has an inline one in it." in log and "refused:" in log
 
 
+@pytest.mark.slow
 def test_second_run_starts_no_session_and_a_reworded_part_is_due_again(ms, fake, full, tmp_path):
     answer(tmp_path, ANSWER)
     backfill(ms, fake, full)
@@ -200,6 +203,7 @@ def test_second_run_starts_no_session_and_a_reworded_part_is_due_again(ms, fake,
     assert len(sessions(tmp_path)) == TWO_SESSIONS
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("mode", ["error", "silent"])
 def test_failed_session_applies_nothing_and_marks_nothing(ms, fake, full, monkeypatch, mode):
     tmp_path = fake.parent  # the fixture writes the fake claude and its logs in tmp_path
@@ -213,12 +217,14 @@ def test_failed_session_applies_nothing_and_marks_nothing(ms, fake, full, monkey
     assert len(sessions(tmp_path)) == TWO_SESSIONS
 
 
+@pytest.mark.slow
 def test_an_answer_without_a_readable_line_marks_nothing(ms, fake, full, tmp_path):
     answer(tmp_path, "nothing to say\n")
     code, _, rows = backfill(ms, fake, full)
     assert code == 1 and rows[0]["unreadable"] == 1 and not marks(ms)
 
 
+@pytest.mark.slow
 def test_restore_returns_the_synthesis_to_its_bytes(ms, fake, full, tmp_path):
     path = full / "syntheses" / "attention.md"
     before = path.read_bytes()
@@ -276,6 +282,7 @@ def test_line_counts_add_up():
     assert len(proposed) + len(nones) + bad + repeated == ANSWER_LINES
 
 
+@pytest.mark.slow
 def test_nothing_answer_marks_all_parts_done_and_second_run_is_free(ms, fake, full, tmp_path):
     answer(tmp_path, "Nothing.\n")
     code, _, rows = backfill(ms, fake, full)
@@ -285,6 +292,7 @@ def test_nothing_answer_marks_all_parts_done_and_second_run_is_free(ms, fake, fu
     assert len(sessions(tmp_path)) == 1
 
 
+@pytest.mark.slow
 def test_only_parts_named_by_a_readable_line_are_marked_when_a_line_is_unreadable(
     ms, fake, full, tmp_path
 ):
@@ -317,6 +325,7 @@ def test_corrupt_done_file_stops_before_any_session(ms, fake, full, tmp_path, ca
     assert bf.load_done(tmp_path / "missing.json") == ({}, True)
 
 
+@pytest.mark.slow
 def test_store_key_is_the_resolved_path(ms, fake, full, tmp_path):
     link = tmp_path / "link"
     link.symlink_to(full)
@@ -334,6 +343,7 @@ def test_topic_or_self_check_with_backfill_is_an_error(ms, monkeypatch, capsys):
         assert "--backfill takes synthesis handles" in capsys.readouterr().err
 
 
+@pytest.mark.slow
 def test_a_failed_done_list_write_does_not_skip_the_table_or_the_commit(
     ms, fake, full, tmp_path, monkeypatch
 ):
@@ -353,6 +363,7 @@ def test_a_failed_done_list_write_does_not_skip_the_table_or_the_commit(
     assert commits[-1] == "mem-synthesize: after backfill attention"
 
 
+@pytest.mark.slow
 def test_rows_after_a_session_without_cost_say_why(ms, fake, full, tmp_path, monkeypatch):
     for name in ("two",):
         text = (full / "syntheses" / "attention.md").read_text()
