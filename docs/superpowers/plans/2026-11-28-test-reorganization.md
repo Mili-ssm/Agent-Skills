@@ -195,6 +195,8 @@ Outcome: `write_note` (from `test_find_new`), `add` (`test_search_stats`), `edit
 
 ### Task 14: Split `test_curation.py`
 
+- [x] Done: commits 530ea85..f94020d, reviewed.
+
 Outcome: `test_curation.py` (about 1,750 lines; mixes `commands`, `corroborate`, `memories`) split by the package each test exercises, its shared helpers in `support/store.py` or a `<pkg>_world.py`; per-file test counts before and after sum to the same total. Check: identity equal up to the listed file moves; files alone pass.
 
 ### Task 15: Corroborate launcher in-process
