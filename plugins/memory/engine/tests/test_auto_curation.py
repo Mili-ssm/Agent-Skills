@@ -13,10 +13,12 @@ from types import SimpleNamespace
 
 import mem
 import pytest
+from commands import hooks
 from core import auto_state, jobs
 from synthesize import pipeline as sp
 
 PRIVATE_MODE = 0o700
+RETRY_CALLS = 2  # the failed run's integration, then the retry
 RETURN_LIMIT = 5  # seconds a hook may take to return: the run must be detached
 PLUGIN = Path(__file__).resolve().parents[2]
 AUTO = [sys.executable, str(PLUGIN / "engine" / "run.py"), "--bin", "mem-auto"]
@@ -105,7 +107,7 @@ def status(w):
 
 def session_text(w):
     os.environ["MEM_DATA"] = str(w.data)
-    return mem.session_index(
+    return hooks.session_index(
         w.store,
         None,
         None,
@@ -241,7 +243,7 @@ def test_the_subagent_start_text_has_no_failure_line(world):
         world.state / "status.json", {"failure": {"at": time.time(), "reason": "x", "log": "/l"}}
     )
     os.environ["MEM_DATA"] = str(world.data)
-    assert "Automatic curation" not in mem.signal_text([], [])
+    assert "Automatic curation" not in hooks.signal_text([], [])
 
 
 def test_state_folders_are_private(world):
@@ -536,3 +538,140 @@ def test_an_exception_after_a_session_still_records_what_was_spent(world, monkey
     assert (
         s["state"] == "failed" and "notes broke" in s["reason"] and s["cost"] == pytest.approx(0.05)
     )
+
+
+# ---- the integration phase and its retry marker ----
+
+
+def _inproc(world, monkeypatch, outcomes):
+    """`mem-auto` in this process with `integrate.run_locked` replaced: the calls it gets, in order."""
+    mod = _auto_module()
+    monkeypatch.setenv("MEM_DATA", str(world.data))
+    monkeypatch.setenv("XDG_DATA_HOME", world.env["XDG_DATA_HOME"])
+    monkeypatch.setenv(mod.OPTION, "true")
+    monkeypatch.setenv("FAKE_CALLS", str(world.calls))
+    seen: list[tuple[float, bool]] = []
+
+    def fake(store, claude, budget, *, stop_on_failure=False):
+        seen.append((budget, stop_on_failure))
+        return outcomes.pop(0)
+
+    monkeypatch.setattr(mod.integrate, "run_locked", fake)
+    return mod, seen
+
+
+def _job(cost=0.1, failures=(), groups=()):
+    record = SimpleNamespace(
+        run_id="rid-1", cost=cost, failures=list(failures), groups=list(groups)
+    )
+    return SimpleNamespace(record=record, spend_halted=False, unresolved=False)
+
+
+def _group(group_id="g1"):
+    return SimpleNamespace(group_id=group_id, handles=["s:alpha", "n-new"], kind="integrate")
+
+
+def _log(world):
+    return Path(status(world)["log"]).read_text(encoding="utf-8")
+
+
+def test_integration_runs_after_the_curator_with_the_remaining_budget(world, monkeypatch):
+    memories(world, 3)
+    mod, seen = _inproc(world, monkeypatch, [_job(0.1, groups=[_group()])])
+    mod.cmd_run(world.store, str(world.fake), "1.0", 3)
+    assert seen == [(pytest.approx(0.95), True)]
+    s = status(world)
+    assert s["state"] == "ok" and s["cost"] == pytest.approx(0.15) and s["retry"] == []
+    assert "mem-integrate --undo rid-1" in _log(world) and "group g1" in _log(world)
+
+
+def test_a_failed_integration_sets_retry_and_its_failure_shows_until_ack(world, monkeypatch):
+    memories(world, 3)
+    before = session_text(world)
+    mod, _ = _inproc(world, monkeypatch, [_job(0.02, failures=["place session failed"])])
+    mod.cmd_run(world.store, str(world.fake), None, 3)
+    s = status(world)
+    assert s["state"] == "failed" and "integrate: place session failed" in s["reason"]
+    assert s["retry"] == ["integrate"]
+    assert "integrate: place session failed" in session_text(world)
+    assert "retry: integrate" in auto(world, "status", "--store", str(world.store)).stdout
+    assert auto(world, "ack", "--store", str(world.store)).returncode == 0
+    assert session_text(world) == before
+    assert status(world)["retry"] == ["integrate"]  # the marker is not a failure line: ack keeps it
+
+
+def test_a_retry_below_the_threshold_runs_only_integration_and_keeps_the_count_window(
+    world, monkeypatch
+):
+    memories(world, 3)
+    mod, seen = _inproc(
+        world, monkeypatch, [_job(0.0, failures=["boom"]), _job(0.03, groups=[_group()])]
+    )
+    mod.cmd_run(world.store, str(world.fake), "1.0", 3)
+    assert calls(world) == 1 and status(world)["retry"] == ["integrate"]
+    for p in (world.store / "memories").glob("m0.md"):
+        os.utime(p, (time.time() + 5, time.time() + 5))  # one new record: under the threshold
+    counted = mod.count_new(mod.State(world.store), mod.synth_run.session_env(world.store))
+    assert counted == 1
+    due = auto(world, "due", "--store", str(world.store), "--threshold", "3").stdout
+    assert "would start" in due and "retry: integrate" in due
+    window = status(world).get("window")
+    mod.cmd_run(world.store, str(world.fake), "1.0", 3)
+    assert calls(world) == 1  # the curator fake was not invoked again
+    assert len(seen) == RETRY_CALLS and seen[1][0] == pytest.approx(1.0)
+    s = status(world)
+    assert s["state"] == "ok" and s["retry"] == [] and s["cost"] == pytest.approx(0.03)
+    assert s.get("window") == window and window
+    assert mod.count_new(mod.State(world.store), mod.synth_run.session_env(world.store)) == 1
+
+
+def test_no_retry_marker_and_under_the_threshold_starts_nothing(world, monkeypatch):
+    memories(world, 3)
+    mod, seen = _inproc(world, monkeypatch, [])
+    mod.cmd_run(world.store, str(world.fake), None, 1000)
+    assert seen == [] and calls(world) == 0 and not (world.state / "status.json").exists()
+
+
+def test_a_retry_with_the_option_off_starts_nothing(world, monkeypatch):
+    mod, seen = _inproc(world, monkeypatch, [])
+    jobs.private_dir(world.state)
+    jobs.write_json(world.state / "status.json", {"state": "ok", "retry": ["integrate"]})
+    monkeypatch.setenv(mod.OPTION, "false")
+    mod.cmd_run(world.store, str(world.fake), None, 1000)
+    assert seen == [] and calls(world) == 0
+
+
+def test_unknown_spend_in_synthesis_prevents_integration(world, monkeypatch):
+    memories(world, 3)
+    mod, seen = _inproc(world, monkeypatch, [])
+    monkeypatch.setattr(mod, "topics_due", lambda *a: ["t"])
+
+    def synth(*a, rows_out, **k):
+        rows_out.append({"topic": "t", "cost": 0.0, "status": f"failed: {mod.sp.NO_COST}"})
+
+    monkeypatch.setattr(mod.synth_topics, "run", synth)
+    mod.cmd_run(world.store, str(world.fake), None, 3)
+    s = status(world)
+    assert seen == [] and s["state"] == "failed" and mod.sp.NO_COST in s["reason"]
+    assert s["retry"] == []
+
+
+def test_budget_spent_before_integration_sets_retry_without_an_integrate_failure(
+    world, monkeypatch
+):
+    memories(world, 3)
+    mod, seen = _inproc(world, monkeypatch, [])
+    mod.cmd_run(world.store, str(world.fake), "0.05", 3)  # the curator spends all of it
+    s = status(world)
+    assert seen == [] and s["state"] == "ok" and s["retry"] == ["integrate"]
+    assert "integrate" not in s["reason"]
+
+
+def test_an_unresolved_integration_is_a_failure_and_keeps_the_retry(world, monkeypatch):
+    memories(world, 3)
+    job = _job(0.0, failures=["an intent could not be settled"])
+    job.unresolved = True
+    mod, _ = _inproc(world, monkeypatch, [job])
+    mod.cmd_run(world.store, str(world.fake), None, 3)
+    s = status(world)
+    assert s["state"] == "failed" and s["retry"] == ["integrate"]
