@@ -49,6 +49,7 @@ logger = logging.getLogger(__name__)
 
 DEFAULT_BUDGET = 0.50  # USD per run
 SESSION_TIMEOUT = 600
+MAX_INPUT_BYTES = 128 * 1024  # Operational bound, not a token limit.
 PRIVATE_MODE = 0o700
 CHARS_PER_TOKEN = 4
 EPSILON = 1e-9
@@ -163,6 +164,8 @@ class Job:
     folder: Path
     record: run_state.RunRecord
     tallies: list[Tally] = field(default_factory=list)
+    stop_on_failure: bool = False
+    spend_halted: bool = False
     current: Tally | None = (
         None  # the synthesis being worked on: every session's cost lands in its row
     )
@@ -186,14 +189,21 @@ class Job:
         if self.spent_up():
             self.fail("budget spent")
             return None
+        serialized = json.dumps(data, ensure_ascii=False, indent=1).encode("utf-8")
+        if len(serialized) > MAX_INPUT_BYTES:
+            self.fail(
+                f"{name} input refused: {len(serialized)} bytes exceeds {MAX_INPUT_BYTES} bytes"
+            )
+            return None
         work.mkdir(parents=True, exist_ok=True)
         input_file = work / f"{name}.json"
-        input_file.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
+        input_file.write_bytes(serialized)
         settings = self.root / "settings.json"
         settings.write_text(json.dumps({"disableAllHooks": True}), encoding="utf-8")
         brief = sp.brief(name, briefs=INTEGRATE_BRIEFS, INPUT_FILE=str(input_file))
         start = time.monotonic()
         done = self.run_session(work, brief, settings, work / f"{name}.jsonl")
+        remaining = self.budget - self.record.cost
         self.record.cost += done["cost"]
         if self.current is not None:
             self.current.cost += done["cost"]
@@ -201,10 +211,23 @@ class Job:
             f"{name}: has_result={done['has_result']} error={done['error']} cost={done['cost']:.3f} "
             f"wall={time.monotonic() - start:.1f}s answer={' '.join(done['answer'].split())[:200]}"
         )
+        if not self.accept_spend(name, done, remaining):
+            return None
         if not done["has_result"] or done["error"]:
             self.fail(f"{name} session {'failed' if done['has_result'] else sp.NO_COST}")
             return None
         return done["answer"], done["cost"]
+
+    def accept_spend(self, name: str, done: dict, remaining: float) -> bool:
+        if not done["cost_known"]:
+            self.spend_halted = True
+            self.fail(f"{name} session {sp.NO_COST}")
+            return False
+        if done["cost"] > remaining + EPSILON:
+            self.spend_halted = True
+            self.fail("budget spent")
+            return False
+        return True
 
     def spent_up(self) -> bool:
         return self.budget - self.record.cost <= EPSILON
@@ -256,19 +279,22 @@ def place_input(cand: dict) -> dict:
     }
 
 
-def check_input(cand: dict, rows: list[Row]) -> list[dict]:
+def check_input(cand: dict, rows: list[Row]) -> dict:
     """What the check session reads: each proposed row with the note's claim and the text it would touch."""
     claims = {n["handle"]: n["claim"] for n in cand["notes"]}
     parts = {f"s:{cand['synthesis']}#{p['section']}": p["units"] for p in cand["parts"]}
     items = []
+    part_texts = {}
     for row in rows:
         units = parts[row.target]
         if row.unit is None:
-            target = {"part_text": " ".join(u["text"] for u in units)}
+            if row.target not in part_texts:
+                part_texts[row.target] = " ".join(u["text"] for u in units)
+            target = {"part": row.target}
         else:
             target = {"unit": row.unit, "sentence": units[row.unit - 1]["text"]}
         items.append({"row": row_line(row), "claim": claims[row.note], **target})
-    return items
+    return {"parts": part_texts, "rows": items}
 
 
 def apply_rows(job: Job, work: Path, synthesis: str, rows: list[Row]) -> tuple[int, int] | None:
@@ -377,7 +403,10 @@ def work_steps(job: Job) -> None:
     found = candidates(job)
     for index, cand in enumerate(found or []):
         integrate_synthesis(job, index, cand)
-        if job.record.failures and job.record.failures[-1] == "budget spent":
+        if job.spend_halted or (
+            job.record.failures
+            and (job.stop_on_failure or job.record.failures[-1] == "budget spent")
+        ):
             return
 
 

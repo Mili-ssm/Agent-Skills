@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import logging
+import math
 import os
 import re
 import subprocess
@@ -155,7 +156,13 @@ def _tally_final(out: dict, event: Any) -> None:
     out["has_result"] = True
     out["answer"] = event.get("result") or ""
     out["model_usage"] = event.get("modelUsage") or {}
-    out["cost"] = float(event.get("total_cost_usd") or 0.0)
+    value = event.get("total_cost_usd")
+    try:
+        cost = float(value) if not isinstance(value, bool) else float("nan")
+    except (TypeError, ValueError, OverflowError):
+        cost = float("nan")
+    out["cost_known"] = math.isfinite(cost) and cost >= 0
+    out["cost"] = cost if out["cost_known"] else 0.0
     out["error"] = bool(event.get("is_error"))
 
 
@@ -168,6 +175,7 @@ def parse(stdout: str) -> dict:
         "tool_errors": 0,
         "model_usage": {},
         "cost": 0.0,
+        "cost_known": False,
         "error": True,
         "answer": "",
         "has_result": False,
