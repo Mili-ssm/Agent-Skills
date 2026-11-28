@@ -10,10 +10,9 @@ from memories import records, rules
 K1, K2 = "0123456789ab", "ba9876543210"
 # Lessons are limited by characters only. A short form of LONG characters makes a line of 132 characters
 # when the owner vouched for the lesson (25 for the standing words, 2 for "- ", 1 for the newline plus the space),
-# and 127 when it is held in 2 projects or sessions; FIT and FIT_HELD are how many of each fit in RULES_LIMIT.
+# and 127 when it is held in 2 projects or sessions; FIT is how many of the first fit in RULES_LIMIT.
 LONG = 103
 FIT = rules.RULES_LIMIT // (LONG + 29)
-FIT_HELD = rules.RULES_LIMIT // (LONG + 24)
 
 
 def pad(text, size=LONG):
