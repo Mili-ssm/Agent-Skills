@@ -4,6 +4,8 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 
 ## [Unreleased]
 
+## [0.22.1] - 2026-11-28
+
 ### Changed
 
 - README: split into an overview (features and state, install and update, configuration, first commands) and pages under `plugins/memory/docs/`; the page text moved unchanged, the overview tables and update lines are new and derived from the pages and the manifest. Docs only.

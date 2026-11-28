@@ -4,6 +4,8 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-11-28
+
 ### Added
 
 - `qa-principles` gains a suite-management reference and workflow step: what deserves a test, isolation enforced by tools (network, subprocess, clock, caches), tiers with affected-only runs during edits and the full suite before push, a pytest 9 configuration baseline, safe pruning and guards for agent-written tests.
