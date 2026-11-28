@@ -2,7 +2,7 @@
 
 Pinned at plan base (A5, Task 1) before `build_parser().error` became `UsageError` and the handlers moved to
 `commands/`: the stored text stays unchanged across the moves. Regenerate only on purpose:
-`UPDATE_GOLDEN=1 pytest tests/test_mem_cli_golden.py`, then read the diff."""
+`UPDATE_GOLDEN=1 pytest tests/mem/test_mem_cli_golden.py`, then read the diff."""
 
 import argparse
 import json
