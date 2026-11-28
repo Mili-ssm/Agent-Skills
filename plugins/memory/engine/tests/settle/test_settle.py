@@ -14,6 +14,8 @@ from core import jobs, store_git
 from entry import settle
 from memories import records
 from settle import verdicts as settle_verdicts
+from settle_world import supersede_all
+from support.fakes import claude as claude_fake
 from support.store import days_ago, gfolder, put
 from synthesize import pipeline as synth_pipeline
 
@@ -646,13 +648,6 @@ def test_a_web_record_is_never_the_newer_side_of_an_offered_pair(gfolder, run, t
 
 # `mem-settle` itself, in-process: `settle.main(argv)` with the `mem` dispatcher replaced where a run would call it
 
-FAKE_CLAUDE = """#!/usr/bin/env python3
-import json
-pairs = json.load(open("pairs.json"))
-json.dump([{"a": p["a"], "b": p["b"], "decision": "supersede", "reason": "newer"} for p in pairs],
-          open("verdicts.json", "w"))
-print(json.dumps({"type": "result", "is_error": False, "result": "ok", "total_cost_usd": 0.03}))
-"""
 PAIR = {"a": "old-one", "b": "new-one"}
 USAGE_ERROR = 2  # the exit code of an `argparse` error
 
@@ -716,11 +711,10 @@ def fake_mem(monkeypatch):
 
 
 @pytest.fixture
-def run_with_fake_claude(cli, tmp_path, fake_mem):
-    claude = tmp_path / "fake-claude"
-    claude.write_text(FAKE_CLAUDE, encoding="utf-8")
-    claude.chmod(0o755)
-    return lambda: cli("run", "--claude", str(claude), "--minutes", "0")
+def run_with_fake_claude(cli, tmp_path, fake_mem, monkeypatch):
+    claude = claude_fake.install(tmp_path, monkeypatch)
+    claude.plan(default={"py": supersede_all("newer"), "result": "ok"})
+    return lambda: cli("run", "--claude", str(claude.binary), "--minutes", "0")
 
 
 def test_status_reports_no_run_yet(cli):

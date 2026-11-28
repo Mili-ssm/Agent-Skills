@@ -53,7 +53,7 @@ def test_a_run_with_pairs_starts_one_limited_session_and_applies_the_verdicts(wo
     done = settle_run(world)
     assert done.returncode == 0 and not done.stdout and not done.stderr
     assert calls(world) == 1
-    args = json.loads(world.calls.read_text())
+    (args,) = world.claude.argvs
     assert (
         args[args.index("--model") + 1] == "haiku" and args[args.index("--effort") + 1] == "medium"
     )

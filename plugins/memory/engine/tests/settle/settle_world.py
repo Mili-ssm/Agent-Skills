@@ -16,6 +16,7 @@ import mem
 import pytest
 from entry import settle
 from settle import state as settle_state
+from support.fakes import claude as claude_fake
 from support.launch import inprocess_mem
 from support.paths import PLUGIN
 from synthesize import pipeline
@@ -27,23 +28,23 @@ OLD, NEW = (
 )
 RUN_STAMP = "%Y%m%d-%H%M%S"  # the run folder name in `entry/settle._open_job`
 
-FAKE = """#!/usr/bin/env python3
-import json, os, sys
-with open(os.environ["FAKE_CALLS"], "a") as f:
-    f.write(json.dumps(sys.argv[1:]) + "\\n")
-mode = os.environ.get("FAKE_MODE", "good")
-if mode in ("good", "badjson"):
-    if mode == "badjson":
-        open("verdicts.json", "w").write("not json")
-    else:
-        pairs = json.load(open("pairs.json"))
-        json.dump([{"a": p["a"], "b": p["b"], "decision": "supersede", "reason": "the newer one corrects it"}
-                   for p in pairs], open("verdicts.json", "w"))
-if mode == "error":
-    print(json.dumps({"type": "result", "is_error": True, "result": "boom", "total_cost_usd": 0.02}))
-else:
-    print(json.dumps({"type": "result", "is_error": False, "result": "2", "total_cost_usd": 0.03}))
-"""
+
+def supersede_all(reason):
+    """The step of a session that judges every pair in `pairs.json` as superseded, as the real one writes `verdicts.json`."""
+    py = (
+        'pairs = json.load(open("pairs.json"))\n'
+        'json.dump([{"a": p["a"], "b": p["b"], "decision": "supersede", "reason": %r} for p in pairs],'
+        ' open("verdicts.json", "w"))'
+    )
+    return py % reason
+
+
+MODES = {  # what `settle_run` and `settle_process` ask of the session
+    "good": {"py": supersede_all("the newer one corrects it"), "result": "2"},
+    "nofile": {"result": "2"},
+    "badjson": {"write": {"verdicts.json": "not json"}, "result": "2"},
+    "error": {"error": True, "result": "boom", "cost": 0.02},
+}
 
 
 def put(folder, handle, claim, created):
@@ -68,15 +69,13 @@ def world(tmp_path, monkeypatch):
     assert mem.main(["init", str(store)]) == 0
     folder = store / "memories"
     folder.mkdir(exist_ok=True)
-    fake = tmp_path / "fake-claude"
-    fake.write_text(FAKE)
-    fake.chmod(0o755)
-    monkeypatch.setenv("FAKE_CALLS", str(tmp_path / "calls"))
+    claude = claude_fake.install(tmp_path, monkeypatch)
+    claude.plan(default=MODES["good"])
     monkeypatch.setenv("MEM_STORE", str(store))
     monkeypatch.setenv("HOME", str(tmp_path))
 
     w = SimpleNamespace()
-    w.store, w.folder, w.fake, w.calls, w.tmp = store, folder, fake, tmp_path / "calls", tmp_path
+    w.store, w.folder, w.claude, w.fake, w.tmp = store, folder, claude, claude.binary, tmp_path
     w.state = settle_state.settle_dir(Path(os.environ["MEM_DATA"]), store)
     w.monkeypatch = monkeypatch
     return w
@@ -114,7 +113,7 @@ def settle_main(*argv):
 
 
 def settle_run(w, *args, mode="good", env=None):
-    w.monkeypatch.setenv("FAKE_MODE", mode)
+    w.claude.plan(default=MODES[mode])
     for name, value in (env or {}).items():
         w.monkeypatch.setenv(name, value)
     return settle_main("run", "--store", str(w.store), "--claude", str(w.fake), *args)
@@ -122,9 +121,10 @@ def settle_run(w, *args, mode="good", env=None):
 
 def settle_process(w, *args, mode="good", env=None):
     """The same call as a real `bin/mem-settle` process."""
+    w.claude.plan(default=MODES[mode])
     return subprocess.run(
         [*SETTLE, *args],
-        env={**os.environ, "FAKE_MODE": mode, **(env or {})},
+        env={**os.environ, **(env or {})},
         capture_output=True,
         text=True,
         check=False,
@@ -132,7 +132,7 @@ def settle_process(w, *args, mode="good", env=None):
 
 
 def calls(w):
-    return len(w.calls.read_text().splitlines()) if w.calls.exists() else 0
+    return len(w.claude.calls)
 
 
 def status(w):
