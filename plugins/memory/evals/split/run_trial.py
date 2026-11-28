@@ -44,7 +44,8 @@ def run(root, env, *args, ok=True):
     return result.stdout
 
 
-def trial(work, existing):  # ruff: ignore[too-many-locals, too-many-statements]
+def build_store(work, existing):
+    """The seeded store (`new` or `existing` child), indexed and checked; returns its root and the trial env."""
     root = work / ("existing" if existing else "new")
     shutil.copytree(ENGINE / "tests/fixtures/valid", root)
     shutil.copytree(ENGINE / "templates", root / "templates")
@@ -73,6 +74,15 @@ def trial(work, existing):  # ruff: ignore[too-many-locals, too-many-statements]
     env["MEM_PROJECT"] = str(work / "project")
     run(root, env, "index")
     run(root, env, "check")
+    return root, env
+
+
+def trial(work, existing):  # ruff: ignore[too-many-locals]
+    root, env = build_store(work, existing)
+    folder = root / "knowledge/computing"
+    body = SEED["child_text"]
+    parent = root / "syntheses/parent.md"
+    child = root / "syntheses/ml.md"
     before = snapshot(root)
     candidate = json.loads(
         run(root, env, "synthesis", "split", "--candidate", "s:parent#part", "ml")
