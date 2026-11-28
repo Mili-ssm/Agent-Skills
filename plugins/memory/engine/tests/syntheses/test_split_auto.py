@@ -12,8 +12,8 @@ import mem
 import pytest
 from core import headless
 from entry import split_auto
+from syntheses_world import world  # ruff: ignore[unused-import]
 from synthesize import pipeline as sp
-from test_split_plan import world  # ruff: ignore[unused-import]
 
 pytestmark = pytest.mark.slow
 

@@ -7,7 +7,7 @@ from pathlib import Path
 import mem
 import pytest
 from core import safe_io
-from test_split_plan import world  # ruff: ignore[unused-import]
+from syntheses_world import world  # ruff: ignore[unused-import]
 
 TWO = 2
 THIRD = 3
