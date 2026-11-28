@@ -57,7 +57,7 @@ The integration runner rejects place and check JSON above 131,072 UTF-8 bytes be
 ### Task 3: Propose and verify a split
 
 - [x] **3a · Unattended split runner.** `mem synthesis split --apply FILE --group G` accepts a reserved group. A runner takes one unambiguous stage-4 candidate, asks a tool-free editor session for the proposal, previews it, asks a separate checker session (the rehearsed brief) to approve the exact digest, writes the intent, applies with the reserved group and reports the undo route. Check: fake-session tests for a valid proposal, an editorial error, a stale snapshot, an ambiguous candidate, unknown spend and interruption.
-- [ ] **3b · Split joins `mem-auto`.** A phase after integration under the same budget, failure and retry rules. Check: fake-subprocess tests, then the synthetic and copied-store Claude trials below.
+- [x] **3b · Split joins `mem-auto`.** A phase after integration under the same budget, failure and retry rules. Check: fake-subprocess tests, then the synthetic and copied-store Claude trials below.
 - [ ] **3c · Paid trials, then enable.** Isolated Claude CLI runs (hooks and plugins off, disposable stores, owner cap USD 2 in total for stage 5 trials): one unattended `mem-auto` run on a store copy with a seeded split candidate and integration candidates, an interruption and resume, undo byte-exact, and budget exhaustion. Record costs and outcomes here; enable each step only when its trial passes.
 
 ### Task 4: Release and verify installed copies
