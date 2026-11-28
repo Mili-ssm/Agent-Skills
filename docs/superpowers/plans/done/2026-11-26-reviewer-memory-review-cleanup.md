@@ -11,4 +11,4 @@ Owner rulings (2026-11-26): provisional kill read now, formal record in ADR 0023
 - [x] Stale state memories (project and auto memory) superseded or forgotten. Check: `mem search` for refactor state returns no claim git contradicts.
 - [x] First project synthesis of this project's memories. Check: `mem check` passes.
 - [x] Docs: backlog refresh (A5, A14 done; D2, D7, D9), memory plan § Current state. Done 2026-11-26 except D2 (with seamless stage 3), the D7 and D9 leftovers listed in the backlog rows. Check: `python3 scripts/validate.py`.
-- [x] Seamless stage 3 T2–T5: task plan, `pre-mortem`, then the plan loop. Plan and pre-mortem done 2026-11-26; the owner accepted a reduced scope on 2026-11-27 and it was built that day; tracked in [the stage 3 task plan](../2026-11-26-memory-seamless-stage-3-integration.md). Check: its revised kill criteria.
+- [x] Seamless stage 3 T2–T5: task plan, `pre-mortem`, then the plan loop. Plan and pre-mortem done 2026-11-26; the owner accepted a reduced scope on 2026-11-27 and it was built that day; tracked in [the stage 3 task plan](2026-11-26-memory-seamless-stage-3-integration.md). Check: its revised kill criteria.
