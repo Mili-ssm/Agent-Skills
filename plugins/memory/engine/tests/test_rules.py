@@ -10,7 +10,7 @@ import mem
 import pytest
 from corroborate import decide as corroborate_decide
 from memories import records, rules
-from test_rules_session import FIT, FIT_HELD, pad
+from support.lessons import FIT, FIT_HELD, pad
 
 TODAY = datetime.date.today()
 K1, K2, K3 = "0123456789ab", "ba9876543210", "aaaaaaaaaaaa"

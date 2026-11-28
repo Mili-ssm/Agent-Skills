@@ -568,7 +568,8 @@ import subprocess
 import mem
 import pytest
 from memories import rules
-from test_rules_session import PLUGIN, pad
+from support.lessons import pad
+from support.paths import PLUGIN
 
 
 def _full(lessons, topic="a", heading="when doing x", texts=None):

@@ -5,18 +5,20 @@ import mem
 import pytest
 from corroborate import decide as corroborate_decide
 from memories import records, rules
-from test_case_log import (
+from support.lessons import (
     FAILS,
+    FIT,
     TODAY,
     ago,
     curated,
     global_lesson,
+    pad,
     project,
     queue,
     reload,
     worse_lesson,
 )
-from test_rules_session import FIT, gfolder, pad
+from support.store import gfolder
 
 # re-exported: pytest finds the fixture in this module by its name
 __all__ = ["gfolder", "project"]

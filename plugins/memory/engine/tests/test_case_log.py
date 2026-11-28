@@ -9,10 +9,25 @@ from capture import extract as capture_extract
 from commands import hooks
 from memories import records, rules
 from patching import patch_all
-from test_rules_session import FIT, gfolder, pad, write
+from support.lessons import (
+    CATEGORY,
+    FIT,
+    TODAY,
+    ago,
+    curated,
+    global_lesson,
+    pad,
+    project,
+    queue,
+    reload,
+    shown,
+    worse_lesson,
+    write,
+)
+from support.store import gfolder
 
 # re-exported: pytest finds the fixture in this module by its name
-__all__ = ["gfolder"]
+__all__ = ["gfolder", "project"]
 
 EXIT_USAGE = 2
 EXIT_NOTHING = 3
@@ -39,11 +54,6 @@ def transcript(tmp_path, session="session s1", project: str | None = KEY, today=
         origin="transcript",
         sources=[records.sighting_entry(session, project)],
     )
-
-
-def reload(m):
-    [loaded] = records.load_memories(m.path.parent, m.scope)
-    return loaded
 
 
 def test_case_round_trip():
@@ -179,13 +189,6 @@ def test_sources_and_standing_ignore_the_log(tmp_path):
 
 def day(n):
     return D1 + datetime.timedelta(days=n)
-
-
-@pytest.fixture
-def project(tmp_path, monkeypatch):
-    subprocess.run(["git", "-C", str(tmp_path), "init", "-q"], check=True)
-    monkeypatch.setenv("MEM_PROJECT", str(tmp_path))
-    return tmp_path
 
 
 def with_cases(m, *specs):
@@ -629,35 +632,6 @@ def test_remember_of_a_known_claim_adds_a_case_to_a_counted_session(project):
 # --- the record is shown (C69) ---
 
 
-TODAY = datetime.date.today()  # read once: the helpers below derive every date from it
-
-
-def ago(n):
-    return TODAY - datetime.timedelta(days=n)
-
-
-def shown(capsys, *argv):
-    capsys.readouterr()
-    assert mem.main(list(argv)) == 0
-    return capsys.readouterr().out
-
-
-def global_lesson(claim, versions=(), log=(), short="First text."):
-    """A loaded global lesson whose versions and log are set by hand: versions (days ago, text), log (days ago, outcome)."""
-    write(claim, short=short)
-    [m] = [
-        x
-        for x in records.load_memories(Path(os.environ["MEM_MEMORIES"]), "global")
-        if x.claim == claim
-    ]
-    changes = {
-        "versions": [records.version_entry(ago(n), t) for n, t in versions] or None,
-        "log": [records.case_entry(ago(n), f"session z{i}", o) for i, (n, o) in enumerate(log)]
-        or None,
-    }
-    return records.update(m, TODAY, **changes)
-
-
 def test_show_prints_each_version_with_its_tally(project, capsys):
     today = datetime.date.today()
     m = versioned(project, (-30, "First text."), (-10, "Second text."))
@@ -750,29 +724,6 @@ def test_session_start_block_is_unchanged(project, gfolder, capsys):
 
 
 # --- the owner's queue (C68) ---
-
-CATEGORY = "balance got worse after loading"
-FAILS = [(5, "failed"), (4, "failed")]
-
-
-def worse_lesson(claim, log=FAILS, versions=((10, "First text."),)):
-    return global_lesson(claim, versions=list(versions), log=list(log))
-
-
-def curated(capsys, *argv):
-    return shown(capsys, "curate", *argv)
-
-
-def queue(out):
-    """The lines of the category: its heading and what follows until the next heading (an unindented line)."""
-    lines = out.splitlines()
-    start = next((i for i, x in enumerate(lines) if x.startswith(CATEGORY)), None)
-    if start is None:
-        return None
-    end = next(
-        (i for i in range(start + 1, len(lines)) if not lines[i].startswith(" ")), len(lines)
-    )
-    return lines[start:end]
 
 
 def queued(out):

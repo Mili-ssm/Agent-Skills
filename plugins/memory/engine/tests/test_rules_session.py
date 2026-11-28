@@ -11,29 +11,15 @@ import mem
 import pytest
 from commands import hooks
 from memories import records, rules
+from support.lessons import FIT, K1, K2, pad, write
+from support.paths import PLUGIN
+from support.store import gfolder
+
+__all__ = ["gfolder"]  # re-exported: pytest finds the fixture in this module by its name
 
 pytestmark = pytest.mark.slow
 
-PLUGIN = Path(__file__).resolve().parents[2]
-K1, K2 = "0123456789ab", "ba9876543210"
 LINE1 = "memory: the mem command searches notes and memories (skill: memory)."
-# Lessons are limited by characters only. A short form of LONG characters makes a line of 132 characters
-# when the owner vouched for the lesson (25 for the standing words, 2 for "- ", 1 for the newline plus the space),
-# and 127 when it is held in 2 projects or sessions; FIT and FIT_HELD are how many of each fit in RULES_LIMIT.
-LONG = 103
-FIT = rules.RULES_LIMIT // (LONG + 29)
-FIT_HELD = rules.RULES_LIMIT // (LONG + 24)
-
-
-def pad(text, size=LONG):
-    return (text + " " + "y" * size)[:size]
-
-
-@pytest.fixture
-def gfolder(tmp_path, monkeypatch):
-    folder = tmp_path / "gmem"
-    monkeypatch.setenv("MEM_MEMORIES", str(folder))
-    return folder
 
 
 @pytest.fixture
@@ -43,50 +29,6 @@ def project(tmp_path, monkeypatch):
     subprocess.run(["git", "-C", str(root), "init", "-q"], check=True)
     monkeypatch.setenv("MEM_PROJECT", str(root))
     return root
-
-
-def _remember_args(claim, short, weight, scope):
-    args = [
-        "remember",
-        "--kind",
-        "lesson",
-        "--claim",
-        claim,
-        "--origin",
-        "transcript",
-        "--weight",
-        weight,
-        "--reach",
-        "general",
-        "--source",
-        f"session a project {K1}",
-        "--source",
-        f"session b project {K2}",
-    ]
-    if weight == "strong":  # a strong lesson needs three sessions
-        args += ["--source", f"session c project {K1}"]
-    if scope == "global":
-        args.append("--global")
-    if short:
-        args += ["--short", short]
-    return args
-
-
-def _confirm_and_accept(claim):
-    folder = Path(os.environ["MEM_MEMORIES"])
-    for m in records.load_memories(folder, "global"):
-        if m.claim == claim:
-            assert mem.main(["confirm", f"m:{m.handle}", "--global", "--by-owner"]) == 0
-    for m in records.load_memories(folder, "global"):
-        if m.triage == "pending":
-            assert mem.main(["triage", "accept", m.handle]) == 0
-
-
-def write(claim, *, short=None, weight="light", scope="global", confirm=True):
-    """A transcript lesson; a global one is confirmed by the owner and accepted, so it loads when it has a short form."""
-    assert mem.main(_remember_args(claim, short, weight, scope)) == 0
-    if scope == "global" and confirm:
-        _confirm_and_accept(claim)
 
 
 def run(capsys, *argv):
