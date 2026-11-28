@@ -207,6 +207,8 @@ Outcome: `entry/corroborate.main(argv)`; `tests/corroborate/test_corroborate_run
 
 ### Task 16: Corroborate moves
 
+- [x] Done: commits d81c9f6..bf5204b, reviewed.
+
 Outcome: top-level `test_fill_auto`, `test_reword`, `test_repo_memories` and the corroborate helpers they import (`test_corroborate_digest`, `test_corroborate_fill` edges) live in `tests/corroborate/` with a `corroborate_world.py` for shared helpers; `ALLOWED` shrinks. Check: identity; files alone pass.
 
 ### Task 17: Capture gaps T8 and T9
