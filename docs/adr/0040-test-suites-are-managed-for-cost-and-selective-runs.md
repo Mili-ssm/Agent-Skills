@@ -1,6 +1,6 @@
 # 0040 Test suites are managed for cost and selective runs
 
-Status: accepted · Date: 2026-11-28
+Status: accepted · Date: 2026-11-28 · Amended by 0041
 
 ## Context
 
