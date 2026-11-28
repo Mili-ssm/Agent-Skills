@@ -7,7 +7,7 @@
 - [x] **Factor duplicate integration check input.** Keep the original ordered rows, claims and text. Verify reconstructed inputs, serialized payload and fake-run decisions. The check model reads a shared part once per target.
 - [x] **Qualify the smaller input.** Compare the paired stages against the existing seeded and held-out cases. Record actual reported tokens, costs, decisions and any run that exceeds usable input. Include large single-part and low-duplication cases, then set a fail-closed input policy before unattended use.
 - [x] **Budget and failure handling.** Specify the remaining-budget contract between `mem-auto` and each measured step. Verify that a budget refusal or failed step is visible and keeps retryable work eligible. Preserve current curator and synthesis behavior.
-- [x] **Trial unattended integration and splitting.** Exercise one full curation run on a store copy, including resumed work after interruption, state reporting, byte-exact undo and budget exhaustion. Enable a step only after its trial passes. Stage 4's successful split trial exercised the CLI and its input, so automated proposal and scheduling still need verification.
+- [x] **Trial unattended integration and splitting.** *Done with retry-only `mem-auto` runs (the curator phase, unchanged, needs the installed plugin and was not run in isolation); see § Unattended trial.* Exercise one full curation run on a store copy, including resumed work after interruption, state reporting, byte-exact undo and budget exhaustion. Enable a step only after its trial passes. Stage 4's successful split trial exercised the CLI and its input, so automated proposal and scheduling still need verification.
 
 ## Check input sizing baseline
 
@@ -81,7 +81,7 @@ The integration runner rejects place and check JSON above 131,072 UTF-8 bytes be
 | 1 | budget (0.002) | pass | 0.0036 | nothing applied, failure visible, `integrate` and `split` marked |
 | 1 | split | fail | 0.0866 | the split seed's part held only specific text; the editor, adding nothing, left the parent without sources and the preview refused it (engine fix: a refused proposal is declined for its snapshot) |
 | 1 | interrupt | not reached | 0.0141 | same seed |
-| 2 | split, interrupt | abstained ×2 | 0.0972 | realistic seed (one generic sentence stays, five specific move); the proposal kept every sentence verbatim, but the editor's pointer sentence was an addition the checker rightly refused (fix: the editor writes none; code adds `See also`) |
+| 2 | split; interrupt | abstained; not reached (the checker abstained there too) | 0.0972 | realistic seed (one generic sentence stays, five specific move); the proposal kept every sentence verbatim, but the editor's pointer sentence was an addition the checker rightly refused (fix: the editor writes none; code adds `See also`) |
 | 3 | split | pass | 0.0800 | 1 group, moved notes point at the child, `mem check` no worse, undo byte-exact |
 | 3 | interrupt | pass | 0.0130 | SIGKILL after the intent, rerun: no intent left, exactly one group |
 | 4 | split | pass | 0.0129 | as run 3 (cached context) |
