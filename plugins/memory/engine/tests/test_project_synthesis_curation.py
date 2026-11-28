@@ -3,6 +3,7 @@ import subprocess
 
 import mem
 import pytest
+from commands import hooks
 from syntheses import project as ps
 
 TODAY = datetime.date(2026, 11, 17)
@@ -114,10 +115,10 @@ def test_curate_does_not_ask_when_a_synthesis_exists(proj, tmp_path, capsys):
 
 def test_session_index_text_ignores_project_syntheses(proj, tmp_path):
     memories(proj, 2)
-    before = mem.session_index(None, proj / ".memory", None, TODAY, limit=5)
+    before = hooks.session_index(None, proj / ".memory", None, TODAY, limit=5)
     for name in ps.NAMES:
         add(tmp_path, name)
-    assert mem.session_index(None, proj / ".memory", None, TODAY, limit=5) == before
+    assert hooks.session_index(None, proj / ".memory", None, TODAY, limit=5) == before
     assert "Project syntheses" not in before
 
 
@@ -128,7 +129,7 @@ def test_session_index_runs_no_git(proj, tmp_path, monkeypatch):
         raise AssertionError("git was called")
 
     monkeypatch.setattr(ps.subprocess, "run", fail)
-    assert mem.session_index(None, proj / ".memory", None, TODAY)
+    assert hooks.session_index(None, proj / ".memory", None, TODAY)
 
 
 UNREADABLE_HEAD = "-- project syntheses: unreadable --"
@@ -155,7 +156,7 @@ def test_session_index_survives_a_broken_file(proj):
     memories(proj, 2)
     (proj / ".memory" / "syntheses").mkdir(exist_ok=True)
     (proj / ".memory" / "syntheses" / "plans.md").write_text("garbage\n", encoding="utf-8")
-    assert "Project syntheses" not in mem.session_index(None, proj / ".memory", None, TODAY)
+    assert "Project syntheses" not in hooks.session_index(None, proj / ".memory", None, TODAY)
 
 
 def test_curate_checks_freshness_in_the_sessions_linked_worktree(

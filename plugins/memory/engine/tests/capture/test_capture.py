@@ -3,8 +3,8 @@ import importlib
 import json
 from pathlib import Path
 
-import mem
 from capture import extract as capture_extract
+from memories import matching
 
 FIVE_LINES = 5
 THREE_PIECES = 3
@@ -555,7 +555,7 @@ def test_capture_imports_the_records_module_only():
         for a in n.names
     }
     assert "mem" not in names and "records" in names
-    assert mem.tokenize is capture_extract.records.tokenize
+    assert matching.tokenize is capture_extract.records.tokenize
 
 
 def test_validate_collapses_whitespace_and_cuts_the_context():

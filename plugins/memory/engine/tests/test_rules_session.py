@@ -9,7 +9,10 @@ from typing import Any
 
 import mem
 import pytest
+from commands import hooks
 from memories import records, rules
+
+pytestmark = pytest.mark.slow
 
 PLUGIN = Path(__file__).resolve().parents[2]
 K1, K2 = "0123456789ab", "ba9876543210"
@@ -98,7 +101,7 @@ def test_with_no_short_form_anywhere_the_text_is_byte_for_byte_what_it_was(
     write("Retries need idempotency keys on payment calls.")
     write("Pottery glaze firing needs a slow cooling ramp.")
     out = run(capsys)
-    expected = [LINE1 + " Global memories: 2.", *mem._INDEX_RULES.split("\n")[1:]]
+    expected = [LINE1 + " Global memories: 2.", *hooks._INDEX_RULES.split("\n")[1:]]
     assert out == "\n".join(expected) + "\n"
 
 
@@ -126,10 +129,10 @@ def test_without_short_forms_the_text_is_unchanged_in_other_setups(
 ):
     store, options = _plain_setup(setup, tmp_path)
     today, folder = datetime.date.today(), records.project_dir(project)
-    plain = mem.session_index(store, folder, gfolder, today, **options)
+    plain = hooks.session_index(store, folder, gfolder, today, **options)
     write("First lesson without a short form.")
     write("Second lesson without a short form.")
-    with_lessons = mem.session_index(store, folder, gfolder, today, **options)
+    with_lessons = hooks.session_index(store, folder, gfolder, today, **options)
     # the head line holds the counts that the two records change ("Global memories: N"); everything after it must match
     assert with_lessons.split("\n")[0] != plain.split("\n")[0]
     assert with_lessons.split("\n")[1:] == plain.split("\n")[1:]
@@ -173,7 +176,7 @@ def test_project_rows_keep_their_own_limit(project, gfolder, capsys):
         )
     stats = {}
     folder = records.project_dir(project)
-    text = mem.session_index(None, folder, gfolder, datetime.date.today(), limit=50, stats=stats)
+    text = hooks.session_index(None, folder, gfolder, datetime.date.today(), limit=50, stats=stats)
     assert stats["rules"] == 1
     block = "\n".join([
         *rules.block(
@@ -181,7 +184,7 @@ def test_project_rows_keep_their_own_limit(project, gfolder, capsys):
         )
     ])
     assert block in text and "  m:" in text
-    assert len(text.replace(block + "\n", "")) <= mem._INDEX_LIMIT
+    assert len(text.replace(block + "\n", "")) <= hooks._INDEX_LIMIT
 
 
 def test_a_failure_while_choosing_changes_nothing_else(project, gfolder, capsys, monkeypatch):
@@ -239,7 +242,7 @@ def test_a_lesson_awaiting_triage_is_not_counted_in_the_line_or_the_log(project,
     )  # last: no triage accept follows
     folder = records.project_dir(project)
     stats = {}
-    text = mem.session_index(None, folder, gfolder, datetime.date.today(), stats=stats)
+    text = hooks.session_index(None, folder, gfolder, datetime.date.today(), stats=stats)
     waiting = [m for m in records.load_memories(gfolder, "global") if m.triage == "pending"]
     assert waiting, "the setup must leave one lesson awaiting triage"
     assert "Triage: 1 general lesson awaits" in text and "more lesson" not in text
@@ -353,7 +356,7 @@ def test_the_option_off_removes_the_block_and_nothing_else(project, gfolder, cap
         if x != rules.HEADER and not x.startswith(("- A rule", "- Other rule", "1 more lesson"))
     ]
     stats = {}
-    mem.session_index(
+    hooks.session_index(
         None, records.project_dir(project), gfolder, datetime.date.today(), stats=stats
     )
     assert stats == {"rules": 0, "rules_left": 0, "rules_chars": 0}
@@ -442,7 +445,7 @@ def test_session_start_uses_the_layout_variable(project, gfolder, capsys, monkey
     assert run(capsys) == before
     stats = {}
     monkeypatch.setenv("MEM_RULES_LAYOUT", "grouped")
-    mem.session_index(
+    hooks.session_index(
         None, records.project_dir(project), gfolder, datetime.date.today(), stats=stats
     )
     printed = rules.HEADER + grouped.split(rules.HEADER, 1)[1].rstrip("\n")

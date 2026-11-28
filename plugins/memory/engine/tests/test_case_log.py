@@ -6,6 +6,7 @@ from pathlib import Path
 import mem
 import pytest
 from capture import extract as capture_extract
+from commands import hooks
 from memories import records, rules
 from patching import patch_all
 from test_rules_session import FIT, gfolder, pad, write
@@ -493,6 +494,7 @@ def test_every_signal_has_an_outcome():
     assert capture_extract.outcome("other") == "seen"
 
 
+@pytest.mark.slow
 def test_confirm_records_outcome_and_day(project):
     m = transcript(project)
     first = run_mem(
@@ -525,6 +527,7 @@ def test_confirm_records_outcome_and_day(project):
     assert f"observed {got.observed}" in first.stdout and got.observed == OBSERVED_TWICE
 
 
+@pytest.mark.slow
 def test_confirm_refuses_a_wrong_day(project):
     m = transcript(project)
     before = m.path.read_bytes()
@@ -535,6 +538,7 @@ def test_confirm_refuses_a_wrong_day(project):
     assert m.path.read_bytes() == before
 
 
+@pytest.mark.slow
 def test_remember_of_a_known_claim_passes_the_case(project):
     m = transcript(project)
     done = run_mem(
@@ -556,6 +560,7 @@ def test_remember_of_a_known_claim_passes_the_case(project):
     assert "session s2" in " ".join(got.sources) and got.log == ["2026-11-22 session s2 failed"]
 
 
+@pytest.mark.slow
 def test_confirm_adds_a_case_to_a_counted_session_and_says_so(project):
     m = transcript(project)
     m, _ = records.add_sighting(m, "session s1", D1, outcome="failed")
@@ -587,6 +592,7 @@ def test_confirm_adds_a_case_to_a_counted_session_and_says_so(project):
     assert got.path.read_bytes() == before and logs() == journal
 
 
+@pytest.mark.slow
 def test_confirm_of_a_counted_session_without_outcome_changes_nothing(project):
     m = transcript(project)
     before = m.path.read_bytes()
@@ -595,6 +601,7 @@ def test_confirm_of_a_counted_session_without_outcome_changes_nothing(project):
     assert m.path.read_bytes() == before
 
 
+@pytest.mark.slow
 def test_remember_of_a_known_claim_adds_a_case_to_a_counted_session(project):
     m = transcript(project)
     done = run_mem(
@@ -697,6 +704,7 @@ def test_rules_names_a_lesson_that_failed_and_the_block_is_unchanged(project, gf
     assert first.splitlines()[0] in head
 
 
+@pytest.mark.slow
 def test_rules_more_has_the_column(project, gfolder, capsys):
     for i in range(FIT + 4):
         global_lesson(
@@ -853,6 +861,7 @@ def test_a_lesson_that_does_not_load_is_not_listed(project, gfolder, capsys):
     )  # none of them loads; their short form is the one printed
 
 
+@pytest.mark.slow
 def test_a_lesson_left_out_by_the_cap_is_listed_as_such(project, gfolder, capsys):
     for i in range(FIT):  # FIT lines of the same size leave less than one short line of room
         write(f"Strong lesson number {i}.", short=pad(f"Strong rule {i}."), weight="strong")
@@ -879,7 +888,7 @@ def test_session_start_counts_what_got_worse(project, gfolder, capsys):
     worse_lesson("Second failing lesson.")
     out = shown(capsys, "session-index")
     assert "Got worse: 2 loaded lessons need a decision (mem curate)." in out
-    assert len(out) <= mem._INDEX_LIMIT
+    assert len(out) <= hooks._INDEX_LIMIT
 
 
 def test_a_fault_in_the_count_leaves_the_rules_block(project, gfolder, capsys, monkeypatch):
@@ -938,7 +947,7 @@ def test_the_sentence_fits_the_limit_with_the_project_list(project, gfolder, cap
         if lines[i].startswith("  m:") or lines[i].startswith("  …")
     )
     assert (
-        len("\n".join(lines[:start] + lines[end:])) <= mem._INDEX_LIMIT
+        len("\n".join(lines[:start] + lines[end:])) <= hooks._INDEX_LIMIT
     )  # the limit leaves the rules block out
     assert sum(x.startswith("  m:") for x in lines) >= 1
 
@@ -1073,6 +1082,7 @@ def test_merge_drops_a_seen_entry_beside_another_of_its_session(project, capsys)
     assert kept.log == ["2026-11-20 session s1 failed"]
 
 
+@pytest.mark.slow
 def test_confirm_needs_source_for_outcome_and_day(project):
     m = transcript(project)
     before = m.path.read_bytes()
@@ -1090,6 +1100,7 @@ def test_confirm_needs_source_for_outcome_and_day(project):
         assert not done.stdout and m.path.read_bytes() == before
 
 
+@pytest.mark.slow
 def test_remember_needs_source_for_outcome_and_day(project):
     for extra in (["--outcome", "failed"], ["--seen-on", "2026-11-20"]):
         done = run_mem(project, "remember", "--kind=lesson", "--claim=Brand new lesson.", *extra)
@@ -1097,6 +1108,7 @@ def test_remember_needs_source_for_outcome_and_day(project):
     assert records.load_memories(project / ".memory", "project") == []
 
 
+@pytest.mark.slow
 def test_a_case_cannot_be_dated_in_the_future(project):
     tomorrow = (datetime.date.today() + datetime.timedelta(days=1)).isoformat()
     m = transcript(project)
@@ -1145,6 +1157,7 @@ def test_a_case_cannot_be_dated_in_the_future(project):
     )
 
 
+@pytest.mark.slow
 def test_confirm_with_a_new_case_and_until_says_both(project):
     m = transcript(project)
     m, _ = records.add_sighting(m, f"session s2 project {KEY}", D1, outcome="seen")

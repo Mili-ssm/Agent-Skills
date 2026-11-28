@@ -6,8 +6,9 @@ from pathlib import Path
 
 import mem
 import pytest
-from conftest import usage_log_path
+from commands import common
 from memories import records
+from support.store import usage_log_path
 
 USAGE_EXIT = 2
 PATH_LINES = 2
@@ -89,7 +90,7 @@ def test_registration_never_fails_a_command(tmp_path, monkeypatch, capsys):
 def test_no_data_folder_registers_nothing(tmp_path, monkeypatch, capsys):
     for var in ("MEM_DATA", "XDG_STATE_HOME", "HOME"):
         monkeypatch.delenv(var, raising=False)
-    assert mem.data_dir(os.environ) is None
+    assert common.data_dir(os.environ) is None
     assert remember_in(monkeypatch, tmp_path / "alpha", "A lesson about kilns", capsys) == 0
 
 

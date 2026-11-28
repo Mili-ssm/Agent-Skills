@@ -11,6 +11,7 @@ from pathlib import Path
 
 import mem
 import pytest
+from commands import common
 from memories import records
 from research import pipeline as research_pipeline
 from synthesize import run as sr
@@ -31,9 +32,9 @@ class Case:
     )  # relative path -> text; a trailing "/" makes a folder
     cli_root: str | None = None  # relative to tmp_path
     source: str | None = None  # mem.store_source
-    root: str | None = None  # mem.resolve_root with cli_root
+    root: str | None = None  # common.resolve_root with cli_root
     root_no_cli: str | None = (
-        None  # mem.resolve_root without --root (only read when cli_root is set)
+        None  # common.resolve_root without --root (only read when cli_root is set)
     )
     global_root: str | None = None  # records.global_memories_root
     research: str | None = None  # research_pipeline.default_store
@@ -309,7 +310,9 @@ def test_store_source(world):
 @with_cases
 def test_resolve_root(world):
     case, env, at = world
-    assert mem.resolve_root(str(at(case.cli_root)) if case.cli_root else None, env) == at(case.root)
+    assert common.resolve_root(str(at(case.cli_root)) if case.cli_root else None, env) == at(
+        case.root
+    )
 
 
 @pytest.mark.parametrize(
@@ -319,7 +322,7 @@ def test_resolve_root(world):
 )
 def test_resolve_root_without_cli_root(world):
     case, env, at = world
-    assert mem.resolve_root(None, env) == at(case.root_no_cli)
+    assert common.resolve_root(None, env) == at(case.root_no_cli)
 
 
 @with_cases

@@ -5,6 +5,7 @@ from pathlib import Path
 
 import mem
 import pytest
+from commands import common
 from memories import records
 
 EXIT_USAGE = 2
@@ -375,7 +376,7 @@ def test_global_write_fails_closed_when_no_folder_locates_the_forbidden_list(
 def test_check_terms_refuses_the_global_scope_when_no_folder_locates_the_list(monkeypatch, capsys):
     monkeypatch.delenv("HOME", raising=False)
     monkeypatch.delenv("XDG_CONFIG_HOME", raising=False)
-    assert mem._check_terms(["anything"], "lesson", False) == EXIT_USAGE
+    assert common._check_terms(["anything"], "lesson", False) == EXIT_USAGE
     assert "nothing was written" in capsys.readouterr().err
 
 

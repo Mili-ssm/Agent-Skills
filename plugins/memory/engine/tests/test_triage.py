@@ -6,6 +6,7 @@ from types import SimpleNamespace
 
 import mem
 import pytest
+from commands import hooks
 from memories import records
 from patching import patch_all
 
@@ -121,12 +122,12 @@ def test_curate_global_counts_the_quarantine_and_does_not_list_it_as_unconfirmed
 def test_accept_clears_the_field_and_the_start_line(world, capsys):
     m = released(capsys)
     line = "Triage: 1 general lesson awaits triage (mem curate --global)."
-    assert line in mem.session_index(None, None, world.gmem, TODAY)
+    assert line in hooks.session_index(None, None, world.gmem, TODAY)
     assert mem.main(["triage", "accept", m.handle]) == 0
     capsys.readouterr()
     after = records.load_memories(world.gmem, "global")[0]
     assert after.triage is None and after.status == "active"
-    assert "Triage:" not in mem.session_index(None, None, world.gmem, TODAY)
+    assert "Triage:" not in hooks.session_index(None, None, world.gmem, TODAY)
     assert (world.gmem / records.CURATION_LOG).exists()
 
 

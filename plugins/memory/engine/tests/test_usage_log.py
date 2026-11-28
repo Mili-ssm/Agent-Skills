@@ -1,10 +1,12 @@
 import json
 
 import mem
-from conftest import usage_log_path
-
+from support.store import usage_log_path
 from test_find_new import write_note
 from test_show import NOTE, REL
+
+TIMESTAMP_LEN = 20
+DEFAULT_LIMIT = 10
 
 
 def entries(root):
@@ -17,8 +19,8 @@ def test_search_logs_one_line(hub_root, capsys):
     printed = [line.split("\t")[0] for line in capsys.readouterr().out.splitlines()]
     (entry,) = entries(hub_root)
     assert entry["cmd"] == "search" and entry["query"] == "attention"
-    assert entry["t"].endswith("Z") and len(entry["t"]) == 20
-    assert entry["limit"] == 10 and entry["filters"] == {"type": "knowledge"}
+    assert entry["t"].endswith("Z") and len(entry["t"]) == TIMESTAMP_LEN
+    assert entry["limit"] == DEFAULT_LIMIT and entry["filters"] == {"type": "knowledge"}
     assert entry["results"] == printed and printed
     assert "detail" in entry
 
@@ -59,9 +61,24 @@ def test_unwritable_usage_path_is_silent(hub_root, capsys):
 
 def test_search_eval_and_new_do_not_log(hub_root, capsys):
     mem.main(["--root", str(hub_root), "search-eval"])
-    mem.main(["--root", str(hub_root), "new", "knowledge", "--slug", "zebra-facts", "--claim",
-              "Zebra facts hold", "--topics", "computing", "--confidence", "low",
-              "--level", "beginner", "--origin", "experience"])
+    mem.main([
+        "--root",
+        str(hub_root),
+        "new",
+        "knowledge",
+        "--slug",
+        "zebra-facts",
+        "--claim",
+        "Zebra facts hold",
+        "--topics",
+        "computing",
+        "--confidence",
+        "low",
+        "--level",
+        "beginner",
+        "--origin",
+        "experience",
+    ])
     assert entries(hub_root) == []
 
 
@@ -75,7 +92,7 @@ def test_stats_counts_entries(hub_root, capsys):
 def test_query_that_is_not_valid_utf8_is_logged_on_one_line(hub_root, capsys):
     odd = "attention\udcff\u2028x"  # a surrogate from undecodable argv, and a line separator
     assert mem.main(["--root", str(hub_root), "search", odd, "--deep"]) == 0
-    assert capsys.readouterr().err == ""
+    assert not capsys.readouterr().err
     (entry,) = entries(hub_root)
     assert entry["query"] == odd
 

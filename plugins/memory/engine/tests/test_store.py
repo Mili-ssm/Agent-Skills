@@ -3,8 +3,9 @@ from pathlib import Path
 
 import mem
 import pytest
-from conftest import usage_log_path
+from commands import common
 from memories import records
+from support.store import usage_log_path
 
 EXIT_USAGE = 2
 
@@ -14,27 +15,27 @@ def test_resolve_root_order(tmp_path):
     cfg.mkdir(parents=True)
     (cfg / "store").write_text("/from/file\n")
     env = {"XDG_CONFIG_HOME": str(tmp_path / "cfg"), "MEM_STORE": "/from/env"}
-    assert mem.resolve_root("/from/cli", env) == Path("/from/cli")
-    assert mem.resolve_root(None, env) == Path("/from/env")
-    assert mem.resolve_root(
+    assert common.resolve_root("/from/cli", env) == Path("/from/cli")
+    assert common.resolve_root(None, env) == Path("/from/env")
+    assert common.resolve_root(
         None, {"XDG_CONFIG_HOME": str(tmp_path / "cfg"), "MEM_STORE": ""}
     ) == Path("/from/file")
-    assert mem.resolve_root(None, {"HOME": str(tmp_path / "nohome")}) is None
+    assert common.resolve_root(None, {"HOME": str(tmp_path / "nohome")}) is None
 
 
 def test_resolve_root_keeps_spaces(tmp_path):
     cfg = tmp_path / ".config" / "agent-memory"
     cfg.mkdir(parents=True)
     (cfg / "store").write_text("/a path/with spaces\n")
-    assert mem.resolve_root(None, {"HOME": str(tmp_path)}) == Path("/a path/with spaces")
+    assert common.resolve_root(None, {"HOME": str(tmp_path)}) == Path("/a path/with spaces")
 
 
 def test_data_dir(tmp_path):
-    assert mem.data_dir({"MEM_DATA": "/d"}) == Path("/d")
-    assert mem.data_dir({"XDG_STATE_HOME": "/s"}) == Path("/s/agent-memory")
-    assert mem.data_dir({"HOME": "/h"}) == Path("/h/.local/state/agent-memory")
-    assert mem.data_dir({}) is None
-    assert mem.data_dir({"MEM_DATA": "", "XDG_STATE_HOME": "", "HOME": ""}) is None
+    assert common.data_dir({"MEM_DATA": "/d"}) == Path("/d")
+    assert common.data_dir({"XDG_STATE_HOME": "/s"}) == Path("/s/agent-memory")
+    assert common.data_dir({"HOME": "/h"}) == Path("/h/.local/state/agent-memory")
+    assert common.data_dir({}) is None
+    assert common.data_dir({"MEM_DATA": "", "XDG_STATE_HOME": "", "HOME": ""}) is None
 
 
 def _files(folder):
@@ -44,13 +45,13 @@ def _files(folder):
 def test_log_usage_without_data_dir_writes_nothing(hub_root, monkeypatch):
     monkeypatch.chdir(hub_root)
     before = _files(hub_root)
-    mem.log_usage(hub_root, {"cmd": "search"}, env={}, cwd=hub_root)
+    common.log_usage(hub_root, {"cmd": "search"}, env={}, cwd=hub_root)
     assert _files(hub_root) == before
 
 
 def test_log_usage_never_writes_inside_the_store(hub_root, tmp_path):
     before = _files(hub_root)
-    mem.log_usage(
+    common.log_usage(
         hub_root, {"cmd": "search"}, env={"MEM_DATA": str(hub_root / "data")}, cwd=tmp_path
     )
     assert _files(hub_root) == before
@@ -65,15 +66,15 @@ def test_stats_counts_zero_entries_without_data_dir(hub_root, monkeypatch, capsy
 
 def test_log_usage_goes_to_data_dir_and_marks_outside(hub_root, tmp_path):
     env = {"MEM_DATA": str(tmp_path / "data")}
-    mem.log_usage(hub_root, {"cmd": "search"}, env=env, cwd=tmp_path)
-    mem.log_usage(hub_root, {"cmd": "search"}, env=env, cwd=hub_root / "knowledge")
+    common.log_usage(hub_root, {"cmd": "search"}, env=env, cwd=tmp_path)
+    common.log_usage(hub_root, {"cmd": "search"}, env=env, cwd=hub_root / "knowledge")
     lines = (tmp_path / "data" / "usage" / "log.jsonl").read_text().splitlines()
     assert [json.loads(l)["outside"] for l in lines] == [True, False]
     assert not (hub_root / ".usage").exists()
 
 
 def test_log_usage_can_be_disabled(hub_root, tmp_path):
-    mem.log_usage(
+    common.log_usage(
         hub_root, {"cmd": "x"}, env={"MEM_DATA": str(tmp_path), "MEM_USAGE_LOG": "0"}, cwd=tmp_path
     )
     assert not (tmp_path / "usage").exists()
@@ -100,12 +101,12 @@ def test_default_store_path():
 
 def test_default_store_is_the_last_resort_and_only_when_it_has_the_marker(tmp_path):
     env = {"XDG_DATA_HOME": str(tmp_path / "share"), "XDG_CONFIG_HOME": str(tmp_path / "cfg")}
-    assert mem.resolve_root(None, env) is None and mem.store_source(None, env) is None
+    assert common.resolve_root(None, env) is None and mem.store_source(None, env) is None
     default = tmp_path / "share" / "agent-memory" / "store"
     default.mkdir(parents=True)
-    assert mem.resolve_root(None, env) is None  # a folder without mem-store.yaml is not a store
+    assert common.resolve_root(None, env) is None  # a folder without mem-store.yaml is not a store
     (default / "mem-store.yaml").write_text("format: 1\n")
-    assert mem.resolve_root(None, env) == default and mem.store_source(None, env) == "default"
+    assert common.resolve_root(None, env) == default and mem.store_source(None, env) == "default"
     cfg = tmp_path / "cfg" / "agent-memory"
     cfg.mkdir(parents=True)
     (cfg / "store").write_text("/from/config\n")
@@ -125,7 +126,7 @@ def test_unmarked_default_folder_is_named_in_the_refusal(argv, monkeypatch, tmp_
     assert mem.main(argv) == EXIT_USAGE
     err = capsys.readouterr().err.splitlines()
     assert err == [
-        mem.NO_STORE,
+        common.NO_STORE,
         (
             f"mem: {folder} has no mem-store.yaml, so it is not used; "
             "add the file by hand only if you own that folder and mean to write to it."
@@ -169,7 +170,7 @@ def test_read_commands_need_no_permission(hub_root, monkeypatch):
 
 def test_tilde_is_expanded(monkeypatch):
     monkeypatch.setenv("HOME", "/h")
-    assert mem.resolve_root("~/x", {}) == Path("/h/x")
+    assert common.resolve_root("~/x", {}) == Path("/h/x")
 
 
 def test_unreadable_current_folder_counts_as_outside(hub_root, monkeypatch):

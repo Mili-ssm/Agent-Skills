@@ -5,7 +5,8 @@ from pathlib import Path
 
 import mem
 import pytest
-from memories import records
+from commands import hooks
+from memories import matching, records
 from memories.records import Related
 
 TODAY = datetime.date(2026, 11, 17)
@@ -34,11 +35,13 @@ def memory(handle, claim, status="active"):
 
 
 def related(memories=(), stems=(), text=""):
-    return records.related_records(list(memories), list(stems), text, TODAY, tokenize=mem.tokenize)
+    return records.related_records(
+        list(memories), list(stems), text, TODAY, tokenize=matching.tokenize
+    )
 
 
 def test_containment():
-    tok = mem.tokenize
+    tok = matching.tokenize
     assert records.containment(
         tok("retries duplicate side effects"), set(tok("retries duplicate side effects here"))
     ) == pytest.approx(1.0)
@@ -84,7 +87,7 @@ def test_order_memories_before_notes_on_equal_score():
 
 
 def test_signal_text_empty_without_strong():
-    assert not mem.signal_text([], [Related("x", "m", 0.6)])
+    assert not hooks.signal_text([], [Related("x", "m", 0.6)])
 
 
 LINE1 = "[memory] For information: memories related to this task exist (not read yet): "
@@ -95,7 +98,7 @@ LINE3 = (
 
 
 def test_signal_text_exact():
-    text = mem.signal_text(
+    text = hooks.signal_text(
         [Related("a", "m", 1.0), Related("b", "m", 1.0)], [Related("c", "m", 0.5)]
     )
     assert text.split("\n") == [
@@ -107,7 +110,7 @@ def test_signal_text_exact():
 
 def test_signal_text_twenty_matches():
     strong = [Related(f"memory-handle-{i:02d}-" + "x" * 8, "m", 1.0) for i in range(20)]
-    text = mem.signal_text(strong, [])
+    text = hooks.signal_text(strong, [])
     assert len(text) <= MAX_SIGNAL_CHARS and text.count("\n") == SIGNAL_NEWLINES
     assert text.split("\n")[0].count(" m:") == NAMED_HANDLES and "20 strong, 0 possibly" in text
 
@@ -158,7 +161,7 @@ def test_hook_appends_signal(proj, tmp_path, monkeypatch, capsys):
     assert spec["hookEventName"] == "PreToolUse"
     prompt = spec["updatedInput"]["prompt"]
     assert prompt.startswith(brief + "\n\n") and prompt.endswith(
-        mem.signal_text([Related("retry-keys", "m", 1.0)], [])
+        hooks.signal_text([Related("retry-keys", "m", 1.0)], [])
     )
     assert spec["updatedInput"]["model"] == "haiku"
     rec = json.loads((tmp_path / "data" / "hooks" / "log.jsonl").read_text().splitlines()[-1])

@@ -7,6 +7,7 @@ from pathlib import Path
 
 import mem
 import pytest
+from commands import hooks
 from core import store_git
 from session import handoff
 from support.paths import ENGINE, PLUGIN
@@ -558,7 +559,7 @@ def test_session_index_falls_back_to_the_fixed_rules_when_mem_cannot_run(tmp_pat
     if shutil.which("uv", path="/usr/bin:/bin"):
         pytest.skip("uv is in a system folder")
     assert r.returncode == 0 and not r.stderr
-    assert r.stdout.rstrip("\n") == mem._INDEX_RULES
+    assert r.stdout.rstrip("\n") == hooks._INDEX_RULES
 
 
 def _session_end(tmp_path, store, fake_git=None):
