@@ -6,6 +6,7 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 
 ### Changed
 
+- README: split into an overview (features and state, install, configuration, first commands) and pages under `plugins/memory/docs/`; docs only, no facts changed.
 - README: measurement labels now match the recorded trials (settle, capture, `mem-research`, the offload table hook) and the `mem-integrate` evidence and limits are stated; docs only.
 
 ## [0.22.0] - 2026-11-28

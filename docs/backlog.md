@@ -87,7 +87,7 @@ Owner order: refactor → effect measurement (2026-11-26) → seamless stage 3 (
 | low | Q8, Q9 | Split large test files; small test gaps | Open (Q8: `test_mem_corroborate.py` done with A4 (PR #200); other large files open; the Q9 same-second fill test fixed in the [fixes plan](superpowers/plans/done/2026-11-26-memory-fixes.md)) |
 | medium | P6 | `subagent-start.sh` skips `memory-synthesizer` | Skip done (f2a3232); left: which Haiku workers get the memory text, decided from 3 traces |
 | medium | P7 | One home for curation rules (agent or skill) | Open |
-| medium | D6 | Split `plugins/memory/README.md` | Open |
+| medium | D6 | Split `plugins/memory/README.md` | Done: overview plus nine pages under `plugins/memory/docs/` |
 | low | S5 | Capture-born rules load without owner triage | Open |
 | low | — | Two hardening notes on note writes | Decide when touched |
 | medium | Seamless 3 | Sibling updates (links, evidence lines, contradiction pairs) and automatic web contrast | Attachment path built 2026-11-27 (reduced scope) and joined `mem-auto` in 0.22.0 together with splitting; seeded trial placed 8 of 17 expected appends, all backed; held-out copy placed none ([plan](superpowers/plans/done/2026-11-27-memory-integrate-check-append.md)). Sibling updates deferred until 20 unattached notes or two contradicting notes ([remainder plan](superpowers/plans/2026-11-28-memory-seamless-stage-3-siblings.md); 0 on 2026-11-28); web contrast awaits an owner decision ([stage 5 § Input refusal](superpowers/plans/done/2026-11-28-memory-seamless-stage-5.md#input-refusal)) |
