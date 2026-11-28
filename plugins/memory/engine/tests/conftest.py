@@ -50,13 +50,9 @@ def isolated_env(monkeypatch, tmp_path):
 
 
 # Files (and single tests, as `file::test`) that need the `slow` mark but still have Ruff or basedpyright findings,
-# so a mark line inside them would fail the pre-commit check on the whole file. Task 10 moves each mark into its
-# file once the findings are fixed and empties this set. Paths are relative to this folder.
-SLOW_UNTIL_CLEAN: frozenset[str] = frozenset({
-    "test_compact_log.py",
-    "research/test_research_checks.py::test_apply_writes_the_marks_and_the_finding",
-    "research/test_research_checks.py::test_apply_reports_a_failing_command",
-})
+# so a mark line inside them would fail the pre-commit check on the whole file. Empty: every file carries its own
+# mark. Paths are relative to this folder.
+SLOW_UNTIL_CLEAN: frozenset[str] = frozenset()
 
 
 def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
