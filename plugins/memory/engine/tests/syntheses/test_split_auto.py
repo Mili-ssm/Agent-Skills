@@ -157,6 +157,18 @@ def test_stale_snapshot_is_refused(world, monkeypatch):
     assert not (root / "syntheses/child.md").exists()
 
 
+def test_refused_proposal_is_declined_for_its_snapshot(world, monkeypatch):
+    root, body, _ = world
+    Fake(monkeypatch, editor(body, parent_text="The details live elsewhere.\n\nSources: none"))
+    before = snapshot(root)
+    result = run(root)
+    assert result.declined and any("preview refused" in f for f in result.failures)
+    assert snapshot(root) == before
+    again = Fake(monkeypatch)  # an unchanged snapshot is not proposed, nor paid for, again
+    second = run(root)
+    assert (again.argvs, second.failures, second.group) == ([], [], None)
+
+
 def test_ambiguous_candidate_starts_no_session(world, monkeypatch):
     root, _, _ = world
     for i in range(5):

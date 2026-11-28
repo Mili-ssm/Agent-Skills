@@ -49,6 +49,23 @@ THRESHOLD = 1_000_000  # far above the seeded record count: the run is retry-onl
 BUDGET_SCENARIO_USD = 0.002
 # interrupt: the pause between the intent file and the apply, so the kill can land there
 HOLD_APPLY_SECONDS = 2.0
+# Paid split runs use a part a real editor can split: one generic sentence (n5) stays, five specific ones move. The
+# split seed's own part is only the specific text, which a conservative editor cannot split without inventing a parent.
+SPLIT_CLAIMS = [
+    "Gradient-boosted trees were the strongest baseline in 42 of 50 tabular benchmarks.",
+    "Training on 8 GPUs cut wall-clock time by 63% compared with a single GPU.",
+    "Early stopping after 10 epochs without validation improvement prevented overfitting.",
+    "Standardizing features raised logistic regression accuracy by 4 points.",
+    "Model cards record the training data and its known limits.",
+    "Every computing workload in this synthesis is bounded by data volume and compute time.",
+]
+_LINKS = [f"[n{i}](../knowledge/computing/n{i}.md)" for i in range(6)]
+SPLIT_BODY = (
+    f"{SPLIT_CLAIMS[5][:-1]} {_LINKS[5]}.\n\n"
+    + " ".join(f"{c[:-1]} {_LINKS[i]}." for i, c in enumerate(SPLIT_CLAIMS[:5]))
+    + "\n\nSources: "
+    + ", ".join(_LINKS)
+)
 POLL_SECONDS = 0.01
 RUN_TIMEOUT = 1800
 DEFAULT_MAX_USD = 1.0
@@ -215,7 +232,11 @@ def make_setup(
         env = trial_env.make_env(work)
         store = integrate_trial.build_store(work, env, integrate_trial.load_seed())
     else:
-        store, env = split_trial.build_store(work, False)
+        store, env = (
+            split_trial.build_store(work, False)
+            if fake
+            else split_trial.build_store(work, False, SPLIT_BODY, SPLIT_CLAIMS)
+        )
     if fake:
         integrate_fake = work / "fake-integrate"
         integrate_fake.write_text(integrate_trial.FAKE, encoding="utf-8")

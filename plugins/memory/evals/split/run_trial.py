@@ -44,15 +44,18 @@ def run(root, env, *args, ok=True):
     return result.stdout
 
 
-def build_store(work, existing):
-    """The seeded store (`new` or `existing` child), indexed and checked; returns its root and the trial env."""
+def build_store(work, existing, body=None, claims=None):
+    """The seeded store (`new` or `existing` child), indexed and checked; returns its root and the trial env.
+    `body` replaces the parent part's text and `claims` the six notes' claims (the unattended trial passes a part
+    with a generic sentence that stays and specific ones that move)."""
     root = work / ("existing" if existing else "new")
     shutil.copytree(ENGINE / "tests/fixtures/valid", root)
     shutil.copytree(ENGINE / "templates", root / "templates")
     (root / "mem-store.yaml").write_text("format: 1\n")
     folder = root / "knowledge/computing"
     folder.mkdir(parents=True, exist_ok=True)
-    body = SEED["child_text"]
+    body = body or SEED["child_text"]
+    claims = claims or [f"Claim {i}" for i in range(6)]
     parent = root / "syntheses/parent.md"
     parent.parent.mkdir(exist_ok=True)
     parent.write_text(
@@ -67,8 +70,8 @@ def build_store(work, existing):
     for i in range(6):
         topic = "ml, computing" if i < MOVES else "computing"
         (folder / f"n{i}.md").write_text(
-            f"---\ntopics: [{topic}]\nclaim: Claim {i}\npart_of: parent#part\n"
-            f"part_of_hash: {units.fingerprint(body)}\nconfidence: medium\nlevel: intermediate\norigin: literature\nupdated: 2026-11-07\n---\n\n## Claim\n\nClaim.\n\n## Evidence\n\nEvidence.\n\n## Applies when\n\nAlways.\n\n## Does not apply when\n\nNever.\n"
+            f"---\ntopics: [{topic}]\nclaim: {claims[i]}\npart_of: parent#part\n"
+            f"part_of_hash: {units.fingerprint(body)}\nconfidence: medium\nlevel: intermediate\norigin: literature\nupdated: 2026-11-07\n---\n\n## Claim\n\n{claims[i]}\n\n## Evidence\n\nEvidence.\n\n## Applies when\n\nAlways.\n\n## Does not apply when\n\nNever.\n"
         )
     env = trial_env.make_env(work)
     env["MEM_PROJECT"] = str(work / "project")

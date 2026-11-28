@@ -114,12 +114,12 @@ class Run:
     def is_declined(self, info: dict) -> bool:
         return self.decline_key(info) in self.declined()
 
-    def decline(self, info: dict) -> None:
-        """Remembers an abstention so the same snapshot is not proposed (and paid for) again."""
+    def decline(self, info: dict, why: str = "the checker abstained") -> None:
+        """Remembers an abstention or a refused proposal so the same snapshot is not proposed (and paid for) again."""
         jobs.private_dir(self.folder)
         write_private(self.declined_file, json.dumps([*self.declined(), self.decline_key(info)]))
         self.result.declined = True
-        self.log("the checker abstained: candidate declined until its snapshot changes")
+        self.log(f"{why}: candidate declined until its snapshot changes")
 
     def fail(self, text: str) -> None:
         self.result.failures.append(text)
@@ -433,7 +433,10 @@ def split_one(run: Run) -> None:
     file = run.root / "proposal.json"
     write_private(file, json.dumps(proposal, ensure_ascii=False))
     previewed = run.mem("--preview", str(file))
-    if previewed.returncode:
+    if (
+        previewed.returncode
+    ):  # the editor's proposal breaks a check: declined for this snapshot, and visible
+        run.decline(info, "the preview refused the proposal")
         run.fail(
             f"split preview refused: {(previewed.stderr or previewed.stdout).strip()[:FAILURE_CUT]}"
         )
