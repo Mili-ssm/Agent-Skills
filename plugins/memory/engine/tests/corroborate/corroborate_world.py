@@ -68,12 +68,14 @@ class World:
     cdir: Path
     pa: Path
     pb: Path
+    patch: pytest.MonkeyPatch  # the test's monkeypatch: every environment change goes through it
 
 
 @pytest.fixture
 def w(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> World:
     w = World()
     w.tmp = tmp_path
+    w.patch = monkeypatch
     w.fake = tmp_path / "fake-claude"
     w.fake.write_text(FAKE)
     w.fake.chmod(0o755)
@@ -170,16 +172,16 @@ def model(w, groups, verdicts: str | list | None = "all"):
     (w.tmp / "groups.json").write_text(
         groups if isinstance(groups, str) else json.dumps({"groups": groups})
     )
-    os.environ["FAKE_GROUPS"] = str(w.tmp / "groups.json")
+    w.patch.setenv("FAKE_GROUPS", str(w.tmp / "groups.json"))
     if verdicts is None:
-        os.environ.pop("FAKE_VERDICTS", None)
+        w.patch.delenv("FAKE_VERDICTS", raising=False)
         return
     if verdicts == "all":
         verdicts = [verdict(n) for n in range(1, len(groups) + 1)]
     (w.tmp / "verdicts.json").write_text(
         verdicts if isinstance(verdicts, str) else json.dumps({"verdicts": verdicts})
     )
-    os.environ["FAKE_VERDICTS"] = str(w.tmp / "verdicts.json")
+    w.patch.setenv("FAKE_VERDICTS", str(w.tmp / "verdicts.json"))
 
 
 class RunOptions(TypedDict, total=False):

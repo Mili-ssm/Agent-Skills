@@ -8,6 +8,7 @@ import stat
 import subprocess
 from pathlib import Path
 
+import corroborate_world as world
 import pytest
 from core import jobs
 from corroborate import cli as corroborate_cli
@@ -99,7 +100,7 @@ def fill_answer(w, items):
     (w.tmp / "fill-answer.json").write_text(
         items if isinstance(items, str) else json.dumps({"items": items})
     )
-    os.environ["FAKE_FILL"] = str(w.tmp / "fill-answer.json")
+    w.patch.setenv("FAKE_FILL", str(w.tmp / "fill-answer.json"))
 
 
 def fill_run(w, *args, **kw):
@@ -437,19 +438,24 @@ def test_fill_items_apply_an_item_without_handle_and_scope_by_its_id(w):
     assert log_lines(w)[-1]["fill"] == {"asked": 2, "written": 2, "dropped": 0, "failed": 0}
 
 
-@pytest.mark.slow
-def test_fill_items_start_no_settling_run(w):
+def test_fill_items_start_no_settling_run(w, monkeypatch):
     g = fill_world(w)
     out, _shared, _gid = fill_file(w, g)
-    seen_env = w.tmp / "seen-env"
-    broken = fake_plugin(
-        w,
-        f'if [ "$1" = memory ]; then echo "$MEM_SETTLE_AUTO|$MEM_SETTLE_MINUTES|$MEM_SETTLE_CLAUDE" >> {seen_env}; fi',
-    )
     env = {"MEM_SETTLE_AUTO": "1", "MEM_SETTLE_MINUTES": "5", "MEM_SETTLE_CLAUDE": "/bin/true"}
-    done = run(w, "--items", str(out), cmd="fill", claude=False, mode="never", corr=broken, env=env)
+    seen_env = []
+    real_mem_run = world.mem_run
+
+    def spy(*args, **kw):  # the environment each `mem memory` call of the fill gets
+        if args[0] == "memory":
+            seen_env.append([(kw["env"] or {}).get(n) for n in env])
+        return real_mem_run(*args, **kw)
+
+    monkeypatch.setattr(world, "mem_run", spy)
+    done = fill_run(w, "--items", str(out), claude=False, mode="never", env=env)
     assert done.returncode == 0, done.stderr
-    assert seen_env.read_text().split() == ["||"] * 2
+    assert len(seen_env) == ITEM_PAIR and not any(
+        any(values) for values in seen_env
+    )  # as the old wrapper saw: empty
 
 
 def test_fill_items_drop_a_record_that_cannot_load(w):

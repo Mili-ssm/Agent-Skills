@@ -38,11 +38,11 @@ def test_it_matches_a_real_mem_process_on_a_read_only_command(world, args):
 
 def test_the_environment_and_folder_come_back_after_an_error(world, monkeypatch):
     def boom(_argv):
-        raise RuntimeError
+        raise KeyboardInterrupt  # not an `Exception`: it escapes, as it stops a process
 
     monkeypatch.setattr(mem, "main", boom)
     before, cwd = dict(os.environ), Path.cwd()
-    with pytest.raises(RuntimeError):
+    with pytest.raises(KeyboardInterrupt):
         inprocess_mem(world.store, {"ONLY": "this"}, "show")
     assert dict(os.environ) == before and Path.cwd() == cwd
 
@@ -62,4 +62,19 @@ def test_a_missing_store_leaves_the_environment_and_folder_unchanged(world, tmp_
     before, cwd = dict(os.environ), Path.cwd()
     with pytest.raises(FileNotFoundError):
         inprocess_mem(tmp_path / "missing", {"ONLY": "this"}, "show")
+    assert dict(os.environ) == before and Path.cwd() == cwd
+
+
+def test_an_exception_prints_its_traceback_and_returns_one(world, monkeypatch):
+    def boom(_argv):
+        raise RuntimeError("kaboom")
+
+    monkeypatch.setattr(mem, "main", boom)
+    before, cwd = dict(os.environ), Path.cwd()
+    done = inprocess_mem(world.store, {"ONLY": "this"}, "show")
+    assert (
+        done.returncode == 1
+        and "Traceback" in done.stderr
+        and "RuntimeError: kaboom" in done.stderr
+    )
     assert dict(os.environ) == before and Path.cwd() == cwd

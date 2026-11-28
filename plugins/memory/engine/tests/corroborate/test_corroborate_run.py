@@ -454,7 +454,7 @@ def test_a_session_that_leaves_no_file_saves_no_fingerprint(w, missing):
     a, b = two_projects(w)
     model(w, [group(a, b)], None if missing == "verdicts" else "all")
     if missing == "groups":
-        os.environ.pop("FAKE_GROUPS")
+        w.patch.delenv("FAKE_GROUPS")
     assert run_main(w).returncode == 0
     assert status(w)["state"] == "ok" and log_lines(w)[-1]["dropped"] > 0
     assert "fingerprint" not in seen(w) and not seen(w).get("refused")

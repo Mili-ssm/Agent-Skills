@@ -5,6 +5,7 @@ import io
 import os
 import subprocess
 import sys
+import traceback
 from pathlib import Path
 
 import mem
@@ -31,6 +32,9 @@ def inprocess_run(
                 else:  # a process prints the message to stderr and exits 1
                     print(stop.code, file=sys.stderr)
                     code = 1
+            except Exception:  # ruff: ignore[blind-except]  # a process prints the traceback to stderr and exits 1
+                traceback.print_exc()
+                code = 1
     finally:
         sys.stdin = saved_stdin
         os.chdir(saved_cwd)
