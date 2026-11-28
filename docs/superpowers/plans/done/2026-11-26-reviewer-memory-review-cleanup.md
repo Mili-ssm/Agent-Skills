@@ -1,6 +1,6 @@
 # Reviewer fixes, provisional memory kill read, state cleanup
 
-Status: done (2026-11-28: the last item moved to the stage 3 plan) · Date: 2026-11-26 · Owner request: `skeptical-reviewer` review, then the memory review and seamless stage 3, fix memories and docs, clean merged branches.
+Status: done except the D7 and D9 leftovers tracked as backlog D9 (2026-11-28: the last item moved to the stage 3 plan) · Date: 2026-11-26 · Owner request: `skeptical-reviewer` review, then the memory review and seamless stage 3, fix memories and docs, clean merged branches.
 
 Owner rulings (2026-11-26): provisional kill read now, formal record in ADR 0023 on 2026-12-01; delete merged branches locally, on GitHub and their worktrees; memories = stale state memories plus a first project synthesis; P1 evals authorized up to 5 USD; spent 5.15 USD (in-flight runs passed the cap), recorded in ADR 0017.
 
