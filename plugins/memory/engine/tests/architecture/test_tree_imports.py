@@ -12,17 +12,10 @@ import pytest
 TESTS = Path(__file__).resolve().parent.parent
 
 # Ceiling on the list: later tasks lower it as they remove edges and never raise it.
-MAX_ALLOWED = 6
+MAX_ALLOWED = 0
 
 # (importer relative to tests/, imported module)
-ALLOWED: frozenset[tuple[str, str]] = frozenset({
-    ("capture/test_capture_exclusion.py", "test_capture_auto"),
-    ("capture/test_capture_exclusion.py", "test_capture_sweep"),
-    ("capture/test_capture_exclusion.py", "test_capture_sweep_codex"),
-    ("capture/test_capture_sweep.py", "test_capture_auto"),
-    ("capture/test_capture_sweep_codex.py", "test_capture_auto"),
-    ("capture/test_capture_sweep_codex.py", "test_capture_sweep"),
-})
+ALLOWED: frozenset[tuple[str, str]] = frozenset()
 
 
 _DYNAMIC_IMPORTERS = {"import_module", "__import__"}

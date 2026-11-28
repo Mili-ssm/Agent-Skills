@@ -9,23 +9,18 @@ from pathlib import Path
 
 import pytest
 from capture import state as capture_state
-from core import jobs
-from support.capture import entry
-from support.launch import run_entry
-from test_capture_auto import (
+from capture_world import (
     CAPTURE,
-    SPEC,
+    DAY,
     env_of,
-    lines_for,
-    load_capture,
     log_lines,
+    start,
     status,
-    world,
+    swept,
 )
+from core import jobs
+from support.capture import SPEC, entry, lines_for
 
-__all__ = ["world"]  # re-exported: pytest finds the fixture in this module by its name
-
-DAY = 86400
 SHORT_LOCK_WAIT = 0.1
 SPEC_LINES = len(SPEC)
 SWEEP_CAP = 4
@@ -52,21 +47,6 @@ def make(w, name, age: float = DAY, cwd: str | Path | None = "project", spec=SPE
     stamp = time.time() - age
     os.utime(path, (stamp, stamp))
     return path
-
-
-def start(module, w, monkeypatch, transcript=None, env=True):
-    hook = {"transcript_path": str(transcript or w.transcript), "cwd": str(w.project)}
-    done = run_entry(module.main, ["sweep", "--claude", str(w.fake)], stdin=json.dumps(hook))
-    assert done.returncode == 0, done.stderr
-
-
-def swept(w):
-    return [x["session"] for x in log_lines(w) if x["trigger"] == "sweep"]
-
-
-@pytest.fixture
-def mod(world, monkeypatch):
-    return load_capture(monkeypatch, world, world.tmp / "started")
 
 
 def test_takes_an_idle_file_with_unread_lines(world, mod, monkeypatch):

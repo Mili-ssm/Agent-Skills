@@ -6,67 +6,14 @@ import os
 import subprocess
 import time
 
-import pytest
 from capture import state as capture_state
-from test_capture_auto import SPEC, load_capture, world
-from test_capture_sweep import DAY, start, swept
-
-__all__ = ["world"]  # re-exported: pytest finds the fixture in this module by its name
-
-
-def _day_folder(w, days_ago=0):
-    day = datetime.date.fromtimestamp(time.time() - days_ago * DAY)
-    folder = w.tmp / "codex" / "sessions" / f"{day:%Y}" / f"{day:%m}" / f"{day:%d}"
-    folder.mkdir(parents=True, exist_ok=True)
-    return folder
-
-
-def rollout(w, name, days_ago=0, age=DAY, **meta):
-    """A Codex rollout in the day folder `days_ago` back, last changed `age` seconds ago."""
-    where = str(meta.get("cwd", w.project))
-    stamp = "2026-01-01T00:00:00.000Z"
-    rows = [
-        {
-            "timestamp": stamp,
-            "type": "session_meta",
-            "payload": {"id": name, "cwd": where, "thread_source": meta.get("source", "user")},
-        }
-    ]
-    for i, kind in enumerate(SPEC):
-        role, part, text = (
-            (
-                "user",
-                "input_text",
-                f"Owner line {i} that asks for something concrete in the project.",
-            )
-            if kind == "O"
-            else ("assistant", "output_text", f"Working on item {i}.")
-        )
-        rows.append({
-            "timestamp": stamp,
-            "type": "response_item",
-            "payload": {
-                "type": "message",
-                "role": role,
-                "content": [{"type": part, "text": text}],
-            },
-        })
-    path = _day_folder(w, days_ago) / f"rollout-{name}.jsonl"
-    path.write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
-    stamp_at = time.time() - age
-    os.utime(path, (stamp_at, stamp_at))
-    return path
-
-
-@pytest.fixture
-def mod(world, monkeypatch):
-    return load_capture(monkeypatch, world, world.tmp / "started")
-
-
-@pytest.fixture
-def here(world):
-    """The starting session: a Codex rollout of today."""
-    return rollout(world, "start", age=0)
+from capture_world import (
+    DAY,
+    load_capture,
+    rollout,
+    start,
+    swept,
+)
 
 
 def test_sweep_on_codex_day_folder_picks_codex_sessions_only(world, mod, here, monkeypatch):
