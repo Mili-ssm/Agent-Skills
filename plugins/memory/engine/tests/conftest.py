@@ -6,6 +6,8 @@ from pathlib import Path
 import pytest
 
 ENGINE = Path(__file__).resolve().parent.parent
+# Resolved on purpose: `pythonpath = ..` in pytest.ini keeps a literal `tests/..`, and engine modules derive
+# `bin/mem` from their own `__file__` (`corroborate/run.py`).
 sys.path.insert(0, str(ENGINE))
 
 from support.isolation import drop_inherited_env
