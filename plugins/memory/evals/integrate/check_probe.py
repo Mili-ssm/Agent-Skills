@@ -4,7 +4,8 @@
 Question: given fixed right and wrong placement rows, which does the check session accept? Only the check session is
 run (place is not): the input is the production input, built with the engine's own `candidates`, `Row`, `check_input`
 and `row_line`, and the session runs through `ask_readable`, so the shipped brief, settings and session command apply.
-`--brief PATH` swaps the check brief for one run without touching the shipped file.
+`--brief PATH` swaps the check brief for one run without touching the shipped file; it must describe the current
+`{parts, rows}` input schema. Historical list-schema briefs must be updated before use.
 
 The row table below is fixed in code BEFORE any paid run; do not tune it afterwards (a tuned table measures nothing).
 Superseded and disputed notes never reach check in production, so they are not rows. See README.md.
@@ -187,7 +188,7 @@ def rows_of(cand: dict) -> list[tuple[Spec, Row]]:
     return out
 
 
-def probe_items(cand: dict) -> tuple[list[tuple[Spec, Row]], list[dict]]:
+def probe_items(cand: dict) -> tuple[list[tuple[Spec, Row]], dict]:
     """(the entries with their rows, the check input for all of them): what `place_and_check` would give the check
     session if place had proposed exactly these rows."""
     entries = rows_of(cand)
@@ -365,7 +366,7 @@ data = json.load(open(found.group(1)))
 if os.environ.get("FAKE_ARGV"):
     open(os.environ["FAKE_ARGV"], "a").write(" ".join(sys.argv) + "\\n")
 accept = {tuple(k) for k in json.load(open(os.environ["FAKE_ACCEPT"]))}
-lines = [i["row"] for i in data if tuple(p.strip() for p in i["row"].split("|")[:3]) in accept]
+lines = [i["row"] for i in data["rows"] if tuple(p.strip() for p in i["row"].split("|")[:3]) in accept]
 print(json.dumps({"type": "result", "is_error": False, "result": "\\n".join(lines) or "none",
                   "total_cost_usd": FAKE_COST, "modelUsage": {}}))
 """.replace("FAKE_COST", str(FAKE_SESSION_COST))
@@ -480,7 +481,9 @@ def main(argv: list[str]) -> int:
         "--runs", type=int, default=DEFAULT_RUNS, help=f"check sessions (default {DEFAULT_RUNS})"
     )
     parser.add_argument(
-        "--brief", type=Path, help="a check brief to use instead of the shipped one"
+        "--brief",
+        type=Path,
+        help="a check brief for the current {parts, rows} schema (historical list briefs must be updated)",
     )
     parser.add_argument(
         "--out", type=Path, default=OUT_DEFAULT, help="results folder (default under target/)"

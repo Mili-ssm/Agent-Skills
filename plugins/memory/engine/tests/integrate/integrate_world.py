@@ -21,7 +21,7 @@ if TYPE_CHECKING:
 
     from integrate_store import Store
 
-LOGS = (".git", ".curation-log")
+LOGS = (".git", ".curation-log", ".integrate-recovery")
 
 
 FAKE = """#!/usr/bin/env python3
