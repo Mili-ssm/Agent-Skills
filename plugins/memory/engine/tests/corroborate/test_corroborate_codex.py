@@ -11,10 +11,13 @@ from corroborate import fill as corroborate_fill
 from corroborate import reword as corroborate_reword
 from corroborate import run as corroborate_run
 from corroborate_world import (
+    answers,
+    digest_world,
     globals_,
     group,
     log_lines,
     model,
+    one_lesson,
     run,
     run_main,
     status,
@@ -22,8 +25,6 @@ from corroborate_world import (
     w,
     worse_one,
 )
-from test_corroborate_digest import digest_world
-from test_corroborate_fill import answers, one_lesson
 
 __all__ = ["w"]  # re-exported: pytest finds the fixture in this module by its name
 

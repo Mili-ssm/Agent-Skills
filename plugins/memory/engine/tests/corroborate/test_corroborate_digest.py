@@ -10,7 +10,17 @@ from commands.common import data_dir
 from core import jobs
 from corroborate import digest as corroborate_digest
 from corroborate import run as corroborate_run
-from corroborate_world import TODAY, calls, globals_, run, snapshot, w
+from corroborate_world import (
+    DG_LESSONS,
+    DG_TOPIC,
+    TODAY,
+    calls,
+    digest_world,
+    globals_,
+    run,
+    snapshot,
+    w,
+)
 from digest import lessons as digest_module
 from memories import records
 
@@ -25,52 +35,13 @@ SHEET_ROWS = 4  # the heading's row and one per lesson
 LINES_AFTER_A_REFUSAL = 2
 USAGE_EXIT = 2
 
-DG_TOPIC = "briefing"
 DG_HEADING = "when briefing a subagent"
-DG_LESSONS = [
-    (
-        "Give a subagent the check that tells it the task is done before it starts, as it may stop early otherwise.",
-        "When briefing a subagent, giving it the acceptance check first may help.",
-    ),
-    (
-        "Name the files a subagent may touch and the ones it must leave alone, as it may otherwise widen its scope.",
-        "When briefing a subagent, naming the files it may touch may keep its scope narrow.",
-    ),
-    (
-        "Ask a subagent for a report of a fixed length, as long reports may hide the one finding that matters.",
-        "When reading a subagent's report, a fixed length may keep the finding visible.",
-    ),
-]
 DG_LINES = [
     "giving it the acceptance check first may let it tell when it is done",
     "naming the files it may touch may keep it from widening its scope",
     "asking for a report of a fixed length may keep the one finding visible",
 ]
 DG_NEW_SHORT = "When briefing a subagent, stating the check it must pass first may help."
-
-
-def digest_world(w):
-    """Three ready global lessons of one topic, as the fill and the rewording leave them."""
-    made = []
-    for claim, short in DG_LESSONS:
-        m = records.write_memory(
-            w.gmem,
-            "global",
-            kind="lesson",
-            claim=claim,
-            body="b\n",
-            today=TODAY,
-            origin="transcript",
-            reach="general",
-            weight="light",
-            topic=DG_TOPIC,
-            sources=[
-                f"session s5 project {records.project_key(w.pa)}",
-                f"session s6 project {records.project_key(w.pb)}",
-            ],
-        )
-        made.append(records.update(m, TODAY, short=short, short_by="model", triage=None))
-    return made
 
 
 def digest_lessons(w):

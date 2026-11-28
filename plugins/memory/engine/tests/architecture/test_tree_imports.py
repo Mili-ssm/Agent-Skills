@@ -12,12 +12,10 @@ import pytest
 TESTS = Path(__file__).resolve().parent.parent
 
 # Ceiling on the list: later tasks lower it as they remove edges and never raise it.
-MAX_ALLOWED = 12
+MAX_ALLOWED = 10
 
 # (importer relative to tests/, imported module)
 ALLOWED: frozenset[tuple[str, str]] = frozenset({
-    ("corroborate/test_corroborate_codex.py", "test_corroborate_digest"),
-    ("corroborate/test_corroborate_codex.py", "test_corroborate_fill"),
     ("test_capture_auto.py", "test_mem_capture"),
     ("test_capture_exclusion.py", "test_capture_auto"),
     ("test_capture_exclusion.py", "test_capture_sweep"),

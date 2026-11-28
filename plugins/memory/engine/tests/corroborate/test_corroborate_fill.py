@@ -22,7 +22,11 @@ from corroborate_world import (
     GCLAIM,
     NARROW,
     OPTION,
+    SAME,
+    SHORT,
+    SHORTS,
     TODAY,
+    answers,
     by_claim,
     calls,
     candidate_ids,
@@ -35,6 +39,7 @@ from corroborate_world import (
     lessons,
     log_lines,
     model,
+    one_lesson,
     project_records,
     run,
     run_main,
@@ -56,11 +61,6 @@ FILL_WORLD_LESSONS = 4  # lessons `fill_world` leaves to fill
 PRIVATE_MODE = 0o600  # the permission bits of a private state file
 
 # ---- fill: a short form and a topic proposed into a file the owner reads ------------------------------------------
-
-SAME = (
-    "Hand a subagent the acceptance check before it starts, as it may help it tell when it is done."
-)
-SHORT = "Give a subagent the acceptance check first, as it may help it know when it is done."
 
 
 def fill_world(w):
@@ -615,49 +615,12 @@ def test_apply_fill_passes_user_read_only_when_asked(w):
     assert len(written) == ITEM_PAIR and all(m.short_by == "model" for m in written)
 
 
-SHORTS = {
-    SAME: SHORT,
-    GCLAIM: "Read the whole failing test output before changing code.",
-    NARROW: "Run the narrowest covering test before the whole suite, as it may save time.",
-}
-
-
-def answers(w, mp, writer: str = "ok", checker: bool | str = True, shorts=None):
-    """The fake's two answers. writer: "ok" (a short for every candidate), "none" (no file) or the file's text;
-    checker: True or False for every short, "none", or the file's text."""
-    shorts = {**SHORTS, **(shorts or {})}
-    mp.delenv("FAKE_FILL", raising=False)
-    mp.delenv("FAKE_VERDICTS", raising=False)
-    if writer == "ok":
-        items = [
-            {"id": i, "short": shorts[c], "topic": "process"}
-            for c, ids in candidate_ids(w).items()
-            for i in ids
-        ]
-        writer = json.dumps({"items": items})
-    if writer != "none":
-        (w.tmp / "fill-answer.json").write_text(writer)
-        mp.setenv("FAKE_FILL", str(w.tmp / "fill-answer.json"))
-    if checker in {True, False}:
-        every = [i for ids in candidate_ids(w).values() for i in ids]
-        checker = json.dumps({
-            "verdicts": [{"id": i, "reason": "r", "faithful": checker} for i in every]
-        })
-    if checker != "none":
-        (w.tmp / "verdicts.json").write_text(checker)
-        mp.setenv("FAKE_VERDICTS", str(w.tmp / "verdicts.json"))
-
-
 def auto(w):
     return corroborate_fill.fill_auto(str(w.fake), 0.25)
 
 
 def attempts(w):
     return json.loads((w.cdir / "fill-attempts.json").read_text())
-
-
-def one_lesson(w, claim=NARROW):
-    return lesson(w, w.pa, claim, ("s7", "s8"))
 
 
 def fill_runs(w):

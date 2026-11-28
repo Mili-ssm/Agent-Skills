@@ -447,3 +447,87 @@ def reword(w, **kw):
 
 def reword_state(w):
     return json.loads((w.cdir / "reword-attempts.json").read_text())
+
+
+# ---- shared by the digest, fill and codex tests ----
+
+DG_TOPIC = "briefing"
+DG_LESSONS = [
+    (
+        "Give a subagent the check that tells it the task is done before it starts, as it may stop early otherwise.",
+        "When briefing a subagent, giving it the acceptance check first may help.",
+    ),
+    (
+        "Name the files a subagent may touch and the ones it must leave alone, as it may otherwise widen its scope.",
+        "When briefing a subagent, naming the files it may touch may keep its scope narrow.",
+    ),
+    (
+        "Ask a subagent for a report of a fixed length, as long reports may hide the one finding that matters.",
+        "When reading a subagent's report, a fixed length may keep the finding visible.",
+    ),
+]
+
+SAME = (
+    "Hand a subagent the acceptance check before it starts, as it may help it tell when it is done."
+)
+SHORT = "Give a subagent the acceptance check first, as it may help it know when it is done."
+
+SHORTS = {
+    SAME: SHORT,
+    GCLAIM: "Read the whole failing test output before changing code.",
+    NARROW: "Run the narrowest covering test before the whole suite, as it may save time.",
+}
+
+
+def answers(w, mp, writer: str = "ok", checker: bool | str = True, shorts=None):
+    """The fake's two answers. writer: "ok" (a short for every candidate), "none" (no file) or the file's text;
+    checker: True or False for every short, "none", or the file's text."""
+    shorts = {**SHORTS, **(shorts or {})}
+    mp.delenv("FAKE_FILL", raising=False)
+    mp.delenv("FAKE_VERDICTS", raising=False)
+    if writer == "ok":
+        items = [
+            {"id": i, "short": shorts[c], "topic": "process"}
+            for c, ids in candidate_ids(w).items()
+            for i in ids
+        ]
+        writer = json.dumps({"items": items})
+    if writer != "none":
+        (w.tmp / "fill-answer.json").write_text(writer)
+        mp.setenv("FAKE_FILL", str(w.tmp / "fill-answer.json"))
+    if checker in {True, False}:
+        every = [i for ids in candidate_ids(w).values() for i in ids]
+        checker = json.dumps({
+            "verdicts": [{"id": i, "reason": "r", "faithful": checker} for i in every]
+        })
+    if checker != "none":
+        (w.tmp / "verdicts.json").write_text(checker)
+        mp.setenv("FAKE_VERDICTS", str(w.tmp / "verdicts.json"))
+
+
+def one_lesson(w, claim=NARROW):
+    return lesson(w, w.pa, claim, ("s7", "s8"))
+
+
+def digest_world(w):
+    """Three ready global lessons of one topic, as the fill and the rewording leave them."""
+    made = []
+    for claim, short in DG_LESSONS:
+        m = records.write_memory(
+            w.gmem,
+            "global",
+            kind="lesson",
+            claim=claim,
+            body="b\n",
+            today=TODAY,
+            origin="transcript",
+            reach="general",
+            weight="light",
+            topic=DG_TOPIC,
+            sources=[
+                f"session s5 project {records.project_key(w.pa)}",
+                f"session s6 project {records.project_key(w.pb)}",
+            ],
+        )
+        made.append(records.update(m, TODAY, short=short, short_by="model", triage=None))
+    return made
