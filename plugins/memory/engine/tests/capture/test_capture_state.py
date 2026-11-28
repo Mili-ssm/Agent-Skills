@@ -176,19 +176,28 @@ def _utc(day, hour, minute, second):
     return datetime.datetime(2026, 1, day, hour, minute, second, tzinfo=datetime.UTC).timestamp()
 
 
-def test_the_daily_sweep_count_resets_at_utc_midnight(tmp_path):
-    before_midnight = _utc(1, 23, 59, 59)
-    midnight = _utc(2, 0, 0, 0)
-    assert capture_state.sweeps_today(tmp_path, before_midnight) == 0
-    for _ in range(capture_state.SWEEP_MAX_PER_DAY):
-        capture_state.note_sweep(tmp_path, before_midnight)
-    assert capture_state.sweeps_today(tmp_path, before_midnight) == capture_state.SWEEP_MAX_PER_DAY
-    assert capture_state.sweeps_today(tmp_path, midnight) == 0
-    capture_state.note_sweep(tmp_path, midnight)
-    assert capture_state.sweeps_today(tmp_path, midnight) == 1
-    assert (
-        capture_state.sweeps_today(tmp_path, before_midnight) == 0
-    )  # the file now holds the new day
+def test_the_daily_sweep_count_resets_at_utc_midnight(tmp_path, monkeypatch):
+    # a zone far from UTC, so a local-day count would split the days elsewhere on any host
+    monkeypatch.setenv("TZ", "Pacific/Kiritimati")
+    time.tzset()
+    try:
+        before_midnight = _utc(1, 23, 59, 59)
+        midnight = _utc(2, 0, 0, 0)
+        assert capture_state.sweeps_today(tmp_path, before_midnight) == 0
+        for _ in range(capture_state.SWEEP_MAX_PER_DAY):
+            capture_state.note_sweep(tmp_path, before_midnight)
+        assert (
+            capture_state.sweeps_today(tmp_path, before_midnight) == capture_state.SWEEP_MAX_PER_DAY
+        )
+        assert capture_state.sweeps_today(tmp_path, midnight) == 0
+        capture_state.note_sweep(tmp_path, midnight)
+        assert capture_state.sweeps_today(tmp_path, midnight) == 1
+        assert (
+            capture_state.sweeps_today(tmp_path, before_midnight) == 0
+        )  # the file now holds the new day
+    finally:
+        monkeypatch.undo()
+        time.tzset()
 
 
 def test_a_corrupt_sweep_day_file_counts_zero(tmp_path):
