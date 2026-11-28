@@ -4,8 +4,15 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 
 ## [Unreleased]
 
+### Added
+
+- `mem synthesis split` moves the part of a synthesis that five or more notes of a narrower topic support into a child synthesis, keeping the generic content and a `See also` line in the parent: `--candidate`, `--preview`, `--apply FILE [--group G]`, `--undo G`, `--recover`, `--status`. Every reference and figure must survive; a split is one recoverable, undoable step. `mem curate --notes` lists the candidates.
+- With `auto_curation` on, the automatic run now also joins loose notes to their syntheses (as `mem-integrate run` does) and applies at most one split per run, proposed by one session and approved by a second; both run within the run's budget and log their undo command. A checker abstention or a refused proposal is remembered until the part changes, so it is not paid for again.
+
 ### Changed
 
+- A failed or budget-skipped step of the automatic run is retried once on the next session end, even below the threshold, without rerunning the curator; after a second failure it waits for the next full run. Failures still show at session start until `mem-auto ack`.
+- `mem-integrate run` writes an intent before each apply and settles an interrupted one on its next run, so a group is never applied twice; it refuses session input above 128 KiB, never applies after unknown or over-budget spend, and sends each part's text once to the check session.
 - Batched `mem search` queries reuse the corpus for the `--deep` hint, reducing repeated scans when several queries have few matches.
 
 ## [0.21.1] - 2026-11-28

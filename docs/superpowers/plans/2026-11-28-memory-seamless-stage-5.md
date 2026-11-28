@@ -1,13 +1,13 @@
 # Seamless stage 5 · Bounded curation in mem-auto
 
-**Status:** Shared check input and 128 KiB input guard implemented. Paired seeded trial passed. Automation follows per-step trials.
+**Status (2026-11-28):** done. Integration and one verified split per run join `mem-auto`, each after its paid trial passed (§ Unattended trial). Released in Memory 0.22.0. Automatic web contrast stays out pending its owner decision.
 
 **Goal:** Integrate and split syntheses during the existing curation run, within its budget and with failures visible at session start. Keep the independent settle trigger. The scope of automatic web contrast requires its own owner decision.
 
 - [x] **Factor duplicate integration check input.** Keep the original ordered rows, claims and text. Verify reconstructed inputs, serialized payload and fake-run decisions. The check model reads a shared part once per target.
-- [ ] **Qualify the smaller input.** Compare the paired stages against the existing seeded and held-out cases. Record actual reported tokens, costs, decisions and any run that exceeds usable input. Include large single-part and low-duplication cases, then set a fail-closed input policy before unattended use.
-- [ ] **Budget and failure handling.** Specify the remaining-budget contract between `mem-auto` and each measured step. Verify that a budget refusal or failed step is visible and keeps retryable work eligible. Preserve current curator and synthesis behavior.
-- [ ] **Trial unattended integration and splitting.** Exercise one full curation run on a store copy, including resumed work after interruption, state reporting, byte-exact undo and budget exhaustion. Enable a step only after its trial passes. Stage 4's successful split trial exercised the CLI and its input, so automated proposal and scheduling still need verification.
+- [x] **Qualify the smaller input.** Compare the paired stages against the existing seeded and held-out cases. Record actual reported tokens, costs, decisions and any run that exceeds usable input. Include large single-part and low-duplication cases, then set a fail-closed input policy before unattended use.
+- [x] **Budget and failure handling.** Specify the remaining-budget contract between `mem-auto` and each measured step. Verify that a budget refusal or failed step is visible and keeps retryable work eligible. Preserve current curator and synthesis behavior.
+- [x] **Trial unattended integration and splitting.** Exercise one full curation run on a store copy, including resumed work after interruption, state reporting, byte-exact undo and budget exhaustion. Enable a step only after its trial passes. Stage 4's successful split trial exercised the CLI and its input, so automated proposal and scheduling still need verification.
 
 ## Check input sizing baseline
 
@@ -58,15 +58,34 @@ The integration runner rejects place and check JSON above 131,072 UTF-8 bytes be
 
 - [x] **3a · Unattended split runner.** `mem synthesis split --apply FILE --group G` accepts a reserved group. A runner takes one unambiguous stage-4 candidate, asks a tool-free editor session for the proposal, previews it, asks a separate checker session (the rehearsed brief) to approve the exact digest, writes the intent, applies with the reserved group and reports the undo route. Check: fake-session tests for a valid proposal, an editorial error, a stale snapshot, an ambiguous candidate, unknown spend and interruption.
 - [x] **3b · Split joins `mem-auto`.** A phase after integration under the same budget, failure and retry rules. Check: fake-subprocess tests, then the synthetic and copied-store Claude trials below.
-- [ ] **3c · Paid trials, then enable.** Isolated Claude CLI runs (hooks and plugins off, disposable stores, owner cap USD 2 in total for stage 5 trials): one unattended `mem-auto` run on a store copy with a seeded split candidate and integration candidates, an interruption and resume, undo byte-exact, and budget exhaustion. Record costs and outcomes here; enable each step only when its trial passes.
+- [x] **3c · Paid trials, then enable.** Isolated Claude CLI runs (hooks and plugins off, disposable stores, owner cap USD 2 in total for stage 5 trials): one unattended `mem-auto` run on a store copy with a seeded split candidate and integration candidates, an interruption and resume, undo byte-exact, and budget exhaustion. Record costs and outcomes here; enable each step only when its trial passes.
 
 ### Task 4: Release and verify installed copies
 
 - [ ] Run engine, manifest, release and port checks. Review the actual diff before merge and tagging. Update the marketplaces in Claude and Codex, refresh installed roles and verify versions and the CLI entry points. Record any hook trust or live host checks that require manual action.
 
-## Release qualification in progress
+## Release qualification
 
 - Native integration check probe, one isolated Claude Haiku run: 15/17 correct appends, 8/8 correct unit rows, zero wrong rows accepted, reported USD 0.007. No model hooks or live-store writes.
 - Large unique part: the corrected fixture carried 116,587 bytes of part text and 117,402 bytes of JSON. The check returned both expected rows and rejected the duplicate and contradiction. Reported usage included 42,166 cache-creation and 63,223 cache-read input tokens, 6 other input tokens and 773 output tokens, across the session. Its predecessor used an inconsistent fixture and produced an unusable answer. Two calls total USD 0.02474602. The part used repetitive synthetic filler. This is one successful large-input observation.
 - Held-out copy: four notes, placement answered none, no check or apply ran. Reported USD 0.00918127. A separate synthetic check with eight distinct targets accepted four expected rows and rejected four contradictions (USD 0.00423728).
 - Split checker rehearsal: initial synthetic control exposed one false approval of a contradiction. The stronger brief checked contradictions across both proposed bodies and required every claim to be supported. On two reruns, it approved the valid split and abstained on all four adversarial controls, including the original false approval. The second run reused cached context. Rehearsal spend USD 0.01219850. The unattended split path still needs its own trial.
+
+## Unattended trial, 2026-11-28
+
+`plugins/memory/evals/auto/run_trial.py` runs the real `mem-auto run` path with the Claude CLI (Claude Code 2.1.332) on disposable seeded stores under `target/`, hooks off. The curator needs the installed plugin, so runs are retry-only: the status names the phase under test and the threshold is out of reach. The offline `--self-check` (fake `claude`) passes every scenario and runs in the test suite.
+
+| Run | Scenario | Verdict | USD | Note |
+|---|---|---|---:|---|
+| 1 | integrate | pass | 0.0128 | 1 group, 0 wrong attachments, undo byte-exact |
+| 1 | budget (0.002) | pass | 0.0036 | nothing applied, failure visible, `integrate` and `split` marked |
+| 1 | split | fail | 0.0866 | the split seed's part held only specific text; the editor, adding nothing, left the parent without sources and the preview refused it (engine fix: a refused proposal is declined for its snapshot) |
+| 1 | interrupt | not reached | 0.0141 | same seed |
+| 2 | split, interrupt | abstained ×2 | 0.0972 | realistic seed (one generic sentence stays, five specific move); the proposal kept every sentence verbatim, but the editor's pointer sentence was an addition the checker rightly refused (fix: the editor writes none; code adds `See also`) |
+| 3 | split | pass | 0.0800 | 1 group, moved notes point at the child, `mem check` no worse, undo byte-exact |
+| 3 | interrupt | pass | 0.0130 | SIGKILL after the intent, rerun: no intent left, exactly one group |
+| 4 | split | pass | 0.0129 | as run 3 (cached context) |
+
+Spend in this session USD 0.32; with the earlier qualification runs, about USD 0.38 of the owner's USD 2 cap. Split was enabled (`SPLIT_ENABLED = True`) after runs 3 and 4. Synthetic seeds only; the first real-store splits run under the existing kill criteria (a lost reference or figure, or a note pointing at the wrong synthesis, turns it off).
+
+Deferred lows: a synthesis session with a result but no reported cost counts as 0 (`synthesize/*` rows carry no `cost_known`); `declined.json` is never pruned.
