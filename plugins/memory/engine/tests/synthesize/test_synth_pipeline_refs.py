@@ -1,24 +1,11 @@
 """The lean synthesis loop and inline references: the units file, `REF:` report lines, applying them by code."""
 
-import io
-import subprocess
-import sys
 from pathlib import Path
 
-import mem
-import pytest
 from synthesize import pipeline as sp
+from synthesize_world import A, B, store, synthesis_text
 
-A = "../knowledge/computing/attention-replaces-recurrence.md"
-B = "../literature/computing/2017-vaswani-attention.md"
-ALPHA = (
-    f"First plain sentence   here. Second one is backed.[a]({A}) Third has [an inline one]({B}) in it.\n\n"
-    "| col | val |\n|---|---|\n| row | x |\n\n"
-    f"Sources: [attention]({A}), [vaswani]({B}), experience 2026-11-17"
-)
-BETA = f"Beta says something plain.\n\nSources: [vaswani]({B})"
-GAMMA = "Gamma says one thing. Gamma says another.\n\nSources: experience 2026-11-17"
-
+__all__ = ["store"]  # re-exported: pytest finds the fixture in this module by its name
 
 MALFORMED_REFS = 2
 REMOVE_AND_ADD = 2
@@ -29,65 +16,6 @@ def parsed(path):
     got = sp.parse_report(path)
     assert got is not None
     return got
-
-
-def text_file(tmp_path, text, name="body.md"):
-    path = tmp_path / name
-    path.write_text(text, encoding="utf-8")
-    return str(path)
-
-
-@pytest.fixture
-def store(hub_root, tmp_path, monkeypatch):
-    """The fixture store with a synthesis `attention` (parts Alpha, Beta, Gamma), and `sp.mem` run in process."""
-
-    def fake_mem(root, env, *args, stdin=None):
-        out, err = io.StringIO(), io.StringIO()
-        old = sys.stdin, sys.stdout, sys.stderr
-        sys.stdin, sys.stdout, sys.stderr = io.StringIO(stdin or ""), out, err
-        try:
-            code = mem.main(["--root", str(root), *args])
-        finally:
-            sys.stdin, sys.stdout, sys.stderr = old
-        return subprocess.CompletedProcess(args, code, out.getvalue(), err.getvalue())
-
-    monkeypatch.setattr(sp, "mem", fake_mem)
-    assert (
-        fake_mem(
-            hub_root,
-            {},
-            "synthesis",
-            "new",
-            "--title",
-            "Attention",
-            "--topics",
-            "ml",
-            "--slug",
-            "attention",
-            "--summary-file",
-            text_file(tmp_path, "How attention works here.\n", "s.md"),
-        ).returncode
-        == 0
-    )
-    for name, text in (("Alpha", ALPHA), ("Beta", BETA), ("Gamma", GAMMA)):
-        done = fake_mem(
-            hub_root,
-            {},
-            "synthesis",
-            "add",
-            "s:attention",
-            "--section",
-            name,
-            "--body-file",
-            "-",
-            stdin=text + "\n",
-        )
-        assert done.returncode == 0, done.stderr
-    return hub_root
-
-
-def synthesis_text(root):
-    return (root / "syntheses" / "attention.md").read_text(encoding="utf-8")
 
 
 # ---- the units file ----

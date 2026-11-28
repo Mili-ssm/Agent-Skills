@@ -8,8 +8,7 @@ import math
 import pytest
 from synthesize import backfill as sb
 from synthesize import pipeline as sp
-from test_backfill import B, answer, fake, ms, sessions
-from test_synth_pipeline_refs import ALPHA, BETA, store
+from synthesize_world import ALPHA, BETA, B, answer, fake, ms, sessions, store
 
 # re-exported: pytest finds the fixture in this module by its name
 __all__ = ["fake", "ms", "store"]

@@ -12,7 +12,7 @@ import pytest
 TESTS = Path(__file__).resolve().parent.parent
 
 # Ceiling on the list: later tasks lower it as they remove edges and never raise it.
-MAX_ALLOWED = 19
+MAX_ALLOWED = 16
 
 # (importer relative to tests/, imported module)
 ALLOWED: frozenset[tuple[str, str]] = frozenset({
@@ -20,9 +20,6 @@ ALLOWED: frozenset[tuple[str, str]] = frozenset({
     ("corroborate/test_corroborate_codex.py", "test_corroborate_fill"),
     ("syntheses/test_split_auto.py", "test_split_plan"),
     ("syntheses/test_split_command.py", "test_split_plan"),
-    ("synthesize/test_backfill.py", "test_synth_pipeline_refs"),
-    ("synthesize/test_synthesize_references.py", "test_backfill"),
-    ("synthesize/test_synthesize_references.py", "test_synth_pipeline_refs"),
     ("test_capture_auto.py", "test_mem_capture"),
     ("test_capture_exclusion.py", "test_capture_auto"),
     ("test_capture_exclusion.py", "test_capture_sweep"),

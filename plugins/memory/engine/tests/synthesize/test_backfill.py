@@ -3,67 +3,26 @@
 import json
 import sys
 from pathlib import Path
-from types import SimpleNamespace
 
 import pytest
 from syntheses import document, units
-from synthesize import backfill as sb
-from synthesize import cli, topics
+from synthesize import cli
 from synthesize import pipeline as sp
 from synthesize import references as bf
 from synthesize import run as sr
-from test_synth_pipeline_refs import A, B, store, synthesis_text
+from synthesize_world import A, B, answer, fake, ms, sessions, store, synthesis_text
 
-__all__ = ["store"]  # re-exported: pytest finds the fixture in this module by its name
+__all__ = [
+    "fake",
+    "ms",
+    "store",
+]  # re-exported: pytest finds the fixtures in this module by their names
 
 URL_PART = "Delta says a thing.\n\nSources: [paper](https://example.org/paper)"
 TWO_SESSIONS = 2
 USAGE_EXIT = 2
 ANSWER_LINES = 5
 DONE_PART = f"Epsilon is already linked.[a]({A})\n\nSources: [a]({A})"
-
-FAKE = """#!/usr/bin/env python3
-import json, os, sys
-with open(os.environ["FAKE_ARGS"], "a") as f:
-    f.write(json.dumps(sys.argv[1:]) + "\\n")
-mode = os.environ.get("FAKE_MODE", "answer")
-if mode == "answer":
-    print(json.dumps({"type": "result", "is_error": False, "result": open(os.environ["FAKE_ANSWER"]).read(),
-                      "total_cost_usd": 0.02, "modelUsage": {}}))
-elif mode == "error":
-    print(json.dumps({"type": "result", "is_error": True, "result": "boom", "total_cost_usd": 0.01}))
-"""
-
-
-@pytest.fixture
-def ms():
-    """The names the tests read, from the modules that define them (`bf` is `synthesize.references`)."""
-    return SimpleNamespace(
-        run=topics.run,
-        run_backfill=sb.run_backfill,
-        done_file=sb.done_file,
-        ESTIMATE_PER_BACKFILL=sr.ESTIMATE_PER_BACKFILL,
-        bf=bf,
-    )
-
-
-@pytest.fixture
-def fake(tmp_path, monkeypatch):
-    claude = tmp_path / "fake-claude"
-    claude.write_text(FAKE)
-    claude.chmod(0o755)
-    monkeypatch.setenv("FAKE_ARGS", str(tmp_path / "args.jsonl"))
-    monkeypatch.setenv("FAKE_ANSWER", str(tmp_path / "answer.txt"))
-    return claude
-
-
-def sessions(tmp_path):
-    path = tmp_path / "args.jsonl"
-    return [json.loads(line) for line in path.read_text().splitlines()] if path.exists() else []
-
-
-def answer(tmp_path, text):
-    (tmp_path / "answer.txt").write_text(text)
 
 
 @pytest.fixture
