@@ -653,7 +653,49 @@ def test_unknown_spend_in_synthesis_prevents_integration(world, monkeypatch):
     mod.cmd_run(world.store, str(world.fake), None, 3)
     s = status(world)
     assert seen == [] and s["state"] == "failed" and mod.sp.NO_COST in s["reason"]
-    assert s["retry"] == []
+    assert s["retry"] == ["integrate"]  # not started because the run stopped: stays eligible
+
+
+def test_unknown_curator_spend_stops_the_run_before_integration(world, monkeypatch):
+    memories(world, 3)
+    mod, seen = _inproc(world, monkeypatch, [])
+    real = mod.sp.run_session
+
+    def unknown(*a, **k):
+        return {**real(*a, **k), "cost_known": False, "cost": 0.0}
+
+    monkeypatch.setattr(mod.sp, "run_session", unknown)
+    mod.cmd_run(world.store, str(world.fake), None, 3)
+    s = status(world)
+    assert seen == [] and s["state"] == "failed" and mod.sp.NO_COST in s["reason"]
+    assert s["retry"] == ["integrate"]
+
+
+def test_a_failed_retry_only_run_is_held_until_the_next_full_run(world, monkeypatch):
+    memories(world, 3)
+    mod, seen = _inproc(
+        world,
+        monkeypatch,
+        [_job(0.0, failures=["boom"]), _job(0.0, failures=["boom"]), _job(0.03)],
+    )
+    mod.cmd_run(world.store, str(world.fake), "1.0", 3)  # full run: integration fails
+    assert status(world)["retry"] == ["integrate"] and not status(world)["retry_held"]
+    mod.cmd_run(world.store, str(world.fake), "1.0", 1000)  # retry-only run fails too
+    s = status(world)
+    assert len(seen) == RETRY_CALLS and s["retry_held"] is True and s["retry"] == ["integrate"]
+    mod.cmd_run(world.store, str(world.fake), "1.0", 1000)  # held: nothing runs
+    assert len(seen) == RETRY_CALLS
+    out = auto(world, "status", "--store", str(world.store)).stdout
+    assert "held until the next full run" in out
+    due = auto(world, "due", "--store", str(world.store), "--threshold", "1000").stdout
+    assert "would not start" in due and "held" in due
+    for p in (world.store / "memories").glob("m*.md"):
+        os.utime(p, (time.time() + 5, time.time() + 5))
+    mod.cmd_run(
+        world.store, str(world.fake), "1.0", 3
+    )  # a full run runs the marked phase and clears the hold
+    s = status(world)
+    assert len(seen) == RETRY_CALLS + 1 and s["retry"] == [] and s["retry_held"] is False
 
 
 def test_budget_spent_before_integration_sets_retry_without_an_integrate_failure(

@@ -16,6 +16,8 @@ Retry: an `integrate` phase that recorded a failure, or was not started for lack
 status (a list of phase names; the mark is written when the phase starts, so a killed run leaves it); one that completes without failure (no candidates counts) clears it. While `retry` is
 set and the option is on, a trigger below the threshold runs only the marked phases (no curator, no synthesis) and
 leaves the count window (`window`, else `finished`, else `started`) where it was; at the threshold every phase runs.
+A phase not started because the run stopped is marked too. A retry-only run that ends with failures sets `retry_held`:
+below the threshold the marks then wait (one retry per failure) for the next full run, which clears the hold.
 
 Usage: mem-auto run [--store PATH] [--claude PATH] [--budget USD] [--threshold N] | status | ack | due | --self-check
 """
@@ -197,7 +199,9 @@ def _curate(ctx: RunContext, acct: dict) -> None:
         f"answer={' '.join(done['answer'].split())[:300]}"
     )
     synth_run.history_commit(store, env, "mem-auto: after curation", log)
-    if not done["has_result"]:
+    if (
+        not done["has_result"] or not done["cost_known"]
+    ):  # unknown spend: the budget left cannot be computed
         acct["failures"].append(sp.NO_COST)
         acct["stop"] = True
         return
@@ -279,12 +283,15 @@ PHASES = (
 
 def run_steps(ctx: RunContext, acct: dict, names: frozenset[str] | None = None) -> None:
     """The phases named (all by default), in order. `acct` (`cost`, `failures`, `retry`) is filled as work finishes, so
-    an exception later still leaves what was spent. A stopping failure (`acct["stop"]`) ends the run: no further phase."""
-    for phase in PHASES:
-        if names is not None and phase.name not in names:
-            continue
+    an exception later still leaves what was spent. A stopping failure (`acct["stop"]`) ends the run: no further phase,
+    and each phase left unstarted is marked for retry."""
+    pending = [p for p in PHASES if names is None or p.name in names]
+    for index, phase in enumerate(pending):
         phase.run(ctx, acct)
         if acct["stop"]:
+            acct["retry"].update(
+                p.name for p in pending[index + 1 :]
+            )  # not started: stays eligible
             return
 
 
@@ -310,6 +317,7 @@ def _finish(state: State, acct: dict) -> None:
         cost=acct["cost"],
         reason=reason,
         retry=sorted(acct["retry"]),
+        retry_held=acct["retry_only"] and bool(failures),
         window=acct["window"] if acct["window"] is not None else finished,
         **(
             {"failure": {"at": finished, "reason": reason, "log": str(log_file)}}
@@ -326,6 +334,11 @@ def _marked(state: State) -> frozenset[str]:
     return frozenset(n for n in found if n in known) if isinstance(found, list) else frozenset()
 
 
+def _held(state: State) -> bool:
+    """A retry-only run ended with failures: the marks wait for the next full run (one retry per failure)."""
+    return state.status().get("retry_held") is True
+
+
 def _gates(
     state: State, budget_arg: str | float | None, threshold_arg: str | int | None
 ) -> tuple[float, frozenset[str] | None] | None:
@@ -340,7 +353,7 @@ def _gates(
     if count_new(state, synth_run.session_env(state.store)) >= threshold:
         return budget, None
     marked = _marked(state)
-    return (budget, marked) if marked else None
+    return (budget, marked) if marked and not _held(state) else None
 
 
 def _start(state: State, acct: dict, *, full: bool) -> tuple[Path, Path]:
@@ -363,7 +376,7 @@ def _start(state: State, acct: dict, *, full: bool) -> tuple[Path, Path]:
     acct["log"] = log_file
     # a killed run leaves this `running` behind: shown as failed after an hour, and its failure kept here
     extra = {"failure": stale} if stale and not previous.get("failure") else {}
-    window = {"window": None} if full else {}
+    window = {"window": None, "retry_held": False} if full else {}
     state.save_status(
         state="running",
         started=now,
@@ -390,6 +403,7 @@ def _execute(
     budget, names = gate
     acct["retry"] = set(_marked(state))
     acct["window"] = None if names is None else window_start(state.status())
+    acct["retry_only"] = names is not None
     root, log_file = _start(state, acct, full=names is None)
     log = functools.partial(_append_log, log_file)
     log(f"start: budget {budget:.2f}, phases: {', '.join(sorted(names)) if names else 'all'}")
@@ -415,6 +429,7 @@ def cmd_run(
         "log": None,
         "stop": False,
         "retry": set(),
+        "retry_only": False,
         "window": None,
     }
     try:
@@ -448,10 +463,11 @@ def cmd_due(store: Path, threshold_arg: str | None) -> int:
         else "a run holds the lock"
         if au.run_lock_held(synth_run.state_dir(), store)
         else f"{count} is under the threshold"
-        if count < threshold and not marked
+        if count < threshold and not (marked and not _held(state))
         else ""
     )
     retry = f"; retry: {', '.join(sorted(marked))}" if marked else ""
+    retry += " (held until the next full run)" if marked and _held(state) else ""
     print(
         f"new records since the last run or pass: {count}; threshold: {threshold}{retry}; "
         + (f"would not start: {why}" if why else "would start")
@@ -475,7 +491,8 @@ def cmd_status(store: Path) -> int:
     if data.get("reason"):
         print(f"reason: {data['reason']}")
     if marked := _marked(state):
-        print(f"retry: {', '.join(sorted(marked))} (runs alone at the next trigger)")
+        when = "held until the next full run" if _held(state) else "runs alone at the next trigger"
+        print(f"retry: {', '.join(sorted(marked))} ({when})")
     print(f"log: {data.get('log') or '(none)'}")
     found = jobs.failure(data, now)
     print(f"unacknowledged failure: {'yes (mem-auto ack clears it)' if found else 'no'}")
