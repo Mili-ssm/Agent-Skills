@@ -159,23 +159,29 @@ Rollout split at the pilot gate (owner go 2026-11-28). Each task below is one br
 
 ### Task 8: Move the free files
 
+- [x] Done: commits 9ecb74a..74f2c84, reviewed.
+
 Outcome: every top-level test file that is not an importer or imported module in `ALLOWED` and has no Ruff or basedpyright finding moves to its `architecture.md` § 4 folder: `architecture/` (`test_import_graph`, `test_mem_patch_guard`, `test_module_loaders`, `test_mem_line_ceiling`, `test_mem_moved`), `plugin/` (`test_bin_launchers`, `test_hooks_store_env`, `test_offload_hook`, `test_runner_hooks`, `test_compact_log`, `test_install_command`, and the contents of `tests/hooks/`), `evals/` (`test_evals_import`, `test_run_trials_harness`, `test_auto_trial_harness`), and package folders by what each file imports (new `commands/`, `mem/`, `notes/`, `digest/` as needed). Near-twins get behavior names on the move (`test_synthesis_refs`, `test_synthesis_references`, `test_synth_pipeline_refs`, the three `test_session_index*`) when they are free; each rename listed in the commit body. `affected_tests.py` rules keep working (folder rules are checked on disk); `hooks/` moving to `plugin/` needs no rule change. Check: identity equal up to listed renames; each moved file alone passes; full suite green; report the files left at top level and why (bound, findings).
 
 ### Task 9: Freeze `_MOVED` and drop unused names (ADR 0042)
+
+- [x] Done: commits 74f2c84..c33b8d3, reviewed.
 
 Outcome: a test in `tests/architecture/` fails if `len(mem._MOVED)` exceeds the count after this task; the names no file uses (grep each over the whole repo: `plugins/`, `scripts/`, `evals/`, docs prose excluded only if it is not code) are deleted from `_MOVED`. Check: full suite green; basedpyright clean on `mem.py`; the removed names listed in the report.
 
 ### Task 10: Retarget `mem.<name>` reads, groups `memory` and `curate`
 
+- [x] Done: commits c33b8d3..5205d16, reviewed.
+
 Outcome: no test reads a `_MOVED` name defined in `commands/memory.py` or `commands/curate.py` through `mem.`; they import the defining module or call `mem.main`. Touched files are made fully clean (Ruff and basedpyright), so their `SLOW_UNTIL_CLEAN` entries move into the files, their `conftest` re-export uses move to `support.store`, and they move to `tests/commands/` or their package folder. `_MOVED` shrinks by the retargeted names; the freeze ceiling is lowered. Check per group commit: identity equal; files alone pass; findings zero for the group's files.
 
-### Task 11: Retarget `mem.<name>` reads, groups `sources`, `synthesis`, `read`
+### Task 11: Retarget `mem.<name>` reads of `notes.*` names
 
-Outcome: as Task 10 for `commands/sources.py`, `commands/synthesis.py`, `commands/read.py`.
+Outcome: as Task 10 for the `_MOVED` names defined in `notes.note`, `notes.search`, `notes.check` and `notes.index` (25 names after Task 10; the plan's first grouping by `commands.*` modules did not match the code, ruling 2026-11-28). Readers include `test_find_new`, `test_core`, `test_index_links`, `test_check`, `test_related_mentions`, `test_store`, `test_consolidation`; each touched file made fully clean (its `SLOW_UNTIL_CLEAN` entries into the file, `conftest` re-export uses to `support.store`, its `ALLOWED` edges and ceiling adjusted) and moved by what it tests. `FROZEN_MOVED` and `CEILING` shrink.
 
-### Task 12: Retarget the last groups and delete the shim
+### Task 12: Retarget the last names and delete the shim
 
-Outcome: as Task 10 for `commands/edit.py`, `commands/hooks.py`, `commands/admin.py` and any name left; then `_MOVED`, `mem.__getattr__` and `tests/architecture/test_mem_moved.py` are deleted, the `conftest` re-export of `usage_log_path` is gone, and every file listed in `SLOW_UNTIL_CLEAN` is either clean with its own marks or listed with the reason it stays.
+Outcome: as Task 10 for the names defined in `commands.common`, `commands.hooks`, `commands.read`, `commands.edit` and `memories.matching`; then `_MOVED`, `_MOVED_MODULES`, `mem.__getattr__` and `tests/architecture/test_mem_moved.py` are deleted, the `conftest` re-export of `usage_log_path` is gone, and every file in `SLOW_UNTIL_CLEAN` is either clean with its own marks or listed with the reason it stays.
 
 ### Task 13: Shared hub helpers into `support/store.py`
 
