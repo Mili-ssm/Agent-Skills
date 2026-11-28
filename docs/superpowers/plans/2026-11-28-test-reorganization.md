@@ -17,7 +17,7 @@ Status: in progress · Date: 2026-11-28 · Parent: [test practices plan](2026-11
 - Engine suite: `uv run --with pytest --with pyyaml --with pytest-xdist pytest plugins/memory/engine/tests -q -n auto` (baseline 2026-11-28: 3,692 collected, 3,686 passed, 6 skipped, 73 s idle).
 - Test identity check for any move: `uv run --with pytest --with pyyaml pytest plugins/memory/engine/tests --collect-only -q | grep '::' | sed 's#^.*/##' | sort` gives the same lines before and after (folder stripped), except renames the task lists.
 - Every touched Python file passes Ruff and `basedpyright --warnings` with no finding (ADR 0031); the pre-push stage checks every file in the pushed commits, renames included. A file that has basedpyright findings today is touched only after they are fixed in the same task, or waits for Task 10 (most findings come from `mem.<name>` reads, ADR 0042). List them with `uvx --from basedpyright==1.40.2 --with pyyaml --with pytest basedpyright --warnings --outputjson plugins/memory/engine/tests`.
-- Ruff's pre-commit fix reorders imports in some engine test files, so before any `git mv`, run `ruff check --fix` and `ruff format` from the repo root on the files to move and commit that alone; then the move commit is renames only. Never run `ruff check` on files outside the task (`ruff.toml` sets `fix = true`).
+- Ruff's pre-commit fix reorders imports in some engine test files, so before any `git mv`, run `ruff check --fix` and `ruff format` from the repo root on the files to move and commit that alone; then the move commit holds the renames plus only the path keys that name the moved files (`ALLOWED`, `SLOW_UNTIL_CLEAN`), so every commit stays green. Never run `ruff check` on files outside the task (`ruff.toml` sets `fix = true`).
 - No `__init__.py` in test folders (ADR 0034); test basenames stay unique across a suite.
 - Never weaken an assertion to make a test pass. A test lowered from a process to an in-process call keeps its assertions on output, exit code and files. Each task report gives removed and added `assert` line counts (`git diff -U0 <range> -- '*test*' | grep -cE '^-\s*assert'`, same with `^\+`); the controller reads every removed assertion.
 - No test is deleted before Task 17, except a test of code its own task deletes (Task 10: `test_mem_moved.py` with `_MOVED`). A merge by `parametrize` keeps every case as a parametrize id.
@@ -84,15 +84,15 @@ Status: in progress · Date: 2026-11-28 · Parent: [test practices plan](2026-11
 **Interfaces:**
 - Produces: `support.paths.ENGINE: Path`, `support.paths.PLUGIN: Path`, `support.paths.FIXTURE: Path`; `support.store.usage_log_path() -> Path`.
 
-- [ ] **Step 1:** create `support/` and move `FIXTURE`, `usage_log_path` there; repoint the `conftest` importers; shrink `ALLOWED`. Run the touched files alone and the full suite; commit.
-- [ ] **Step 2:** replace path arithmetic with `support.paths` in the eligible files; list the skipped ones (with findings) in the report for Task 10; full suite; commit `test: engine support package`.
+- [x] **Step 1:** create `support/` and move `FIXTURE`, `usage_log_path` there; repoint the `conftest` importers; shrink `ALLOWED`. Run the touched files alone and the full suite; commit.
+- [x] **Step 2:** replace path arithmetic with `support.paths` in the eligible files; list the skipped ones (with findings) in the report for Task 10; full suite; commit `test: engine support package`.
 
 ### Task 5: `slow` marks and the fast tier
 
 **Files:** modify (marks only) the engine test modules that launch `run.py --bin`, `bin/*` or shell hooks, and tests measured ≥1.0 s; `test_auto_trial_harness.py` included.
 
-- [ ] **Step 1:** `pytest … --durations=0 -q -n auto` once; mark `slow` every test ≥1.0 s and, at module level (`pytestmark = pytest.mark.slow`), every module whose tests mostly launch the engine. Files with basedpyright findings get the mark only if the mark line adds no finding; otherwise list them for Task 10.
-- [ ] **Step 2:** Expected: `pytest -m "not slow" -n auto` passes and `--durations=5` shows no test ≥1.0 s. Report fast-tier and full wall times (idle machine, load average stated). Commit `test: slow marker on process-level and long tests`.
+- [x] **Step 1:** `pytest … --durations=0 -q -n auto` once; mark `slow` every test ≥1.0 s and, at module level (`pytestmark = pytest.mark.slow`), every module whose tests mostly launch the engine. Files with basedpyright findings get the mark only if the mark line adds no finding; otherwise list them for Task 10.
+- [x] **Step 2:** Expected: `pytest -m "not slow" -n auto` passes and `--durations=5` shows no test ≥1.0 s. Report fast-tier and full wall times (idle machine, load average stated). Commit `test: slow marker on process-level and long tests`.
 
 ### Task 6: Affected-tests runner, pre-push gate, test docs
 
@@ -117,10 +117,10 @@ Rules (first match wins):
 
 Engine commands add `-n auto` and, unless `--slow`, `-m "not slow"`.
 
-- [ ] **Step 1: Failing tests** `test_commands_maps_each_rule` (parametrize one path per table row with its expected argv), `test_unmapped_paths_fall_back_to_whole_suite`, `test_dedupes_and_keeps_order`, `test_slow_flag_drops_marker_filter`; Expected: FAIL (module missing).
-- [ ] **Step 2: Implement**; Expected: PASS.
-- [ ] **Step 3: pre-push** runs, after the existing checks: the studies suite; the engine fast tier (`-m "not slow" -n auto`; Task 16 switches the gate to the full suite after the uv cache fix, because the known flakes sit in slow capture tests); `python3 scripts/affected_tests.py --only mods --run`. Keep the skip-if-tool-missing pattern.
-- [ ] **Step 4: Docs.** `tests-and-evals.md` gains "Running and adding tests": layout (ADR 0041), markers, the affected-tests command, `-n auto` for folder runs, where helpers go, the import rule. `CLAUDE.md` § Commands: one row "While editing: `python3 scripts/affected_tests.py --run`". CHANGELOG `## [Unreleased]`: one developer line. Commit `test: affected-tests runner and pre-push gate`.
+- [x] **Step 1: Failing tests** `test_commands_maps_each_rule` (parametrize one path per table row with its expected argv), `test_unmapped_paths_fall_back_to_whole_suite`, `test_dedupes_and_keeps_order`, `test_slow_flag_drops_marker_filter`; Expected: FAIL (module missing).
+- [x] **Step 2: Implement**; Expected: PASS.
+- [x] **Step 3: pre-push** runs, after the existing checks: the studies suite; the engine fast tier (`-m "not slow" -n auto`; Task 16 switches the gate to the full suite after the uv cache fix, because the known flakes sit in slow capture tests); `python3 scripts/affected_tests.py --only mods --run`. Keep the skip-if-tool-missing pattern.
+- [x] **Step 4: Docs.** `tests-and-evals.md` gains "Running and adding tests": layout (ADR 0041), markers, the affected-tests command, `-n auto` for folder runs, where helpers go, the import rule. `CLAUDE.md` § Commands: one row "While editing: `python3 scripts/affected_tests.py --run`". CHANGELOG `## [Unreleased]`: one developer line. Commit `test: affected-tests runner and pre-push gate`.
 
 ### Task 7 (pilot): settle
 
@@ -133,15 +133,17 @@ Engine commands add `-n auto` and, unless `--slow`, `-m "not slow"`.
 **Interfaces:**
 - Produces: `entry.settle.main(argv: list[str] | None = None) -> int` (`None` reads `sys.argv[1:]`, as `entry/integrate.main`); `support.store.days_ago`, `gfolder`, `put` (signatures unchanged).
 
-- [ ] **Step 0: Measure first.** Lower one `run` test to an in-process `main(["run", …])` call and time it. In-process `cmd_run` still launches `bin/mem` through uv for due, pending and apply. If the test still takes ≥1 s, add a seam: settle's `mem` calls take a callable that defaults to the subprocess, and tests pass an in-process dispatcher calling `mem.main(argv)` with captured output. Report the before and after time of that one test before going on.
-- [ ] **Step 1: Baseline.** Settle folder plus `test_settle.py`: run time serial and `-n auto`; identity lines; `entry/settle.py` line coverage from those tests only (`--with pytest-cov --cov=entry.settle`; audit: 73%).
-- [ ] **Step 2: Failing tests T5 and T6** (`functional.md` § 5) in `tests/settle/test_settle.py`, through `settle.main([...])` in-process: `test_status_reports_no_run_yet`, `test_status_reports_done_run`, `test_status_marks_stale_running_as_failed`, `test_ack_clears_failure_line`, `test_apply_failure_is_reported`, `test_partial_apply_is_reported`. T6 drives `main(["run", …])` with the `mem` dispatcher replaced by an `autospec` double returning exit 2 or a `failed\tx` line; never call `_apply` directly. Expected: FAIL (`main` takes no arguments).
-- [ ] **Step 3:** add the `argv` parameter (`parser.parse_args(argv)`); Expected: T5/T6 PASS.
-- [ ] **Step 4: Lower the process tests** in `test_settle_run.py` and `test_settle_codex.py` to in-process `main(argv)` (fake-claude stays a boundary process); keep one process test per command path and the detached-run tests, marked `slow`. Assertions unchanged.
-- [ ] **Step 5: Moves (own commits: Ruff first, then renames).** `git mv` `test_settle.py`; create `settle_world.py`; shrink `ALLOWED`. Identity check equal; each moved file alone passes; one randomized run.
-- [ ] **Step 6: Measure and commit.** Report: settle time serial / `-n auto` before → after; settle fast-tier time; `entry/settle.py` coverage before → after (target ≥ 90%); assert counts; full suite green.
+- [x] **Step 0: Measure first.** Lower one `run` test to an in-process `main(["run", …])` call and time it. In-process `cmd_run` still launches `bin/mem` through uv for due, pending and apply. If the test still takes ≥1 s, add a seam: settle's `mem` calls take a callable that defaults to the subprocess, and tests pass an in-process dispatcher calling `mem.main(argv)` with captured output. Report the before and after time of that one test before going on.
+- [x] **Step 1: Baseline.** Settle folder plus `test_settle.py`: run time serial and `-n auto`; identity lines; `entry/settle.py` line coverage from those tests only (`--with pytest-cov --cov=entry.settle`; audit: 73%).
+- [x] **Step 2: Failing tests T5 and T6** (`functional.md` § 5) in `tests/settle/test_settle.py`, through `settle.main([...])` in-process: `test_status_reports_no_run_yet`, `test_status_reports_done_run`, `test_status_marks_stale_running_as_failed`, `test_ack_clears_failure_line`, `test_apply_failure_is_reported`, `test_partial_apply_is_reported`. T6 drives `main(["run", …])` with the `mem` dispatcher replaced by an `autospec` double returning exit 2 or a `failed\tx` line; never call `_apply` directly. Expected: FAIL (`main` takes no arguments).
+- [x] **Step 3:** add the `argv` parameter (`parser.parse_args(argv)`); Expected: T5/T6 PASS.
+- [x] **Step 4: Lower the process tests** in `test_settle_run.py` and `test_settle_codex.py` to in-process `main(argv)` (fake-claude stays a boundary process); keep one process test per command path and the detached-run tests, marked `slow`. Assertions unchanged.
+- [x] **Step 5: Moves (own commits: Ruff first, then renames).** `git mv` `test_settle.py`; create `settle_world.py`; shrink `ALLOWED`. Identity check equal; each moved file alone passes; one randomized run.
+- [x] **Step 6: Measure and commit.** Report: settle time serial / `-n auto` before → after; settle fast-tier time; `entry/settle.py` coverage before → after (target ≥ 90%); assert counts; full suite green.
 
 ## Pilot gate
+
+Reached 2026-11-28 (commits 31ba9236..ff70b2a1); figures in the ledger and `task-7b-report.md`; awaiting the owner's go.
 
 The controller stops and reports to the owner: Task 5 fast-tier and full times, Task 7 figures, and anything that surprised the pilot. Kill criteria: settle fast tier ≥ 10 s, or lowered `run` tests still ≥ 1 s each → re-plan the launcher approach before Tasks 12–16. Rollout starts only on the owner's go, after the controller splits Tasks 8–17 into brief-sized tasks.
 
