@@ -20,7 +20,8 @@ from corroborate import decide as corroborate_decide
 from corroborate import reword as corroborate_reword
 from entry import corroborate
 from memories import records
-from support.launch import inprocess_run
+from support.launch import dispatch_mem
+from support.launch import mem_run as launch_mem_run
 from support.paths import PLUGIN
 
 CORR = PLUGIN / "bin" / "mem-corroborate"
@@ -218,9 +219,7 @@ RUN_STAMP = "%Y%m%d-%H%M%S"  # the run folder name in `corroborate.run`: second 
 
 def mem_run(*args, env=None, cwd=None, stdin=None):
     """`bin/mem *args` in-process, with `env` (default: the test's environment) as the whole environment."""
-    return inprocess_run(
-        list(args), dict(os.environ if env is None else env), cwd or Path.cwd(), stdin
-    )
+    return launch_mem_run(*args, env=env, cwd=cwd, stdin=stdin)
 
 
 _RUN_STAMPS = (
@@ -228,18 +227,8 @@ _RUN_STAMPS = (
 )  # one count for the whole process: a run folder name never repeats across tests
 
 
-def _dispatch_mem(real_run):
-    """A `subprocess.run` that answers the `bin/mem` calls in-process; the fake `claude` stays a process."""
-
-    def dispatch(command, *a, **kw):
-        if command and command[0] == str(MEM):
-            done = mem_run(
-                *command[1:], env=kw.get("env"), cwd=kw.get("cwd"), stdin=kw.get("input")
-            )
-            return subprocess.CompletedProcess(command, done.returncode, done.stdout, done.stderr)
-        return real_run(command, *a, **kw)
-
-    return dispatch
+def _mem_run_now(*args, **kw):  # looks `mem_run` up at call time, so a test can spy on it
+    return mem_run(*args, **kw)
 
 
 def _unique_run_folders(patch):
@@ -278,7 +267,7 @@ def run_main(w, *args, **options: Unpack[RunOptions]):
         patch.setenv("FAKE_MODE", options.get("mode", "good"))
         for name, value in (options.get("env") or {}).items():
             patch.setenv(name, value)
-        patch.setattr(subprocess, "run", _dispatch_mem(subprocess.run))
+        patch.setattr(subprocess, "run", dispatch_mem(subprocess.run, _mem_run_now))
         _unique_run_folders(patch)
         before = _env_without_runner(argv)
         with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):

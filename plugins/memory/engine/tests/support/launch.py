@@ -9,6 +9,9 @@ import traceback
 from pathlib import Path
 
 import mem
+from support.paths import PLUGIN
+
+MEM = PLUGIN / "bin" / "mem"
 
 
 def inprocess_run(
@@ -48,3 +51,25 @@ def inprocess_mem(
 ) -> subprocess.CompletedProcess[str]:
     """`inprocess_run` as `synthesize.pipeline.mem` calls it: `store` is the working folder and `MEM_STORE`."""
     return inprocess_run(list(args), {**env, "MEM_STORE": str(store)}, store, stdin)
+
+
+def mem_run(*args, env=None, cwd=None, stdin=None):
+    """`bin/mem *args` in-process, with `env` (default: the test's environment) as the whole environment."""
+    return inprocess_run(
+        list(args), dict(os.environ if env is None else env), cwd or Path.cwd(), stdin
+    )
+
+
+def dispatch_mem(real_run, run_mem=mem_run):
+    """A `subprocess.run` that answers the `bin/mem` calls with `run_mem` (in-process) and leaves any other command
+    (a fake `claude`) to `real_run`."""
+
+    def dispatch(command, *a, **kw):
+        if command and command[0] == str(MEM):
+            done = run_mem(
+                *command[1:], env=kw.get("env"), cwd=kw.get("cwd"), stdin=kw.get("input")
+            )
+            return subprocess.CompletedProcess(command, done.returncode, done.stdout, done.stderr)
+        return real_run(command, *a, **kw)
+
+    return dispatch
