@@ -4,7 +4,7 @@ You receive one synthesis part (`original`), a more specific topic (`topic`), th
 
 Write two texts:
 
-- `parent_text`: the part that stays. It keeps the generic content of the original and, in one sentence, says that the details about the topic live elsewhere. Do not write the link: it is added for you.
+- `parent_text`: the part that stays. It keeps the generic content of the original and nothing else. Write no sentence about where the details went and no link to the child: code adds a `See also` line, and an independent checker refuses any sentence the original does not contain.
 - `child_text`: the new section. It takes the content that the moved notes support, and only that.
 
 ## Rules
