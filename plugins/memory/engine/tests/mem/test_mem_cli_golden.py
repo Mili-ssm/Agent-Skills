@@ -12,9 +12,9 @@ from pathlib import Path
 
 import mem
 import pytest
-from support.paths import FIXTURE
+from support.paths import FIXTURE, TESTS
 
-GOLDEN = Path(__file__).resolve().parent / "golden" / "mem_cli.json"
+GOLDEN = TESTS / "golden" / "mem_cli.json"
 
 # One invocation per call site that ends in the top parser's error, 12 sites in all (the plan counted ten).
 EXIT_USAGE = 2  # argparse's exit code for a usage error
