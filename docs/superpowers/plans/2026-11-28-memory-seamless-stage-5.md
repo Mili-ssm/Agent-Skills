@@ -89,3 +89,5 @@ The integration runner rejects place and check JSON above 131,072 UTF-8 bytes be
 Spend in this session USD 0.32; with the earlier qualification runs, about USD 0.38 of the owner's USD 2 cap. Split was enabled (`SPLIT_ENABLED = True`) after runs 3 and 4. Synthetic seeds only; the first real-store splits run under the existing kill criteria (a lost reference or figure, or a note pointing at the wrong synthesis, turns it off).
 
 Deferred lows: a synthesis session with a result but no reported cost counts as 0 (`synthesize/*` rows carry no `cost_known`); `declined.json` is never pruned.
+
+Release and installs, 2026-11-28: PR #255 and release PR #256 merged, tags `memory-v0.22.0` and `tool-fold-v0.1.2` on the merge commit, `dev` fast-forwarded. Claude (`claude plugin update`) and Codex (`codex plugin marketplace upgrade mili-ssm`) caches hold memory 0.22.0 and both pass `mem-auto --self-check`; tool-fold 0.1.2 in Claude. No agent or `hooks/codex.json` change since 0.21.1, so no Codex role copy or hook re-trust was needed. Limit: no full curation run (curator phase included) was exercised in isolation; the first real automatic runs are the check.
