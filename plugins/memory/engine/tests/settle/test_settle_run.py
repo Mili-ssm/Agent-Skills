@@ -14,8 +14,8 @@ import pytest
 from core import jobs
 from settle import state as settle_state
 from settle import verdicts as settle_verdicts
+from support.paths import PLUGIN
 
-PLUGIN = Path(__file__).resolve().parents[3]
 SETTLE = [sys.executable, str(PLUGIN / "engine" / "run.py"), "--bin", "mem-settle"]
 SESSION_ENV = PLUGIN / "hooks" / "session-env.sh"
 SESSION_END = PLUGIN / "hooks" / "session-end.sh"

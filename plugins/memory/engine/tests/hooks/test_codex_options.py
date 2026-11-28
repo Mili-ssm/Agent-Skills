@@ -4,9 +4,9 @@ import json
 import os
 import shutil
 import subprocess
-from pathlib import Path
 
-PLUGIN = Path(__file__).resolve().parents[3]
+from support.paths import PLUGIN
+
 HELPER = PLUGIN / "hooks" / "codex-options.sh"
 
 

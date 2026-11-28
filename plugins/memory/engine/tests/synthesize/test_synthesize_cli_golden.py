@@ -8,8 +8,8 @@ import sys
 from pathlib import Path
 
 import pytest
+from support.paths import PLUGIN
 
-PLUGIN = Path(__file__).resolve().parents[3]
 BIN = PLUGIN / "bin"
 MEM = PLUGIN / "engine" / "mem.py"
 A = "../knowledge/computing/attention-replaces-recurrence.md"

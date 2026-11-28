@@ -18,11 +18,11 @@ from integrate_world import (  # ruff: ignore[unused-import]  (a fixture)
     store_with_part,
     world,
 )
+from support.paths import ENGINE
 
 if TYPE_CHECKING:
     from integrate_world import World
 
-ENGINE = Path(__file__).resolve().parents[2]
 AUTO = [sys.executable, str(ENGINE / "run.py"), "--bin", "mem-auto"]
 WAIT = 60  # seconds for the intent file to appear
 

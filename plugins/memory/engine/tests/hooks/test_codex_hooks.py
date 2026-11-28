@@ -5,11 +5,10 @@ import os
 import shutil
 import subprocess
 import time
-from pathlib import Path
 
 from session import handoff
+from support.paths import PLUGIN
 
-PLUGIN = Path(__file__).resolve().parents[3]
 HOOKS = PLUGIN / "hooks"
 SESSION_END_TIMEOUT = 3
 PRE_COMPACT_TIMEOUT = 5

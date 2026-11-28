@@ -15,12 +15,12 @@ import mem
 import pytest
 from commands import hooks
 from core import auto_state, jobs
+from support.paths import PLUGIN
 from synthesize import pipeline as sp
 
 PRIVATE_MODE = 0o700
 RETRY_CALLS = 2  # the failed run's integration, then the retry
 RETURN_LIMIT = 5  # seconds a hook may take to return: the run must be detached
-PLUGIN = Path(__file__).resolve().parents[2]
 AUTO = [sys.executable, str(PLUGIN / "engine" / "run.py"), "--bin", "mem-auto"]
 SESSION_END = PLUGIN / "hooks" / "session-end.sh"
 

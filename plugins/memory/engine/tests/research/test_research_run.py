@@ -12,8 +12,8 @@ from pathlib import Path
 import pytest
 from memories import records
 from research import pipeline as rp
+from support.paths import PLUGIN
 
-PLUGIN = Path(__file__).resolve().parents[3]
 # `bin/mem-research` is a uv launcher: the test Python runs its entry through `engine/run.py`
 RESEARCH = [sys.executable, str(PLUGIN / "engine" / "run.py"), "--bin", "mem-research"]
 HANDLE = "attention-replaces-recurrence"

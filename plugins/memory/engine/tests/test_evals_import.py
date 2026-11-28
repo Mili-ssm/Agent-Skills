@@ -5,8 +5,9 @@ import sys
 from pathlib import Path
 
 import pytest
+from support.paths import PLUGIN
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = PLUGIN
 ENGINE = ROOT / "engine"
 EVALS = sorted(p for p in (ROOT / "evals").rglob("*.py") if "results" not in p.parts)
 

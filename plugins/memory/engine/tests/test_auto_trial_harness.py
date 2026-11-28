@@ -3,9 +3,10 @@ against a fake `claude`, no network and no cost."""
 
 import subprocess
 import sys
-from pathlib import Path
 
-HARNESS = Path(__file__).resolve().parents[2] / "evals" / "auto" / "run_trial.py"
+from support.paths import PLUGIN
+
+HARNESS = PLUGIN / "evals" / "auto" / "run_trial.py"
 
 
 def test_self_check_passes_offline() -> None:

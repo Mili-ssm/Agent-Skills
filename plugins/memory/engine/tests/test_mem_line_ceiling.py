@@ -1,8 +1,8 @@
 """`mem.py` only shrinks while A5 moves the handlers to `commands/` (ADR 0028): each task lowers the ceiling."""
 
-from pathlib import Path
+from support.paths import ENGINE
 
-MEM_PY = Path(__file__).resolve().parent.parent / "mem.py"
+MEM_PY = ENGINE / "mem.py"
 CEILING = 1389  # lines; final value of A5 (plan 2026-11-26-memory-mem-split.md): the parser (948 lines), the dispatch and `_MOVED`; it only goes down
 
 

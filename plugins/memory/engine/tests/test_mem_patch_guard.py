@@ -8,8 +8,8 @@ import ast
 from pathlib import Path
 
 import pytest
+from support.paths import ENGINE
 
-ENGINE = Path(__file__).resolve().parent.parent
 SCANNED = [ENGINE / "tests", ENGINE.parent / "evals"]
 MEM = "mem"
 

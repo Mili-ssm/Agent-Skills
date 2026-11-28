@@ -7,8 +7,8 @@ import sys
 from pathlib import Path
 
 import pytest
+from support.paths import ENGINE
 
-ENGINE = Path(__file__).resolve().parent.parent
 PACKAGE = "synthesize"
 
 

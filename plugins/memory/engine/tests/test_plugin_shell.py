@@ -9,6 +9,7 @@ import mem
 import pytest
 from core import store_git
 from session import handoff
+from support.paths import ENGINE, PLUGIN
 from test_capture_auto import hook as capture_hook
 from test_capture_auto import world
 from test_mem_capture import FAKE
@@ -16,8 +17,8 @@ from test_store_git import FULL_TAIL, NOTE
 
 __all__ = ["world"]  # re-exported: pytest finds the fixture in this module by its name
 
-MEM = Path(__file__).resolve().parents[2] / "bin" / "mem"
-HOOK = Path(__file__).resolve().parents[2] / "hooks" / "session-env.sh"
+MEM = PLUGIN / "bin" / "mem"
+HOOK = PLUGIN / "hooks" / "session-env.sh"
 
 needs_uv = pytest.mark.skipif(shutil.which("uv") is None, reason="uv is not installed")
 
@@ -220,7 +221,7 @@ DETACHED_SECONDS = 2
 DEFAULT_BUDGET = 0.25
 HUNG_COMMIT_SECONDS = 9
 MEM_BOUND_SECONDS = 8
-HOOKS = Path(__file__).resolve().parents[2] / "hooks"
+HOOKS = PLUGIN / "hooks"
 SUBAGENT_TEXT = (
     "memory: decisions, constraints and pitfalls learned in earlier sessions are in a searchable memory, not in "
     "the files. Before you change or decide anything, if you can run shell commands: "
@@ -571,7 +572,7 @@ def _session_end(tmp_path, store, fake_git=None):
 
 @needs_uv
 def test_session_end_hook_commits_the_store(hub_root, tmp_path):
-    sys_path = str(Path(__file__).resolve().parents[1])
+    sys_path = str(ENGINE)
     subprocess.run(
         [
             "python3",

@@ -12,8 +12,8 @@ from types import SimpleNamespace
 import pytest
 from entry import capture as capture_entry
 from memories import records
+from support.paths import PLUGIN
 
-PLUGIN = Path(__file__).resolve().parents[2]
 CAPTURE = [sys.executable, str(PLUGIN / "engine" / "run.py"), "--bin", "mem-capture"]
 MEM = PLUGIN / "bin" / "mem"
 MODE_FILE = 0o600

@@ -4,11 +4,11 @@ import os
 import shutil
 import subprocess
 import time
-from pathlib import Path
 
 import pytest
+from support.paths import PLUGIN
 
-HOOKS = Path(__file__).resolve().parents[2] / "hooks"
+HOOKS = PLUGIN / "hooks"
 PRINTING = ("session-index.sh", "post-compact.sh", "signal.sh")
 STUB = 'echo "STORE=${MEM_STORE-unset} MEMORIES=${MEM_MEMORIES-unset}"\n'
 

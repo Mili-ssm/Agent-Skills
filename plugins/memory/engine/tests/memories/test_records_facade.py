@@ -1,9 +1,9 @@
 import ast
-from pathlib import Path
 
 from memories import records
+from support.paths import PLUGIN
 
-MEMORY = Path(__file__).resolve().parents[3]
+MEMORY = PLUGIN
 ROOTS = (MEMORY / "engine", MEMORY / "bin", MEMORY / "evals")
 
 

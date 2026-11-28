@@ -6,7 +6,6 @@ from __future__ import annotations
 import json
 import subprocess
 import sys
-from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
@@ -18,11 +17,10 @@ from integrate_world import (  # ruff: ignore[unused-import]  (a fixture)
     store_with_part,
     world,
 )
+from support.paths import ENGINE
 
 if TYPE_CHECKING:
     from integrate_world import World
-
-ENGINE = Path(__file__).resolve().parents[2]
 
 
 class Died(BaseException):

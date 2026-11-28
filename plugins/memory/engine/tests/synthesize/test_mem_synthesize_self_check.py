@@ -2,9 +2,10 @@
 
 import subprocess
 import sys
-from pathlib import Path
 
-RUN = Path(__file__).resolve().parents[2] / "run.py"
+from support.paths import ENGINE
+
+RUN = ENGINE / "run.py"
 
 
 def test_self_check_passes():

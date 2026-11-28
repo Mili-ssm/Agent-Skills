@@ -9,8 +9,9 @@ import sys
 from pathlib import Path
 
 import pytest
+from support.paths import PLUGIN
 
-HOOKS = Path(__file__).resolve().parents[2] / "hooks"
+HOOKS = PLUGIN / "hooks"
 BINS = ("mem", "mem-auto", "mem-settle", "mem-capture")
 STUB = '#!/bin/sh\necho "$(basename "$0") option=${MEM_RUNNER_OPTION-unset} runner=${MEM_RUNNER-unset}" > "$PASS_LOG"\n'
 WAIT = 10  # seconds a started pass may take to report: a bound for a failure, never a delay
@@ -142,9 +143,7 @@ def test_session_env_without_the_option_exports_no_runner(plugin, tmp_path):
 def test_a_trial_environment_drops_the_owners_runner_settings(tmp_path, monkeypatch):
     import importlib.util  # ruff: ignore[import-outside-top-level]
 
-    spec = importlib.util.spec_from_file_location(
-        "trial_env", Path(__file__).resolve().parents[2] / "evals" / "trial_env.py"
-    )
+    spec = importlib.util.spec_from_file_location("trial_env", PLUGIN / "evals" / "trial_env.py")
     assert spec is not None and spec.loader is not None
     trial_env = importlib.util.module_from_spec(spec)
     monkeypatch.setitem(sys.modules, "trial_env", trial_env)  # registered before it runs

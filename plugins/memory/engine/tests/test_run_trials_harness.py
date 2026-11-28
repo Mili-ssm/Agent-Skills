@@ -4,11 +4,12 @@ keyword options that function declares; a stub records them, so no model session
 import importlib.util
 import json
 import sys
-from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
-HARNESS = Path(__file__).resolve().parents[2] / "evals" / "synthesis" / "run_trials.py"
+from support.paths import PLUGIN
+
+HARNESS = PLUGIN / "evals" / "synthesis" / "run_trials.py"
 
 
 def _load_harness() -> Any:
@@ -56,7 +57,7 @@ def test_reference_backfill_passes_the_options_by_keyword(tmp_path):
 
 def test_clean_keeps_the_work_folder_when_diag_dir_is_set(tmp_path, monkeypatch):
     spec = importlib.util.spec_from_file_location(
-        "trial_env_under_test", Path(__file__).resolve().parents[2] / "evals" / "trial_env.py"
+        "trial_env_under_test", PLUGIN / "evals" / "trial_env.py"
     )
     assert spec is not None and spec.loader is not None
     trial_env = importlib.util.module_from_spec(spec)

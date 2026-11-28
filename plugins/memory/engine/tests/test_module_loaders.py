@@ -4,8 +4,9 @@ import re
 from pathlib import Path
 
 import pytest
+from support.paths import PLUGIN
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = PLUGIN
 ENGINE = ROOT / "engine"
 
 

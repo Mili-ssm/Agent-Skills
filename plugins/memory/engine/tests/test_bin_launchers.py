@@ -9,8 +9,8 @@ from pathlib import Path
 
 import pytest
 from settle import state as settle_state
+from support.paths import ENGINE
 
-ENGINE = Path(__file__).resolve().parents[1]
 BIN = ENGINE.parent / "bin"
 RUN = ENGINE / "run.py"
 LAUNCHERS = [

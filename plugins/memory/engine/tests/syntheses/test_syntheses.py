@@ -1,10 +1,10 @@
 import datetime
 import re
 import time
-from pathlib import Path
 
 import mem
 import pytest
+from support.paths import ENGINE
 from syntheses import document
 
 NOTE = "../knowledge/computing/attention-replaces-recurrence.md"
@@ -385,9 +385,7 @@ def test_syntheses_and_records_import_nothing_from_mem():
         ("syntheses", "edit.py"),
         ("memories", "records.py"),
     ):
-        src = (Path(__file__).resolve().parent.parent.parent / folder / name).read_text(
-            encoding="utf-8"
-        )
+        src = (ENGINE / folder / name).read_text(encoding="utf-8")
         assert not re.search(r"^\s*(import|from) mem\b", src, re.MULTILINE)
 
 

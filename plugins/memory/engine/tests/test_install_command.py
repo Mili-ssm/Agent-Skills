@@ -11,10 +11,11 @@ from pathlib import Path
 import mem
 import pytest
 from commands import hooks, install
+from support.paths import PLUGIN
 
 EXEC_MODE = 0o755
 NOT_FOUND = 127
-HOOKS = Path(__file__).resolve().parents[2] / "hooks"
+HOOKS = PLUGIN / "hooks"
 BASH = shutil.which("bash") or "bash"
 
 

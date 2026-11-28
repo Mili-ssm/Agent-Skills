@@ -1,12 +1,10 @@
 """`mem` keeps serving the names that moved out of it: callers and tests read them as `mem.<name>`."""
 
 import ast
-from pathlib import Path
 
 import mem
 import pytest
-
-ENGINE = Path(__file__).resolve().parent.parent
+from support.paths import ENGINE
 
 
 @pytest.mark.parametrize("name", sorted(mem._MOVED))

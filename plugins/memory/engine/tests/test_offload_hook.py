@@ -6,9 +6,14 @@ import json
 import os
 import shutil
 import subprocess
-from pathlib import Path
+from typing import TYPE_CHECKING
 
-ROOT = Path(__file__).resolve().parents[2]
+from support.paths import PLUGIN
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+ROOT = PLUGIN
 HOOK_DIR = ROOT / "hooks"
 SCRIPT = HOOK_DIR / "offload-policy.sh"
 COPY = ROOT / "user-config" / "offload-policy.md"
