@@ -21,6 +21,7 @@ The brief carries: what changed (paths, a diff, a commit range, or a task file t
 | Change | Look for |
 |---|---|
 | Code | Needless complexity (class, layer or abstraction without a second use), a better data structure (list scanned in a loop where a set or dict fits), design or programming patterns applied or violated, unclear names, duplicated logic, leaks, missed optimizations, obvious bugs |
+| Tests (only when the change adds or edits tests) | An existing test weakened, skipped or deleted while the code it covers remains; a changed test of trivial code or private names; near-copies that fit `parametrize`; a changed test that reaches the network, a real process, the clock or a shared cache without a double; the same behavior as another test you found by grep |
 | Docs | The owner's style rules, organization of sections, unclear or bloated text, spelling, claims the code contradicts |
 | File or folder layout | The project's conventions, files or modules in the wrong place or doing too much, naming that hides purpose |
 | Deletion | Remaining references (grep), orphaned tests, docs or config, removed behavior that something still needs |
