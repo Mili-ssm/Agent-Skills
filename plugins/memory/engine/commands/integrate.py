@@ -8,12 +8,16 @@ import datetime
 import hashlib
 import json
 import os
+import re
 import sys
+import uuid
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 import yaml
+from core import safe_io
+from core.file_journal import FileJournal
 from integrate.rows import check_claim, parse_rows
 from memories import records
 from notes import note as note_files
@@ -326,19 +330,64 @@ def candidates(root: Path) -> list[dict[str, Any]]:
     return out
 
 
-def _write(root: Path, changes: dict[Path, tuple[bytes, bytes]]) -> str:
-    """Write the changes as one logged group; its id."""
-    group: list[str] = []
+def _write(root: Path, changes: dict[Path, tuple[bytes, bytes]], group: str) -> str:
+    """Write files and their curation entries under the caller's journal lock."""
+    journal = FileJournal(root, ".integrate-recovery")
     synthesis_commands._synthesis_require_writable(changes)
-    synthesis_commands._write_logged_changes(
-        changes,
-        root / records.CURATION_LOG,
-        lambda: group.append(synthesis_commands._log_group_ahead(root, changes, "integrate")),
-    )
-    return group[0]
+    synthesis_commands._logged_changes_unchanged(changes)
+    log = root / records.CURATION_LOG
+    old_log = journal.read_original(log)
+    entries = common._group_entries(
+        root,
+        {path: (old, common._sha(new)) for path, (old, new) in changes.items()},
+        "integrate",
+        group=group,
+    ).encode("utf-8")
+    writes = {**changes, log: (old_log, (old_log or b"") + entries)}
+    journal.publish(writes)
+    try:
+        for path, (_, after) in writes.items():
+            safe_io.refuse_symlink_chain(root, path)
+            safe_io.replace_file(path, after)
+    except Exception:
+        try:
+            journal.rollback()
+            journal.clear()
+        except Exception as exc:
+            raise OSError("integration recovery pending after rollback failure") from exc
+        raise
+    journal.clear()
+    return group
 
 
-def _run(args: argparse.Namespace, root: Path) -> int:
+def _check_group(root: Path, group: str) -> None:
+    if not re.fullmatch(r"[0-9a-f]{32}", group):
+        raise ValueError("invalid integration group")
+    log = root / records.CURATION_LOG
+    safe_io.refuse_symlink_chain(root, log)
+    if log.exists():
+        for line in log.read_text(encoding="utf-8").splitlines():
+            if json.loads(line).get("group") == group:
+                raise ValueError("integration group already committed")
+
+
+def _check_notes(root: Path, rows: list[Row], filename: str) -> None:
+    expected = json.loads(Path(filename).read_text(encoding="utf-8"))
+    if not isinstance(expected, dict):
+        raise TypeError("expected notes must be a JSON object")
+    for row in rows:
+        digest = expected.get(row.note)
+        found = _find_note(root, row.note)
+        if (
+            not isinstance(digest, str)
+            or not re.fullmatch(r"[0-9a-f]{10}", digest)
+            or isinstance(found, str)
+            or hashlib.sha256(found[0].read_bytes()).hexdigest()[:_DIGEST_LENGTH] != digest
+        ):
+            raise ValueError(f"note changed or missing expected digest: {row.note}")
+
+
+def _run(args: argparse.Namespace, root: Path) -> int:  # ruff: ignore[complex-structure]
     if args.candidates:
         print(json.dumps(candidates(root), ensure_ascii=False))
         return 0
@@ -346,11 +395,19 @@ def _run(args: argparse.Namespace, root: Path) -> int:
     if bad:
         print("\n".join(f"mem: {m}" for m in bad), file=sys.stderr)
         return 2
-    if not rows:
-        print("no rows")
-        return 0
-    outcome = integrate_changes(root, rows, os.environ, datetime.date.today())
-    group = _write(root, outcome.changes) if outcome.applied else None
+    journal = FileJournal(root, ".integrate-recovery")
+    with journal.locked():
+        if journal.pending():
+            raise FileExistsError("integration recovery is pending")
+        group_id = args.group or uuid.uuid4().hex
+        _check_group(root, group_id)
+        if not rows:
+            print("no rows")
+            return 0
+        if args.expect_notes:
+            _check_notes(root, rows, args.expect_notes)
+        outcome = integrate_changes(root, rows, os.environ, datetime.date.today())
+        group = _write(root, outcome.changes, group_id) if outcome.applied else None
     print("\n".join(outcome.lines))
     if group is not None:
         print(f"group\t{group}")
@@ -360,13 +417,26 @@ def _run(args: argparse.Namespace, root: Path) -> int:
 
 def _integrate(args: argparse.Namespace) -> int:
     """`mem synthesis integrate FILE` or `--candidates`; 0 when the file parsed, 2 on a usage or store error."""
-    if bool(args.file) == bool(args.candidates):
+    if sum(bool(x) for x in (args.file, args.candidates, args.recover)) != 1 or (
+        (args.group or args.expect_notes) and not args.file
+    ):
         print("mem: give a rows file or --candidates, not both", file=sys.stderr)
         return 2
-    try:
+    try:  # ruff: ignore[too-many-statements-in-try-clause]
+        if args.recover:
+            journal = FileJournal(args.root.resolve(), ".integrate-recovery")
+            with journal.locked():
+                if journal.pending():
+                    journal.rollback()
+                    journal.clear()
+                    print("recovered")
+                else:
+                    print("nothing to recover")
+            return 0
         return _run(args, args.root.resolve())
     except (
         common.NewNoteError,
+        TypeError,
         OSError,
         UnicodeDecodeError,
         ValueError,
@@ -393,5 +463,16 @@ def register(synthesis_sub: Any) -> None:
         "--candidates",
         action="store_true",
         help="print as JSON the notes each synthesis could take and its parts, instead of reading rows",
+    )
+    parser.add_argument(
+        "--recover", action="store_true", help="roll back an interrupted integration"
+    )
+    parser.add_argument(
+        "--group", help="use a preallocated 32-character lowercase hexadecimal group ID"
+    )
+    parser.add_argument(
+        "--expect-notes",
+        metavar="FILE",
+        help="check note digests from a JSON object before applying",
     )
     parser.set_defaults(func=_integrate)

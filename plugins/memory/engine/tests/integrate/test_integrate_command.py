@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import hashlib
 import json
+import subprocess
+import sys
 
 import mem
 import pytest
@@ -434,3 +436,104 @@ def test_check_prints_nothing_new_after_integration(store_with_part, action):
     code, out, _ = store.integrate(row("n-dup" if action != "append" else "n-new", store, action))
     assert code == 0 and "applied" in out
     assert store.mem("check") == before
+
+
+def test_preallocated_group_and_duplicate_rejected(store_with_part):
+    store = store_with_part
+    group = "a" * 32
+    path = store.write("rows-group.txt", row("n-new", store) + "\n")
+    code, out, err = store.mem("synthesis", "integrate", path, "--group", group)
+    assert (code, err) == (0, "") and f"group\t{group}" in out
+    code, _, err = store.mem("synthesis", "integrate", path, "--group", group)
+    assert code == USAGE_EXIT and "group" in err
+    assert store.mem("synthesis", "integrate", path, "--group", "INVALID")[0] == USAGE_EXIT
+
+
+def test_crash_recovery_and_committed_group_before_output(store_with_part):
+    store = store_with_part
+    group = "b" * 32
+    path = store.write("rows-crash.txt", row("n-new", store) + "\n")
+    before = {p: p.read_bytes() for p in store.root.rglob("*") if p.is_file()}
+    script = """import os, sys
+import mem
+from core import safe_io
+original = safe_io.replace_file
+count = 0
+def crash(path, *args, **kwargs):
+    global count
+    result = original(path, *args, **kwargs)
+    if str(path).endswith('.md'):
+        os._exit(77)
+    return result
+safe_io.replace_file = crash
+mem.main(sys.argv[1:])
+"""
+    cmd = [
+        sys.executable,
+        "-c",
+        script,
+        "--root",
+        str(store.root),
+        "synthesis",
+        "integrate",
+        path,
+        "--group",
+        group,
+    ]
+    assert subprocess.run(cmd, check=False).returncode == 77  # ruff: ignore[magic-value-comparison]
+    assert store.mem("synthesis", "integrate", path, "--group", group)[0] == USAGE_EXIT
+    assert store.mem("synthesis", "integrate", "--recover")[:2] == (0, "recovered\n")
+    assert all(p.read_bytes() == data for p, data in before.items())
+    script = """import os, sys
+import mem
+from commands import integrate
+original = integrate._write
+def crash(*args, **kwargs):
+    original(*args, **kwargs)
+    os._exit(78)
+integrate._write = crash
+mem.main(sys.argv[1:])
+"""
+    cmd[2] = script
+    assert subprocess.run(cmd, check=False).returncode == 78  # ruff: ignore[magic-value-comparison]
+    assert any(x.get("group") == group for x in store.log_lines())
+    assert store.mem("synthesis", "integrate", "--recover")[:2] == (0, "nothing to recover\n")
+    assert store.mem("synthesis", "integrate", path, "--group", group)[0] == USAGE_EXIT
+
+
+def test_expected_note_digest_refuses_drift(store_with_part):
+    store = store_with_part
+    path = store.write("rows-expected.txt", row("n-new", store) + "\n")
+    digest = hashlib.sha256(store.note_path("n-new").read_bytes()).hexdigest()[:DIGEST_LENGTH]
+    expected = store.write("expected.json", json.dumps({"n-new": digest}))
+    store.set_line("n-new", "claim", "A different claim.")
+    before = store.note_path("n-new").read_bytes(), store.log_lines()
+    code, _, err = store.mem("synthesis", "integrate", path, "--expect-notes", expected)
+    assert code == USAGE_EXIT and "note changed" in err
+    assert (store.note_path("n-new").read_bytes(), store.log_lines()) == before
+
+
+@pytest.mark.parametrize("rollback_fails", [False, True])
+def test_io_failure_rolls_back_or_leaves_recovery(store_with_part, monkeypatch, rollback_fails):
+    store = store_with_part
+    before = store.snapshot(), store.log_lines()
+    original = integrate_command.safe_io.replace_file
+    attempts = 0
+
+    def fail_write(path, *args, **kwargs):
+        nonlocal attempts
+        if ".integrate-recovery" in path.parts:
+            return original(path, *args, **kwargs)
+        attempts += 1
+        if attempts == APPLIED_ROWS or (rollback_fails and attempts > APPLIED_ROWS):
+            raise OSError("injected failure")
+        return original(path, *args, **kwargs)
+
+    monkeypatch.setattr(integrate_command.safe_io, "replace_file", fail_write)
+    code, _, err = store.integrate(row("n-new", store))
+    assert code == USAGE_EXIT and "failure" in err
+    assert (store.root / ".integrate-recovery" / "journal.json").exists() is rollback_fails
+    monkeypatch.setattr(integrate_command.safe_io, "replace_file", original)
+    if rollback_fails:
+        assert store.mem("synthesis", "integrate", "--recover")[0] == 0
+    assert (store.snapshot(), store.log_lines()) == before
