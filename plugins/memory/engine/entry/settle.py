@@ -592,9 +592,9 @@ def _run(store: Path, args: argparse.Namespace) -> int:
     return cmd_run(store, args.claude, args.budget, args.minutes)
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
     parser = _parser()
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     if args.self_check:
         return self_check()
     if not args.command:

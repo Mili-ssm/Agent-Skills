@@ -2,13 +2,19 @@
 
 import datetime
 import json
+import os
+import subprocess
+import time
+from unittest import mock
 
 import mem
 import pytest
 from commands import memory
-from core import store_git
+from core import jobs, store_git
+from entry import settle
 from memories import records
 from settle import verdicts as settle_verdicts
+from synthesize import pipeline as synth_pipeline
 from test_curation import days_ago, gfolder, put
 
 # re-exported: pytest finds the fixture in this module by its name
@@ -636,3 +642,132 @@ def test_a_web_record_is_never_the_newer_side_of_an_offered_pair(gfolder, run, t
         assert run("apply", "--verdicts", row)[1].startswith("refused")
     live = {m.handle: m.status for m in records.load_memories(gfolder, "global")}
     assert live["global-two"] == "active" and live["web-one"] == "active"
+
+
+# `mem-settle` itself, in-process: `settle.main(argv)` with the `mem` dispatcher replaced where a run would call it
+
+FAKE_CLAUDE = """#!/usr/bin/env python3
+import json
+pairs = json.load(open("pairs.json"))
+json.dump([{"a": p["a"], "b": p["b"], "decision": "supersede", "reason": "newer"} for p in pairs],
+          open("verdicts.json", "w"))
+print(json.dumps({"type": "result", "is_error": False, "result": "ok", "total_cost_usd": 0.03}))
+"""
+PAIR = {"a": "old-one", "b": "new-one"}
+
+
+@pytest.fixture
+def settle_store(tmp_path):
+    store = tmp_path / "settle-store"
+    store.mkdir()
+    (store / "mem-store.yaml").write_text("{}\n", encoding="utf-8")
+    return store
+
+
+@pytest.fixture
+def cli(settle_store, capsys):
+    """`settle.main(argv)` for the store; the process environment must come back unchanged."""
+
+    def go(*argv):
+        before = dict(os.environ)
+        code = settle.main([*argv, "--store", str(settle_store)])
+        assert dict(os.environ) == before
+        out = capsys.readouterr()
+        return code, out.out, out.err
+
+    return go
+
+
+@pytest.fixture
+def status_file(settle_store):
+    state = settle.State(settle_store)
+
+    def write(**data):
+        jobs.private_dir(state.dir)
+        jobs.write_json(state.dir / jobs.STATUS_NAME, data)
+
+    return write
+
+
+@pytest.fixture
+def fake_mem(monkeypatch):
+    """An autospec double for the `mem` dispatcher: `due` and `pending` succeed; `apply` answers as configured."""
+    double = mock.create_autospec(synth_pipeline.mem)
+    apply = {"returncode": 0, "stdout": "applied\told-one\tnew-one\n", "stderr": ""}
+
+    def answer(_store, _env, *args, **_kw):
+        if args[:2] == ("settle", "due"):
+            return subprocess.CompletedProcess(args, 0, "1 waiting", "")
+        if args[:2] == ("settle", "pending"):
+            return subprocess.CompletedProcess(args, 0, json.dumps([PAIR]), "")
+        return subprocess.CompletedProcess(args, **apply)
+
+    double.side_effect = answer
+    double.apply = apply
+    monkeypatch.setattr(synth_pipeline, "mem", double)
+    return double
+
+
+@pytest.fixture
+def run_with_fake_claude(cli, tmp_path, fake_mem):
+    claude = tmp_path / "fake-claude"
+    claude.write_text(FAKE_CLAUDE, encoding="utf-8")
+    claude.chmod(0o755)
+    return lambda: cli("run", "--claude", str(claude), "--minutes", "0")
+
+
+def test_status_reports_no_run_yet(cli):
+    assert cli("status") == (0, "no settling run yet\n", "")
+
+
+def test_status_reports_done_run(cli, status_file):
+    status_file(
+        state="ok",
+        started=time.time(),
+        cost=0.03,
+        pairs=2,
+        summary="1 applied, 1 refused",
+        log="/some/log.txt",
+    )
+    code, out, err = cli("status")
+    assert code == 0 and not err
+    assert "state ok, cost 0.030 USD, pairs 2" in out
+    assert "applied: 1 applied, 1 refused" in out
+    assert "log: /some/log.txt" in out
+    assert "unacknowledged failure: no" in out
+
+
+def test_status_marks_stale_running_as_failed(cli, status_file):
+    status_file(state="running", started=time.time() - jobs.STALE_RUNNING_SECONDS - 60)
+    code, out, _ = cli("status")
+    assert code == 0
+    assert "state failed (a run that did not finish)" in out
+    assert "unacknowledged failure: yes (mem-settle ack clears it)" in out
+
+
+def test_ack_clears_failure_line(cli, status_file, settle_store):
+    status_file(state="running", started=time.time() - jobs.STALE_RUNNING_SECONDS - 60)
+    code, out, _ = cli("ack")
+    assert code == 0 and out == "acknowledged: the failure line is cleared\n"
+    assert settle.State(settle_store).status()["state"] == "failed"  # the stale `running` is closed
+    out = cli("status")[1]
+    assert "state failed" in out and "unacknowledged failure: no" in out
+
+
+def test_apply_failure_is_reported(run_with_fake_claude, fake_mem, cli):
+    fake_mem.apply.update(returncode=2, stdout="", stderr="boom")
+    assert run_with_fake_claude() == (0, "", "")
+    assert any(c.args[2:4] == ("settle", "apply") for c in fake_mem.call_args_list)
+    out = cli("status")[1]
+    assert "state failed" in out
+    assert "reason: mem settle apply failed: boom" in out
+    assert "unacknowledged failure: yes" in out
+
+
+def test_partial_apply_is_reported(run_with_fake_claude, fake_mem, cli):
+    fake_mem.apply.update(stdout="applied\told-one\tnew-one\nfailed\tx\n")
+    assert run_with_fake_claude() == (0, "", "")
+    out = cli("status")[1]
+    assert "state failed" in out
+    assert "applied: 1 applied, 1 failed" in out
+    assert "reason: a settling was only partly done: see the log" in out
