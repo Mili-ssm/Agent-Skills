@@ -6,7 +6,6 @@ import io
 import itertools
 import json
 import os
-import shutil
 import subprocess
 import sys
 import time
@@ -27,7 +26,6 @@ OLD, NEW = (
     "Use the build cache for every release build today.",
 )
 RUN_STAMP = "%Y%m%d-%H%M%S"  # the run folder name in `entry/settle._open_job`
-needs_uv = pytest.mark.skipif(shutil.which("uv") is None, reason="uv is not installed")
 
 FAKE = """#!/usr/bin/env python3
 import json, os, sys

@@ -5,8 +5,9 @@ from pathlib import Path
 
 import mem
 import pytest
-from settle_world import needs_uv, seed, world
+from settle_world import seed, world
 from support.launch import inprocess_mem
+from support.markers import needs_uv
 from synthesize.pipeline import (
     mem as process_mem,
 )  # bound at import, before `world` swaps the module attribute

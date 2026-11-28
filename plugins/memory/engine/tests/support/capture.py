@@ -7,7 +7,6 @@ A fixture is visible only where its module is imported: import `world` and list 
 
 import json
 import os
-import shutil
 import subprocess
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -16,8 +15,6 @@ from pathlib import Path
 import pytest
 from capture import state as capture_state
 from support.launch import mem_run
-
-needs_uv = pytest.mark.skipif(shutil.which("uv") is None, reason="uv is not installed")
 
 FAKE = """#!/usr/bin/env python3
 import json, os, shutil, sys

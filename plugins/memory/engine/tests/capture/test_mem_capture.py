@@ -11,8 +11,9 @@ from types import SimpleNamespace
 import pytest
 from entry import capture as capture_entry
 from memories import records
-from support.capture import FAKE, GOOD, OWNER, entry, needs_uv
+from support.capture import FAKE, GOOD, OWNER, entry
 from support.launch import dispatch_mem, mem_run, run_entry
+from support.markers import needs_uv
 from support.paths import PLUGIN
 
 CAPTURE = [sys.executable, str(PLUGIN / "engine" / "run.py"), "--bin", "mem-capture"]
@@ -45,7 +46,7 @@ def transcript(path, owners=(OWNER, "ok, continue", "run the suite again")):
 
 
 @pytest.fixture
-def world(tmp_path, monkeypatch):
+def mem_world(tmp_path, monkeypatch):
     fake = tmp_path / "fake-claude"
     fake.write_text(FAKE)
     fake.chmod(0o755)
@@ -129,21 +130,21 @@ def result(w):
     return json.loads(w.out.read_text())
 
 
-def test_main_takes_its_arguments_from_argv(world, capsys):
-    argv = ["run", "--transcript", str(world.transcript), "--out", str(world.out)]
-    argv += ["--project", str(world.project), "--claude", str(world.fake)]
+def test_main_takes_its_arguments_from_argv(mem_world, capsys):
+    argv = ["run", "--transcript", str(mem_world.transcript), "--out", str(mem_world.out)]
+    argv += ["--project", str(mem_world.project), "--claude", str(mem_world.fake)]
     assert capture_entry.main(argv) == 0
     assert capsys.readouterr().out == "mem-capture: 1 kept, 1 dropped, lines 1-6, cost 0.030\n"
-    assert result(world)["candidates"] == [{**GOOD}]
+    assert result(mem_world)["candidates"] == [{**GOOD}]
 
 
 @needs_uv
 @pytest.mark.slow
-def test_run_writes_validated_candidates(world):
-    done = run_process(world)
+def test_run_writes_validated_candidates(mem_world):
+    done = run_process(mem_world)
     assert done.returncode == 0, done.stderr
     assert done.stdout == "mem-capture: 1 kept, 1 dropped, lines 1-6, cost 0.030\n"
-    r = result(world)
+    r = result(mem_world)
     assert r["candidates"] == [{**GOOD}] and [d["reason"] for d in r["dropped"]] == [
         "evidence not in the transcript"
     ]
@@ -159,15 +160,15 @@ def test_run_writes_validated_candidates(world):
         and r["extract"]["cut"] is False
         and r["extract"]["lines"]["OWNER"] == OWNER_LINE
     )
-    assert (world.out.stat().st_mode & 0o777) == MODE_FILE
-    assert (world.out.parent.stat().st_mode & 0o777) == MODE_DIR
-    assert (world.out.parent.parent.stat().st_mode & 0o777) == MODE_DIR
+    assert (mem_world.out.stat().st_mode & 0o777) == MODE_FILE
+    assert (mem_world.out.parent.stat().st_mode & 0o777) == MODE_DIR
+    assert (mem_world.out.parent.parent.stat().st_mode & 0o777) == MODE_DIR
 
 
-def test_the_session_gets_no_bash_and_no_hooks(world):
-    assert run(world).returncode == 0
-    assert run(world, "--model", "sonnet", "--budget", "0.75").returncode == 0
-    first, second = world.calls()
+def test_the_session_gets_no_bash_and_no_hooks(mem_world):
+    assert run(mem_world).returncode == 0
+    assert run(mem_world, "--model", "sonnet", "--budget", "0.75").returncode == 0
+    first, second = mem_world.calls()
     args = first["args"]
     work = first["cwd"]
     disallowed = args[args.index("--disallowedTools") + 1 : args.index("--output-format")]
@@ -185,67 +186,69 @@ def test_the_session_gets_no_bash_and_no_hooks(world):
     assert f"Files in {work}:" in prompt and WORK_PLACEHOLDER not in prompt
     assert second["args"][second["args"].index("--model") + 1] == "sonnet"
     assert second["args"][second["args"].index("--max-budget-usd") + 1] == "0.7500"
-    assert result(world)["model"] == "sonnet"
+    assert result(mem_world)["model"] == "sonnet"
 
 
-def test_a_long_extract_is_given_in_parts(world):
-    transcript(world.transcript, [f"{i} " + "x" * 1900 for i in range(30)] + [OWNER])
-    assert run(world).returncode == 0
-    call = world.calls()[0]
+def test_a_long_extract_is_given_in_parts(mem_world):
+    transcript(mem_world.transcript, [f"{i} " + "x" * 1900 for i in range(30)] + [OWNER])
+    assert run(mem_world).returncode == 0
+    call = mem_world.calls()[0]
     assert {"extract-1.txt", "extract-2.txt", "recorded.txt"} <= set(call["files"])
-    assert result(world)["extract"]["parts"] == EXTRACT_PARTS
+    assert result(mem_world)["extract"]["parts"] == EXTRACT_PARTS
 
 
-def test_recorded_claims_reach_the_work_folder(world):
+def test_recorded_claims_reach_the_work_folder(mem_world):
     claim = "Always run the validator before a commit."
-    done = mem_in(world, "remember", "--kind", "lesson", "--claim", claim)
+    done = mem_in(mem_world, "remember", "--kind", "lesson", "--claim", claim)
     assert done.returncode == 0, done.stderr
-    copy = world.tmp / "recorded-copy.txt"
-    assert run(world, env={"FAKE_COPY_RECORDED": str(copy)}).returncode == 0
+    copy = mem_world.tmp / "recorded-copy.txt"
+    assert run(mem_world, env={"FAKE_COPY_RECORDED": str(copy)}).returncode == 0
     assert copy.read_text().splitlines()[0].split("\t")[1] == claim
-    other = world.tmp / "other"
+    other = mem_world.tmp / "other"
     other.mkdir()
-    world.project = other
-    assert run(world, env={"FAKE_COPY_RECORDED": str(copy)}).returncode == 0
+    mem_world.project = other
+    assert run(mem_world, env={"FAKE_COPY_RECORDED": str(copy)}).returncode == 0
     assert not copy.read_text()
 
 
-def test_a_short_session_is_not_sent(world):
-    transcript(world.transcript, [OWNER, "go on"])
-    done = run(world, mode="never")
+def test_a_short_session_is_not_sent(mem_world):
+    transcript(mem_world.transcript, [OWNER, "go on"])
+    done = run(mem_world, mode="never")
     assert done.returncode == 0, done.stderr
-    r = result(world)
+    r = result(mem_world)
     assert (
         r["reason"] == "too short"
         and r["candidates"] == []
         and r["cost"] is None
-        and world.calls() == []
+        and mem_world.calls() == []
     )
 
 
 @pytest.mark.parametrize("mode", ["nothing", "badjson", "exit1", "missing"])
-def test_failures_write_a_reason(world, mode):
-    path = world.tmp / "nope.jsonl" if mode == "missing" else None
-    done = run(world, mode="good" if mode == "missing" else mode, transcript_path=path)
+def test_failures_write_a_reason(mem_world, mode):
+    path = mem_world.tmp / "nope.jsonl" if mode == "missing" else None
+    done = run(mem_world, mode="good" if mode == "missing" else mode, transcript_path=path)
     assert done.returncode == 1 and len(done.stderr.splitlines()) == 1 and not done.stdout
-    r = result(world)
+    r = result(mem_world)
     assert (
         r["reason"]
         and r["candidates"] == []
         and r["dropped"] == []
-        and (world.out.stat().st_mode & 0o777) == MODE_FILE
+        and (mem_world.out.stat().st_mode & 0o777) == MODE_FILE
     )
     assert r["transcript"] == ("nope.jsonl" if mode == "missing" else "abc.jsonl")
 
 
-def test_the_work_folder_is_removed(world):
-    assert run(world).returncode == 0
-    work = Path(world.calls()[0]["cwd"])
+def test_the_work_folder_is_removed(mem_world):
+    assert run(mem_world).returncode == 0
+    work = Path(mem_world.calls()[0]["cwd"])
     assert (
-        not work.exists() and not work.parent.exists() and list((world.tmp / "tmp").iterdir()) == []
+        not work.exists()
+        and not work.parent.exists()
+        and list((mem_world.tmp / "tmp").iterdir()) == []
     )
-    assert run(world, "--keep-work").returncode == 0
-    kept = Path(world.calls()[1]["cwd"])
+    assert run(mem_world, "--keep-work").returncode == 0
+    kept = Path(mem_world.calls()[1]["cwd"])
     assert (kept / "candidates.json").is_file() and (kept.stat().st_mode & 0o777) == MODE_DIR
 
 
@@ -255,20 +258,20 @@ def remember(w, *extra, claim):
     return done.stdout
 
 
-def test_retired_memories_are_not_recorded_and_global_ones_are(world):
+def test_retired_memories_are_not_recorded_and_global_ones_are(mem_world):
     live, gone, glob = (
         "Always run the validator before a commit.",
         "Never bump the version outside a release.",
         "Briefs for subagents must carry their own acceptance criteria.",
     )
-    remember(world, claim=live)
-    out = remember(world, claim=gone)
+    remember(mem_world, claim=live)
+    out = remember(mem_world, claim=gone)
     handle = next(w for w in out.split() if w.startswith("m:")).strip(".,;:")
-    done = mem_in(world, "forget", handle, "--because", "no longer true")
+    done = mem_in(mem_world, "forget", handle, "--because", "no longer true")
     assert done.returncode == 0, done.stderr
-    remember(world, "--global", claim=glob)
-    copy = world.tmp / "recorded-copy.txt"
-    assert run(world, env={"FAKE_COPY_RECORDED": str(copy)}).returncode == 0
+    remember(mem_world, "--global", claim=glob)
+    copy = mem_world.tmp / "recorded-copy.txt"
+    assert run(mem_world, env={"FAKE_COPY_RECORDED": str(copy)}).returncode == 0
     rows = [l.split("\t") for l in copy.read_text().splitlines()]
     assert sorted(r[1] for r in rows) == sorted([live, glob])
     assert [r[0] for r in rows if r[1] == glob] == ["(general)"] and next(
@@ -277,69 +280,71 @@ def test_retired_memories_are_not_recorded_and_global_ones_are(world):
     assert all(not r[0].startswith("m:") or r[1] != gone for r in rows)
 
 
-def test_a_symlinked_out_is_refused_and_its_target_untouched(world):
-    target = world.tmp / "precious.txt"
+def test_a_symlinked_out_is_refused_and_its_target_untouched(mem_world):
+    target = mem_world.tmp / "precious.txt"
     target.write_text("keep me")
-    world.out = world.tmp / "link.json"
-    world.out.symlink_to(target)
-    done = run(world)
+    mem_world.out = mem_world.tmp / "link.json"
+    mem_world.out.symlink_to(target)
+    done = run(mem_world)
     assert done.returncode == 1 and len(done.stderr.splitlines()) == 1 and not done.stdout
-    assert target.read_text() == "keep me" and world.calls() == []
+    assert target.read_text() == "keep me" and mem_world.calls() == []
 
 
-def test_an_existing_regular_out_is_replaced_with_mode_0600(world):
-    world.out.parent.mkdir(parents=True)
-    world.out.write_text("old")
-    world.out.chmod(0o644)
-    assert run(world).returncode == 0
-    assert (world.out.stat().st_mode & 0o777) == MODE_FILE and result(world)[
+def test_an_existing_regular_out_is_replaced_with_mode_0600(mem_world):
+    mem_world.out.parent.mkdir(parents=True)
+    mem_world.out.write_text("old")
+    mem_world.out.chmod(0o644)
+    assert run(mem_world).returncode == 0
+    assert (mem_world.out.stat().st_mode & 0o777) == MODE_FILE and result(mem_world)[
         "transcript"
     ] == "abc.jsonl"
 
 
 @pytest.mark.parametrize("claude", ["/nope/claude", "NOT-EXEC"])
-def test_a_missing_or_non_executable_claude_writes_a_reason(world, claude):
+def test_a_missing_or_non_executable_claude_writes_a_reason(mem_world, claude):
     if claude == "NOT-EXEC":
-        claude = world.tmp / "plain"
+        claude = mem_world.tmp / "plain"
         claude.write_text("x")
         claude.chmod(0o644)
-    world.fake = claude
-    done = run(world)
+    mem_world.fake = claude
+    done = run(mem_world)
     assert (
         done.returncode == 1
         and len(done.stderr.splitlines()) == 1
         and "Traceback" not in done.stderr
     )
-    r = result(world)
+    r = result(mem_world)
     assert r["reason"] and r["candidates"] == [] and r["cost"] is None
 
 
-def test_out_inside_a_repository_is_refused(world):
-    (world.tmp / "repo" / ".git").mkdir(parents=True)
-    world.out = world.tmp / "repo" / "sub" / "out.json"
-    done = run(world)
+def test_out_inside_a_repository_is_refused(mem_world):
+    (mem_world.tmp / "repo" / ".git").mkdir(parents=True)
+    mem_world.out = mem_world.tmp / "repo" / "sub" / "out.json"
+    done = run(mem_world)
     assert done.returncode == 1 and len(done.stderr.splitlines()) == 1 and not done.stdout
-    assert not world.out.exists() and not world.out.parent.exists() and world.calls() == []
+    assert (
+        not mem_world.out.exists() and not mem_world.out.parent.exists() and mem_world.calls() == []
+    )
 
 
-def test_a_large_candidates_file_is_not_read(world):
-    world.cands.write_text(json.dumps([{**GOOD, "context": "x" * 1_000_001}]))
-    done = run(world)
+def test_a_large_candidates_file_is_not_read(mem_world):
+    mem_world.cands.write_text(json.dumps([{**GOOD, "context": "x" * 1_000_001}]))
+    done = run(mem_world)
     assert done.returncode == 1 and len(done.stderr.splitlines()) == 1
-    assert result(world)["reason"] == "candidates file too large"
+    assert result(mem_world)["reason"] == "candidates file too large"
 
 
 @pytest.mark.parametrize("value", ["nan", "inf", "0", "-1", "abc"])
-def test_a_bad_budget_is_a_usage_error(world, value):
-    done = run(world, "--budget", value, mode="never")
-    assert done.returncode == USAGE_EXIT and world.calls() == [] and not world.out.exists()
+def test_a_bad_budget_is_a_usage_error(mem_world, value):
+    done = run(mem_world, "--budget", value, mode="never")
+    assert done.returncode == USAGE_EXIT and mem_world.calls() == [] and not mem_world.out.exists()
 
 
-def test_unprocessable_lines_are_counted(world):
-    with world.transcript.open("a", encoding="utf-8") as f:
+def test_unprocessable_lines_are_counted(mem_world):
+    with mem_world.transcript.open("a", encoding="utf-8") as f:
         f.write("[" * 100_000 + "\n")
-    assert run(world).returncode == 0
-    assert result(world)["extract"]["skipped"] == 1
+    assert run(mem_world).returncode == 0
+    assert result(mem_world)["extract"]["skipped"] == 1
 
 
 def lapsed_memory(w, claim, days_ago, origin="transcript"):
@@ -364,64 +369,68 @@ def recorded_of(w, *extra, env=None):
     return copy.read_text()
 
 
-def test_recorded_lines_hold_handles_for_the_project_only(world):
+def test_recorded_lines_hold_handles_for_the_project_only(mem_world):
     handle = next(
         w
-        for w in remember(world, claim="Always run the validator before a commit.").split()
+        for w in remember(mem_world, claim="Always run the validator before a commit.").split()
         if w.startswith("m:")
     ).strip(".,;:")
     remember(
-        world, "--global", claim="Briefs for subagents must carry their own acceptance criteria."
+        mem_world,
+        "--global",
+        claim="Briefs for subagents must carry their own acceptance criteria.",
     )
-    lines = recorded_of(world).splitlines()
+    lines = recorded_of(mem_world).splitlines()
     assert f"{handle}\tAlways run the validator before a commit." in lines
     assert "(general)\tBriefs for subagents must carry their own acceptance criteria." in lines
 
 
-def test_a_lapsed_unconfirmed_transcript_memory_is_listed_and_an_old_one_is_not(world):
-    m = lapsed_memory(world, "Pin the tool version in the lockfile before a release.", 10)
-    old = lapsed_memory(world, "Rotate the log files on the weekly schedule here.", 200)
+def test_a_lapsed_unconfirmed_transcript_memory_is_listed_and_an_old_one_is_not(mem_world):
+    m = lapsed_memory(mem_world, "Pin the tool version in the lockfile before a release.", 10)
+    old = lapsed_memory(mem_world, "Rotate the log files on the weekly schedule here.", 200)
     assert m.valid_until is not None and old.valid_until is not None
-    text = recorded_of(world)
+    text = recorded_of(mem_world)
     assert f"m:{m.handle}\tPin the tool version in the lockfile before a release." in text
     assert "Rotate the log files" not in text
 
 
-def test_a_refuted_memory_is_not_listed_and_the_lapse_window_is_60_days(world):
-    refuted = lapsed_memory(world, "Pin the tool version in the lockfile before a release.", 10)
+def test_a_refuted_memory_is_not_listed_and_the_lapse_window_is_60_days(mem_world):
+    refuted = lapsed_memory(mem_world, "Pin the tool version in the lockfile before a release.", 10)
     refuted.path.write_text(refuted.path.read_text().replace("status: active", "status: refuted"))
-    recent = lapsed_memory(world, "Rotate the log files on the weekly schedule here.", 59)
-    lapsed_memory(world, "Name the feature flags after their owner team.", 61)
-    text = recorded_of(world)
+    recent = lapsed_memory(mem_world, "Rotate the log files on the weekly schedule here.", 59)
+    lapsed_memory(mem_world, "Name the feature flags after their owner team.", 61)
+    text = recorded_of(mem_world)
     assert "Pin the tool version" not in text and "Name the feature flags" not in text
     assert f"m:{recent.handle}\tRotate the log files on the weekly schedule here." in text
 
 
-def test_a_missing_project_folder_is_a_usage_error(world):
-    world.project = world.tmp / "nowhere"
-    done = run(world, mode="never")
+def test_a_missing_project_folder_is_a_usage_error(mem_world):
+    mem_world.project = mem_world.tmp / "nowhere"
+    done = run(mem_world, mode="never")
     assert (
-        done.returncode == USAGE_EXIT and world.calls() == [] and len(done.stderr.splitlines()) == 1
+        done.returncode == USAGE_EXIT
+        and mem_world.calls() == []
+        and len(done.stderr.splitlines()) == 1
     )
-    assert not world.out.exists()
+    assert not mem_world.out.exists()
 
 
-def test_the_project_flag_wins_over_mem_project_and_only_its_name_is_recorded(world):
-    other = world.tmp / "other"
+def test_the_project_flag_wins_over_mem_project_and_only_its_name_is_recorded(mem_world):
+    other = mem_world.tmp / "other"
     other.mkdir()
     subprocess.run(["git", "init", "-q", str(other)], check=True)
-    subprocess.run(["git", "init", "-q", str(world.project)], check=True)
-    remember(world, claim="Always run the validator before a commit.")
-    copy = world.tmp / "recorded-copy.txt"
-    done = run(world, env={"MEM_PROJECT": str(other), "FAKE_COPY_RECORDED": str(copy)})
+    subprocess.run(["git", "init", "-q", str(mem_world.project)], check=True)
+    remember(mem_world, claim="Always run the validator before a commit.")
+    copy = mem_world.tmp / "recorded-copy.txt"
+    done = run(mem_world, env={"MEM_PROJECT": str(other), "FAKE_COPY_RECORDED": str(copy)})
     assert done.returncode == 0, done.stderr
     assert "Always run the validator" in copy.read_text()
-    assert result(world)["project"] == "project"
+    assert result(mem_world)["project"] == "project"
 
 
-def test_a_huge_instruction_file_is_read_only_up_to_the_cap(world, monkeypatch):
+def test_a_huge_instruction_file_is_read_only_up_to_the_cap(mem_world, monkeypatch):
     module = capture_entry
-    (world.project / "CLAUDE.md").write_text("x" * 100_000)
+    (mem_world.project / "CLAUDE.md").write_text("x" * 100_000)
     seen = []
     real = Path.open
 
@@ -433,64 +442,64 @@ def test_a_huge_instruction_file_is_read_only_up_to_the_cap(world, monkeypatch):
         return f
 
     monkeypatch.setattr(Path, "open", spy)
-    text, cut = module.rules_text(world.project)
+    text, cut = module.rules_text(mem_world.project)
     assert cut and seen and all(0 < n <= module.RULES_LIMIT + 1 for n in seen)
     assert text.count("x") == module.RULES_LIMIT
 
 
-def test_rules_hold_the_project_and_the_config_instruction_files(world):
-    (world.project / "CLAUDE.md").write_text("Project rule: keep the changelog current.\n")
-    (world.tmp / "config").mkdir()
-    (world.tmp / "config" / "CLAUDE.md").write_text("Owner rule: answer in Spanish.\n")
-    copy = world.tmp / "rules-copy.txt"
-    assert run(world, env={"FAKE_COPY_RULES": str(copy)}).returncode == 0
+def test_rules_hold_the_project_and_the_config_instruction_files(mem_world):
+    (mem_world.project / "CLAUDE.md").write_text("Project rule: keep the changelog current.\n")
+    (mem_world.tmp / "config").mkdir()
+    (mem_world.tmp / "config" / "CLAUDE.md").write_text("Owner rule: answer in Spanish.\n")
+    copy = mem_world.tmp / "rules-copy.txt"
+    assert run(mem_world, env={"FAKE_COPY_RULES": str(copy)}).returncode == 0
     text = copy.read_text()
     assert text.index("## CLAUDE.md\nProject rule: keep the changelog current.") < text.index(
         "## CLAUDE.md\nOwner rule: answer in Spanish."
     )
-    r = result(world)["extract"]
+    r = result(mem_world)["extract"]
     assert r["rules_chars"] == len(text) and r["rules_cut"] is False
 
 
-def test_no_rules_leaves_the_file_empty_and_none_found_too(world):
-    (world.project / "CLAUDE.md").write_text("Project rule: keep the changelog current.\n")
-    copy = world.tmp / "rules-copy.txt"
-    assert run(world, "--no-rules", env={"FAKE_COPY_RULES": str(copy)}).returncode == 0
-    assert not copy.read_text() and result(world)["extract"]["rules_chars"] == 0
-    (world.project / "CLAUDE.md").unlink()
-    assert run(world, env={"FAKE_COPY_RULES": str(copy)}).returncode == 0
+def test_no_rules_leaves_the_file_empty_and_none_found_too(mem_world):
+    (mem_world.project / "CLAUDE.md").write_text("Project rule: keep the changelog current.\n")
+    copy = mem_world.tmp / "rules-copy.txt"
+    assert run(mem_world, "--no-rules", env={"FAKE_COPY_RULES": str(copy)}).returncode == 0
+    assert not copy.read_text() and result(mem_world)["extract"]["rules_chars"] == 0
+    (mem_world.project / "CLAUDE.md").unlink()
+    assert run(mem_world, env={"FAKE_COPY_RULES": str(copy)}).returncode == 0
     assert not copy.read_text()
 
 
-def test_a_huge_rules_file_is_cut(world):
-    (world.project / "CLAUDE.md").write_text("x" * 100_000)
-    copy = world.tmp / "rules-copy.txt"
-    assert run(world, env={"FAKE_COPY_RULES": str(copy)}).returncode == 0
+def test_a_huge_rules_file_is_cut(mem_world):
+    (mem_world.project / "CLAUDE.md").write_text("x" * 100_000)
+    copy = mem_world.tmp / "rules-copy.txt"
+    assert run(mem_world, env={"FAKE_COPY_RULES": str(copy)}).returncode == 0
     text = copy.read_text()
     assert text.startswith("## CLAUDE.md\n") and text.rstrip("\n").endswith("\n[...] cut")
     assert text.count("x") == RULES_CHARS
-    r = result(world)["extract"]
+    r = result(mem_world)["extract"]
     assert r["rules_cut"] is True and r["rules_chars"] == len(text)
 
 
-def test_a_subfolder_of_a_git_project_reads_that_projects_memories(world):
-    subprocess.run(["git", "init", "-q", str(world.project)], check=True)
-    sub = world.project / "src" / "deep"
+def test_a_subfolder_of_a_git_project_reads_that_projects_memories(mem_world):
+    subprocess.run(["git", "init", "-q", str(mem_world.project)], check=True)
+    sub = mem_world.project / "src" / "deep"
     sub.mkdir(parents=True)
-    remember(world, claim="Always run the validator before a commit.")
-    world.project = sub
-    assert "Always run the validator" in recorded_of(world)
+    remember(mem_world, claim="Always run the validator before a commit.")
+    mem_world.project = sub
+    assert "Always run the validator" in recorded_of(mem_world)
 
 
-def test_same_as_reaches_the_result_and_the_brief_names_the_files(world):
+def test_same_as_reaches_the_result_and_the_brief_names_the_files(mem_world):
     claim = "Do not mock the database in this project's tests: a mock hid a broken migration."
-    handle = next(w for w in remember(world, claim=claim).split() if w.startswith("m:")).strip(
+    handle = next(w for w in remember(mem_world, claim=claim).split() if w.startswith("m:")).strip(
         ".,;:"
     )
-    world.cands.write_text(json.dumps([{**GOOD, "same_as": handle}]))
-    assert run(world).returncode == 0
-    assert result(world)["candidates"][0]["same_as"] == handle
-    prompt = world.calls()[0]["args"][world.calls()[0]["args"].index("-p") + 1]
+    mem_world.cands.write_text(json.dumps([{**GOOD, "same_as": handle}]))
+    assert run(mem_world).returncode == 0
+    assert result(mem_world)["candidates"][0]["same_as"] == handle
+    prompt = mem_world.calls()[0]["args"][mem_world.calls()[0]["args"].index("-p") + 1]
     assert "rules.txt" in prompt and '"same_as"' in prompt
 
 
@@ -552,19 +561,19 @@ def other_session(w, claim, origin=("--origin", "transcript"), weight="medium"):
     return handle_of(done.stdout)
 
 
-def test_a_new_lesson_is_written_with_its_fields(world):
-    done = go(world, [GOOD])
+def test_a_new_lesson_is_written_with_its_fields(mem_world):
+    done = go(mem_world, [GOOD])
     assert done.returncode == 0, done.stderr
-    w = written(world)
+    w = written(mem_world)
     assert len(w) == 1 and w[0]["outcome"] == "remembered" and w[0]["reason"] is None
     assert w[0]["claim"] == GOOD["claim"][:80]
-    listed = mem(world, "memories").stdout
+    listed = mem(mem_world, "memories").stdout
     assert (
         f"{w[0]['handle']}\t" in listed
         and "from transcript, unconfirmed" in listed
         and GOOD["claim"] in listed
     )
-    (path,) = files(world)
+    (path,) = files(mem_world)
     text = path.read_text()
     assert "reach: project" in text and "weight: medium" in text and "session abc" in text
     assert (
@@ -579,146 +588,152 @@ def test_a_new_lesson_is_written_with_its_fields(world):
 
 @needs_uv
 @pytest.mark.slow
-def test_write_works_as_a_process_calling_the_real_mem(world):
-    world.cands.write_text(json.dumps([GOOD]))
-    done = run_process(world, "--write")
+def test_write_works_as_a_process_calling_the_real_mem(mem_world):
+    mem_world.cands.write_text(json.dumps([GOOD]))
+    done = run_process(mem_world, "--write")
     assert done.returncode == 0, done.stderr
     assert done.stdout.endswith("written 1 new, 0 sightings, 0 skipped\n")
-    assert [w["outcome"] for w in written(world)] == ["remembered"] and len(files(world)) == 1
+    assert [w["outcome"] for w in written(mem_world)] == ["remembered"] and len(
+        files(mem_world)
+    ) == 1
 
 
-def test_same_as_adds_this_session_and_establishes_a_medium_record(world):
-    handle = other_session(world, GOOD["claim"])
-    before = files(world)
-    done = go(world, [{**GOOD, "same_as": handle}])
+def test_same_as_adds_this_session_and_establishes_a_medium_record(mem_world):
+    handle = other_session(mem_world, GOOD["claim"])
+    before = files(mem_world)
+    done = go(mem_world, [{**GOOD, "same_as": handle}])
     assert done.returncode == 0, done.stderr
-    assert written(world) == [
+    assert written(mem_world) == [
         {"claim": GOOD["claim"][:80], "outcome": "sighting", "handle": handle, "reason": None}
     ]
-    assert files(world) == before
+    assert files(mem_world) == before
     text = before[0].read_text()
     assert (
         "session abc" in text
         and "session other" in text
         and "Seen again (owner_correction)" in text
     )
-    assert "from transcript, unconfirmed" not in mem(world, "memories").stdout
+    assert "from transcript, unconfirmed" not in mem(mem_world, "memories").stdout
     assert "written 0 new, 1 sightings, 0 skipped" in done.stdout
 
 
-def test_a_second_run_counts_nothing_twice(world):
+def test_a_second_run_counts_nothing_twice(mem_world):
     first = go(
-        world,
+        mem_world,
         [GOOD, SECOND],
-        transcript_path=transcript(world.tmp / "sessions" / "abc.jsonl", OWNER_LINES),
+        transcript_path=transcript(mem_world.tmp / "sessions" / "abc.jsonl", OWNER_LINES),
     )
     assert first.returncode == 0, first.stderr
-    handles = [x["handle"] for x in written(world)]
-    assert [x["outcome"] for x in written(world)] == ["remembered", "remembered"]
-    snapshot = {p.name: p.read_text() for p in files(world)}
+    handles = [x["handle"] for x in written(mem_world)]
+    assert [x["outcome"] for x in written(mem_world)] == ["remembered", "remembered"]
+    snapshot = {p.name: p.read_text() for p in files(mem_world)}
     same_as = [{**GOOD, "same_as": handles[0]}, {**SECOND, "same_as": handles[1]}]
     for cands in (same_as, [GOOD, SECOND]):
-        again = go(world, cands, transcript_path=world.transcript)
+        again = go(mem_world, cands, transcript_path=mem_world.transcript)
         assert again.returncode == 0, again.stderr
-        assert [(x["outcome"], x["reason"]) for x in written(world)] == [
+        assert [(x["outcome"], x["reason"]) for x in written(mem_world)] == [
             ("skipped", "this session already counted")
         ] * 2
-        assert {p.name: p.read_text() for p in files(world)} == snapshot
+        assert {p.name: p.read_text() for p in files(mem_world)} == snapshot
         assert "written 0 new, 0 sightings, 2 skipped" in again.stdout
 
 
-def test_two_candidates_with_one_claim_count_once(world):
-    assert go(world, [GOOD, {**GOOD}]).returncode == 0
-    assert [(x["outcome"], x["reason"]) for x in written(world)] == [
+def test_two_candidates_with_one_claim_count_once(mem_world):
+    assert go(mem_world, [GOOD, {**GOOD}]).returncode == 0
+    assert [(x["outcome"], x["reason"]) for x in written(mem_world)] == [
         ("remembered", None),
         ("skipped", "this session already counted"),
     ]
-    assert len(files(world)) == 1
+    assert len(files(mem_world)) == 1
 
 
-def test_a_claim_the_owners_agent_wrote_by_hand_gains_this_session_once(world):
-    remember(world, claim=GOOD["claim"])
-    assert go(world, [GOOD]).returncode == 0
-    assert [(x["outcome"], x["reason"]) for x in written(world)] == [("sighting", None)]
-    after = files(world)[0].read_text()
+def test_a_claim_the_owners_agent_wrote_by_hand_gains_this_session_once(mem_world):
+    remember(mem_world, claim=GOOD["claim"])
+    assert go(mem_world, [GOOD]).returncode == 0
+    assert [(x["outcome"], x["reason"]) for x in written(mem_world)] == [("sighting", None)]
+    after = files(mem_world)[0].read_text()
     assert after.count("session abc") == 1
-    assert go(world, [GOOD]).returncode == 0
-    assert [(x["outcome"], x["reason"]) for x in written(world)] == [
+    assert go(mem_world, [GOOD]).returncode == 0
+    assert [(x["outcome"], x["reason"]) for x in written(mem_world)] == [
         ("skipped", "this session already counted")
     ]
-    assert files(world)[0].read_text() == after
+    assert files(mem_world)[0].read_text() == after
 
 
-def test_the_same_claim_from_another_session_without_same_as_is_a_sighting(world):
-    handle = other_session(world, GOOD["claim"], weight="strong")
-    assert go(world, [GOOD]).returncode == 0
-    assert [(x["outcome"], x["handle"]) for x in written(world)] == [("sighting", handle)]
-    assert "session abc" in files(world)[0].read_text() and len(files(world)) == 1
+def test_the_same_claim_from_another_session_without_same_as_is_a_sighting(mem_world):
+    handle = other_session(mem_world, GOOD["claim"], weight="strong")
+    assert go(mem_world, [GOOD]).returncode == 0
+    assert [(x["outcome"], x["handle"]) for x in written(mem_world)] == [("sighting", handle)]
+    assert "session abc" in files(mem_world)[0].read_text() and len(files(mem_world)) == 1
 
 
-def test_a_secret_is_refused_and_the_next_candidate_is_still_written(world):
+def test_a_secret_is_refused_and_the_next_candidate_is_still_written(mem_world):
     secret = {
         **GOOD,
         "claim": f"Do not paste {TOKEN} into a test: it was leaked once in a log of this project.",
     }
     done = go(
-        world,
+        mem_world,
         [secret, SECOND],
-        transcript_path=transcript(world.tmp / "sessions" / "abc.jsonl", OWNER_LINES),
+        transcript_path=transcript(mem_world.tmp / "sessions" / "abc.jsonl", OWNER_LINES),
     )
     assert done.returncode == 0, done.stderr
-    r = result(world)
+    r = result(mem_world)
     if not r["candidates"] or r["candidates"][0]["claim"] != secret["claim"]:
         pytest.skip("capture.validate drops the token before it reaches --write")
-    assert [(x["outcome"], x["reason"]) for x in written(world)] == [
+    assert [(x["outcome"], x["reason"]) for x in written(mem_world)] == [
         ("skipped", "refused: a secret"),
         ("remembered", None),
     ]
-    assert len(files(world)) == 1 and TOKEN not in files(world)[0].read_text()
+    assert len(files(mem_world)) == 1 and TOKEN not in files(mem_world)[0].read_text()
 
 
-def test_a_claim_starting_with_a_dash_is_written(world):
+def test_a_claim_starting_with_a_dash_is_written(mem_world):
     dashed = {
         **GOOD,
         "claim": "- Do not mock the database in this project's tests: a mock hid a broken migration.",
     }
-    assert go(world, [dashed]).returncode == 0
-    assert written(world)[0]["outcome"] == "remembered", written(world)
+    assert go(mem_world, [dashed]).returncode == 0
+    assert written(mem_world)[0]["outcome"] == "remembered", written(mem_world)
 
 
-def test_a_subfolder_writes_into_the_project_roots_memory(world):
-    subprocess.run(["git", "init", "-q", str(world.project)], check=True)
-    sub = world.project / "src" / "deep"
+def test_a_subfolder_writes_into_the_project_roots_memory(mem_world):
+    subprocess.run(["git", "init", "-q", str(mem_world.project)], check=True)
+    sub = mem_world.project / "src" / "deep"
     sub.mkdir(parents=True)
-    root = world.project
-    world.project = sub
-    assert go(world, [GOOD]).returncode == 0
-    assert written(world)[0]["outcome"] == "remembered"
+    root = mem_world.project
+    mem_world.project = sub
+    assert go(mem_world, [GOOD]).returncode == 0
+    assert written(mem_world)[0]["outcome"] == "remembered"
     assert len(list((root / ".memory").glob("*.md"))) == 1 and not (sub / ".memory").exists()
 
 
-def test_without_write_nothing_is_stored(world):
-    done = run(world)
+def test_without_write_nothing_is_stored(mem_world):
+    done = run(mem_world)
     assert done.returncode == 0, done.stderr
-    assert "written" not in result(world) and files(world) == [] and "written" not in done.stdout
+    assert (
+        "written" not in result(mem_world)
+        and files(mem_world) == []
+        and "written" not in done.stdout
+    )
 
 
-def test_a_failing_mem_is_a_skipped_outcome_and_not_a_failed_run(world):
-    (world.project / ".memory").write_text("a file where the memory folder should be")
+def test_a_failing_mem_is_a_skipped_outcome_and_not_a_failed_run(mem_world):
+    (mem_world.project / ".memory").write_text("a file where the memory folder should be")
     done = go(
-        world,
+        mem_world,
         [GOOD, SECOND],
-        transcript_path=transcript(world.tmp / "sessions" / "abc.jsonl", OWNER_LINES),
+        transcript_path=transcript(mem_world.tmp / "sessions" / "abc.jsonl", OWNER_LINES),
     )
     assert done.returncode == 0, done.stderr
-    assert [(x["outcome"], x["handle"]) for x in written(world)] == [("skipped", None)] * 2
-    assert all(x["reason"].startswith("mem failed (") for x in written(world))
+    assert [(x["outcome"], x["handle"]) for x in written(mem_world)] == [("skipped", None)] * 2
+    assert all(x["reason"].startswith("mem failed (") for x in written(mem_world))
     assert "written 0 new, 0 sightings, 2 skipped" in done.stdout
 
 
-def test_a_sighting_never_lands_on_a_global_record(world):
-    remember(world, claim=GOOD["claim"])
-    (project_file,) = files(world)
+def test_a_sighting_never_lands_on_a_global_record(mem_world):
+    remember(mem_world, claim=GOOD["claim"])
+    (project_file,) = files(mem_world)
     gmem = Path(os.environ["MEM_MEMORIES"])
     g = records.write_memory(
         gmem, "global", kind="lesson", claim=GOOD["claim"], body="", today=datetime.date.today()
@@ -726,13 +741,13 @@ def test_a_sighting_never_lands_on_a_global_record(world):
     assert g.handle == project_file.stem
     before = g.path.read_text()
     done = go(
-        world, [GOOD], env={"FAKE_DELETE": str(project_file)}
+        mem_world, [GOOD], env={"FAKE_DELETE": str(project_file)}
     )  # the record leaves the project after validation
     assert done.returncode == 0, done.stderr
-    assert [(x["outcome"], x["reason"]) for x in written(world)] == [
+    assert [(x["outcome"], x["reason"]) for x in written(mem_world)] == [
         ("skipped", "not a memory of this project any more")
     ]
-    assert g.path.read_text() == before and files(world) == []
+    assert g.path.read_text() == before and files(mem_world) == []
 
 
 def global_lesson(
@@ -751,42 +766,42 @@ def global_lesson(
     )
 
 
-def test_the_list_names_global_transcript_records_and_keeps_the_others_general(world):
+def test_the_list_names_global_transcript_records_and_keeps_the_others_general(mem_world):
     quarantined = global_lesson()
     plain = global_lesson(
         "Briefs for subagents must carry their own acceptance criteria.", origin=None
     )
     assert records.quarantined(quarantined)
-    lines = recorded_of(world).splitlines()
+    lines = recorded_of(mem_world).splitlines()
     assert f"g:{quarantined.handle}\t{GOOD['claim']}" in lines
     assert "(general)\tBriefs for subagents must carry their own acceptance criteria." in lines
     assert not any(l.startswith(f"g:{plain.handle}") for l in lines)
 
 
-def test_a_sighting_is_added_to_a_global_record_with_the_project_key_and_no_evidence(world):
+def test_a_sighting_is_added_to_a_global_record_with_the_project_key_and_no_evidence(mem_world):
     g = global_lesson()
     env = {"MEM_COUNT_TEMP_PROJECTS": "1"}
-    done = go(world, [{**GOOD, "same_as": f"g:{g.handle}"}], env=env)
+    done = go(mem_world, [{**GOOD, "same_as": f"g:{g.handle}"}], env=env)
     assert done.returncode == 0, done.stderr
-    assert [(x["outcome"], x["reason"]) for x in written(world)] == [("sighting", None)]
+    assert [(x["outcome"], x["reason"]) for x in written(mem_world)] == [("sighting", None)]
     text = g.path.read_text()
-    assert f"session abc project {records.project_key(world.project)}" in text
+    assert f"session abc project {records.project_key(mem_world.project)}" in text
     assert "Seen again (owner_correction)." in text
     assert GOOD["evidence"] not in text and "OWNER" not in text
-    again = go(world, [{**GOOD, "same_as": f"g:{g.handle}"}], env=env)
+    again = go(mem_world, [{**GOOD, "same_as": f"g:{g.handle}"}], env=env)
     assert again.returncode == 0, again.stderr
-    assert [(x["outcome"], x["reason"]) for x in written(world)] == [
+    assert [(x["outcome"], x["reason"]) for x in written(mem_world)] == [
         ("skipped", "this session already counted")
     ]
 
 
-def test_a_temporary_project_adds_no_sighting_to_a_global_record(world, monkeypatch):
+def test_a_temporary_project_adds_no_sighting_to_a_global_record(mem_world, monkeypatch):
     monkeypatch.delenv("MEM_COUNT_TEMP_PROJECTS", raising=False)
     g = global_lesson()
     before = g.path.read_text()
-    done = go(world, [{**GOOD, "same_as": f"g:{g.handle}"}])
+    done = go(mem_world, [{**GOOD, "same_as": f"g:{g.handle}"}])
     assert done.returncode == 0, done.stderr
-    assert [(x["outcome"], x["reason"]) for x in written(world)] == [
+    assert [(x["outcome"], x["reason"]) for x in written(mem_world)] == [
         ("skipped", "a temporary project")
     ]
     assert g.path.read_text() == before
@@ -816,7 +831,7 @@ def lapsed_global(claim, days_ago, status="active"):
     )
 
 
-def test_global_transcript_records_are_listed_by_their_lapse_and_state(world):
+def test_global_transcript_records_are_listed_by_their_lapse_and_state(mem_world):
     near = lapsed_global("Pin the tool version in the lockfile before a release.", 10)
     lapsed_global("Rotate the log files on the weekly schedule here.", 61)
     gone = lapsed_global("Name the feature flags after their owner team.", 10)
@@ -832,7 +847,7 @@ def test_global_transcript_records_are_listed_by_their_lapse_and_state(world):
     assert records.load_memories(
         Path(os.environ["MEM_MEMORIES"]), "global"
     )  # the broken file is read, with an error
-    text = recorded_of(world)
+    text = recorded_of(mem_world)
     assert f"g:{near.handle}\tPin the tool version in the lockfile before a release." in text
     for claim in (
         "Rotate the log files",
@@ -843,28 +858,30 @@ def test_global_transcript_records_are_listed_by_their_lapse_and_state(world):
         assert claim not in text, claim
 
 
-def apply_direct(world, monkeypatch, handle, mem=None):
+def apply_direct(mem_world, monkeypatch, handle, mem=None):
     mod = _load_module(monkeypatch)
     if mem is not None:
         monkeypatch.setattr(mod, "MEM", mem)
     monkeypatch.setenv("MEM_COUNT_TEMP_PROJECTS", "1")
     item = {**GOOD, "same_as": f"g:{handle}"}
-    return mod.apply_one(item, "session abc", {**os.environ, "MEM_PROJECT": str(world.project)})
+    return mod.apply_one(item, "session abc", {**os.environ, "MEM_PROJECT": str(mem_world.project)})
 
 
-def script(world, body):
-    path = world.tmp / "fake-mem"
+def script(mem_world, body):
+    path = mem_world.tmp / "fake-mem"
     path.write_text("#!/bin/sh\n" + body + "\n")
     path.chmod(0o755)
     return path
 
 
-def test_a_global_record_removed_after_the_list_is_skipped_without_calling_mem(world, monkeypatch):
+def test_a_global_record_removed_after_the_list_is_skipped_without_calling_mem(
+    mem_world, monkeypatch
+):
     g = global_lesson()
     g.path.unlink()
-    marker = world.tmp / "called"
-    fake = script(world, f"touch {marker}")
-    assert apply_direct(world, monkeypatch, g.handle, fake) == (
+    marker = mem_world.tmp / "called"
+    fake = script(mem_world, f"touch {marker}")
+    assert apply_direct(mem_world, monkeypatch, g.handle, fake) == (
         "skipped",
         None,
         "not a global memory any more",
@@ -872,12 +889,12 @@ def test_a_global_record_removed_after_the_list_is_skipped_without_calling_mem(w
     assert not marker.exists()
 
 
-def test_a_superseded_global_record_is_skipped_without_calling_mem(world, monkeypatch):
+def test_a_superseded_global_record_is_skipped_without_calling_mem(mem_world, monkeypatch):
     g = global_lesson()
     records.update(g, datetime.date.today(), status="superseded")
-    marker = world.tmp / "called"
-    fake = script(world, f"touch {marker}")
-    assert apply_direct(world, monkeypatch, g.handle, fake) == (
+    marker = mem_world.tmp / "called"
+    fake = script(mem_world, f"touch {marker}")
+    assert apply_direct(mem_world, monkeypatch, g.handle, fake) == (
         "skipped",
         None,
         "not a global memory any more",
@@ -885,52 +902,58 @@ def test_a_superseded_global_record_is_skipped_without_calling_mem(world, monkey
     assert not marker.exists()
 
 
-def test_the_brief_keeps_its_leave_out_rule(world, monkeypatch):
+def test_the_brief_keeps_its_leave_out_rule(mem_world, monkeypatch):
     brief = _load_module(monkeypatch).BRIEF
     assert "what the code, the git history or the project's documents already state" in brief
     assert "Only what a (general) line" not in brief
 
 
-def test_a_global_sighting_reports_the_exit_code_of_a_failing_mem(world, monkeypatch):
+def test_a_global_sighting_reports_the_exit_code_of_a_failing_mem(mem_world, monkeypatch):
     g = global_lesson()
     for code in (2, 4):
-        fake = script(world, f"exit {code}")
-        assert apply_direct(world, monkeypatch, g.handle, fake) == (
+        fake = script(mem_world, f"exit {code}")
+        assert apply_direct(mem_world, monkeypatch, g.handle, fake) == (
             "skipped",
             None,
             f"mem failed ({code})",
         )
-    assert apply_direct(world, monkeypatch, g.handle, script(world, "exit 3")) == (
+    assert apply_direct(mem_world, monkeypatch, g.handle, script(mem_world, "exit 3")) == (
         "skipped",
         None,
         "this session already counted",
     )
 
 
-def test_a_global_sighting_with_a_mem_that_cannot_run_is_skipped(world, monkeypatch):
+def test_a_global_sighting_with_a_mem_that_cannot_run_is_skipped(mem_world, monkeypatch):
     g = global_lesson()
-    result_ = apply_direct(world, monkeypatch, g.handle, world.tmp / "no-such-mem")
+    result_ = apply_direct(mem_world, monkeypatch, g.handle, mem_world.tmp / "no-such-mem")
     assert result_ == ("skipped", None, "mem could not run")
 
 
-def test_a_vanished_global_record_is_skipped(world):
+def test_a_vanished_global_record_is_skipped(mem_world):
     g = global_lesson()
     g.path.unlink()
-    done = go(world, [{**GOOD, "same_as": "g:" + g.handle}], env={"MEM_COUNT_TEMP_PROJECTS": "1"})
+    done = go(
+        mem_world, [{**GOOD, "same_as": "g:" + g.handle}], env={"MEM_COUNT_TEMP_PROJECTS": "1"}
+    )
     assert done.returncode == 0, done.stderr
     # the candidate is dropped by validation (not in the list) or skipped at apply time: never written anywhere
-    assert [x["outcome"] for x in written(world)] in ([], ["skipped"]) and files(world) == []
+    assert [x["outcome"] for x in written(mem_world)] in ([], ["skipped"]) and files(
+        mem_world
+    ) == []
 
 
-def test_an_m_handle_never_reaches_a_global_record(world):
+def test_an_m_handle_never_reaches_a_global_record(mem_world):
     g = global_lesson()
     before = g.path.read_text()
-    done = go(world, [{**GOOD, "same_as": f"m:{g.handle}"}], env={"MEM_COUNT_TEMP_PROJECTS": "1"})
+    done = go(
+        mem_world, [{**GOOD, "same_as": f"m:{g.handle}"}], env={"MEM_COUNT_TEMP_PROJECTS": "1"}
+    )
     assert done.returncode == 0, done.stderr
-    assert g.path.read_text() == before and files(world) == []
+    assert g.path.read_text() == before and files(mem_world) == []
 
 
-def test_one_odd_candidate_does_not_stop_the_run(world):
+def test_one_odd_candidate_does_not_stop_the_run(mem_world):
     third = {
         **GOOD,
         "claim": "Keep the fixtures small: a huge one made the suite crawl for a week.",
@@ -940,53 +963,71 @@ def test_one_odd_candidate_does_not_stop_the_run(world):
     odd = {**SECOND, "claim": CLAIM2 + " \ud800"}
     owners = (OWNER, OWNER2, "Also keep the fixtures small, they were slow last week.")
     done = go(
-        world,
+        mem_world,
         [GOOD, odd, third],
-        transcript_path=transcript(world.tmp / "sessions" / "abc.jsonl", owners),
+        transcript_path=transcript(mem_world.tmp / "sessions" / "abc.jsonl", owners),
     )
     assert done.returncode == 0, done.stderr
-    assert [x["outcome"] for x in written(world)] == ["remembered", "remembered", "remembered"]
-    assert len(files(world)) == WRITTEN_THREE
+    assert [x["outcome"] for x in written(mem_world)] == ["remembered", "remembered", "remembered"]
+    assert len(files(mem_world)) == WRITTEN_THREE
 
 
-def test_run_forward_reports_more(world):
-    transcript(world.transcript, [f"{i} " + "x" * 1900 for i in range(100)] + [OWNER])
-    total = len(world.transcript.read_text().splitlines())
-    assert run(world, "--forward").returncode == 0
-    r = result(world)
+def test_run_forward_reports_more(mem_world):
+    transcript(mem_world.transcript, [f"{i} " + "x" * 1900 for i in range(100)] + [OWNER])
+    total = len(mem_world.transcript.read_text().splitlines())
+    assert run(mem_world, "--forward").returncode == 0
+    r = result(mem_world)
     assert r["lines"][1] < total and r["extract"]["more"] is True
-    assert run(world).returncode == 0
-    assert result(world)["extract"]["more"] is False
+    assert run(mem_world).returncode == 0
+    assert result(mem_world)["extract"]["more"] is False
 
 
-def test_run_window_is_importable_and_quiet(world, capsys, monkeypatch):
+def test_run_window_is_importable_and_quiet(mem_world, capsys, monkeypatch):
     mod = capture_entry
-    transcript(world.transcript, [OWNER, "go on"])
+    transcript(mem_world.transcript, [OWNER, "go on"])
     result_dict, code = mod.run_window(
-        world.transcript, world.out, world.project, 0, "haiku", 0.25, None, False, False, quiet=True
+        mem_world.transcript,
+        mem_world.out,
+        mem_world.project,
+        0,
+        "haiku",
+        0.25,
+        None,
+        False,
+        False,
+        quiet=True,
     )
     assert code == 0 and result_dict["reason"] == "too short"
-    assert not capsys.readouterr().out and result(world)["reason"] == "too short"
+    assert not capsys.readouterr().out and result(mem_world)["reason"] == "too short"
 
 
 def _load_module(monkeypatch):
     return capture_entry
 
 
-def test_run_window_allow_out_in_repo_only_skips_the_repository_refusal(world, monkeypatch):
+def test_run_window_allow_out_in_repo_only_skips_the_repository_refusal(mem_world, monkeypatch):
     mod = _load_module(monkeypatch)
-    transcript(world.transcript, [OWNER, "go on"])
-    repo = world.tmp / "repo"
+    transcript(mem_world.transcript, [OWNER, "go on"])
+    repo = mem_world.tmp / "repo"
     (repo / ".git").mkdir(parents=True)
     out = repo / "deep" / "out.json"
     refused, code = mod.run_window(
-        world.transcript, out, world.project, 0, "haiku", 0.25, None, False, False, quiet=True
+        mem_world.transcript,
+        out,
+        mem_world.project,
+        0,
+        "haiku",
+        0.25,
+        None,
+        False,
+        False,
+        quiet=True,
     )
     assert code == 1 and "inside a repository" in refused["reason"] and not out.exists()
     allowed, code = mod.run_window(
-        world.transcript,
+        mem_world.transcript,
         out,
-        world.project,
+        mem_world.project,
         0,
         "haiku",
         0.25,
@@ -1003,16 +1044,16 @@ def test_run_window_allow_out_in_repo_only_skips_the_repository_refusal(world, m
     )
 
 
-def test_run_window_refuses_a_symlinked_out_even_when_allowed(world, monkeypatch):
+def test_run_window_refuses_a_symlinked_out_even_when_allowed(mem_world, monkeypatch):
     mod = _load_module(monkeypatch)
-    transcript(world.transcript, [OWNER, "go on"])
-    target = world.tmp / "target.json"
-    link = world.tmp / "link.json"
+    transcript(mem_world.transcript, [OWNER, "go on"])
+    target = mem_world.tmp / "target.json"
+    link = mem_world.tmp / "link.json"
     link.symlink_to(target)
     refused, code = mod.run_window(
-        world.transcript,
+        mem_world.transcript,
         link,
-        world.project,
+        mem_world.project,
         0,
         "haiku",
         0.25,
@@ -1026,12 +1067,12 @@ def test_run_window_refuses_a_symlinked_out_even_when_allowed(world, monkeypatch
     assert not target.exists()
 
 
-def test_run_window_early_refusal_carries_the_printed_text(world, capsys, monkeypatch):
+def test_run_window_early_refusal_carries_the_printed_text(mem_world, capsys, monkeypatch):
     mod = _load_module(monkeypatch)
     refused, code = mod.run_window(
-        world.transcript,
-        world.out,
-        world.tmp / "missing",
+        mem_world.transcript,
+        mem_world.out,
+        mem_world.tmp / "missing",
         0,
         "haiku",
         0.25,
@@ -1044,11 +1085,11 @@ def test_run_window_early_refusal_carries_the_printed_text(world, capsys, monkey
     assert capsys.readouterr().err == f"mem-capture: {refused['reason']}\n"
 
 
-def test_capture_passes_signal_and_transcript_day(world):
+def test_capture_passes_signal_and_transcript_day(mem_world):
     old = (datetime.datetime.now() - datetime.timedelta(days=3)).timestamp()
-    os.utime(world.transcript, (old, old))
+    os.utime(mem_world.transcript, (old, old))
     day = datetime.date.fromtimestamp(old)
-    known = other_session(world, "Always run the linter before the tests.")
+    known = other_session(mem_world, "Always run the linter before the tests.")
     cands = [
         {
             **GOOD,
@@ -1058,11 +1099,11 @@ def test_capture_passes_signal_and_transcript_day(world):
         },
         {**GOOD, "signal": "effective_practice", "claim": "Pin the tool version in the lockfile."},
     ]
-    done = go(world, cands)
+    done = go(mem_world, cands)
     assert done.returncode == 0, done.stderr
-    assert [x["outcome"] for x in written(world)] == ["sighting", "remembered"]
+    assert [x["outcome"] for x in written(mem_world)] == ["sighting", "remembered"]
     by_claim = {
-        m.claim: m for m in records.load_memories(records.project_dir(world.project), "project")
+        m.claim: m for m in records.load_memories(records.project_dir(mem_world.project), "project")
     }
     assert by_claim["Always run the linter before the tests."].log == [
         f"{day.isoformat()} session abc failed"
@@ -1073,33 +1114,33 @@ def test_capture_passes_signal_and_transcript_day(world):
 
 
 @pytest.mark.parametrize("by_handle", [False, True])
-def test_capture_reports_a_new_case_of_a_counted_session(world, by_handle):
+def test_capture_reports_a_new_case_of_a_counted_session(mem_world, by_handle):
     rework = {**GOOD, "signal": "rework"}
-    assert go(world, [rework]).returncode == 0
-    [first] = written(world)
+    assert go(mem_world, [rework]).returncode == 0
+    [first] = written(mem_world)
     assert first["outcome"] == "remembered"
     again = {
         **GOOD,
         "signal": "effective_practice",
         "same_as": first["handle"] if by_handle else None,
     }
-    done = go(world, [again], transcript_path=world.transcript)
+    done = go(mem_world, [again], transcript_path=mem_world.transcript)
     assert done.returncode == 0, done.stderr
-    assert [(x["outcome"], x["reason"]) for x in written(world)] == [("sighting", None)]
+    assert [(x["outcome"], x["reason"]) for x in written(mem_world)] == [("sighting", None)]
     assert "written 0 new, 1 sightings, 0 skipped" in done.stdout
-    [m] = records.load_memories(world.project / ".memory", "project")
+    [m] = records.load_memories(mem_world.project / ".memory", "project")
     assert len(m.sources) == 1 and [c.outcome for c in records.cases(m)] == ["failed", "worked"]
-    go(world, [again], transcript_path=world.transcript)
-    assert [(x["outcome"], x["reason"]) for x in written(world)] == [
+    go(mem_world, [again], transcript_path=mem_world.transcript)
+    assert [(x["outcome"], x["reason"]) for x in written(mem_world)] == [
         ("skipped", "this session already counted")
     ]
 
 
-def test_capture_records_a_case_on_a_general_lesson(world):
+def test_capture_records_a_case_on_a_general_lesson(mem_world):
     g = global_lesson()
-    os.utime(world.transcript, (0, datetime.datetime(2026, 11, 20, 12).timestamp()))
+    os.utime(mem_world.transcript, (0, datetime.datetime(2026, 11, 20, 12).timestamp()))
     done = go(
-        world,
+        mem_world,
         [{**GOOD, "signal": "effective_practice", "same_as": f"g:{g.handle}"}],
         env={"MEM_COUNT_TEMP_PROJECTS": "1"},
     )

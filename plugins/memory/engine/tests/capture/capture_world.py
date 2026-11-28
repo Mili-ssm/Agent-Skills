@@ -12,8 +12,8 @@ import pytest
 from capture import state as capture_state
 from core import jobs
 from entry import capture as capture_entry
-from support.capture import SPEC, hook, mem_run
-from support.launch import dispatch_mem, run_entry
+from support.capture import SPEC, hook
+from support.launch import dispatch_mem, mem_run, run_entry
 from support.paths import PLUGIN
 
 CAPTURE = [sys.executable, str(PLUGIN / "engine" / "run.py"), "--bin", "mem-capture"]

@@ -6,8 +6,6 @@ Shared helpers live in `support/` (across folders) or in the folder's `<name>_wo
 import ast
 from pathlib import Path
 
-import pytest
-
 TESTS = Path(__file__).resolve().parent.parent
 
 _DYNAMIC_IMPORTERS = {"import_module", "__import__"}
@@ -31,8 +29,8 @@ def _imported_modules(tree: ast.AST) -> set[str]:
         elif isinstance(node, ast.ImportFrom):
             if node.module:
                 found.add(node.module)
-            else:  # `from . import test_z` names the module in the alias
-                found.update(alias.name for alias in node.names)
+            # `from capture import test_z` and `from . import test_z` name the module in the alias
+            found.update(alias.name for alias in node.names)
         elif isinstance(node, ast.Call):
             found.update(_dynamic_import(node))
     return found
@@ -57,7 +55,6 @@ def _edges() -> set[tuple[str, str]]:
     return edges
 
 
-@pytest.mark.slow
 def test_test_modules_import_no_test_module():
     found = sorted(_edges())
     assert not found, (

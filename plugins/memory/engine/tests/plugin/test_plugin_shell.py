@@ -12,6 +12,7 @@ from core import store_git
 from session import handoff
 from support.capture import FAKE, world
 from support.capture import hook as capture_hook
+from support.markers import needs_uv
 from support.paths import ENGINE, PLUGIN
 from support.store import FULL_TAIL, NOTE
 
@@ -19,8 +20,6 @@ __all__ = ["world"]  # re-exported: pytest finds the fixture in this module by i
 
 MEM = PLUGIN / "bin" / "mem"
 HOOK = PLUGIN / "hooks" / "session-env.sh"
-
-needs_uv = pytest.mark.skipif(shutil.which("uv") is None, reason="uv is not installed")
 
 
 def run(

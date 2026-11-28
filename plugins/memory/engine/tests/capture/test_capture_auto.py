@@ -26,7 +26,8 @@ from capture_world import (
     window,
 )
 from core import jobs
-from support.capture import GOOD, SPEC, entry, hook, lines_for, mem, needs_uv
+from support.capture import GOOD, SPEC, entry, hook, lines_for, mem
+from support.markers import needs_uv
 from support.paths import PLUGIN
 
 MEM = PLUGIN / "bin" / "mem"

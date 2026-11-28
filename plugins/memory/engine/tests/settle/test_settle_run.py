@@ -15,7 +15,6 @@ from settle_world import (
     NEW,
     OLD,
     calls,
-    needs_uv,
     on,
     put,
     remember,
@@ -28,6 +27,7 @@ from settle_world import (
     wait_status,
     world,
 )
+from support.markers import needs_uv
 from support.paths import PLUGIN
 
 __all__ = ["on", "world"]  # re-exported: pytest finds these fixtures in this module by their names

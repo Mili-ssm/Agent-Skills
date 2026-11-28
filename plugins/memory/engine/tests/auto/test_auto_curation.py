@@ -3,7 +3,6 @@
 import importlib
 import json
 import os
-import shutil
 import stat
 import subprocess
 import sys
@@ -15,6 +14,7 @@ import mem
 import pytest
 from commands import hooks
 from core import auto_state, jobs
+from support.markers import needs_uv
 from support.paths import PLUGIN
 from synthesize import pipeline as sp
 
@@ -24,7 +24,6 @@ RETURN_LIMIT = 5  # seconds a hook may take to return: the run must be detached
 AUTO = [sys.executable, str(PLUGIN / "engine" / "run.py"), "--bin", "mem-auto"]
 SESSION_END = PLUGIN / "hooks" / "session-end.sh"
 
-needs_uv = pytest.mark.skipif(shutil.which("uv") is None, reason="uv is not installed")
 pytestmark = [pytest.mark.slow, needs_uv]
 
 FAKE = """#!/bin/sh
