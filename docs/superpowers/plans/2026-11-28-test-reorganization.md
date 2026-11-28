@@ -45,9 +45,9 @@ Status: in progress · Date: 2026-11-28 · Parent: [test practices plan](2026-11
 **Interfaces:**
 - Produces: tests never see `GIT_DIR`, `GIT_WORK_TREE`, `GIT_INDEX_FILE` or session variables, whatever the caller's environment.
 
-- [ ] **Step 1: Failing tests**: `test_git_env_is_dropped` (with `GIT_DIR` set to a sentinel repo before the session, a test that runs `git init`, `commit`, `tag` in `tmp_path` leaves the sentinel repo's refs, tags and reflog unchanged); `test_session_vars_are_dropped` (engine). Run them with `GIT_DIR=<sentinel>/.git` exported; Expected: FAIL.
-- [ ] **Step 2: Implement** the conftest and pre-push changes; Expected: PASS; both suites green.
-- [ ] **Step 3: Commit** `test: tests never inherit git or session environment`.
+- [x] **Step 1: Failing tests**: `test_git_env_is_dropped` (with `GIT_DIR` set to a sentinel repo before the session, a test that runs `git init`, `commit`, `tag` in `tmp_path` leaves the sentinel repo's refs, tags and reflog unchanged); `test_session_vars_are_dropped` (engine). Run them with `GIT_DIR=<sentinel>/.git` exported; Expected: FAIL.
+- [x] **Step 2: Implement** the conftest and pre-push changes; Expected: PASS; both suites green.
+- [x] **Step 3: Commit** `test: tests never inherit git or session environment`.
 
 ### Task 2: Release gate tests (audit T1–T4)
 
@@ -57,9 +57,9 @@ Status: in progress · Date: 2026-11-28 · Parent: [test practices plan](2026-11
 **Interfaces:**
 - Consumes: `validate.latest_tag(name: str, stdout: str) -> tuple[str, str] | None`, `validate.check_tag_manifest(manifest, tag, tag_version, errors) -> None`, `validate.check_release_tag(name, version, errors) -> None`, module global `validate.ROOT` (every test points it at a temp repo).
 
-- [ ] **Step 1: Write the tests** from `functional.md` § 5 rows T1–T4 exactly (inputs and expected values given there): `test_latest_tag_picks_highest_semver_of_its_plugin` (parametrize T1), `test_release_tag_decision_table` (parametrize T2 a–e), `test_tag_manifest_mismatch_is_reported` (T3, three cases), `test_release_tag_outside_git_reports_error` (T4).
-- [ ] **Step 2: Prove they can fail**: replace the body of `check_release_tag`, then of `latest_tag`, with `return None`; run `uv run --with pytest pytest scripts/tests/test_validate.py -q -k "release or tag"`; Expected: the matching tests FAIL. Undo each temporary edit; Expected: `git diff scripts/validate.py` prints nothing.
-- [ ] **Step 3:** `uv run --with pytest pytest scripts/tests -q` all pass; commit `test(scripts): release gate (latest_tag, check_tag_manifest, check_release_tag)`.
+- [x] **Step 1: Write the tests** from `functional.md` § 5 rows T1–T4 exactly (inputs and expected values given there): `test_latest_tag_picks_highest_semver_of_its_plugin` (parametrize T1), `test_release_tag_decision_table` (parametrize T2 a–e), `test_tag_manifest_mismatch_is_reported` (T3, three cases), `test_release_tag_outside_git_reports_error` (T4).
+- [x] **Step 2: Prove they can fail**: replace the body of `check_release_tag`, then of `latest_tag`, with `return None`; run `uv run --with pytest pytest scripts/tests/test_validate.py -q -k "release or tag"`; Expected: the matching tests FAIL. Undo each temporary edit; Expected: `git diff scripts/validate.py` prints nothing.
+- [x] **Step 3:** `uv run --with pytest pytest scripts/tests -q` all pass; commit `test(scripts): release gate (latest_tag, check_tag_manifest, check_release_tag)`.
 
 ### Task 3: Suite configurations and the test import rule
 
@@ -71,9 +71,9 @@ Status: in progress · Date: 2026-11-28 · Parent: [test practices plan](2026-11
 **Interfaces:**
 - Produces: marker `slow`; `test_tree_imports.ALLOWED: frozenset[tuple[str, str]]` (importer file relative to `tests/`, imported module), which only shrinks.
 
-- [ ] **Step 1: Configs.** Each `pytest.ini`: `[pytest]`, `strict = true` (pytest 9.2: strict config, markers, xfail and parametrize ids), `testpaths = .`, `addopts = -ra`, `markers = slow: spawns an interpreter or takes 1 s or more`; the engine one adds `pythonpath = . ..`. `strict` stops collection at `test_nonnegative_finite_spend_is_known` (`1.25` and `"1.25"` share an id): give its cases explicit ids and list that rename in the commit body. Expected: each suite's pass count equals the baseline; `pytest` run inside each suite folder collects only that suite.
-- [ ] **Step 2: Import rule, red first.** `test_tree_imports.py`: an AST scan of `tests/**/*.py` collecting imports of `test_*` modules and of `conftest`; assert the found set equals `ALLOWED` (a new edge fails; a removed edge fails with "remove it from ALLOWED"). Start with `ALLOWED = frozenset()`; Expected: FAIL listing today's edges (the audit's broader scan counted 78 helper imports; this rule counts only `test_*` and `conftest`, so expect fewer). Paste them in; Expected: PASS.
-- [ ] **Step 3:** all three suites green; identity check equal up to the listed rename; commit `test: pytest configs and test import rule`.
+- [x] **Step 1: Configs.** Each `pytest.ini`: `[pytest]`, `strict = true` (pytest 9.2: strict config, markers, xfail and parametrize ids), `testpaths = .`, `addopts = -ra`, `markers = slow: spawns an interpreter or takes 1 s or more`; the engine one adds `pythonpath = . ..`. `strict` stops collection at `test_nonnegative_finite_spend_is_known` (`1.25` and `"1.25"` share an id): give its cases explicit ids and list that rename in the commit body. Expected: each suite's pass count equals the baseline; `pytest` run inside each suite folder collects only that suite.
+- [x] **Step 2: Import rule, red first.** `test_tree_imports.py`: an AST scan of `tests/**/*.py` collecting imports of `test_*` modules and of `conftest`; assert the found set equals `ALLOWED` (a new edge fails; a removed edge fails with "remove it from ALLOWED"). Start with `ALLOWED = frozenset()`; Expected: FAIL listing today's edges (the audit's broader scan counted 78 helper imports; this rule counts only `test_*` and `conftest`, so expect fewer). Paste them in; Expected: PASS.
+- [x] **Step 3:** all three suites green; identity check equal up to the listed rename; commit `test: pytest configs and test import rule`.
 
 ### Task 4: Engine `support/` package
 
