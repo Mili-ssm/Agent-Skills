@@ -132,3 +132,19 @@ def test_interrupted_write_and_recovery(world, tmp_path, capsys, monkeypatch, op
         assert (root / "syntheses/child.md").exists()
         assert run(root, capsys, "--undo", group)[0] == 0
         assert not (root / "syntheses/child.md").exists()
+
+
+def test_apply_with_reserved_group(world, tmp_path, capsys):
+    root, path = prepared(world, tmp_path, capsys)
+    group = "ab" * 16
+    assert run(root, capsys, "--apply", str(path), "--group", "nothex")[0] == TWO
+    assert run(root, capsys, "--preview", str(path), "--group", group)[0] == TWO
+    assert not (root / "syntheses/child.md").exists()
+    code, out, _ = run(root, capsys, "--apply", str(path), "--group", group)
+    assert (code, out.strip()) == (0, group)
+    assert (root / ".split-history" / f"{group}.json").exists()
+    assert run(root, capsys, "--undo", group)[0] == 0
+    # the receipt (now undone) still reserves the group
+    code, _, err = run(root, capsys, "--apply", str(path), "--group", group)
+    assert code == TWO and "already used" in err
+    assert not (root / "syntheses/child.md").exists()

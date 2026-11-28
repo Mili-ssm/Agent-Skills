@@ -131,7 +131,11 @@ def _write(journal: FileJournal, changes: dict[Path, tuple[bytes | None, bytes |
     journal.clear()
 
 
-def apply_split(root: Path, prepare: Callable[[], SplitPlan]) -> str:
+def apply_split(  # ruff: ignore[complex-structure]
+    root: Path, prepare: Callable[[], SplitPlan], group: str | None = None
+) -> str:
+    if group is not None:
+        _receipt(root, group)
     journal = FileJournal(root, ".split-recovery")
     with journal.locked():
         if journal.pending():
@@ -152,8 +156,10 @@ def apply_split(root: Path, prepare: Callable[[], SplitPlan]) -> str:
             })
         if not entries:
             raise ValueError("empty split")
-        group = uuid.uuid4().hex
+        group = uuid.uuid4().hex if group is None else group
         receipt = _receipt(root, group)
+        if receipt.exists():
+            raise FileExistsError(f"split group already used: {group}")
         contents = json.dumps({
             "version": 1,
             "group": group,
