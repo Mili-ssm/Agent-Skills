@@ -8,6 +8,25 @@ import pytest
 TODAY = datetime.date.today()
 
 
+def write_note(root, rel, text):
+    path = root / rel
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8")
+    return path
+
+
+def knowledge(claim, body="Body.", topics="[computing]"):
+    return (
+        f"---\nclaim: {claim}\ntopics: {topics}\nconfidence: low\norigin: experience\n"
+        f"updated: 2026-11-07\n---\n\n## Claim\n\n{body}\n"
+    )
+
+
+def add(root, name, claim, body="Body.", topics="[computing]"):
+    write_note(root, f"knowledge/computing/{name}.md", knowledge(claim, body, topics))
+    return f"knowledge/computing/{name}.md"
+
+
 def usage_log_path() -> Path:
     return Path(os.environ["MEM_DATA"]) / "usage" / "log.jsonl"
 

@@ -2,8 +2,7 @@ import json
 
 import mem
 import pytest
-from support.store import usage_log_path
-from test_search_stats import add
+from support.store import add, usage_log_path
 
 DEFAULT_LIMIT = 50
 LAST_PAGE = 8

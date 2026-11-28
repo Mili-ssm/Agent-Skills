@@ -1,8 +1,7 @@
 import json
 
 import mem
-from support.store import usage_log_path
-from test_find_new import write_note
+from support.store import usage_log_path, write_note
 from test_show import NOTE, REL
 
 TIMESTAMP_LEN = 20

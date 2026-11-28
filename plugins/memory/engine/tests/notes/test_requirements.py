@@ -1,6 +1,6 @@
 import mem
 from notes import check as check_rules
-from test_find_new import write_note
+from support.store import write_note
 
 TWICE = 2
 REQUIREMENT_LINE = 10

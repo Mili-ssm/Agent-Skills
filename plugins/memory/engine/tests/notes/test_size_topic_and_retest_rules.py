@@ -3,7 +3,7 @@ import pytest
 import yaml
 from notes import check as check_rules
 from notes import note as note_files
-from test_find_new import write_note
+from support.store import write_note
 
 MB5 = 5 * 1024 * 1024
 SIZE_MSG = "file over 5 MB: keep it out of git and link it by https:// URL (spec 5.1)"

@@ -5,25 +5,13 @@ import pytest
 from commands import read
 from notes import links as link_rules
 from notes import search as note_search
-from test_find_new import write_note
+from support.store import add, knowledge, write_note
 
 LIMIT = 2  # the result limit these tests ask for
 EXIT_USAGE = 2  # argparse's exit code for a usage error
 SCORE_DECIMALS = 2  # the score column of `mem search` has two decimals
 SNIPPET_CHARS = 200  # a snippet is cut at this length
 SIMILAR_MAX = 2  # `mem related` lists at most this many similar notes
-
-
-def knowledge(claim, body="Body.", topics="[computing]"):
-    return (
-        f"---\nclaim: {claim}\ntopics: {topics}\nconfidence: low\norigin: experience\n"
-        f"updated: 2026-11-07\n---\n\n## Claim\n\n{body}\n"
-    )
-
-
-def add(root, name, claim, body="Body.", topics="[computing]"):
-    write_note(root, f"knowledge/computing/{name}.md", knowledge(claim, body, topics))
-    return f"knowledge/computing/{name}.md"
 
 
 def paths(result):

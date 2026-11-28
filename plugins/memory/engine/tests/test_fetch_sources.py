@@ -6,7 +6,7 @@ import pytest
 from commands import read, sources
 from notes import note as notes_mod
 from research import checks as research_checks
-from test_find_new import write_note
+from support.store import write_note
 
 A = "literature/computing/2017-vaswani-attention.md"
 B = "literature/computing/2020-lee-b.md"

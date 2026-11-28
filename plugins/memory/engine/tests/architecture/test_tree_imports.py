@@ -12,7 +12,7 @@ import pytest
 TESTS = Path(__file__).resolve().parent.parent
 
 # Ceiling on the list: later tasks lower it as they remove edges and never raise it.
-MAX_ALLOWED = 39
+MAX_ALLOWED = 28
 
 # (importer relative to tests/, imported module)
 ALLOWED: frozenset[tuple[str, str]] = frozenset({
@@ -36,24 +36,13 @@ ALLOWED: frozenset[tuple[str, str]] = frozenset({
     ("notes/test_core.py", "test_check"),
     ("test_curate_apply.py", "test_curation"),
     ("test_digest.py", "test_rules_session"),
-    ("test_fetch_sources.py", "test_find_new"),
     ("notes/test_index_links.py", "test_check"),
-    ("commands/test_paging.py", "test_search_stats"),
     ("plugin/test_plugin_shell.py", "test_capture_auto"),
     ("plugin/test_plugin_shell.py", "test_mem_capture"),
     ("plugin/test_plugin_shell.py", "test_store_git"),
-    ("notes/test_related_mentions.py", "test_find_new"),
-    ("notes/test_requirements.py", "test_find_new"),
-    ("test_resolve.py", "test_find_new"),
-    ("test_resolve.py", "test_search_stats"),
     ("test_reword.py", "test_case_log"),
     ("test_reword.py", "test_rules_session"),
     ("test_rules.py", "test_rules_session"),
-    ("notes/test_search_links.py", "test_search_stats"),
-    ("test_search_stats.py", "test_find_new"),
-    ("test_show.py", "test_find_new"),
-    ("notes/test_size_topic_and_retest_rules.py", "test_find_new"),
-    ("commands/test_usage_log.py", "test_find_new"),
     ("commands/test_usage_log.py", "test_show"),
 })
 

@@ -1,7 +1,7 @@
 import mem
 from notes import note as note_files
 from notes import search as note_search
-from test_find_new import write_note
+from support.store import write_note
 
 LIT = "literature/computing/2017-vaswani-attention.md"
 KNOW = "knowledge/computing/attention-replaces-recurrence.md"

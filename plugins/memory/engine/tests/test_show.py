@@ -1,6 +1,6 @@
 import mem
-
-from test_find_new import write_note
+import pytest
+from support.store import write_note
 
 NOTE = (
     "---\nclaim: C\ntopics: [computing]\nconfidence: low\norigin: experience\n"
@@ -9,6 +9,9 @@ NOTE = (
     "## Does not apply when\nnever\n"
 )
 REL = "knowledge/computing/c.md"
+EXIT_USAGE = 2  # argparse's exit code for a usage error
+NOT_FOUND_PATHS = 3  # paths of the case below that name no file
+MIN_WORDS = 2  # the smallest word count of a section in the outline
 
 
 def run(hub_root, capsys, *argv):
@@ -18,7 +21,9 @@ def run(hub_root, capsys, *argv):
 
 def test_sections_in_note_order_case_insensitive(hub_root, capsys):
     write_note(hub_root, REL, NOTE)
-    code, out = run(hub_root, capsys, REL, "--section", "does not apply WHEN", "--section", " claim ")
+    code, out = run(
+        hub_root, capsys, REL, "--section", "does not apply WHEN", "--section", " claim "
+    )
     assert code == 0
     assert out.splitlines()[:2] == [f"== {REL}", "confidence: low · updated: 2026-11-07"]
     assert out.index("## Claim") < out.index("## Does not apply when")
@@ -42,7 +47,9 @@ def test_outline_line_numbers_ignore_fenced(hub_root, capsys):
     path = write_note(hub_root, REL, NOTE)
     _, out = run(hub_root, capsys, REL, "--outline")
     lines = path.read_text().split("\n")
-    expected = [f"{i + 1}: {l}" for i, l in enumerate(lines) if l.startswith("#") and l != "## Fake"]
+    expected = [
+        f"{i + 1}: {l}" for i, l in enumerate(lines) if l.startswith("#") and l != "## Fake"
+    ]
     assert out.splitlines()[2:] == expected
 
 
@@ -53,8 +60,14 @@ def test_no_flags_prints_body(hub_root, capsys):
 
 
 def test_key_facts_per_type(hub_root, capsys):
-    code, out = run(hub_root, capsys, "literature/computing/2017-vaswani-attention.md",
-                    "research/2026-11-llm-eval-methods/README.md", "--section", "x")
+    _, out = run(
+        hub_root,
+        capsys,
+        "literature/computing/2017-vaswani-attention.md",
+        "research/2026-11-llm-eval-methods/README.md",
+        "--section",
+        "x",
+    )
     lines = out.splitlines()
     assert lines[1].startswith("year: 2017 · kind: paper · url: http")
     assert any(l.startswith("status: ") and " · started: " in l for l in lines)
@@ -64,10 +77,18 @@ def test_not_found_and_outside_hub(hub_root, capsys, tmp_path):
     write_note(hub_root, REL, NOTE)
     outside = tmp_path / "out.md"
     outside.write_text("x")
-    code, out = run(hub_root, capsys, "knowledge/computing/zzz.md", str(outside), "../out.md",
-                    REL, "--section", "Claim")
+    code, out = run(
+        hub_root,
+        capsys,
+        "knowledge/computing/zzz.md",
+        str(outside),
+        "../out.md",
+        REL,
+        "--section",
+        "Claim",
+    )
     assert code == 1
-    assert out.count("(not found)") == 3
+    assert out.count("(not found)") == NOT_FOUND_PATHS
     assert "the claim" in out
 
 
@@ -86,12 +107,18 @@ def test_bad_frontmatter_still_prints(hub_root, capsys):
 
 def test_outline_with_section_is_usage_error(hub_root, capsys):
     code, _ = run(hub_root, capsys, REL, "--outline", "--section", "Claim")
-    assert code == 2
+    assert code == EXIT_USAGE
 
 
 def test_key_facts_include_level_when_present(hub_root, capsys):
-    _, out = run(hub_root, capsys, "literature/computing/2017-vaswani-attention.md",
-                 "knowledge/computing/attention-replaces-recurrence.md", "--section", "x")
+    _, out = run(
+        hub_root,
+        capsys,
+        "literature/computing/2017-vaswani-attention.md",
+        "knowledge/computing/attention-replaces-recurrence.md",
+        "--section",
+        "x",
+    )
     lines = out.splitlines()
     assert lines[1].endswith(" · level: advanced")
     assert any(l.startswith("confidence: ") and l.endswith(" · level: intermediate") for l in lines)
@@ -107,13 +134,20 @@ def test_show_outline_ranges(hub_root, capsys):
     starts = [int(r[0].split("-")[0]) for r in ranged]
     ends = [int(r[0].split("-")[1]) for r in ranged]
     assert starts == [int(l.split(":")[0]) for l in plain]
-    assert all(s <= e for s, e in zip(starts, ends)) and all(r[1].endswith("w") and int(r[1][:-1]) >= 2 for r in ranged)
+    assert all(s <= e for s, e in zip(starts, ends, strict=True)) and all(
+        r[1].endswith("w") and int(r[1][:-1]) >= MIN_WORDS for r in ranged
+    )
     total = len((hub_root / rel).read_text(encoding="utf-8").rstrip("\n").split("\n"))
     assert ends[-1] == total
 
 
 def test_show_ranges_needs_outline(hub_root):
-    import pytest
     with pytest.raises(SystemExit) as exc:
-        mem.main(["--root", str(hub_root), "show", "knowledge/computing/attention-replaces-recurrence.md", "--ranges"])
-    assert exc.value.code == 2
+        mem.main([
+            "--root",
+            str(hub_root),
+            "show",
+            "knowledge/computing/attention-replaces-recurrence.md",
+            "--ranges",
+        ])
+    assert exc.value.code == EXIT_USAGE

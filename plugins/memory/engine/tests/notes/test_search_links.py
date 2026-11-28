@@ -2,8 +2,7 @@ import json
 
 import mem
 from notes import search as note_search
-from support.store import usage_log_path
-from test_search_stats import add
+from support.store import add, usage_log_path
 
 THREE_SCORES = 3
 

@@ -9,15 +9,9 @@ from commands import read as read_commands
 from notes import check as check_rules
 from notes import note as note_files
 from notes import search as note_search
+from support.store import write_note
 
 MAX_LINES = 4
-
-
-def write_note(root, rel, text):
-    path = root / rel
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(text, encoding="utf-8")
-    return path
 
 
 def test_find_topic_expands_descendants(hub_root):
