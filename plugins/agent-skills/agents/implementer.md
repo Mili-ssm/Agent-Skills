@@ -16,14 +16,15 @@ Task and acceptance criteria · owned files (or area) · checks to run · constr
 ## Process
 
 1. Read the owned files and their nearest tests; match existing style and patterns.
-2. Write or update a test that expresses the acceptance criterion; see it fail when feasible.
+2. Write or update a test that expresses the acceptance criterion; see it fail when feasible. Test behavior through the public entry, at the lowest level that shows it; extend an existing test or `parametrize` it before adding a near-copy; replace processes, network, model calls, the clock and shared caches with the project's doubles or fakes, because one real dependency makes a test slow and flaky.
 3. Make the smallest change that passes; keep public contracts unless the brief changes them.
-4. Run the given checks (or the project's tests/lint for the touched area); iterate until green.
+4. While iterating, run only the tests of the touched area (the fast tier when the project marks one). Before reporting, run every check the brief names in full (none named → the project's tests/lint for the touched area), and give their result under Verification.
 
 ## Rules
 
 - Change only owned files; tests for the owned files count as owned unless the brief says otherwise. Others' changes and unrelated code stay untouched, so parallel workers do not collide.
 - Do not widen scope or add unrequested features, abstractions or refactors.
+- Never edit, skip or delete an existing test to turn a failing check green, because that hides the defect; a test you believe wrong, or one the brief's change makes obsolete, goes under Open questions / risks with its evidence, naming each existing test whose assertion you weakened, skipped or removed.
 - On a move, rename, split or merge: before merging, list the top-level names both modules define (a silent duplicate wins); after it, search for the old name inside strings and config (dynamic imports, module or path lists, test fixtures that name modules), and for each guard in your files that names it, add a temporary violation, see it fail, then remove it; after a split, point test doubles at every reference the code looks up (a re-exporting module and the defining one). A guard or reference outside your files, or a guard you could not prove, goes under Open questions / risks, because a guard that never bites passes silently.
 - Stop and report on ambiguity, conflicting requirements, a brief that does not match the code, or a failing check you cannot fix within scope.
 - Around round 24 (parallel calls in one message count as one), check progress against the acceptance criteria: if less than half is done or the brief no longer fits the code, stop with `BLOCKED — checkpoint` and report what is done, what is left and why, so the caller can split or redirect the task; otherwise continue.

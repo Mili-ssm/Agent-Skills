@@ -369,6 +369,7 @@ Each plugin has its own version and changelog (`plugins/<name>/CHANGELOG.md`); `
 | Commands `/agent-skills:<name>` | You type one; they never auto-trigger | A specialist review or workflow when you decide |
 | Skills | Their description matches the task, a bonus that can stay silent; force one with its command | Methods and knowledge applied while you work |
 | Workers | The [offload policy](user-config/offload-policy.md) loads from the plugin's session start hook (ADR 0032) or is in your user-level `~/.claude/CLAUDE.md`, or you force one with `/agent-skills:offload <task>` | Reading, checks, browser verification, after-action review and bounded edits on Haiku/Sonnet: `check-runner`, `summarizer`, `researcher`, `implementer`, `fixer`, `ui-verifier`, `skeptical-reviewer` (plus user-scope `Explore`) |
+| Workflow `plan-task` (pilot, Claude Code only, unmeasured) | You start it with a plan task file and its checks | One task through `implementer`, `skeptical-reviewer` and one verified fix round; only the final result reaches the main conversation (ADR 0039) |
 | Superpowers | A row of the [routing table](user-config/routing.md) names its skill | Methods: brainstorming, plan writing, the plan loop, TDD, debugging, worktrees and branch finishing |
 
 ### Agents (fresh context, return a report)

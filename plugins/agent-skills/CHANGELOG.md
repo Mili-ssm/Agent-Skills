@@ -4,6 +4,16 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-11-28
+
+### Added
+
+- `qa-principles` gains a suite-management reference and workflow step: what deserves a test, isolation enforced by tools (network, subprocess, clock, caches), tiers with affected-only runs during edits and the full suite before push, a pytest 9 configuration baseline, safe pruning and guards for agent-written tests.
+
+### Changed
+
+- Test practice reaches the agents that do not load `qa-principles`: `implementer` tests behavior once with doubles at boundaries, runs only the touched area's tests while iterating and never edits a test to turn it green; `fixer` reruns only failing tests until the final check; `skeptical-reviewer` checks tests for duplication, trivial or internal targets, missing doubles and weakened assertions; `architect` treats the suite's layout, seams and run tiers as testability. Refresh your Codex and Copilot roles.
+
 ## [1.5.1] - 2026-11-28
 
 ### Changed

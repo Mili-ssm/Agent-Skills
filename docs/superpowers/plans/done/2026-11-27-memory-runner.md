@@ -1,6 +1,6 @@
 # Memory plugin: background passes choose a runner (Claude Code or Codex)
 
-Status: ADR 0037 accepted by the owner 2026-11-27; tasks 1-6 done; released in memory 0.18.0 (2026-11-27) · Decision: [ADR 0037](../../adr/0037-memory-background-passes-choose-a-runner.md)
+Status: ADR 0037 accepted by the owner 2026-11-27; tasks 1-6 done; released in memory 0.18.0 (2026-11-27) · Decision: [ADR 0037](../../../adr/0037-memory-background-passes-choose-a-runner.md)
 
 Owner, 2026-11-27: a `runner` choice (`claude` | `codex`) for the background passes, given per call, with a default in configuration and as a plugin option. Design and record first, code after the owner's review.
 

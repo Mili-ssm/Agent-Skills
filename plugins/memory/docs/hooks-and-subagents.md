@@ -1,0 +1,26 @@
+# Compaction hooks and subagents
+
+What the plugin's hooks do around a compaction, and the five `memory-*` subagents with the offload table that tells the main model when to delegate to them. Back to the [overview](../README.md).
+
+## Subagents
+
+They keep the main conversation's context on the task. To have the main model delegate to them, the plugin's `SessionStart` hook prints [`user-config/offload-policy.md`](../user-config/offload-policy.md) at session start, after `/clear` and after a compaction (implemented and measured, ADR 0032 Measurement 2026-11-26): one row per subagent with when to delegate, the call and what comes back. The hook is silent when the option `offload_table` is `false` (`/plugin configure memory@mili-ssm`) and when `~/.claude/CLAUDE.md` already holds the table's heading; turn the option off if the table reaches the session another way (an `@import`, a project `CLAUDE.md`, account instructions), or it loads twice. On Codex set `~/.config/agent-memory/offload_table` to `true` to print the table at session start. The hook uses Codex role names and skips it when the heading already appears in `$CODEX_HOME/AGENTS.md` (default `~/.codex/AGENTS.md`). Re-trust the changed SessionStart hook after updating. Codex users can also paste the table into their user instructions with the `memory:` prefixes removed. When a role is unavailable, work inline. Copilot CLI users, and users who prefer the pasted copy, paste it into their user-level instructions file. With agent-skills installed, paste it right below that plugin's offload block, between the same kind of markers (`<!-- Pasted unchanged from Agent-Skills plugins/memory/user-config/offload-policy.md at <commit> -->` … `<!-- End of memory offload-policy.md -->`), and paste it again after an update that changes it. A table in the system prompt is what made delegation reliable for agent-skills (ADR 0010); descriptions alone did not.
+
+| Subagent | Given | Does | Returns |
+|---|---|---|---|
+| `memory-researcher` (Haiku) | A question | Answers from the memory, deeper sources if needed, outside research only for what is missing, which it records as findings | Conclusions with their references, and what is new and unchecked |
+| `memory-recorder` (Sonnet) | An account of what happened, or logs and files | Writes the few memories worth keeping, each in its scope; optionally lists the curation queue | What it recorded |
+| `memory-curator` (Haiku) | Nothing | Reads the curation queue | A table of proposed actions; asked to apply, it applies only the guarded safe subset (`mem curate apply --safe`) |
+| `memory-synthesizer` (Haiku) | A topic and a slug | Writes one synthesis from the topic's notes, only through `mem synthesis`; stops when the topic has too few notes | Parts, notes left out, `mem check` result and the notes to attach |
+| `memory-status-checker` (Haiku) | Optionally a task or topic | Reads git, the open-work and plan documents, state memories and project syntheses; checks the written state against git since it was written | A status card with a source per line, drift (stale memories included, changed by none), next steps as written; answers follow-up questions (`SendMessage`) from what it read |
+
+The start text every other subagent receives is not given to these five: they carry their own instructions.
+
+## Compaction hooks
+
+| Hook | What it does |
+|---|---|
+| `PreCompact` | Asks the summary to end with a handoff block: task, state, next step, verified, unverified, plan file |
+| `PostCompact` | Reads the block from the summary and checks that the plan file it names exists. Logs one line per compaction to `hooks/log.jsonl` (counts, booleans, field names, the trigger and the session id; no text of the summary and no path). Speaks to the agent in two cases only: no handoff block, or the block names a plan file that does not exist |
+
+`docs/studies/scripts/memory_usage.py` reads these logs.

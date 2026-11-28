@@ -6,7 +6,7 @@ Owner rulings (2026-11-26): proceed with the order the review of that day propos
 
 ## Where to resume
 
-Owner rulings of 2026-11-27: adopt the `mem-settle` change (task 6); build the reduced scope of seamless stage 3 ([its task plan](2026-11-26-memory-seamless-stage-3-integration.md#reduced-scope-proposed-2026-11-26-accepted-by-the-owner-2026-11-27)); merge the pending pull requests (PR #218 merged that day); build a more serious scenario for the trial of the loaded lessons (task 8). Model usage spent on this plan: 4.93 USD (pilot 1.46, settle trial 0.065, two replay probes 0.39, first replay run 3.016 under its own cap of 6 USD set 2026-11-27).
+Owner rulings of 2026-11-27: adopt the `mem-settle` change (task 6); build the reduced scope of seamless stage 3 ([its task plan](done/2026-11-26-memory-seamless-stage-3-integration.md#reduced-scope-proposed-2026-11-26-accepted-by-the-owner-2026-11-27)); merge the pending pull requests (PR #218 merged that day); build a more serious scenario for the trial of the loaded lessons (task 8). Model usage spent on this plan: 4.93 USD (pilot 1.46, settle trial 0.065, two replay probes 0.39, first replay run 3.016 under its own cap of 6 USD set 2026-11-27).
 
 Next: the first paid replay ran on 2026-11-27 (3 points, no verdict below six; see Results). Then: locate the failing message of the eight remaining cases and add their points, each through `replay.py check` and `replay_run.py capture` first.
 

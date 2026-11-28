@@ -1,6 +1,6 @@
 # Seamless stage 4 · Split a synthesis
 
-**Status** — Owner accepted the candidate rule and automatic application after a successful trial on 2026-11-28. Implementation follows the [approved plan](../plans/2026-11-28-memory-seamless-stage-4.md).
+**Status** — Owner accepted the candidate rule and automatic application after a successful trial on 2026-11-28. Implementation follows the [approved plan](../plans/done/2026-11-28-memory-seamless-stage-4.md).
 
 ## Outcome and scope
 

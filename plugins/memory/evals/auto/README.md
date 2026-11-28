@@ -1,6 +1,6 @@
 # Unattended `mem-auto` trial
 
-Stage 5, task 3c of `docs/superpowers/plans/2026-11-28-memory-seamless-stage-5.md`. `run_trial.py` runs the real
+Stage 5, task 3c of `docs/superpowers/plans/done/2026-11-28-memory-seamless-stage-5.md`. `run_trial.py` runs the real
 `mem-auto run` path (`engine/entry/auto.py`) against disposable seeded stores under `target/mem-trials/` and grades
 each scenario. Nothing outside `target/` is read or written: the owner's store, memories and state folder are never
 used, the installed plugin's `bin/` is off `PATH`, and the plugin option `auto_curation=true` is set only for the child

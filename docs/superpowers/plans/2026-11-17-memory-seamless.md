@@ -6,9 +6,9 @@ Owner, 2026-11-17: the global memory should work as an internal mechanism of the
 
 ## Where to resume: stages 3 to 5
 
-- **Stage 3 · Integration.** The reduced scope ships integration and undo. After the check-brief fix, the seeded rerun placed 8 of 17 expected appends, all supported in the audit. The held-out copy placed zero. The [fix results](done/2026-11-27-memory-integrate-check-append.md#results) record both runs. Keep sibling updates and input sizing under their [backlog triggers](../../backlog.md#plugin-memory).
-- **Stage 4 · Splitting.** Implemented and passed its copied-store trial on 2026-11-28 (PR #253): five notes in a strict descendant, applied automatically after a successful trial (owner). See the [implementation plan](2026-11-28-memory-seamless-stage-4.md) and the [design](../specs/2026-11-28-memory-seamless-stage-4-design.md).
-- **Stage 5 · Automation.** Done 2026-11-28: integration and splitting run inside `mem-auto` within its budget, with retry and visible failures; see the [stage 5 plan](2026-11-28-memory-seamless-stage-5.md). Automatic web contrast has a separate owner decision.
+- **Stage 3 · Integration.** The reduced scope ships integration and undo. After the check-brief fix, the seeded rerun placed 8 of 17 expected appends, all supported in the audit. The held-out copy placed zero. The [fix results](done/2026-11-27-memory-integrate-check-append.md#results) record both runs. Keep sibling updates and input sizing under their [backlog triggers](../../backlog.md#plugin-memory). Sibling updates wait for their trigger in the [stage 3 remainder plan](2026-11-28-memory-seamless-stage-3-siblings.md).
+- **Stage 4 · Splitting.** Implemented and passed its copied-store trial on 2026-11-28 (PR #253): five notes in a strict descendant, applied automatically after a successful trial (owner). See the [implementation plan](done/2026-11-28-memory-seamless-stage-4.md) and the [design](../specs/2026-11-28-memory-seamless-stage-4-design.md).
+- **Stage 5 · Automation.** Done 2026-11-28: integration and splitting run inside `mem-auto` within its budget, with retry and visible failures; see the [stage 5 plan](done/2026-11-28-memory-seamless-stage-5.md). Automatic web contrast has a separate owner decision.
 
 Stages 3 and 4 depend on stage 2’s inline references. Use one branch per stage and obtain owner approval for each merge into `main`.
 
@@ -81,7 +81,7 @@ T1 result (2026-11-19, commit dbd399d plus a review round): 11 new tests (10 fai
 - **Intent (owner, 2026-11-17):** when enough notes of a synthesis are specific to a sub-subject, that part moves to a child synthesis; the parent keeps the generic part and a pointer; the two are linked. The owner's example: parallelism in the software-engineering synthesis stays generic, parallelism in a Rust synthesis is about Rust.
 - **Bound:** the conservation check is on references and numbers (every reference and every figure of the old part is in the parent or the child), not on sentences; the moved notes are re-pointed to the child; the split is one reversible step.
 - **Known facts:** notes carry several topics, and that is not duplication (all 11 programming-languages knowledge notes also sit in the software-engineering synthesis); the topic tree and the synthesis tree stay separate; no command deletes a whole synthesis, and an emptied one still holds its topic; the only concrete size rules found are Wikipedia's (split a subtopic that needs more detail than the parent can hold or is much larger than its siblings).
-- **Owner decision (2026-11-28):** propose from five attached notes in a strict descendant. Apply automatically after the copied-store trial passes. Resume from the [implementation plan](2026-11-28-memory-seamless-stage-4.md).
+- **Owner decision (2026-11-28):** propose from five attached notes in a strict descendant. Apply automatically after the copied-store trial passes. Resume from the [implementation plan](done/2026-11-28-memory-seamless-stage-4.md).
 - **Candidate survey (2026-11-28).** Counted distinct, non-superseded notes by `part_of` and explicit note topic. Classified each topic against the synthesis's declared topics and excluded the declared topics and their ancestors. Counts are topic–part pairs from one local snapshot.
 
   | Topic relationship | ≥3 notes | ≥5 notes | ≥8 notes |
@@ -95,7 +95,7 @@ T1 result (2026-11-19, commit dbd399d plus a review round): 11 new tests (10 fai
 
 ### Stage 5: joining `mem-auto`
 
-[Implementation tracker and trial results](2026-11-28-memory-seamless-stage-5.md).
+[Implementation tracker and trial results](done/2026-11-28-memory-seamless-stage-5.md).
 
 - **Intent:** the owner does not ask for any of this; it runs within a bounded budget and a failure is visible.
 - **Rule:** a step joins only after its own trial, with its share of the run's budget (`plugins/memory/bin/mem-auto`, option `auto_curation_budget`, default 2 USD) and its own failure line at session start. Settling (stage W) already runs on its own trigger and stays apart.
@@ -138,9 +138,9 @@ Proposed: each sentence that states a finding ends with the handle of the note i
   - **Kill criteria.** Switch off when a week of settling runs costs more than 1 USD, or when the owner undoes 2 settlings in a week.
 - [x] **1. (1a, the `mem-research` pipeline and the agent change (054a517) done) Research on demand with the web, to a set depth.** A command `mem-research` chains headless sessions with separated roles: memory step (store, no web) answers and lists what is missing or to contrast; web step (web only, sees no store) returns quotes with URLs from official documentation and papers; writing step (store, no web) records findings with their URL and low confidence, and for a contrast adds confirmed evidence or marks a note disputed. Depth: `memory` (no web), `contrast` (few pages, default), `deep` (more pages, papers); an option of the plugin sets the default and the request can override it. `memory-researcher` loses its web tools and points to the command. Check: a trial with planted facts (a correct one, a contradicted one, one with no source, and a page that carries an instruction) shows the three verdicts, nothing written from the instruction, and no store text in the web step's input.
 - [x] **2. Inline note references in syntheses.** *Merged in #136 to #139.* Writer, checker and `mem check`; trial against the lean loop on the same three topics. *Built and measured on `feat/memory-inline-refs`: backfill trial passed (2026-11-18), writer trial failed and the design changed to link after writing, confirming run passed (2026-11-19). Open: task 6 on the real store and the reference audit.*
-- [ ] **3. Integration and sibling updates.** The attachment path ships in the accepted reduced scope. See [Where to resume](#where-to-resume-stages-3-to-5) for corrected trial evidence and the triggers for sibling updates. Siblings may receive links, evidence and dispute marks, with their claims preserved.
-- [ ] **4. Splitting a synthesis.** Detection in `mem curate --notes`; `memory-synthesizer` in split mode writes the child part and the revised parent part; conservation check; one reversible step. Trial on a copy with a seeded sub-subject.
-- [x] **5. The steps join `mem-auto`**, each with its share of the run's budget, after its trial. *Integration and split, 2026-11-28 ([stage 5 plan](2026-11-28-memory-seamless-stage-5.md)); web contrast pending its owner decision.*
+- [ ] **3. Integration and sibling updates.** The attachment path ships in the accepted reduced scope ([task plan](done/2026-11-26-memory-seamless-stage-3-integration.md)); sibling updates: [stage 3 remainder plan](2026-11-28-memory-seamless-stage-3-siblings.md), waiting for its trigger. See [Where to resume](#where-to-resume-stages-3-to-5) for corrected trial evidence and the triggers for sibling updates. Siblings may receive links, evidence and dispute marks, with their claims preserved.
+- [x] **4. Splitting a synthesis.** Detection in `mem curate --notes`; `memory-synthesizer` in split mode writes the child part and the revised parent part; conservation check; one reversible step. Trial on a copy with a seeded sub-subject. *Built and passed its copied-store trial 2026-11-28 (PR #253), applied by `mem-auto` since 0.22.0: [plan](done/2026-11-28-memory-seamless-stage-4.md).*
+- [x] **5. The steps join `mem-auto`**, each with its share of the run's budget, after its trial. *Integration and split, 2026-11-28 ([stage 5 plan](done/2026-11-28-memory-seamless-stage-5.md)); web contrast pending its owner decision.*
 
 ## Pre-mortem of 2026-11-17 and what changed
 

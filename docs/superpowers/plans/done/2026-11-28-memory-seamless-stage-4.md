@@ -10,7 +10,7 @@
 
 **Tech Stack:** Python engine, pathlib, Markdown and YAML synthesis formats, pytest, existing store fixtures.
 
-**Spec:** [Seamless stage 4 design](../specs/2026-11-28-memory-seamless-stage-4-design.md).
+**Spec:** [Seamless stage 4 design](../../specs/2026-11-28-memory-seamless-stage-4-design.md).
 
 ## Global Constraints
 
