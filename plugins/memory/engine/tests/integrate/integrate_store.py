@@ -112,7 +112,9 @@ class Store:
         return {
             p.relative_to(self.root).as_posix(): p.read_bytes()
             for p in sorted(self.root.rglob("*"))
-            if p.is_file() and not p.name.startswith(".curation-log")
+            if p.is_file()
+            and not p.name.startswith(".curation-log")
+            and ".integrate-recovery" not in p.relative_to(self.root).parts
         }
 
     def log_lines(self) -> list[dict]:

@@ -125,11 +125,12 @@ def test_check_input_has_claim_and_target_text(world):
     world.answers(f"{world.row('n-new')}\n{world.row('n-dup', 'unit 2')}", "none")
     world.run()
     data = json.loads(world.work_file("check.json").read_text(encoding="utf-8"))
-    by_row = {item["row"]: item for item in data}
+    by_row = {item["row"]: item for item in data["rows"]}
     new = by_row[world.row("n-new")]
     assert (
         new["claim"] == "Rust moves values by default."
-        and "Values have exactly" in new["part_text"]
+        and "Values have exactly" in data["parts"]["s:alpha#basics"]
+        and new["part"] == "s:alpha#basics"
     )
     dup = by_row[world.row("n-dup", "unit 2")]
     assert dup["sentence"].startswith("Borrowing lends a value without moving it.")
@@ -322,3 +323,106 @@ def test_failing_before_commit_still_commits_after_and_releases_lock(world, monk
     assert messages == ["mem-integrate: before", "mem-integrate: after"]
     lock = auto_state.auto_dir(synth_run.state_dir(), world.store.root)
     assert not jobs.lock_held(lock)
+
+
+@pytest.mark.parametrize("phase", ["place", "check"])
+def test_oversized_input_refuses_phase_and_preserves_retry(world, monkeypatch, phase):
+    original = getattr(entry, f"{phase}_input")
+
+    def oversized(*args):
+        data = original(*args)
+        data["padding"] = "é" * (128 * 1024 // 2)
+        return data
+
+    monkeypatch.setattr(entry, f"{phase}_input", oversized)
+    row = world.row("n-new")
+    world.answers(row, row)
+    before = {k: v for k, v in world.store.snapshot().items() if not k.startswith(".git/")}
+    _, out = world.run()
+    assert f"{phase} input" in out and "bytes" in out and "refus" in out
+    assert len(world.sessions) == (0 if phase == "place" else 1)
+    assert not world.work_file(f"{phase}.json").exists()
+    assert {k: v for k, v in world.store.snapshot().items() if not k.startswith(".git/")} == before
+    assert run_state.read_done(world.folder) == {} and world.record().groups == []
+    monkeypatch.setattr(entry, f"{phase}_input", original)
+    (world.tmp / "count").unlink(missing_ok=True)
+    world.answers(row, row)
+    world.run()
+    assert world.attached("n-new")
+
+
+def test_input_limit_counts_serialized_utf8_bytes_at_boundary(world, monkeypatch):
+    original = entry.place_input
+
+    def boundary(cand):
+        data = original(cand)
+        data["padding"] = ""
+        base = len(json.dumps(data, ensure_ascii=False, indent=1).encode("utf-8"))
+        data["padding"] = "é" * ((128 * 1024 - base) // 2) + "x" * ((128 * 1024 - base) % 2)
+        return data
+
+    monkeypatch.setattr(entry, "place_input", boundary)
+    world.answers("none")
+    world.run()
+    assert len(world.work_file("place.json").read_bytes()) == 128 * 1024
+    assert len(world.sessions) == 1 and not world.record().failures
+
+
+@pytest.mark.parametrize("cost", [None, True, -1, float("nan"), float("inf")])
+def test_unknown_spend_stops_before_next_synthesis(world, cost):
+    world.store.add_beta()
+    world.store.new_note("n-beta", "Beta takes another claim.")
+    world.store.set_line("n-beta", "topics", ["algorithms"])
+    world.answers({"answer": "none", "cost": cost}, "none")
+    _, out = world.run()
+    assert len(world.sessions) == 1 and "cost report" in out
+    assert run_state.read_done(world.folder) == {}
+
+
+def test_over_cap_checked_answer_is_not_applied_and_stops_run(world):
+    world.store.add_beta()
+    world.store.new_note("n-beta", "Beta takes another claim.")
+    world.store.set_line("n-beta", "topics", ["algorithms"])
+    row = world.row("n-new")
+    world.answers({"answer": row, "cost": 0.02}, {"answer": row, "cost": 0.04}, "none")
+    _, out = world.run("--budget", "0.05")
+    assert len(world.sessions) == ONE_RUN_SESSIONS and "budget spent" in out
+    assert not world.attached("n-new") and run_state.read_done(world.folder) == {}
+    assert world.record().cost == pytest.approx(0.06)
+
+
+def test_exact_cap_checked_answer_is_applied_but_no_next_session(world):
+    world.store.add_beta()
+    world.store.new_note("n-beta", "Beta takes another claim.")
+    world.store.set_line("n-beta", "topics", ["algorithms"])
+    row = world.row("n-new")
+    world.answers({"answer": row, "cost": 0.02}, {"answer": row, "cost": 0.02}, "none")
+    world.run("--budget", "0.04")
+    assert len(world.sessions) == ONE_RUN_SESSIONS and world.attached("n-new")
+    assert "n-beta" not in run_state.read_done(world.folder)
+
+
+def test_stop_on_any_failure_is_optional(world, monkeypatch):
+    world.store.add_beta()
+    world.store.new_note("n-beta", "Beta takes another claim.")
+    world.store.set_line("n-beta", "topics", ["algorithms"])
+    original = entry.work_steps
+
+    def unattended(job):
+        job.stop_on_failure = True
+        original(job)
+
+    monkeypatch.setattr(entry, "work_steps", unattended)
+    world.answers("malformed", "none")
+    world.run()
+    assert len(world.sessions) == 1
+
+
+def test_manual_run_continues_after_malformed_answer(world):
+    world.store.add_beta()
+    world.store.new_note("n-beta", "Beta takes another claim.")
+    world.store.set_line("n-beta", "topics", ["algorithms"])
+    world.answers("malformed", "none")
+    world.run()
+    assert len(world.sessions) == ONE_RUN_SESSIONS
+    assert "n-beta" in run_state.read_done(world.folder)

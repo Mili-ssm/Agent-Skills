@@ -2,13 +2,13 @@
 
 Owner, 2026-11-17: the global memory should work as an internal mechanism of the model, close to a black box: it researches and contrasts facts on the web to the extent the owner sets, keeps sibling notes in step, splits a synthesis that outgrows its topic (the specific part to a child, the generic part kept in the parent), and does this automatically. Project memory stays explicit.
 
-**Status (2026-11-28):** stages W and 1 are built, measured and merged into `main` (PR 128, PR 129). Stage 2 is built, measured and merged (PR 136, branch `feat/memory-inline-refs`): references are added after writing, and the confirming run passed (see "Stage 2 confirming run" under "Results"). Task 6 is done on the real store (2026-11-19: the link fixed, the plugin updated, 3572 references added), and the reference audit **failed** (Haiku: 15 and 10 wrong in 100, repeating itself on only 6; Sonnet on the 19 flagged pairs: 3 wrong, limit 2). The owner lifted the block with a condition on what a reference means (see "Stage 3"). **2026-11-27:** stage 3 built in a reduced scope (attachment path; sibling updates deferred) and the corrected trial placed 8 of 17 expected appends (see “Where to resume”). Stage 4 is implemented and passed its copied-store trial (2026-11-28). Stage 5 awaits the per-step trials.
+**Status (2026-11-28):** stages W and 1 are built, measured and merged into `main` (PR 128, PR 129). Stage 2 is built, measured and merged (PR 136, branch `feat/memory-inline-refs`): references are added after writing, and the confirming run passed (see "Stage 2 confirming run" under "Results"). Task 6 is done on the real store (2026-11-19: the link fixed, the plugin updated, 3572 references added), and the reference audit **failed** (Haiku: 15 and 10 wrong in 100, repeating itself on only 6; Sonnet on the 19 flagged pairs: 3 wrong, limit 2). The owner lifted the block with a condition on what a reference means (see "Stage 3"). **2026-11-27:** stage 3 built in a reduced scope (attachment path; sibling updates deferred) and the corrected trial placed 8 of 17 expected appends (see “Where to resume”). Stage 4 is implemented and passed its copied-store trial (2026-11-28). Stage 5 is done (2026-11-28): integration and one verified split per run joined `mem-auto` after their paid trials (Memory 0.22.0).
 
 ## Where to resume: stages 3 to 5
 
 - **Stage 3 · Integration.** The reduced scope ships integration and undo. After the check-brief fix, the seeded rerun placed 8 of 17 expected appends, all supported in the audit. The held-out copy placed zero. The [fix results](done/2026-11-27-memory-integrate-check-append.md#results) record both runs. Keep sibling updates and input sizing under their [backlog triggers](../../backlog.md#plugin-memory).
 - **Stage 4 · Splitting.** Implemented and passed its copied-store trial on 2026-11-28 (PR #253): five notes in a strict descendant, applied automatically after a successful trial (owner). See the [implementation plan](2026-11-28-memory-seamless-stage-4.md) and the [design](../specs/2026-11-28-memory-seamless-stage-4-design.md).
-- **Stage 5 · Automation.** Check input sizing before wiring integration into `mem-auto`. Each step needs its own trial, budget and visible failure. Automatic web contrast has a separate owner decision.
+- **Stage 5 · Automation.** Done 2026-11-28: integration and splitting run inside `mem-auto` within its budget, with retry and visible failures; see the [stage 5 plan](2026-11-28-memory-seamless-stage-5.md). Automatic web contrast has a separate owner decision.
 
 Stages 3 and 4 depend on stage 2’s inline references. Use one branch per stage and obtain owner approval for each merge into `main`.
 
@@ -95,6 +95,8 @@ T1 result (2026-11-19, commit dbd399d plus a review round): 11 new tests (10 fai
 
 ### Stage 5: joining `mem-auto`
 
+[Implementation tracker and trial results](2026-11-28-memory-seamless-stage-5.md).
+
 - **Intent:** the owner does not ask for any of this; it runs within a bounded budget and a failure is visible.
 - **Rule:** a step joins only after its own trial, with its share of the run's budget (`plugins/memory/bin/mem-auto`, option `auto_curation_budget`, default 2 USD) and its own failure line at session start. Settling (stage W) already runs on its own trigger and stays apart.
 - **Decide with the owner before wiring web contrast in:** the trial confirmed 6 of 12 real notes, at the threshold; widening what the web session reaches comes first. An automatic contrast would also send note claims to a web search without a request: the owner sets how far that goes (the option `research_depth` exists; a separate option for automatic contrast is proposed).
@@ -138,7 +140,7 @@ Proposed: each sentence that states a finding ends with the handle of the note i
 - [x] **2. Inline note references in syntheses.** *Merged in #136 to #139.* Writer, checker and `mem check`; trial against the lean loop on the same three topics. *Built and measured on `feat/memory-inline-refs`: backfill trial passed (2026-11-18), writer trial failed and the design changed to link after writing, confirming run passed (2026-11-19). Open: task 6 on the real store and the reference audit.*
 - [ ] **3. Integration and sibling updates.** The attachment path ships in the accepted reduced scope. See [Where to resume](#where-to-resume-stages-3-to-5) for corrected trial evidence and the triggers for sibling updates. Siblings may receive links, evidence and dispute marks, with their claims preserved.
 - [ ] **4. Splitting a synthesis.** Detection in `mem curate --notes`; `memory-synthesizer` in split mode writes the child part and the revised parent part; conservation check; one reversible step. Trial on a copy with a seeded sub-subject.
-- [ ] **5. The steps join `mem-auto`**, each with its share of the run's budget, after its trial.
+- [x] **5. The steps join `mem-auto`**, each with its share of the run's budget, after its trial. *Integration and split, 2026-11-28 ([stage 5 plan](2026-11-28-memory-seamless-stage-5.md)); web contrast pending its owner decision.*
 
 ## Pre-mortem of 2026-11-17 and what changed
 

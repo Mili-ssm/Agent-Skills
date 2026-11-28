@@ -407,7 +407,7 @@
  "help synthesis integrate": {
   "code": 0,
   "stderr": "",
-  "stdout": "usage: mem synthesis integrate [-h] [--candidates] [FILE]\n\npositional arguments:\n  FILE          one row per line: NOTE | s:HANDLE#SECTION | append |\n                FINGERPRINT or NOTE | s:HANDLE#SECTION | unit N | FINGERPRINT\n\noptions:\n  -h, --help    show this help message and exit\n  --candidates  print as JSON the notes each synthesis could take and its\n                parts, instead of reading rows\n"
+  "stdout": "usage: mem synthesis integrate [-h] [--candidates] [--recover] [--group GROUP]\n                               [--expect-notes FILE]\n                               [FILE]\n\npositional arguments:\n  FILE                 one row per line: NOTE | s:HANDLE#SECTION | append |\n                       FINGERPRINT or NOTE | s:HANDLE#SECTION | unit N |\n                       FINGERPRINT\n\noptions:\n  -h, --help           show this help message and exit\n  --candidates         print as JSON the notes each synthesis could take and\n                       its parts, instead of reading rows\n  --recover            roll back an interrupted integration\n  --group GROUP        use a preallocated 32-character lowercase hexadecimal\n                       group ID\n  --expect-notes FILE  check note digests from a JSON object before applying\n"
  },
  "help synthesis list": {
   "code": 0,
@@ -437,7 +437,7 @@
  "help synthesis split": {
   "code": 0,
   "stderr": "",
-  "stdout": "usage: mem synthesis split [-h] (--candidate PART TOPIC | --preview FILE |\n                           --apply FILE | --undo GROUP | --recover | --status)\n\noptions:\n  -h, --help            show this help message and exit\n  --candidate PART TOPIC\n  --preview FILE\n  --apply FILE\n  --undo GROUP\n  --recover\n  --status\n"
+  "stdout": "usage: mem synthesis split [-h] (--candidate PART TOPIC | --preview FILE |\n                           --apply FILE | --undo GROUP | --recover | --status)\n                           [--group ID]\n\noptions:\n  -h, --help            show this help message and exit\n  --candidate PART TOPIC\n  --preview FILE\n  --apply FILE\n  --undo GROUP\n  --recover\n  --status\n  --group ID            with --apply: a reserved group id (32 hex)\n"
  },
  "help synthesis topics": {
   "code": 0,

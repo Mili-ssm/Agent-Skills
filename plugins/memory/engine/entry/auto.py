@@ -4,10 +4,22 @@
 `run` (detached, no output): takes the store-wide run lock first and exits quietly when it is busy; checks the option
 and that the records written since the last run's end (or the last curation pass, whichever is later) reach the
 threshold (option `auto_curation_threshold`, default 10: global memories plus notes of the store, counted by
-`mem curate --new-since`); writes status `running`; then the curator in apply mode (only `mem curate apply --safe`
-changes anything) and `mem-synthesize` for the store topics with 8 notes or more and no synthesis, within the run's
-budget (option `auto_curation_budget`, default 2 USD). Status, logs and transcripts: `<state folder>/auto/<id>/`,
-mode 0700, runs kept 30 days. It never records `mem curate --done`.
+`mem curate --new-since`); writes status `running`; then the phases, in order, within the run's budget (option
+`auto_curation_budget`, default 2 USD): `curate` (the curator in apply mode, where only `mem curate apply --safe`
+changes anything, then `mem-synthesize` for the store topics with 8 notes or more and no synthesis) and `integrate`
+(loose notes joined to their syntheses by `entry/integrate.py::run_locked` with the budget left; each committed group
+is logged with its `mem-integrate --undo` route) and `split` (at most one verified split by
+`entry/split_auto.py::run_locked` with the budget left, only while `SPLIT_ENABLED`; its committed group is logged with
+its `mem synthesis split --undo` route). A session without a cost report or with unknown spend ends the run
+before any further phase. Status, logs and transcripts: `<state folder>/auto/<id>/`, mode 0700, runs kept 30 days.
+It never records `mem curate --done`.
+
+Retry: an `integrate` or `split` phase that recorded a failure, or was not started for lack of budget, sets `retry` in the
+status (a list of phase names; the mark is written when the phase starts, so a killed run leaves it); one that completes without failure (no candidates, only ambiguous ones or a checker abstention count) clears it. While `retry` is
+set and the option is on, a trigger below the threshold runs only the marked phases (no curator, no synthesis) and
+leaves the count window (`window`, else `finished`, else `started`) where it was; at the threshold every phase runs.
+A phase not started because the run stopped is marked too. A retry-only run that ends with failures sets `retry_held`:
+below the threshold the marks then wait (one retry per failure) for the next full run, which clears the hold.
 
 Usage: mem-auto run [--store PATH] [--claude PATH] [--budget USD] [--threshold N] | status | ack | due | --self-check
 """
@@ -38,6 +50,8 @@ from synthesize import pipeline as sp
 from synthesize import run as synth_run
 from synthesize import topics as synth_topics
 
+from entry import integrate, split_auto
+
 logger = logging.getLogger(__name__)
 
 OPTION = "CLAUDE_PLUGIN_OPTION_AUTO_CURATION"
@@ -45,6 +59,9 @@ BUDGET_OPTION = "CLAUDE_PLUGIN_OPTION_AUTO_CURATION_BUDGET"
 THRESHOLD_OPTION = "CLAUDE_PLUGIN_OPTION_AUTO_CURATION_THRESHOLD"
 DEFAULT_BUDGET = 2.0  # USD per run
 DEFAULT_THRESHOLD = 10  # new memories and notes that start a run
+CURATE = "curate"
+INTEGRATE = "integrate"
+SPLIT = "split"
 KEEP_SECONDS = 30 * 86400
 DIR_MODE = 0o700
 CHECK_BUDGET = 0.6
@@ -103,11 +120,16 @@ class State:
         return data
 
 
+def window_start(status: dict) -> object:
+    """Where the count window starts: `window` is set by a full run at its end and kept by retry-only runs; a full
+    run clears it when it starts. From the end of the last run, not its start: its own attaches and merges are not
+    new work (a killed run has no end)."""
+    return status.get("window") or status.get("finished") or status.get("started")
+
+
 def count_new(state: State, env: dict) -> int:
     """Records written since the last run ended (or the last curation pass, whichever is later)."""
-    last = state.status()
-    # from the end of the last run, not its start: its own attaches and merges are not new work (a killed run has no end)
-    since = last.get("finished") or last.get("started")
+    since = window_start(state.status())
     found = sp.mem(
         state.store,
         env,
@@ -139,9 +161,14 @@ class RunContext(NamedTuple):
     log: Callable[[str], None]
 
 
-def run_steps(ctx: RunContext, acct: dict) -> None:
-    """The curator, then the synthesis of the topics due. `acct` (`cost`, `failures`) is filled as sessions finish, so
-    an exception later still leaves what was spent. A session without a cost report ends the run: no further session."""
+class Phase(NamedTuple):
+    name: str
+    run: Callable[[RunContext, dict], None]
+
+
+def _curate(ctx: RunContext, acct: dict) -> None:
+    """The curator, then the synthesis of the topics due. A session without a cost report or with unknown spend sets
+    `acct["stop"]`."""
     state, claude, run_budget, root, log = ctx
     env = synth_run.session_env(state.store)
     store = state.store
@@ -175,11 +202,21 @@ def run_steps(ctx: RunContext, acct: dict) -> None:
         f"answer={' '.join(done['answer'].split())[:300]}"
     )
     synth_run.history_commit(store, env, "mem-auto: after curation", log)
-    if not done["has_result"]:
+    if (
+        not done["has_result"] or not done["cost_known"]
+    ):  # unknown spend: the budget left cannot be computed
         acct["failures"].append(sp.NO_COST)
+        acct["stop"] = True
         return
     if done["error"]:
         acct["failures"].append("curator session failed")
+    _synthesize(ctx, acct, env)
+
+
+def _synthesize(ctx: RunContext, acct: dict, env: dict) -> None:
+    """The store topics due, within the budget left; whatever finished is counted."""
+    state, claude, run_budget, root, log = ctx
+    store = state.store
     topics = topics_due(state, env)
     log(f"topics due: {topics}")
     if topics:
@@ -198,6 +235,8 @@ def run_steps(ctx: RunContext, acct: dict) -> None:
         finally:  # rows arrive one by one: whatever finished is counted even when the call raises
             for row in rows:
                 acct["cost"] += row["cost"]
+                if sp.NO_COST in row["status"]:
+                    acct["stop"] = True
                 # "ok, references not added: ..." is a written synthesis: `mem-synthesize --backfill` adds them later.
                 if row["status"].split(",")[0] not in {
                     "ok",
@@ -205,6 +244,102 @@ def run_steps(ctx: RunContext, acct: dict) -> None:
                     "not started: unknown spend",
                 }:
                     acct["failures"].append(f"topic {row['topic']}: {row['status']}")
+
+
+def _overspent(cost: float, remaining: float, log, phase: str) -> bool:
+    """A phase that spent more than the budget it was given: logged; the caller stops the run and keeps its mark."""
+    over = cost > remaining + integrate.EPSILON
+    if over:
+        log(f"{phase}: spent more than the budget it was given")
+    return over
+
+
+def _integrate(ctx: RunContext, acct: dict) -> None:
+    """Joins loose notes to their syntheses with the budget left. No budget left is no start: the phase stays marked
+    for retry without a failure. A failure, or a halt on spend or on an unsettled intent, stops the run."""
+    state, claude, run_budget, _, log = ctx
+    remaining = run_budget - acct["cost"]
+    if remaining <= integrate.EPSILON:
+        log("integrate: not started: budget")
+        acct["retry"].add(INTEGRATE)
+        return
+    acct["retry"].add(INTEGRATE)
+    state.save_status(
+        retry=sorted(acct["retry"])
+    )  # a killed run leaves the phase marked: its intent is reconciled next
+    job = integrate.run_locked(state.store, claude, remaining, stop_on_failure=True)
+    record = job.record
+    acct["cost"] += record.cost
+    for text in record.failures:
+        acct["failures"].append(f"integrate: {text}")
+    for group in record.groups:
+        log(
+            f"integrate: group {group.group_id} ({', '.join(group.handles)}); "
+            f"undo: mem-integrate --undo {record.run_id}"
+        )
+    log(f"integrate: cost={record.cost:.3f} failures={len(record.failures)}")
+    over = _overspent(record.cost, remaining, log, INTEGRATE)
+    if record.failures or over:
+        acct["retry"].add(INTEGRATE)
+    else:
+        acct["retry"].discard(INTEGRATE)
+    acct["stop"] = acct["stop"] or bool(
+        record.failures or over or job.spend_halted or job.unresolved
+    )
+
+
+def _split(ctx: RunContext, acct: dict) -> None:
+    """At most one verified split with the budget left, under the rules of `_integrate`: no budget is no start (marked
+    for retry), a failure or unknown spend stops the run. No candidate, ambiguous candidates only and a checker
+    abstention are clean completions."""
+    state, claude, run_budget, _, log = ctx
+    remaining = run_budget - acct["cost"]
+    acct["retry"].add(SPLIT)
+    if remaining <= integrate.EPSILON:
+        log("split: not started: budget")
+        return
+    state.save_status(retry=sorted(acct["retry"]))  # a killed run leaves the phase marked
+    result = split_auto.run_locked(state.store, claude, remaining)
+    acct["cost"] += result.cost
+    for text in result.failures:
+        acct["failures"].append(f"split: {text}")
+    if result.group:
+        log(f"split: group {result.group}; undo: {result.undo}")
+    log(f"split: cost={result.cost:.3f} failures={len(result.failures)}")
+    if result.failures or not result.cost_known:
+        acct["stop"] = True
+    elif _overspent(result.cost, remaining, log, SPLIT):
+        acct["stop"] = True  # the mark stays
+    else:
+        acct["retry"].discard(SPLIT)
+
+
+SPLIT_ENABLED = True  # on after the paid trial (stage 5 plan, 2026-11-28); False removes the phase
+
+
+def active_phases() -> tuple[Phase, ...]:
+    """The phases in run order: `curate`, `integrate`, then `split` while `SPLIT_ENABLED`."""
+    return PHASES + ((Phase(SPLIT, _split),) if SPLIT_ENABLED else ())
+
+
+PHASES = (
+    Phase(CURATE, _curate),
+    Phase(INTEGRATE, _integrate),
+)  # run in this order; `active_phases` adds `split`
+
+
+def run_steps(ctx: RunContext, acct: dict, names: frozenset[str] | None = None) -> None:
+    """The phases named (all by default), in order. `acct` (`cost`, `failures`, `retry`) is filled as work finishes, so
+    an exception later still leaves what was spent. A stopping failure (`acct["stop"]`) ends the run: no further phase,
+    and each phase left unstarted is marked for retry."""
+    pending = [p for p in active_phases() if names is None or p.name in names]
+    for index, phase in enumerate(pending):
+        phase.run(ctx, acct)
+        if acct["stop"]:
+            acct["retry"].update(
+                p.name for p in pending[index + 1 :]
+            )  # not started: stays eligible
+            return
 
 
 def _append_log(log_file: Path, text: str) -> None:
@@ -228,6 +363,9 @@ def _finish(state: State, acct: dict) -> None:
         finished=finished,
         cost=acct["cost"],
         reason=reason,
+        retry=sorted(acct["retry"]),
+        retry_held=acct["retry_only"] and bool(failures),
+        window=acct["window"] if acct["window"] is not None else finished,
         **(
             {"failure": {"at": finished, "reason": reason, "log": str(log_file)}}
             if failures
@@ -236,23 +374,38 @@ def _finish(state: State, acct: dict) -> None:
     )
 
 
+def _marked(state: State) -> frozenset[str]:
+    """The phases the last run left marked for retry (only names this module knows)."""
+    found = state.status().get("retry")
+    known = {phase.name for phase in active_phases()}
+    return frozenset(n for n in found if n in known) if isinstance(found, list) else frozenset()
+
+
+def _held(state: State) -> bool:
+    """A retry-only run ended with failures: the marks wait for the next full run (one retry per failure)."""
+    return state.status().get("retry_held") is True
+
+
 def _gates(
     state: State, budget_arg: str | float | None, threshold_arg: str | int | None
-) -> float | None:
-    """The run budget when the option is on and the new records reach the threshold, else None."""
+) -> tuple[float, frozenset[str] | None] | None:
+    """(the run budget, the phases to run) when the option is on and a run is due, else None. The phases are None
+    (all) when the new records reach the threshold, else only those marked for retry."""
     if os.environ.get(OPTION) != "true":
         return None
     budget = budget_of(budget_arg if budget_arg is not None else os.environ.get(BUDGET_OPTION))
     threshold = threshold_of(
         threshold_arg if threshold_arg is not None else os.environ.get(THRESHOLD_OPTION)
     )
-    if count_new(state, synth_run.session_env(state.store)) < threshold:
-        return None
-    return budget
+    if count_new(state, synth_run.session_env(state.store)) >= threshold:
+        return budget, None
+    marked = _marked(state)
+    return (budget, marked) if marked and not _held(state) else None
 
 
-def _start(state: State, acct: dict) -> tuple[Path, Path]:
-    """The run folder and its log; writes status `running`."""
+def _start(state: State, acct: dict, *, full: bool) -> tuple[Path, Path]:
+    """The run folder and its log; writes status `running`. A full run clears the count window (a killed one counts
+    from its start); a retry-only run keeps it, so its own start and end do not move the count."""
     now = time.time()
     previous = state.status()
     stale = jobs.failure(
@@ -270,8 +423,16 @@ def _start(state: State, acct: dict) -> tuple[Path, Path]:
     acct["log"] = log_file
     # a killed run leaves this `running` behind: shown as failed after an hour, and its failure kept here
     extra = {"failure": stale} if stale and not previous.get("failure") else {}
+    window = {"window": None, "retry_held": False} if full else {}
     state.save_status(
-        state="running", started=now, finished=None, cost=0.0, reason="", log=str(log_file), **extra
+        state="running",
+        started=now,
+        finished=None,
+        cost=0.0,
+        reason="",
+        log=str(log_file),
+        **window,
+        **extra,
     )
     return root, log_file
 
@@ -283,16 +444,20 @@ def _execute(
     threshold_arg: str | int | None,
     acct: dict,
 ) -> None:
-    budget = _gates(state, budget_arg, threshold_arg)
-    if budget is None:
+    gate = _gates(state, budget_arg, threshold_arg)
+    if gate is None:
         return
-    root, log_file = _start(state, acct)
+    budget, names = gate
+    acct["retry"] = set(_marked(state))
+    acct["window"] = None if names is None else window_start(state.status())
+    acct["retry_only"] = names is not None
+    root, log_file = _start(state, acct, full=names is None)
     log = functools.partial(_append_log, log_file)
-    log(f"start: budget {budget:.2f}")
+    log(f"start: budget {budget:.2f}, phases: {', '.join(sorted(names)) if names else 'all'}")
     if not claude:
         acct["failures"].append("no claude binary (--claude, CLAUDE_CODE_EXECPATH or PATH)")
     else:
-        run_steps(RunContext(state, claude, budget, root, log), acct)
+        run_steps(RunContext(state, claude, budget, root, log), acct, names)
     if acct["cost"] > budget + 1e-9:
         acct["failures"].append(f"cost {acct['cost']:.2f} USD is over the budget {budget:.2f}")
     _finish(state, acct)
@@ -305,7 +470,15 @@ def cmd_run(
     fd = jobs.take_run_lock(state.dir)  # the first action: a busy lock means a run is going
     if fd is None:
         return 0
-    acct: dict = {"cost": 0.0, "failures": [], "log": None}
+    acct: dict = {
+        "cost": 0.0,
+        "failures": [],
+        "log": None,
+        "stop": False,
+        "retry": set(),
+        "retry_only": False,
+        "window": None,
+    }
     try:
         _execute(state, claude, budget_arg, threshold_arg, acct)
     except (
@@ -325,6 +498,7 @@ def cmd_run(
 def cmd_due(store: Path, threshold_arg: str | None) -> int:
     state = State(store)
     threshold = threshold_of(threshold_arg or os.environ.get(THRESHOLD_OPTION))
+    marked = _marked(state)
     try:
         count = count_new(state, synth_run.session_env(store))
     except RuntimeError as exc:
@@ -336,11 +510,13 @@ def cmd_due(store: Path, threshold_arg: str | None) -> int:
         else "a run holds the lock"
         if au.run_lock_held(synth_run.state_dir(), store)
         else f"{count} is under the threshold"
-        if count < threshold
+        if count < threshold and not (marked and not _held(state))
         else ""
     )
+    retry = f"; retry: {', '.join(sorted(marked))}" if marked else ""
+    retry += " (held until the next full run)" if marked and _held(state) else ""
     print(
-        f"new records since the last run or pass: {count}; threshold: {threshold}; "
+        f"new records since the last run or pass: {count}; threshold: {threshold}{retry}; "
         + (f"would not start: {why}" if why else "would start")
     )
     return 0
@@ -361,6 +537,9 @@ def cmd_status(store: Path) -> int:
     )
     if data.get("reason"):
         print(f"reason: {data['reason']}")
+    if marked := _marked(state):
+        when = "held until the next full run" if _held(state) else "runs alone at the next trigger"
+        print(f"retry: {', '.join(sorted(marked))} ({when})")
     print(f"log: {data.get('log') or '(none)'}")
     found = jobs.failure(data, now)
     print(f"unacknowledged failure: {'yes (mem-auto ack clears it)' if found else 'no'}")

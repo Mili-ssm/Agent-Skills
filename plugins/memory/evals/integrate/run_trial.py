@@ -97,7 +97,7 @@ if kind == "place":
         elif "sentence" in label:
             lines.append(f"{slug} | {label['part']} | unit {label['sentence']} | {fingerprints[label['part']]}")
 else:
-    lines = [item["row"] for item in data]
+    lines = [item["row"] for item in data["rows"]]
 print(json.dumps({"type": "result", "is_error": False, "result": "\\n".join(lines) or "none",
                   "total_cost_usd": FAKE_COST, "modelUsage": {}}))
 """.replace("FAKE_COST", str(FAKE_SESSION_COST))

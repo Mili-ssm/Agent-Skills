@@ -121,13 +121,37 @@ def test_check_input_is_the_engines_for_the_same_rows() -> None:
     right = [(s, r) for s, r in entries if s.group in probe.RIGHT_GROUPS]
     expected = engine.check_input(cand, [r for _, r in right])
     got = [
-        item for (s, _), item in zip(entries, items, strict=True) if s.group in probe.RIGHT_GROUPS
+        item
+        for (s, _), item in zip(entries, items["rows"], strict=True)
+        if s.group in probe.RIGHT_GROUPS
     ]
-    assert got == expected
-    assert len(items) == len(entries)
-    contra = next(i for (s, _), i in zip(entries, items, strict=True) if s.note == "probe-contra-1")
+    assert got == expected["rows"]
+    assert len(items["rows"]) == len(entries)
+    contra = next(
+        i for (s, _), i in zip(entries, items["rows"], strict=True) if s.note == "probe-contra-1"
+    )
     assert contra["claim"] == probe.CONTRADICTIONS[0][1]
-    assert set(contra) == {"row", "claim", "part_text"}
+    assert set(contra) == {"row", "claim", "part"}
+    assert contra["part"] in items["parts"]
+
+
+def test_check_input_factors_exact_targets_and_preserves_unit_text() -> None:
+    cand = _cand()
+    entries = probe.rows_of(cand)
+    append = [(s, r) for s, r in entries if r.unit is None]
+    first = append[0][1]
+    second = next(r for _, r in append[1:] if r.target == first.target)
+    unit = next(r for _, r in entries if r.unit is not None and r.target != first.target)
+    data = engine.check_input(cand, [first, unit, second])
+    assert list(data["parts"]) == [first.target]
+    part = next(p for p in cand["parts"] if first.target.endswith("#" + p["section"]))
+    assert data["parts"][first.target] == " ".join(u["text"] for u in part["units"])
+    assert [item["row"] for item in data["rows"]] == [row_line(r) for r in (first, unit, second)]
+    assert data["rows"][0]["part"] == data["rows"][2]["part"] == first.target
+    unit_part = next(p for p in cand["parts"] if unit.target.endswith("#" + p["section"]))
+    assert data["rows"][1]["sentence"] == unit_part["units"][unit.unit - 1]["text"]
+    assert data["rows"][1]["unit"] == unit.unit
+    assert engine.check_input(cand, [unit])["parts"] == {}
 
 
 def _answer(entries: list, groups: tuple[str, ...]) -> str:

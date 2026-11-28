@@ -30,6 +30,8 @@ def _proposal(path):
 
 def _run(args):  # ruff: ignore[complex-structure]
     root = args.root.resolve()
+    if args.group and not args.apply:
+        raise ValueError("--group goes with --apply")
     if args.candidate:
         print(json.dumps(split_plan.candidate_input(root, *args.candidate), ensure_ascii=False))
     elif args.preview or args.apply:
@@ -39,7 +41,7 @@ def _run(args):  # ruff: ignore[complex-structure]
             return split_plan.prepare_split(root, proposal, datetime.date.today(), os.environ)
 
         if args.apply:
-            print(split_transaction.apply_split(root, prepare))
+            print(split_transaction.apply_split(root, prepare, args.group))
         else:
             plan = prepare()
             print(
@@ -91,4 +93,5 @@ def register(sub):
     choices.add_argument("--undo", metavar="GROUP")
     choices.add_argument("--recover", action="store_true")
     choices.add_argument("--status", action="store_true")
+    parser.add_argument("--group", metavar="ID", help="with --apply: a reserved group id (32 hex)")
     parser.set_defaults(func=cmd_split)
