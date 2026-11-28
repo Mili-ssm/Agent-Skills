@@ -29,11 +29,7 @@ from commands.diagnostics import add_parser as _parser_add_diagnostics
 from commands.install import add_parser as _parser_add_install
 from core import config, safe_io
 from memories import matching, records, rules
-from notes import check as check_rules
 from notes import due as due_queries
-from notes import index as index_files
-from notes import note as note_files
-from notes import search as note_search
 from notes.fields import (
     LEVELS,
 )
@@ -53,57 +49,22 @@ if TYPE_CHECKING:
 # (no `importlib`: the import graph test bans it).
 _MOVED_MODULES = {
     "commands.common": common,
-    "commands.curate": curate,
-    "commands.edit": edit,
     "commands.hooks": hooks,
     "commands.read": read,
     "memories.matching": matching,
-    "notes.check": check_rules,
-    "notes.index": index_files,
-    "notes.note": note_files,
-    "notes.search": note_search,
 }
 _MOVED: dict[str, str] = {
-    "FrontmatterError": "notes.note",
-    "HubLoader": "notes.note",
-    "INDEX_END": "notes.index",
-    "INDEX_START": "notes.index",
-    "MAX_KNOWLEDGE_NAME": "notes.check",
-    "MAX_FILE_BYTES": "notes.check",
     "NO_STORE": "commands.common",
-    "NewNoteError": "commands.common",
-    "RELATIONS": "notes.search",
     "_INDEX_LIMIT": "commands.hooks",
     "_INDEX_RULES": "commands.hooks",
-    "_LOCAL_DIRS": "notes.check",
     "_check_terms": "commands.common",
-    "_count_notes": "commands.hooks",
-    "_matching_notes": "notes.search",
-    "_mention_pattern": "notes.search",
-    "ancestors": "notes.note",
-    "apply_index": "notes.index",
-    "build_corpus": "notes.search",
-    "check": "notes.check",
     "data_dir": "commands.common",
-    "descendants": "notes.note",
-    "discover_notes": "notes.note",
-    "find": "notes.search",
-    "leaf_topics": "notes.note",
-    "load_topics": "notes.note",
-    "load_yaml": "notes.note",
     "log_usage": "commands.common",
-    "new_note": "commands.edit",
     "passages": "commands.read",
     "resolve_root": "commands.common",
-    "root_topics": "notes.note",
-    "search": "notes.search",
     "session_index": "commands.hooks",
     "signal_text": "commands.hooks",
-    "slugify": "notes.note",
-    "split_frontmatter": "notes.note",
     "tokenize": "memories.matching",
-    "topic_tree": "commands.read",
-    "unlinked_mentions": "notes.search",
 }
 
 

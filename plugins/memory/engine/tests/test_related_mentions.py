@@ -1,5 +1,6 @@
 import mem
-
+from notes import note as note_files
+from notes import search as note_search
 from test_find_new import write_note
 
 LIT = "literature/computing/2017-vaswani-attention.md"
@@ -21,8 +22,12 @@ def run(root, capsys, path, *flags):
 
 def test_title_phrase_without_a_link_is_a_mention_and_a_link_removes_it(hub_root, capsys):
     a = add(hub_root, "says-it", "Says it", "We read Attention Is All You Need closely.\n")
-    add(hub_root, "links-it", "Links it",
-        "Attention is all you need, see [paper](../../literature/computing/2017-vaswani-attention.md).\n")
+    add(
+        hub_root,
+        "links-it",
+        "Links it",
+        "Attention is all you need, see [paper](../../literature/computing/2017-vaswani-attention.md).\n",
+    )
     code, out, err = run(hub_root, capsys, LIT, "--unlinked-mentions")
     assert code == 0
     assert [line.split("\t")[:2] for line in out] == [["mentions", a]]
@@ -44,7 +49,12 @@ def test_short_titles_never_match(hub_root, capsys):
 
 
 def test_knowledge_claim_phrase_is_found_in_other_notes(hub_root, capsys):
-    other = add(hub_root, "other", "Other", "Note: self-attention can replace RECURRENCE for sequence transduction.\n")
+    other = add(
+        hub_root,
+        "other",
+        "Other",
+        "Note: self-attention can replace RECURRENCE for sequence transduction.\n",
+    )
     _, out, _ = run(hub_root, capsys, KNOW, "--unlinked-mentions")
     assert [line.split("\t")[1] for line in out] == [other]
 
@@ -52,14 +62,32 @@ def test_knowledge_claim_phrase_is_found_in_other_notes(hub_root, capsys):
 def test_default_output_gets_a_summary_line_on_stderr(hub_root, capsys):
     code, out, err = run(hub_root, capsys, LIT)
     assert code == 0
-    assert len(err) == 1 and err[0].startswith("links-to: ") and " · linked-from: " in err[0] and " · similar: " in err[0]
-    assert all(line.split("\t")[0] in mem.RELATIONS for line in out)
+    assert (
+        len(err) == 1
+        and err[0].startswith("links-to: ")
+        and " · linked-from: " in err[0]
+        and " · similar: " in err[0]
+    )
+    assert all(line.split("\t")[0] in note_search.RELATIONS for line in out)
 
 
 def test_link_labels_are_not_mentions_and_titles_need_four_words(hub_root, capsys):
-    add(hub_root, "label", "Label", "See [Attention Is All You Need](../../literature/computing/other.md).\n")
+    add(
+        hub_root,
+        "label",
+        "Label",
+        "See [Attention Is All You Need](../../literature/computing/other.md).\n",
+    )
     add(hub_root, "three", "Three", "Attention is all you need.\n")
-    assert [m.rel for m in mem.unlinked_mentions(hub_root, LIT, mem.build_corpus(hub_root))
-            if m.rel.endswith(("label.md", "three.md"))] == ["knowledge/computing/three.md"]
+    assert [
+        m.rel
+        for m in note_search.unlinked_mentions(hub_root, LIT, note_search.build_corpus(hub_root))
+        if m.rel.endswith(("label.md", "three.md"))
+    ] == ["knowledge/computing/three.md"]
     add(hub_root, "tri", "Three word title", "x\n")
-    assert mem._mention_pattern(next(n for n in mem.discover_notes(hub_root) if n.rel.endswith("tri.md"))) is None
+    assert (
+        note_search._mention_pattern(
+            next(n for n in note_files.discover_notes(hub_root) if n.rel.endswith("tri.md"))
+        )
+        is None
+    )

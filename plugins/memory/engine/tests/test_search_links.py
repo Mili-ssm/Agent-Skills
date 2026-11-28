@@ -1,9 +1,11 @@
-from conftest import usage_log_path
 import json
 
 import mem
-
+from notes import search as note_search
+from support.store import usage_log_path
 from test_search_stats import add
+
+THREE_SCORES = 3
 
 
 def run(root, capsys, *args):
@@ -23,10 +25,10 @@ def test_without_links_output_is_unchanged(hub_root, capsys):
     top = add(hub_root, "top", "Zebra crossings", "Zebra.")
     quiet = add(hub_root, "quiet", "Other", "Nothing.")
     linking(hub_root, "third", "Third", "Zebra.", quiet)
-    score = dict((r, s) for r, s, _ in mem.search(hub_root, "zebra"))[top]
+    score = {r: s for r, s, _ in note_search.search(hub_root, "zebra")}[top]
     out = run(hub_root, capsys, "search", "zebra", "--limit", "2", "--deep")
     third = "knowledge/computing/third.md"
-    other = {r: s for r, s, _ in mem.search(hub_root, "zebra")}[third]
+    other = {r: s for r, s, _ in note_search.search(hub_root, "zebra")}[third]
     assert out == [f"{top}\t{score:.2f}\tZebra crossings", f"{third}\t{other:.2f}\tThird"]
 
 
@@ -63,14 +65,18 @@ def test_paths_detail_has_no_separator(hub_root, capsys):
 def test_order_is_seed_score_sum_plus_own_score(hub_root, capsys):
     n_a = add(hub_root, "n-a", "Alpha", "Nothing.")
     n_b = add(hub_root, "n-b", "Beta", "Nothing.")
-    n_c = add(hub_root, "n-c", "Gamma", "Zebra.")  # matches the query itself, but ranks below the two seeds
+    n_c = add(
+        hub_root, "n-c", "Gamma", "Zebra."
+    )  # matches the query itself, but ranks below the two seeds
     s1 = linking(hub_root, "s1", "Zebra one", "Zebra.", n_a, n_b, n_c)
     s2 = linking(hub_root, "s2", "Zebra two", "Zebra.", n_b)
-    scores = {r: s for r, s, _ in mem.search(hub_root, "zebra", limit=9)}
+    scores = {r: s for r, s, _ in note_search.search(hub_root, "zebra", limit=9)}
     expected = {n_a: scores[s1], n_b: scores[s1] + scores[s2], n_c: scores[s1] + scores[n_c]}
-    assert len(set(expected.values())) == 3 and scores[n_c] > 0
+    assert len(set(expected.values())) == THREE_SCORES and scores[n_c] > 0
     out = run(hub_root, capsys, "search", "zebra", "--links", "--limit", "2", "--detail", "paths")
-    assert out[:2] == sorted([s1, s2], key=lambda r: -scores[r]) and out[2:] == sorted(expected, key=lambda r: -expected[r])
+    assert out[:2] == sorted([s1, s2], key=lambda r: -scores[r]) and out[2:] == sorted(
+        expected, key=lambda r: -expected[r]
+    )
     assert out[2] != n_a  # alphabetical order would start with it
 
 

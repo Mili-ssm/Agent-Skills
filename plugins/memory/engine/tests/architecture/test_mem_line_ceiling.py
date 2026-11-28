@@ -4,7 +4,7 @@ from support.paths import ENGINE
 
 MEM_PY = ENGINE / "mem.py"
 CEILING = (
-    1257  # lines; the parser, the dispatch and `_MOVED` (ADR 0042 shrinks it); it only goes down
+    1218  # lines; the parser, the dispatch and `_MOVED` (ADR 0042 shrinks it); it only goes down
 )
 
 

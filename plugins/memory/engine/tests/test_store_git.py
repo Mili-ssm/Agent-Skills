@@ -157,8 +157,8 @@ def test_concurrent_commits_both_land(repo):
 
 
 def test_constants_match_mem():
-    assert store_git.LOCAL_DIRS == mem._LOCAL_DIRS
-    assert store_git.MAX_FILE_BYTES == mem.MAX_FILE_BYTES
+    assert store_git.LOCAL_DIRS == check_rules._LOCAL_DIRS
+    assert store_git.MAX_FILE_BYTES == check_rules.MAX_FILE_BYTES
 
 
 def test_an_oversized_ignored_file_does_not_break_the_commit(repo, monkeypatch):

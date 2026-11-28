@@ -5,6 +5,7 @@ from pathlib import Path
 
 import mem
 import pytest
+from notes import note as note_files
 from patching import patch_all
 from syntheses import document, edit, units
 
@@ -135,7 +136,9 @@ def note(root, slug):
 
 
 def stamp(root, slug):
-    return mem.split_frontmatter(note(root, slug).read_text(encoding="utf-8"))[0]["part_of_hash"]
+    return note_files.split_frontmatter(note(root, slug).read_text(encoding="utf-8"))[0][
+        "part_of_hash"
+    ]
 
 
 def test_add_after_a_plain_sentence_copies_label_and_target_from_the_sources_line(

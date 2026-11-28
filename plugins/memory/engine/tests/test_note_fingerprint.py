@@ -3,6 +3,8 @@ part, changes."""
 
 import mem
 import pytest
+from notes import check as check_rules
+from notes import note as note_files
 from syntheses import document, units
 
 FIRST_NOTE = "../knowledge/computing/one-note.md"
@@ -104,7 +106,7 @@ def note_path(root, slug):
 
 
 def stamp(root, slug):
-    return mem.split_frontmatter(note_path(root, slug).read_text(encoding="utf-8"))[0][
+    return note_files.split_frontmatter(note_path(root, slug).read_text(encoding="utf-8"))[0][
         "part_of_hash"
     ]
 
@@ -154,7 +156,7 @@ def test_attach_stamps_per_note(made):
     assert stamp(made, "one-note") == units.note_fingerprint(part(made), FIRST_NOTE)
     assert stamp(made, "one-note").startswith("u:")
     assert stamp(made, "free-note") == units.fingerprint(part(made))  # (g)
-    assert mem.check(made) == []
+    assert check_rules.check(made) == []
 
 
 def test_editing_a_sentence_stales_only_the_notes_it_cites(made, run, tmp_path):  # (a)
@@ -266,4 +268,4 @@ def test_new_with_part_of_stamps_the_note_fingerprint(made, run, tmp_path):
         == 0
     )
     assert stamp(made, "late-note") == units.fingerprint(part(made))
-    assert mem.check(made) == []
+    assert check_rules.check(made) == []

@@ -7,6 +7,7 @@ import mem
 import pytest
 from core import jobs, safe_io
 from memories import records
+from notes import index as index_files
 from settle import verdicts as settle_verdicts
 from syntheses import project as ps
 
@@ -226,7 +227,7 @@ def test_index_update_replaces_a_symlinked_readme_not_its_target(hub_root, tmp_p
     before = victim.read_text()
     readme.unlink()
     readme.symlink_to(victim)
-    mem.apply_index(hub_root)
+    index_files.apply_index(hub_root)
     assert victim.read_text() == before
     assert not readme.is_symlink()
 
