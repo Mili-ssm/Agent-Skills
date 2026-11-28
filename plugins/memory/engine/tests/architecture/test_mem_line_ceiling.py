@@ -1,11 +1,9 @@
-"""`mem.py` only shrinks (ADR 0028, 0042): each task that retargets readers off `_MOVED` or moves code out lowers the ceiling."""
+"""`mem.py` only shrinks (ADR 0028, 0042): a task that moves code out of it lowers the ceiling."""
 
 from support.paths import ENGINE
 
 MEM_PY = ENGINE / "mem.py"
-CEILING = (
-    1218  # lines; the parser, the dispatch and `_MOVED` (ADR 0042 shrinks it); it only goes down
-)
+CEILING = 1188  # lines; the parser and the dispatch; it only goes down
 
 
 def test_mem_py_stays_under_its_line_ceiling():

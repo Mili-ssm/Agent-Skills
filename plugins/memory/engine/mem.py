@@ -28,7 +28,7 @@ from commands import (
 from commands.diagnostics import add_parser as _parser_add_diagnostics
 from commands.install import add_parser as _parser_add_install
 from core import config, safe_io
-from memories import matching, records, rules
+from memories import records, rules
 from notes import due as due_queries
 from notes.fields import (
     LEVELS,
@@ -42,36 +42,6 @@ if TYPE_CHECKING:
     import datetime
     from collections.abc import Mapping
     from pathlib import Path
-
-
-# Names that moved out of `mem` but callers still read as `mem.<name>`; frozen and shrinking (ADR 0042).
-# Each maps to the one module that defines it; `_MOVED_MODULES` holds the already-imported module objects
-# (no `importlib`: the import graph test bans it).
-_MOVED_MODULES = {
-    "commands.common": common,
-    "commands.hooks": hooks,
-    "commands.read": read,
-    "memories.matching": matching,
-}
-_MOVED: dict[str, str] = {
-    "NO_STORE": "commands.common",
-    "_INDEX_LIMIT": "commands.hooks",
-    "_INDEX_RULES": "commands.hooks",
-    "_check_terms": "commands.common",
-    "data_dir": "commands.common",
-    "log_usage": "commands.common",
-    "passages": "commands.read",
-    "resolve_root": "commands.common",
-    "session_index": "commands.hooks",
-    "signal_text": "commands.hooks",
-    "tokenize": "memories.matching",
-}
-
-
-def __getattr__(name: str) -> object:
-    if module := _MOVED.get(name):
-        return getattr(_MOVED_MODULES[module], name)
-    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 
 _WRITE_COMMANDS = ("new", "note", "rename", "unify", "index", "fetch-sources", "import")
