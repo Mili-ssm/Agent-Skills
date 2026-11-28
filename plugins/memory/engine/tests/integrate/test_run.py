@@ -148,7 +148,7 @@ def test_done_list_skips_unchanged_note_on_second_run(world):
     path = world.store.note_path("n-new")
     path.write_text(path.read_text(encoding="utf-8") + "\nAn owner edit.\n", encoding="utf-8")
     world.answers("none")
-    (world.tmp / "count").unlink()
+    world.fake.count_file.unlink()
     world.run()
     data = json.loads(world.work_file("place.json").read_text(encoding="utf-8"))
     assert [n["note"] for n in data["notes"]] == ["n-new"]
@@ -347,7 +347,7 @@ def test_oversized_input_refuses_phase_and_preserves_retry(world, monkeypatch, p
     assert {k: v for k, v in world.store.snapshot().items() if not k.startswith(".git/")} == before
     assert run_state.read_done(world.folder) == {} and world.record().groups == []
     monkeypatch.setattr(entry, f"{phase}_input", original)
-    (world.tmp / "count").unlink(missing_ok=True)
+    world.fake.count_file.unlink(missing_ok=True)
     world.answers(row, row)
     world.run()
     assert world.attached("n-new")
