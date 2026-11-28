@@ -20,8 +20,8 @@ ALLOWED: frozenset[tuple[str, str]] = frozenset({
     ("capture/test_capture_exclusion.py", "test_capture_sweep"),
     ("capture/test_capture_exclusion.py", "test_capture_sweep_codex"),
     ("test_capture_sweep.py", "test_capture_auto"),
-    ("test_capture_sweep_codex.py", "test_capture_auto"),
-    ("test_capture_sweep_codex.py", "test_capture_sweep"),
+    ("capture/test_capture_sweep_codex.py", "test_capture_auto"),
+    ("capture/test_capture_sweep_codex.py", "test_capture_sweep"),
 })
 
 
