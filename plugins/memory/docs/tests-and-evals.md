@@ -8,6 +8,21 @@ Engine tests, the routing trials and how trials keep out of a real store. Back t
 uv run --with pytest --with pyyaml --with pytest-xdist pytest plugins/memory/engine/tests -q -n auto
 ```
 
+### Running and adding tests
+
+While editing, run only what the change affects (it maps changed files to suites; add `--slow` for slow tests, `--only engine|scripts|studies|mods` to narrow):
+
+```sh
+python3 scripts/affected_tests.py --run
+```
+
+The engine suite is the command above; add `-m "not slow"` for the fast tier (about 9 s against 70-80 s). Run a folder with `-n auto` too, for example `... pytest plugins/memory/engine/tests/settle -q -n auto`. The other suites: `uv run --with pytest pytest scripts/tests -q`, `... docs/studies/scripts/tests -q`, and `claude plugin test plugins/tool-fold` or `plugins/plan-progress`. The pre-push hook runs all of them (engine fast tier).
+
+- **Layout** ([ADR 0041](../../../docs/adr/0041-engine-tests-have-a-support-package-an-import-rule-and-in-process-launchers.md)): a test folder per engine package under `engine/tests/<pkg>/`, and a `tests/<feature>/` folder for each `entry/<feature>.py`; no `__init__.py` in test folders, and test file names stay unique across the suite.
+- **Markers** ([ADR 0040](../../../docs/adr/0040-test-suites-are-managed-for-cost-and-selective-runs.md)): `slow` marks a test that spawns an interpreter or takes 1 s or more; unmarked tests are the fast tier. `SLOW_UNTIL_CLEAN` in `tests/conftest.py` is a temporary list of files and tests marked slow until they are lowered to in-process calls; it only shrinks.
+- **Helpers**: shared helpers, paths and fakes go in `tests/support/`; a helper used by one folder lives beside it.
+- **Import rule**: tests import the engine as the tree defines it; `tests/architecture/test_tree_imports.py` enforces it.
+
 Routing trials (nine headless sessions that cost model usage; they check that each kind of thing to remember lands in the right place, and that a client's name never reaches the store):
 
 ```sh

@@ -4,6 +4,10 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 
 ## [Unreleased]
 
+### Changed
+
+- Developer docs: `docs/tests-and-evals.md` gains "Running and adding tests" (test layout, markers, the affected-tests command). Docs only.
+
 ## [0.22.1] - 2026-11-28
 
 ### Changed
