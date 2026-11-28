@@ -4,7 +4,6 @@ file the brief names and prints a recorded stream."""
 import argparse
 from pathlib import Path
 
-import codex_fake
 import pytest
 from corroborate import digest as corroborate_digest
 from corroborate import fill as corroborate_fill
@@ -25,6 +24,7 @@ from corroborate_world import (
     w,
     worse_one,
 )
+from support.fakes import codex as codex_fake
 
 __all__ = ["w"]  # re-exported: pytest finds the fixture in this module by its name
 
