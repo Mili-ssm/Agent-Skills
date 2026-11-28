@@ -1,8 +1,6 @@
 """`bin/mem-capture run`: the offline trial of capture from a transcript, with a fake `claude` and invented transcripts."""
 
-import contextlib
 import datetime
-import io
 import json
 import os
 import shutil
@@ -14,7 +12,7 @@ from types import SimpleNamespace
 import pytest
 from entry import capture as capture_entry
 from memories import records
-from support.launch import dispatch_mem, mem_run
+from support.launch import dispatch_mem, mem_run, run_entry
 from support.paths import PLUGIN
 
 CAPTURE = [sys.executable, str(PLUGIN / "engine" / "run.py"), "--bin", "mem-capture"]
@@ -157,22 +155,11 @@ def run(w, *extra, mode="good", env=None, transcript_path=None):
     `bin/mem` calls of `--write` run in-process (the fake `claude` stays a process) and the process environment and
     working folder must come back unchanged."""
     argv = _run_argv(w, extra, transcript_path)
-    out, err = io.StringIO(), io.StringIO()
     with pytest.MonkeyPatch.context() as patch:
-        # the suite's conftest sets MEM_PROJECT to an isolated folder; mem-capture resolves --project like mem does
-        patch.delenv("MEM_PROJECT", raising=False)
-        patch.setenv("FAKE_MODE", mode)
-        for name, value in (env or {}).items():
-            patch.setenv(name, value)
         patch.setattr(subprocess, "run", dispatch_mem(subprocess.run))
-        before, folder = dict(os.environ), Path.cwd()
-        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
-            try:
-                code = capture_entry.main(argv)
-            except SystemExit as stop:  # argparse: the process would exit with this code
-                code = stop.code
-        assert dict(os.environ) == before and Path.cwd() == folder
-    return SimpleNamespace(returncode=code, stdout=out.getvalue(), stderr=err.getvalue())
+        # the suite's conftest sets MEM_PROJECT to an isolated folder; mem-capture resolves --project like mem does
+        base = {k: v for k, v in os.environ.items() if k != "MEM_PROJECT"}
+        return run_entry(capture_entry.main, argv, env={**base, "FAKE_MODE": mode, **(env or {})})
 
 
 def mem_in(w, *args, stdin=None):

@@ -10,6 +10,7 @@ from pathlib import Path
 import pytest
 from capture import state as capture_state
 from core import jobs
+from support.launch import run_entry
 from test_capture_auto import (
     CAPTURE,
     SPEC,
@@ -54,15 +55,9 @@ def make(w, name, age: float = DAY, cwd: str | Path | None = "project", spec=SPE
 
 
 def start(module, w, monkeypatch, transcript=None, env=True):
-    monkeypatch.setattr(
-        "sys.stdin",
-        io.StringIO(
-            json.dumps({"transcript_path": str(transcript or w.transcript), "cwd": str(w.project)})
-        ),
-    )
-    before, folder = dict(os.environ), Path.cwd()
-    assert module.main(["sweep", "--claude", str(w.fake)]) == 0
-    assert dict(os.environ) == before and Path.cwd() == folder
+    hook = {"transcript_path": str(transcript or w.transcript), "cwd": str(w.project)}
+    done = run_entry(module.main, ["sweep", "--claude", str(w.fake)], stdin=json.dumps(hook))
+    assert done.returncode == 0, done.stderr
 
 
 def swept(w):

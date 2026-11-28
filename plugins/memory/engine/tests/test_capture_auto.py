@@ -1,7 +1,5 @@
 """`bin/mem-capture auto` and `ack`: the background capture, with a fake `claude` and invented transcripts."""
 
-import contextlib
-import io
 import json
 import os
 import shutil
@@ -11,19 +9,19 @@ import time
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
-from types import SimpleNamespace
 
 import pytest
 from capture import extract as capture_extract
 from capture import state as capture_state
 from core import jobs
 from entry import capture as capture_entry
-from support.launch import dispatch_mem, mem_run
+from support.launch import dispatch_mem, mem_run, run_entry
 from support.paths import PLUGIN
 from test_mem_capture import FAKE, GOOD, OWNER, entry, needs_uv
 
 CAPTURE = [sys.executable, str(PLUGIN / "engine" / "run.py"), "--bin", "mem-capture"]
 MEM = PLUGIN / "bin" / "mem"
+
 
 SECOND = {
     **GOOD,
@@ -164,29 +162,13 @@ def no_corroboration(claude):
 
 
 def run_main(argv, env, stdin="", cwd=None, run_mem=mem_run):
-    """`capture_entry.main(argv)` in-process, as `bin/mem-capture *argv` would run: `env` is the whole environment
-    `cwd` the working folder, `stdin` the hook JSON, the `bin/mem` calls run in-process
-    (`run_mem`; the fake `claude` stays a process) and no detached pass starts. The environment and the working
-    folder must come back unchanged."""
-    out, err = io.StringIO(), io.StringIO()
+    """`capture_entry.main(argv)` in-process, as `bin/mem-capture *argv` would run: `env` is the whole environment,
+    `cwd` the working folder, `stdin` the hook JSON, the `bin/mem` calls run in-process (`run_mem`; the fake `claude`
+    stays a process) and no detached pass starts."""
     with pytest.MonkeyPatch.context() as patch:
-        for name in set(os.environ) - set(env):
-            patch.delenv(name)
-        for name, value in env.items():
-            patch.setenv(name, value)
         patch.setattr(subprocess, "run", dispatch_mem(subprocess.run, run_mem))
         patch.setattr(capture_entry, "start_corroboration", no_corroboration)
-        patch.setattr(sys, "stdin", io.StringIO(stdin))
-        if cwd is not None:
-            patch.chdir(cwd)
-        before, folder = dict(os.environ), Path.cwd()
-        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
-            try:
-                code = capture_entry.main(argv)
-            except SystemExit as stop:  # argparse: the process would exit with this code
-                code = stop.code
-        assert dict(os.environ) == before and Path.cwd() == folder
-    return SimpleNamespace(returncode=code, stdout=out.getvalue(), stderr=err.getvalue())
+        return run_entry(capture_entry.main, argv, env=env, cwd=cwd, stdin=stdin)
 
 
 def auto(w, trigger="session-end", stdin=None, run_mem=mem_run, **kw):
