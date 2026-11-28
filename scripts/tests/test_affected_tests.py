@@ -25,9 +25,13 @@ WHOLE_ENGINE = engine(f"{ENGINE}/tests")
 
 @pytest.fixture
 def engine_tree(tmp_path, monkeypatch: pytest.MonkeyPatch):
-    """A repository root whose engine tests have a `settle` and a `capture` folder only."""
+    """A repository root whose engine tests have a `settle` and a `capture` folder with a test, and an empty `notes`."""
     for pkg in ("settle", "capture"):
-        (tmp_path / ENGINE / "tests" / pkg).mkdir(parents=True)
+        folder = tmp_path / ENGINE / "tests" / pkg
+        folder.mkdir(parents=True)
+        (folder / "nested").mkdir()
+        (folder / "nested" / "test_x.py").touch()
+    (tmp_path / ENGINE / "tests" / "notes" / "__pycache__").mkdir(parents=True)  # no test file
     monkeypatch.setattr(affected_tests, "ROOT", tmp_path)
     return tmp_path
 
@@ -59,6 +63,11 @@ def test_commands_maps_each_rule(engine_tree, path: str, expected: list[str]) ->
     [f"{ENGINE}/newpkg/x.py", f"{ENGINE}/entry/nofolder.py", f"{ENGINE}/tests/test_top.py"],
 )
 def test_unmapped_paths_fall_back_to_whole_suite(engine_tree, path: str) -> None:
+    assert affected_tests.commands([path]) == [WHOLE_ENGINE]
+
+
+@pytest.mark.parametrize("path", [f"{ENGINE}/notes/x.py", f"{ENGINE}/tests/notes/test_x.py"])
+def test_folder_without_test_files_falls_back_to_whole_suite(engine_tree, path: str) -> None:
     assert affected_tests.commands([path]) == [WHOLE_ENGINE]
 
 

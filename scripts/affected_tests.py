@@ -4,7 +4,7 @@
     python3 scripts/affected_tests.py [--base REF] [--slow] [--run] [--only engine|scripts|studies|mods] [PATH ...]
 
 No paths: the files changed since `--base` (default `origin/dev`) plus the working tree. Rules, first match wins:
-a memory-engine package or `entry/<x>.py` runs its `tests/<x>/` folder when that folder exists; any other
+a memory-engine package or `entry/<x>.py` runs its `tests/<x>/` folder when that folder holds a `test_*.py` file; any other
 `plugins/memory/` path runs the whole engine suite; `scripts/`, `shared/`, `plugins/agent-skills/` and
 `user-config/` run the scripts suite; `docs/studies/scripts/` the studies suite; `plugins/tool-fold/` and
 `plugins/plan-progress/` their `claude plugin test`. Engine runs use `-n auto` and skip `slow` tests unless `--slow`.
@@ -51,9 +51,10 @@ def _engine_command(target: str, slow: bool) -> list[str]:
 
 
 def _folder(name: str) -> str | None:
-    """`tests/<name>` relative to the repository when that folder exists now (folders appear as tests move)."""
+    """`tests/<name>` relative to the repository when that folder holds a test file now (folders appear as tests move)."""
     rel = f"{ENGINE}/tests/{name}"
-    return rel if (ROOT / rel).is_dir() else None
+    folder = ROOT / rel
+    return rel if folder.is_dir() and next(folder.rglob("test_*.py"), None) else None
 
 
 def _engine_folder(rest: list[str]) -> str | None:
