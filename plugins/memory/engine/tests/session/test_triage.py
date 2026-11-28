@@ -7,8 +7,8 @@ from types import SimpleNamespace
 import mem
 import pytest
 from commands import hooks
+from core import safe_io
 from memories import records
-from patching import patch_all
 
 TODAY = datetime.date.today()
 CLAIM = "Zebra caches expire silently under load."
@@ -242,17 +242,17 @@ def test_reject_failing_on_a_project_record_says_what_changed_and_keeps_the_glob
     m = released(capsys)
     on_a = link(world, m.handle, world.pa)
     on_b = link(world, m.handle, world.pb, "Zebra caches lapse quietly when loaded.")
-    real = records.update
+    real = safe_io.replace_file
     calls = []
 
-    def update(memory, today, **changes):
-        if "promote" in changes:
-            calls.append(memory.handle)
+    def replace_file(path, data, mode=None):
+        if b"promote: 'no'" in data:
+            calls.append(path.stem)
             if len(calls) == SECOND_CALL:
                 raise OSError("disk full")
-        return real(memory, today, **changes)
+        return real(path, data, mode)
 
-    patch_all(monkeypatch, "update", update)
+    monkeypatch.setattr(safe_io, "replace_file", replace_file)
     assert mem.main(["triage", "reject", m.handle]) == USAGE_EXIT
     err = capsys.readouterr().err
     assert "disk full" in err and f"m:{calls[0]}" in err and "global record is still active" in err
@@ -269,14 +269,14 @@ def test_reject_failing_to_retire_the_global_record_says_the_projects_were_unlin
 ):
     m = released(capsys)
     on_a = link(world, m.handle, world.pa)
-    real = records.update
+    real = safe_io.replace_file
 
-    def update(memory, today, **changes):
-        if changes.get("status") == "forgotten":
+    def replace_file(path, data, mode=None):
+        if path.parent == world.gmem and b"status: forgotten" in data:
             raise OSError("read-only")
-        return real(memory, today, **changes)
+        return real(path, data, mode)
 
-    patch_all(monkeypatch, "update", update)
+    monkeypatch.setattr(safe_io, "replace_file", replace_file)
     assert mem.main(["triage", "reject", m.handle]) == USAGE_EXIT
     err = capsys.readouterr().err
     assert "read-only" in err and f"m:{on_a}" in err and "unlinked" in err
