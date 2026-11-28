@@ -15,6 +15,7 @@ Testing answers "what could go wrong, and would we notice?". Complements TDD (Su
 | 3 Design | [test-design.md](references/test-design.md) | Partitions, boundaries, decision tables, states, pairwise, SFDPOT, HICCUPPS oracles, properties |
 | 4 Quality | [test-quality.md](references/test-quality.md), [strategy.md](references/strategy.md) | FIRST, AAA, doubles, smells, DAMP; flaky-test root causes |
 | 5 Strength | [strategy.md](references/strategy.md) | Mutation testing, contract, stateful/simulation and other techniques by need |
+| 6 Suite management | [suite-management.md](references/suite-management.md) | What deserves a test, enforced isolation, tiers and affected-only runs, pytest baseline, safe pruning, agent guards |
 
 ## Principles that drive the workflow
 
@@ -42,7 +43,8 @@ Testing answers "what could go wrong, and would we notice?". Complements TDD (Su
 3. **Design** missing cases, naming the technique; properties for logic with invariants, stateful properties for APIs with sequences.
 4. **Quality**: test smells, over-mocking, assertion-free tests, flakiness sources.
 5. **Strength**: mutation testing on high-risk modules; each surviving mutant is a missing assertion.
-6. **Report** gaps as ready-to-implement cases.
+6. **Suite management** (when assessing a whole suite, not one function): flag near-duplicate tests, missing isolation, no tiers or selective runs, missing configuration; propose one change per gap, sized to the suite.
+7. **Report** gaps as ready-to-implement cases.
 
 <example>
 | ID | Area | Technique | Input / precondition | Expected | Size |
