@@ -87,7 +87,7 @@ def _command(name: str, without_engine=_no_engine):
     return without_engine if corroborate_cli is None else getattr(corroborate_cli, name)
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
     parser.add_argument(
         "--self-check", action="store_true", help="no model: prove the briefs, gates, lock and undo"
@@ -203,7 +203,7 @@ def main() -> int:
     commands.add_parser("ack", help="clear the failure line").set_defaults(
         func=lambda _a: corroborate_state.cmd_ack()
     )
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     if args.self_check:
         return _no_engine(args) if corroborate_cli is None else corroborate_cli.self_check()
     if not args.command:

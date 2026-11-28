@@ -37,6 +37,7 @@ from corroborate_world import (
     verdict,
     w,
 )
+from entry import corroborate
 from memories import records
 
 pytestmark = pytest.mark.slow
@@ -55,6 +56,11 @@ def test_state_module_keeps_the_curation_log_name_of_records():
     assert (
         corroborate_state.CURATION_LOG == records.CURATION_LOG
     )  # a local copy that must not drift
+
+
+def test_main_takes_its_arguments_from_argv(w, capsys):
+    assert corroborate.main(["status"]) == 0
+    assert capsys.readouterr().out.strip()
 
 
 def test_two_projects_make_one_established_global_record(w):
