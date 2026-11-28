@@ -83,6 +83,8 @@ T1 result (2026-11-19, commit dbd399d plus a review round): 11 new tests (10 fai
 
 ### Stage 5: joining `mem-auto`
 
+[Implementation tracker and trial results](2026-11-28-memory-seamless-stage-5.md).
+
 - **Intent:** the owner does not ask for any of this; it runs within a bounded budget and a failure is visible.
 - **Rule:** a step joins only after its own trial, with its share of the run's budget (`plugins/memory/bin/mem-auto`, option `auto_curation_budget`, default 2 USD) and its own failure line at session start. Settling (stage W) already runs on its own trigger and stays apart.
 - **Decide with the owner before wiring web contrast in:** the trial confirmed 6 of 12 real notes, at the threshold; widening what the web session reaches comes first. An automatic contrast would also send note claims to a web search without a request: the owner sets how far that goes (the option `research_depth` exists; a separate option for automatic contrast is proposed).
