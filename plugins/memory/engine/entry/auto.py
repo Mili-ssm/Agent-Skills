@@ -314,7 +314,7 @@ def _split(ctx: RunContext, acct: dict) -> None:
         acct["retry"].discard(SPLIT)
 
 
-SPLIT_ENABLED = False  # Task 3c flips it after the paid trial; while False the phase does not exist
+SPLIT_ENABLED = True  # on after the paid trial (stage 5 plan, 2026-11-28); False removes the phase
 
 
 def active_phases() -> tuple[Phase, ...]:

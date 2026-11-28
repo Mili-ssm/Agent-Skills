@@ -508,6 +508,13 @@ def _auto_module():
     return importlib.import_module("entry.auto")
 
 
+@pytest.fixture(autouse=True)
+def _split_off(monkeypatch):
+    """The split phase is on in the shipped module; tests about other phases run without it (`_with_split` turns it
+    back on)."""
+    monkeypatch.setattr(_auto_module(), "SPLIT_ENABLED", False)
+
+
 def test_a_failing_count_ends_in_a_failed_status_and_keeps_the_count_window(world, monkeypatch):
     mod = _auto_module()
     monkeypatch.setenv("MEM_DATA", str(world.data))
