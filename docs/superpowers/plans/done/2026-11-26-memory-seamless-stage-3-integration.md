@@ -1,6 +1,6 @@
 # Memory seamless, stage 3: integration and sibling updates Implementation Plan
 
-Status: built in the reduced scope; corrected seeded trial and held-out results recorded in the [append fix plan](done/2026-11-27-memory-integrate-check-append.md#results) · Date: 2026-11-26, built 2026-11-27 · Branch: feat/memory-seamless-integrate
+Status: done in the reduced scope; deferred Tasks 3 and 4 (sibling updates) continue in the [stage 3 remainder plan](../2026-11-28-memory-seamless-stage-3-siblings.md); corrected seeded trial and held-out results recorded in the [append fix plan](2026-11-27-memory-integrate-check-append.md#results) · Date: 2026-11-26, built 2026-11-27 · Branch: feat/memory-seamless-integrate
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -63,12 +63,12 @@ Ten amendments, each applied to the owning task:
 | Tasks | Scope | Reason |
 |---|---|---|
 | 1, 2, 5, 6, 7 | Build, with Task 5 and Task 6 cut to the `place` and `check` sessions (no `siblings` brief, no sibling rows in `plan_commands`) | They join a note to its part with one undo. Python writes every word, so the cost of an error is one wrong attachment, which the trial counts |
-| 3 (`mem note link`), 4 (note-handle sources, `mem note contradicts`) | Deferred | 4 candidate notes on 2026-11-26, none under an exactly matching topic: no sibling update has been needed yet, and Task 4 carries pre-mortem amendment 5, which applies only in part: the `disputed` validators are pure, hold no store root and sit in `notes`, which may not import `commands` (`test_import_graph.py`), so they check only the shape of a handle; a note-handle source is resolved at write time and in `mem check`. No source measures the error rate of sibling updates ([seamless plan](2026-11-17-memory-seamless.md#what-the-literature-gives-and-how-it-is-adapted), A-MEM row) |
+| 3 (`mem note link`), 4 (note-handle sources, `mem note contradicts`) | Deferred | 4 candidate notes on 2026-11-26, none under an exactly matching topic: no sibling update has been needed yet, and Task 4 carries pre-mortem amendment 5, which applies only in part: the `disputed` validators are pure, hold no store root and sit in `notes`, which may not import `commands` (`test_import_graph.py`), so they check only the shape of a handle; a note-handle source is resolved at write time and in `mem check`. No source measures the error rate of sibling updates ([seamless plan](../2026-11-17-memory-seamless.md#what-the-literature-gives-and-how-it-is-adapted), A-MEM row) |
 | 8 (trial) | Keep, without the contradicting-sibling seeds | The trial's wrong-attachment and unbacked-sentence counts do not depend on siblings |
 
 Reopen Tasks 3 and 4 when `mem curate --notes` lists 20 or more unattached notes on covered topics, or the owner meets two notes of one part that contradict each other with no pair in the queue.
 
-Order against other work: proposed after the effect measurement ([plan](2026-11-26-memory-effect-measurement.md)); the owner ruled on 2026-11-27 to build it alongside that plan's task 8.
+Order against other work: proposed after the effect measurement ([plan](../2026-11-26-memory-effect-measurement.md)); the owner ruled on 2026-11-27 to build it alongside that plan's task 8.
 
 ## Global Constraints
 
