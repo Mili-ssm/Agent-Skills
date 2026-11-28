@@ -201,6 +201,8 @@ Outcome: `test_curation.py` (about 1,750 lines; mixes `commands`, `corroborate`,
 
 ### Task 15: Corroborate launcher in-process
 
+- [x] Done: commits a77e35b..ea2e02e, reviewed.
+
 Outcome: `entry/corroborate.main(argv)`; `tests/corroborate/test_corroborate_run.py`, `test_corroborate_fill.py`, `test_corroborate_codex.py` lowered (Step 0 measurement first). Where a lowered test duplicates a `decide` unit test (`tests/corroborate/test_corroborate.py`), the pair goes to the Task 23 list; nothing deleted. Check: corroborate folder time serial and `-n auto` before → after; fast-tier count; `entry/corroborate.py` coverage before → after.
 
 ### Task 16: Corroborate moves
