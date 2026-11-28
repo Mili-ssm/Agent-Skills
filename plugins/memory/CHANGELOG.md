@@ -4,6 +4,8 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 
 ## [Unreleased]
 
+## [0.22.0] - 2026-11-28
+
 ### Added
 
 - `mem synthesis split` moves the part of a synthesis that five or more notes of a narrower topic support into a child synthesis, keeping the generic content and a `See also` line in the parent: `--candidate`, `--preview`, `--apply FILE [--group G]`, `--undo G`, `--recover`, `--status`. Every reference and figure must survive; a split is one recoverable, undoable step. `mem curate --notes` lists the candidates.

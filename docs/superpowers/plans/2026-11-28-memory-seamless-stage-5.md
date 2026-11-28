@@ -62,7 +62,7 @@ The integration runner rejects place and check JSON above 131,072 UTF-8 bytes be
 
 ### Task 4: Release and verify installed copies
 
-- [ ] Run engine, manifest, release and port checks. Review the actual diff before merge and tagging. Update the marketplaces in Claude and Codex, refresh installed roles and verify versions and the CLI entry points. Record any hook trust or live host checks that require manual action.
+- [x] Run engine, manifest, release and port checks. Review the actual diff before merge and tagging. Update the marketplaces in Claude and Codex, refresh installed roles and verify versions and the CLI entry points. Record any hook trust or live host checks that require manual action.
 
 ## Release qualification
 
