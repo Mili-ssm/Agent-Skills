@@ -74,7 +74,10 @@ def test_exit_before_apply_offers_the_notes_again(world, monkeypatch):
     _first_run_dies(world, monkeypatch, _die_before_apply)
     intent = json.loads(_intent_file(world).read_text(encoding="utf-8"))
     assert intent["synthesis"] == "alpha" and len(intent["group"]) == 32  # ruff: ignore[magic-value-comparison]
-    assert {n["handle"] for n in intent["notes"]} == {"n-new"}
+    assert {n["handle"] for n in intent["notes"]} == {
+        "n-new",
+        "n-dup",
+    }  # every candidate, not only row notes
     assert run_state.read_done(world.folder) == {}
     world.answers("none")
     code, out = world.run()
@@ -98,17 +101,13 @@ def test_exit_after_commit_records_the_group_and_marks_done(world, monkeypatch):
     assert code == 0
     record = world.record()
     assert [(g.group_id, g.handles) for g in record.groups] == [(group, ["s:alpha"])]
-    assert "n-new" in run_state.read_done(world.folder)
+    assert {"n-new", "n-dup"} <= set(run_state.read_done(world.folder))  # the declined note too
     assert not _intent_file(world).exists()
-    assert "committed" in world.mem_log
+    assert f"reconciled group {group}: committed" in world.mem_log
     assert snapshot(world.store.root, LOGS) == after_first
-    asked = world.sessions[count:]
-    for session in asked:
-        assert "n-new" not in json.dumps(session["argv"])
-    place = world.work_file("place.json")
-    if place.exists():
-        data = json.loads(place.read_text(encoding="utf-8"))
-        assert "n-new" not in {n["note"] for n in data["notes"]}
+    assert (
+        world.sessions[count:] == []
+    )  # every candidate is done: the declined note is not offered again
 
 
 def test_pending_journal_is_recovered_before_candidates(world, monkeypatch):
@@ -206,3 +205,82 @@ def test_intent_is_written_private_and_removed_after_a_normal_apply(world, monke
     assert "--group" in seen["argv"] and "--expect-notes" in seen["argv"]
     assert world.attached("n-new") and not _intent_file(world).exists()
     assert "n-new" in run_state.read_done(world.folder)
+
+
+def _failing_apply(world: World, monkeypatch, *, recover_ok: bool) -> list[tuple]:
+    """Every apply exits 1 after leaving a pending journal; `--recover` exits 0 (journal removed) or 2."""
+    seen: list[tuple] = []
+    real = entry.sp.mem
+    journal = world.store.root / ".integrate-recovery"
+
+    def wrapper(store, env, *args, **kw):
+        seen.append(args)
+        if _is_apply(args):
+            journal.mkdir(exist_ok=True)
+            (journal / "journal.json").write_text("{}", encoding="utf-8")
+            return subprocess.CompletedProcess(args, 1, "", "apply broke")
+        if args[:3] == ("synthesis", "integrate", "--recover"):
+            if not recover_ok:
+                return subprocess.CompletedProcess(args, 2, "", "cannot recover")
+            (journal / "journal.json").unlink()
+            return subprocess.CompletedProcess(args, 0, "", "")
+        return real(store, env, *args, **kw)
+
+    monkeypatch.setattr(entry.sp, "mem", wrapper)
+    return seen
+
+
+def test_failed_apply_with_failed_recovery_halts_the_run(world, monkeypatch):
+    world.store.add_beta()
+    world.store.new_note("n-beta", "Beta takes another claim.")
+    world.store.set_line("n-beta", "topics", ["algorithms"])
+    seen = _failing_apply(world, monkeypatch, recover_ok=False)
+    row = world.row("n-new")
+    world.answers(row, row, "none")
+    code, out = world.run()
+    assert code == 0 and "apply broke" in out and "recover failed" in out
+    assert len(world.sessions) == 2  # alpha's place and check only: no session for beta  # ruff: ignore[magic-value-comparison]
+    assert _intent_file(world).exists() and run_state.read_done(world.folder) == {}
+    assert sum(_is_apply(a) for a in seen) == 1
+
+
+def test_failed_apply_with_clean_recovery_settles_the_intent_and_goes_on(world, monkeypatch):
+    world.store.add_beta()
+    world.store.new_note("n-beta", "Beta takes another claim.")
+    world.store.set_line("n-beta", "topics", ["algorithms"])
+    _failing_apply(world, monkeypatch, recover_ok=True)
+    row = world.row("n-new")
+    world.answers(row, row, "none")
+    world.run()
+    assert not _intent_file(world).exists()
+    assert len(world.sessions) == 3  # ruff: ignore[magic-value-comparison]  (alpha place and check, beta place)
+    assert run_state.read_done(world.folder).keys() == {"n-beta"}
+
+
+def test_write_intent_never_overwrites_an_intent(tmp_path):
+    intent = run_state.Intent("g1", "alpha", [{"handle": "n", "digest": "d"}], "r")
+    run_state.write_intent(tmp_path, intent)
+    with pytest.raises(run_state.IntentError):
+        run_state.write_intent(tmp_path, run_state.Intent("g2", "alpha", [], "r"))
+    assert run_state.read_intent(tmp_path) == intent
+
+
+def test_pending_journal_without_intent_is_recovered_before_candidates(world, monkeypatch):
+    journal = world.store.root / ".integrate-recovery"
+    journal.mkdir(exist_ok=True)
+    (journal / "journal.json").write_text("{}", encoding="utf-8")
+    seen: list[tuple] = []
+    real = entry.sp.mem
+
+    def wrapper(store, env, *args, **kw):
+        seen.append(args[:3])
+        if args[:3] == ("synthesis", "integrate", "--recover"):
+            return subprocess.CompletedProcess(args, 0, "", "")
+        return real(store, env, *args, **kw)
+
+    monkeypatch.setattr(entry.sp, "mem", wrapper)
+    world.answers("none")
+    world.run()
+    recover = ("synthesis", "integrate", "--recover")
+    candidates = ("synthesis", "integrate", "--candidates")
+    assert recover in seen and seen.index(recover) < seen.index(candidates)

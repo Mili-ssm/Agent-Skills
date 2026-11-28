@@ -122,6 +122,9 @@ def last_run_id(folder: Path) -> str | None:
 
 
 def write_intent(folder: Path, intent: Intent) -> None:
+    """Writes the intent; an existing one is never overwritten (`IntentError`): it is the only record of its apply."""
+    if (folder / INTENT_FILE).exists():
+        raise IntentError("an unresolved intent file exists")
     _write_json(folder / INTENT_FILE, asdict(intent))
 
 

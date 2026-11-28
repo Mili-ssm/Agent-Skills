@@ -169,6 +169,7 @@ class Job:
     tallies: list[Tally] = field(default_factory=list)
     stop_on_failure: bool = False
     spend_halted: bool = False
+    unresolved: bool = False  # an intent could not be settled: no further candidate may be applied
     current: Tally | None = (
         None  # the synthesis being worked on: every session's cost lands in its row
     )
@@ -308,11 +309,22 @@ def apply_rows(
     this process did not live to record (`reconcile`); `digests` maps note handle to digest."""
     rows_file = work / "rows.txt"
     rows_file.write_text("\n".join(row_line(r) for r in rows) + "\n", encoding="utf-8")
-    notes = [{"handle": h, "digest": digests[h]} for h in dict.fromkeys(r.note for r in rows)]
+    notes = [
+        {"handle": h, "digest": d} for h, d in digests.items()
+    ]  # every candidate: all end up done
     group = uuid.uuid4().hex
     expect = work / "expect-notes.json"
-    expect.write_text(json.dumps({n["handle"]: n["digest"] for n in notes}), encoding="utf-8")
-    run_state.write_intent(job.folder, run_state.Intent(group, synthesis, notes, job.record.run_id))
+    expect.write_text(
+        json.dumps({h: digests[h] for h in dict.fromkeys(r.note for r in rows)}), encoding="utf-8"
+    )
+    try:
+        run_state.write_intent(
+            job.folder, run_state.Intent(group, synthesis, notes, job.record.run_id)
+        )
+    except run_state.IntentError as exc:
+        job.unresolved = True
+        job.fail(f"{synthesis}: {exc}"[:FAILURE_CUT])
+        return None
     found = sp.mem(
         job.store,
         job.env,
@@ -329,7 +341,7 @@ def apply_rows(
         job.fail(
             f"mem synthesis integrate failed: {(found.stderr or found.stdout).strip()[:FAILURE_CUT]}"
         )
-        reconcile(job)
+        job.unresolved = not reconcile(job)
         return None
     lines = found.stdout.splitlines()
     for line in lines:
@@ -367,8 +379,11 @@ def _adopt(job: Job, intent: run_state.Intent) -> None:
 
 def reconcile(job: Job) -> bool:
     """Settles an intent a dead or failed apply left: rolls back a pending journal, then, when the intent's group
-    is in the curation log, records it and marks its notes done; otherwise the notes stay eligible. False (a
-    failure recorded, the intent kept) when the intent is malformed or recovery failed."""
+    is in the curation log, records it and marks its notes done; otherwise the notes stay eligible. A pending
+    journal is rolled back even when there is no intent (a crashed manual `mem synthesis integrate`). False (a
+    failure recorded, the intent kept) when recovery failed or the intent is malformed."""
+    if not _recover(job):
+        return False
     try:
         intent = run_state.read_intent(job.folder)
     except run_state.IntentError as exc:
@@ -378,8 +393,6 @@ def reconcile(job: Job) -> bool:
         return False
     if intent is None:
         return True
-    if not _recover(job):
-        return False
     committed = any(entry.get("group") == intent.group for _, entry in log_entries(job.store))
     if committed:
         _adopt(job, intent)
@@ -476,9 +489,13 @@ def work_steps(job: Job) -> None:
     found = candidates(job)
     for index, cand in enumerate(found or []):
         integrate_synthesis(job, index, cand)
-        if job.spend_halted or (
-            job.record.failures
-            and (job.stop_on_failure or job.record.failures[-1] == "budget spent")
+        if (
+            job.spend_halted
+            or job.unresolved
+            or (
+                job.record.failures
+                and (job.stop_on_failure or job.record.failures[-1] == "budget spent")
+            )
         ):
             return
 
