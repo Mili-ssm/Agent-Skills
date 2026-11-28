@@ -437,7 +437,7 @@
  "help synthesis split": {
   "code": 0,
   "stderr": "",
-  "stdout": "usage: mem synthesis split [-h] (--candidate PART TOPIC | --preview FILE |\n                           --apply FILE | --undo GROUP | --recover | --status)\n\noptions:\n  -h, --help            show this help message and exit\n  --candidate PART TOPIC\n  --preview FILE\n  --apply FILE\n  --undo GROUP\n  --recover\n  --status\n"
+  "stdout": "usage: mem synthesis split [-h] (--candidate PART TOPIC | --preview FILE |\n                           --apply FILE | --undo GROUP | --recover | --status)\n                           [--group ID]\n\noptions:\n  -h, --help            show this help message and exit\n  --candidate PART TOPIC\n  --preview FILE\n  --apply FILE\n  --undo GROUP\n  --recover\n  --status\n  --group ID            with --apply: a reserved group id (32 hex)\n"
  },
  "help synthesis topics": {
   "code": 0,
