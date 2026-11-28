@@ -1,14 +1,8 @@
 import mem
 import pytest
+from commands_world import NOTE, REL
 from support.store import write_note
 
-NOTE = (
-    "---\nclaim: C\ntopics: [computing]\nconfidence: low\norigin: experience\n"
-    "updated: 2026-11-07\n---\n"
-    "# Title\n\n## Claim\nthe claim\n\n## Evidence\nev\n```\n## Fake\n```\n\n"
-    "## Does not apply when\nnever\n"
-)
-REL = "knowledge/computing/c.md"
 EXIT_USAGE = 2  # argparse's exit code for a usage error
 NOT_FOUND_PATHS = 3  # paths of the case below that name no file
 MIN_WORDS = 2  # the smallest word count of a section in the outline

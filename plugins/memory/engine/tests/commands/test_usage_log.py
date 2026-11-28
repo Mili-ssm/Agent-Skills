@@ -1,8 +1,8 @@
 import json
 
 import mem
+from commands_world import NOTE, REL
 from support.store import usage_log_path, write_note
-from test_show import NOTE, REL
 
 TIMESTAMP_LEN = 20
 DEFAULT_LIMIT = 10
