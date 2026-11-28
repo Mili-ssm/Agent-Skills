@@ -1,6 +1,8 @@
 """`bin/mem-capture run`: the offline trial of capture from a transcript, with a fake `claude` and invented transcripts."""
 
+import contextlib
 import datetime
+import io
 import json
 import os
 import shutil
@@ -12,6 +14,7 @@ from types import SimpleNamespace
 import pytest
 from entry import capture as capture_entry
 from memories import records
+from support.launch import dispatch_mem, mem_run
 from support.paths import PLUGIN
 
 CAPTURE = [sys.executable, str(PLUGIN / "engine" / "run.py"), "--bin", "mem-capture"]
@@ -120,9 +123,8 @@ def world(tmp_path, monkeypatch):
     )
 
 
-def run(w, *extra, mode="good", env=None, transcript_path=None):
-    cmd = [
-        *CAPTURE,
+def _run_argv(w, extra, transcript_path):
+    return [
         "run",
         "--transcript",
         str(transcript_path or w.transcript),
@@ -134,6 +136,11 @@ def run(w, *extra, mode="good", env=None, transcript_path=None):
         str(w.fake),
         *extra,
     ]
+
+
+def run_process(w, *extra, mode="good", env=None, transcript_path=None):
+    """`run` as a real `bin/mem-capture` process: the one launch check per command path (the others run in-process)."""
+    cmd = [*CAPTURE, *_run_argv(w, extra, transcript_path)]
     # the suite's conftest sets MEM_PROJECT to an isolated folder; mem-capture resolves --project like mem does, so drop it
     base = {k: v for k, v in os.environ.items() if k != "MEM_PROJECT"}
     return subprocess.run(
@@ -142,6 +149,36 @@ def run(w, *extra, mode="good", env=None, transcript_path=None):
         capture_output=True,
         text=True,
         check=False,
+    )
+
+
+def run(w, *extra, mode="good", env=None, transcript_path=None):
+    """The same call as `run_process`, in-process through `capture_entry.main(argv)`: the output is captured, the
+    `bin/mem` calls of `--write` run in-process (the fake `claude` stays a process) and the process environment and
+    working folder must come back unchanged."""
+    argv = _run_argv(w, extra, transcript_path)
+    out, err = io.StringIO(), io.StringIO()
+    with pytest.MonkeyPatch.context() as patch:
+        # the suite's conftest sets MEM_PROJECT to an isolated folder; mem-capture resolves --project like mem does
+        patch.delenv("MEM_PROJECT", raising=False)
+        patch.setenv("FAKE_MODE", mode)
+        for name, value in (env or {}).items():
+            patch.setenv(name, value)
+        patch.setattr(subprocess, "run", dispatch_mem(subprocess.run))
+        before, folder = dict(os.environ), Path.cwd()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            try:
+                code = capture_entry.main(argv)
+            except SystemExit as stop:  # argparse: the process would exit with this code
+                code = stop.code
+        assert dict(os.environ) == before and Path.cwd() == folder
+    return SimpleNamespace(returncode=code, stdout=out.getvalue(), stderr=err.getvalue())
+
+
+def mem_in(w, *args, stdin=None):
+    """`bin/mem *args` in-process, on the world's project."""
+    return mem_run(
+        *args, env={**os.environ, "MEM_PROJECT": str(w.project)}, cwd=w.project, stdin=stdin
     )
 
 
@@ -159,7 +196,7 @@ def test_main_takes_its_arguments_from_argv(world, capsys):
 
 @pytest.mark.slow
 def test_run_writes_validated_candidates(world):
-    done = run(world)
+    done = run_process(world)
     assert done.returncode == 0, done.stderr
     assert done.stdout == "mem-capture: 1 kept, 1 dropped, lines 1-6, cost 0.030\n"
     r = result(world)
@@ -183,7 +220,6 @@ def test_run_writes_validated_candidates(world):
     assert (world.out.parent.parent.stat().st_mode & 0o777) == MODE_DIR
 
 
-@pytest.mark.slow
 def test_the_session_gets_no_bash_and_no_hooks(world):
     assert run(world).returncode == 0
     assert run(world, "--model", "sonnet", "--budget", "0.75").returncode == 0
@@ -208,7 +244,6 @@ def test_the_session_gets_no_bash_and_no_hooks(world):
     assert result(world)["model"] == "sonnet"
 
 
-@pytest.mark.slow
 def test_a_long_extract_is_given_in_parts(world):
     transcript(world.transcript, [f"{i} " + "x" * 1900 for i in range(30)] + [OWNER])
     assert run(world).returncode == 0
@@ -217,18 +252,9 @@ def test_a_long_extract_is_given_in_parts(world):
     assert result(world)["extract"]["parts"] == EXTRACT_PARTS
 
 
-@pytest.mark.slow
 def test_recorded_claims_reach_the_work_folder(world):
     claim = "Always run the validator before a commit."
-    env = {**os.environ, "MEM_PROJECT": str(world.project)}
-    done = subprocess.run(
-        [str(MEM), "remember", "--kind", "lesson", "--claim", claim],
-        env=env,
-        capture_output=True,
-        text=True,
-        check=False,
-        cwd=world.project,
-    )
+    done = mem_in(world, "remember", "--kind", "lesson", "--claim", claim)
     assert done.returncode == 0, done.stderr
     copy = world.tmp / "recorded-copy.txt"
     assert run(world, env={"FAKE_COPY_RECORDED": str(copy)}).returncode == 0
@@ -240,7 +266,6 @@ def test_recorded_claims_reach_the_work_folder(world):
     assert not copy.read_text()
 
 
-@pytest.mark.slow
 def test_a_short_session_is_not_sent(world):
     transcript(world.transcript, [OWNER, "go on"])
     done = run(world, mode="never")
@@ -254,7 +279,6 @@ def test_a_short_session_is_not_sent(world):
     )
 
 
-@pytest.mark.slow
 @pytest.mark.parametrize("mode", ["nothing", "badjson", "exit1", "missing"])
 def test_failures_write_a_reason(world, mode):
     path = world.tmp / "nope.jsonl" if mode == "missing" else None
@@ -270,7 +294,6 @@ def test_failures_write_a_reason(world, mode):
     assert r["transcript"] == ("nope.jsonl" if mode == "missing" else "abc.jsonl")
 
 
-@pytest.mark.slow
 def test_the_work_folder_is_removed(world):
     assert run(world).returncode == 0
     work = Path(world.calls()[0]["cwd"])
@@ -283,20 +306,11 @@ def test_the_work_folder_is_removed(world):
 
 
 def remember(w, *extra, claim):
-    env = {**os.environ, "MEM_PROJECT": str(w.project)}
-    done = subprocess.run(
-        [str(MEM), "remember", "--kind", "lesson", "--claim", claim, *extra],
-        check=False,
-        env=env,
-        capture_output=True,
-        text=True,
-        cwd=w.project,
-    )
+    done = mem_in(w, "remember", "--kind", "lesson", "--claim", claim, *extra)
     assert done.returncode == 0, done.stderr
     return done.stdout
 
 
-@pytest.mark.slow
 def test_retired_memories_are_not_recorded_and_global_ones_are(world):
     live, gone, glob = (
         "Always run the validator before a commit.",
@@ -306,15 +320,7 @@ def test_retired_memories_are_not_recorded_and_global_ones_are(world):
     remember(world, claim=live)
     out = remember(world, claim=gone)
     handle = next(w for w in out.split() if w.startswith("m:")).strip(".,;:")
-    env = {**os.environ, "MEM_PROJECT": str(world.project)}
-    done = subprocess.run(
-        [str(MEM), "forget", handle, "--because", "no longer true"],
-        env=env,
-        capture_output=True,
-        text=True,
-        check=False,
-        cwd=world.project,
-    )
+    done = mem_in(world, "forget", handle, "--because", "no longer true")
     assert done.returncode == 0, done.stderr
     remember(world, "--global", claim=glob)
     copy = world.tmp / "recorded-copy.txt"
@@ -327,7 +333,6 @@ def test_retired_memories_are_not_recorded_and_global_ones_are(world):
     assert all(not r[0].startswith("m:") or r[1] != gone for r in rows)
 
 
-@pytest.mark.slow
 def test_a_symlinked_out_is_refused_and_its_target_untouched(world):
     target = world.tmp / "precious.txt"
     target.write_text("keep me")
@@ -338,7 +343,6 @@ def test_a_symlinked_out_is_refused_and_its_target_untouched(world):
     assert target.read_text() == "keep me" and world.calls() == []
 
 
-@pytest.mark.slow
 def test_an_existing_regular_out_is_replaced_with_mode_0600(world):
     world.out.parent.mkdir(parents=True)
     world.out.write_text("old")
@@ -349,7 +353,6 @@ def test_an_existing_regular_out_is_replaced_with_mode_0600(world):
     ] == "abc.jsonl"
 
 
-@pytest.mark.slow
 @pytest.mark.parametrize("claude", ["/nope/claude", "NOT-EXEC"])
 def test_a_missing_or_non_executable_claude_writes_a_reason(world, claude):
     if claude == "NOT-EXEC":
@@ -367,7 +370,6 @@ def test_a_missing_or_non_executable_claude_writes_a_reason(world, claude):
     assert r["reason"] and r["candidates"] == [] and r["cost"] is None
 
 
-@pytest.mark.slow
 def test_out_inside_a_repository_is_refused(world):
     (world.tmp / "repo" / ".git").mkdir(parents=True)
     world.out = world.tmp / "repo" / "sub" / "out.json"
@@ -376,7 +378,6 @@ def test_out_inside_a_repository_is_refused(world):
     assert not world.out.exists() and not world.out.parent.exists() and world.calls() == []
 
 
-@pytest.mark.slow
 def test_a_large_candidates_file_is_not_read(world):
     world.cands.write_text(json.dumps([{**GOOD, "context": "x" * 1_000_001}]))
     done = run(world)
@@ -384,14 +385,12 @@ def test_a_large_candidates_file_is_not_read(world):
     assert result(world)["reason"] == "candidates file too large"
 
 
-@pytest.mark.slow
 @pytest.mark.parametrize("value", ["nan", "inf", "0", "-1", "abc"])
 def test_a_bad_budget_is_a_usage_error(world, value):
     done = run(world, "--budget", value, mode="never")
     assert done.returncode == USAGE_EXIT and world.calls() == [] and not world.out.exists()
 
 
-@pytest.mark.slow
 def test_unprocessable_lines_are_counted(world):
     with world.transcript.open("a", encoding="utf-8") as f:
         f.write("[" * 100_000 + "\n")
@@ -421,7 +420,6 @@ def recorded_of(w, *extra, env=None):
     return copy.read_text()
 
 
-@pytest.mark.slow
 def test_recorded_lines_hold_handles_for_the_project_only(world):
     handle = next(
         w
@@ -436,7 +434,6 @@ def test_recorded_lines_hold_handles_for_the_project_only(world):
     assert "(general)\tBriefs for subagents must carry their own acceptance criteria." in lines
 
 
-@pytest.mark.slow
 def test_a_lapsed_unconfirmed_transcript_memory_is_listed_and_an_old_one_is_not(world):
     m = lapsed_memory(world, "Pin the tool version in the lockfile before a release.", 10)
     old = lapsed_memory(world, "Rotate the log files on the weekly schedule here.", 200)
@@ -446,7 +443,6 @@ def test_a_lapsed_unconfirmed_transcript_memory_is_listed_and_an_old_one_is_not(
     assert "Rotate the log files" not in text
 
 
-@pytest.mark.slow
 def test_a_refuted_memory_is_not_listed_and_the_lapse_window_is_60_days(world):
     refuted = lapsed_memory(world, "Pin the tool version in the lockfile before a release.", 10)
     refuted.path.write_text(refuted.path.read_text().replace("status: active", "status: refuted"))
@@ -457,7 +453,6 @@ def test_a_refuted_memory_is_not_listed_and_the_lapse_window_is_60_days(world):
     assert f"m:{recent.handle}\tRotate the log files on the weekly schedule here." in text
 
 
-@pytest.mark.slow
 def test_a_missing_project_folder_is_a_usage_error(world):
     world.project = world.tmp / "nowhere"
     done = run(world, mode="never")
@@ -467,39 +462,14 @@ def test_a_missing_project_folder_is_a_usage_error(world):
     assert not world.out.exists()
 
 
-@pytest.mark.slow
 def test_the_project_flag_wins_over_mem_project_and_only_its_name_is_recorded(world):
     other = world.tmp / "other"
     other.mkdir()
     subprocess.run(["git", "init", "-q", str(other)], check=True)
     subprocess.run(["git", "init", "-q", str(world.project)], check=True)
     remember(world, claim="Always run the validator before a commit.")
-    base = {k: v for k, v in os.environ.items() if k != "MEM_PROJECT"}
     copy = world.tmp / "recorded-copy.txt"
-    cmd = [
-        *CAPTURE,
-        "run",
-        "--transcript",
-        str(world.transcript),
-        "--out",
-        str(world.out),
-        "--project",
-        str(world.project),
-        "--claude",
-        str(world.fake),
-    ]
-    done = subprocess.run(
-        cmd,
-        env={
-            **base,
-            "MEM_PROJECT": str(other),
-            "FAKE_MODE": "good",
-            "FAKE_COPY_RECORDED": str(copy),
-        },
-        capture_output=True,
-        text=True,
-        check=False,
-    )
+    done = run(world, env={"MEM_PROJECT": str(other), "FAKE_COPY_RECORDED": str(copy)})
     assert done.returncode == 0, done.stderr
     assert "Always run the validator" in copy.read_text()
     assert result(world)["project"] == "project"
@@ -524,7 +494,6 @@ def test_a_huge_instruction_file_is_read_only_up_to_the_cap(world, monkeypatch):
     assert text.count("x") == module.RULES_LIMIT
 
 
-@pytest.mark.slow
 def test_rules_hold_the_project_and_the_config_instruction_files(world):
     (world.project / "CLAUDE.md").write_text("Project rule: keep the changelog current.\n")
     (world.tmp / "config").mkdir()
@@ -539,7 +508,6 @@ def test_rules_hold_the_project_and_the_config_instruction_files(world):
     assert r["rules_chars"] == len(text) and r["rules_cut"] is False
 
 
-@pytest.mark.slow
 def test_no_rules_leaves_the_file_empty_and_none_found_too(world):
     (world.project / "CLAUDE.md").write_text("Project rule: keep the changelog current.\n")
     copy = world.tmp / "rules-copy.txt"
@@ -550,7 +518,6 @@ def test_no_rules_leaves_the_file_empty_and_none_found_too(world):
     assert not copy.read_text()
 
 
-@pytest.mark.slow
 def test_a_huge_rules_file_is_cut(world):
     (world.project / "CLAUDE.md").write_text("x" * 100_000)
     copy = world.tmp / "rules-copy.txt"
@@ -562,7 +529,6 @@ def test_a_huge_rules_file_is_cut(world):
     assert r["rules_cut"] is True and r["rules_chars"] == len(text)
 
 
-@pytest.mark.slow
 def test_a_subfolder_of_a_git_project_reads_that_projects_memories(world):
     subprocess.run(["git", "init", "-q", str(world.project)], check=True)
     sub = world.project / "src" / "deep"
@@ -572,7 +538,6 @@ def test_a_subfolder_of_a_git_project_reads_that_projects_memories(world):
     assert "Always run the validator" in recorded_of(world)
 
 
-@pytest.mark.slow
 def test_same_as_reaches_the_result_and_the_brief_names_the_files(world):
     claim = "Do not mock the database in this project's tests: a mock hid a broken migration."
     handle = next(w for w in remember(world, claim=claim).split() if w.startswith("m:")).strip(
@@ -607,16 +572,7 @@ def go(w, cands, *extra, **kw):
 
 
 def mem(w, *args, stdin=None):
-    env = {**os.environ, "MEM_PROJECT": str(w.project)}
-    return subprocess.run(
-        [str(MEM), *args],
-        check=False,
-        env=env,
-        capture_output=True,
-        text=True,
-        cwd=w.project,
-        input=stdin,
-    )
+    return mem_in(w, *args, stdin=stdin)
 
 
 def handle_of(out):
@@ -652,7 +608,6 @@ def other_session(w, claim, origin=("--origin", "transcript"), weight="medium"):
     return handle_of(done.stdout)
 
 
-@pytest.mark.slow
 def test_a_new_lesson_is_written_with_its_fields(world):
     done = go(world, [GOOD])
     assert done.returncode == 0, done.stderr
@@ -679,6 +634,14 @@ def test_a_new_lesson_is_written_with_its_fields(world):
 
 
 @pytest.mark.slow
+def test_write_works_as_a_process_calling_the_real_mem(world):
+    world.cands.write_text(json.dumps([GOOD]))
+    done = run_process(world, "--write")
+    assert done.returncode == 0, done.stderr
+    assert done.stdout.endswith("written 1 new, 0 sightings, 0 skipped\n")
+    assert [w["outcome"] for w in written(world)] == ["remembered"] and len(files(world)) == 1
+
+
 def test_same_as_adds_this_session_and_establishes_a_medium_record(world):
     handle = other_session(world, GOOD["claim"])
     before = files(world)
@@ -698,7 +661,6 @@ def test_same_as_adds_this_session_and_establishes_a_medium_record(world):
     assert "written 0 new, 1 sightings, 0 skipped" in done.stdout
 
 
-@pytest.mark.slow
 def test_a_second_run_counts_nothing_twice(world):
     first = go(
         world,
@@ -720,7 +682,6 @@ def test_a_second_run_counts_nothing_twice(world):
         assert "written 0 new, 0 sightings, 2 skipped" in again.stdout
 
 
-@pytest.mark.slow
 def test_two_candidates_with_one_claim_count_once(world):
     assert go(world, [GOOD, {**GOOD}]).returncode == 0
     assert [(x["outcome"], x["reason"]) for x in written(world)] == [
@@ -730,7 +691,6 @@ def test_two_candidates_with_one_claim_count_once(world):
     assert len(files(world)) == 1
 
 
-@pytest.mark.slow
 def test_a_claim_the_owners_agent_wrote_by_hand_gains_this_session_once(world):
     remember(world, claim=GOOD["claim"])
     assert go(world, [GOOD]).returncode == 0
@@ -744,7 +704,6 @@ def test_a_claim_the_owners_agent_wrote_by_hand_gains_this_session_once(world):
     assert files(world)[0].read_text() == after
 
 
-@pytest.mark.slow
 def test_the_same_claim_from_another_session_without_same_as_is_a_sighting(world):
     handle = other_session(world, GOOD["claim"], weight="strong")
     assert go(world, [GOOD]).returncode == 0
@@ -752,7 +711,6 @@ def test_the_same_claim_from_another_session_without_same_as_is_a_sighting(world
     assert "session abc" in files(world)[0].read_text() and len(files(world)) == 1
 
 
-@pytest.mark.slow
 def test_a_secret_is_refused_and_the_next_candidate_is_still_written(world):
     secret = {
         **GOOD,
@@ -774,7 +732,6 @@ def test_a_secret_is_refused_and_the_next_candidate_is_still_written(world):
     assert len(files(world)) == 1 and TOKEN not in files(world)[0].read_text()
 
 
-@pytest.mark.slow
 def test_a_claim_starting_with_a_dash_is_written(world):
     dashed = {
         **GOOD,
@@ -784,7 +741,6 @@ def test_a_claim_starting_with_a_dash_is_written(world):
     assert written(world)[0]["outcome"] == "remembered", written(world)
 
 
-@pytest.mark.slow
 def test_a_subfolder_writes_into_the_project_roots_memory(world):
     subprocess.run(["git", "init", "-q", str(world.project)], check=True)
     sub = world.project / "src" / "deep"
@@ -796,14 +752,12 @@ def test_a_subfolder_writes_into_the_project_roots_memory(world):
     assert len(list((root / ".memory").glob("*.md"))) == 1 and not (sub / ".memory").exists()
 
 
-@pytest.mark.slow
 def test_without_write_nothing_is_stored(world):
     done = run(world)
     assert done.returncode == 0, done.stderr
     assert "written" not in result(world) and files(world) == [] and "written" not in done.stdout
 
 
-@pytest.mark.slow
 def test_a_failing_mem_is_a_skipped_outcome_and_not_a_failed_run(world):
     (world.project / ".memory").write_text("a file where the memory folder should be")
     done = go(
@@ -817,7 +771,6 @@ def test_a_failing_mem_is_a_skipped_outcome_and_not_a_failed_run(world):
     assert "written 0 new, 0 sightings, 2 skipped" in done.stdout
 
 
-@pytest.mark.slow
 def test_a_sighting_never_lands_on_a_global_record(world):
     remember(world, claim=GOOD["claim"])
     (project_file,) = files(world)
@@ -853,7 +806,6 @@ def global_lesson(
     )
 
 
-@pytest.mark.slow
 def test_the_list_names_global_transcript_records_and_keeps_the_others_general(world):
     quarantined = global_lesson()
     plain = global_lesson(
@@ -866,7 +818,6 @@ def test_the_list_names_global_transcript_records_and_keeps_the_others_general(w
     assert not any(l.startswith(f"g:{plain.handle}") for l in lines)
 
 
-@pytest.mark.slow
 def test_a_sighting_is_added_to_a_global_record_with_the_project_key_and_no_evidence(world):
     g = global_lesson()
     env = {"MEM_COUNT_TEMP_PROJECTS": "1"}
@@ -884,7 +835,6 @@ def test_a_sighting_is_added_to_a_global_record_with_the_project_key_and_no_evid
     ]
 
 
-@pytest.mark.slow
 def test_a_temporary_project_adds_no_sighting_to_a_global_record(world, monkeypatch):
     monkeypatch.delenv("MEM_COUNT_TEMP_PROJECTS", raising=False)
     g = global_lesson()
@@ -921,7 +871,6 @@ def lapsed_global(claim, days_ago, status="active"):
     )
 
 
-@pytest.mark.slow
 def test_global_transcript_records_are_listed_by_their_lapse_and_state(world):
     near = lapsed_global("Pin the tool version in the lockfile before a release.", 10)
     lapsed_global("Rotate the log files on the weekly schedule here.", 61)
@@ -997,7 +946,6 @@ def test_the_brief_keeps_its_leave_out_rule(world, monkeypatch):
     assert "Only what a (general) line" not in brief
 
 
-@pytest.mark.slow
 def test_a_global_sighting_reports_the_exit_code_of_a_failing_mem(world, monkeypatch):
     g = global_lesson()
     for code in (2, 4):
@@ -1020,7 +968,6 @@ def test_a_global_sighting_with_a_mem_that_cannot_run_is_skipped(world, monkeypa
     assert result_ == ("skipped", None, "mem could not run")
 
 
-@pytest.mark.slow
 def test_a_vanished_global_record_is_skipped(world):
     g = global_lesson()
     g.path.unlink()
@@ -1030,7 +977,6 @@ def test_a_vanished_global_record_is_skipped(world):
     assert [x["outcome"] for x in written(world)] in ([], ["skipped"]) and files(world) == []
 
 
-@pytest.mark.slow
 def test_an_m_handle_never_reaches_a_global_record(world):
     g = global_lesson()
     before = g.path.read_text()
@@ -1039,7 +985,6 @@ def test_an_m_handle_never_reaches_a_global_record(world):
     assert g.path.read_text() == before and files(world) == []
 
 
-@pytest.mark.slow
 def test_one_odd_candidate_does_not_stop_the_run(world):
     third = {
         **GOOD,
@@ -1059,7 +1004,6 @@ def test_one_odd_candidate_does_not_stop_the_run(world):
     assert len(files(world)) == WRITTEN_THREE
 
 
-@pytest.mark.slow
 def test_run_forward_reports_more(world):
     transcript(world.transcript, [f"{i} " + "x" * 1900 for i in range(100)] + [OWNER])
     total = len(world.transcript.read_text().splitlines())
@@ -1155,7 +1099,6 @@ def test_run_window_early_refusal_carries_the_printed_text(world, capsys, monkey
     assert capsys.readouterr().err == f"mem-capture: {refused['reason']}\n"
 
 
-@pytest.mark.slow
 def test_capture_passes_signal_and_transcript_day(world):
     old = (datetime.datetime.now() - datetime.timedelta(days=3)).timestamp()
     os.utime(world.transcript, (old, old))
@@ -1184,7 +1127,6 @@ def test_capture_passes_signal_and_transcript_day(world):
     ]
 
 
-@pytest.mark.slow
 @pytest.mark.parametrize("by_handle", [False, True])
 def test_capture_reports_a_new_case_of_a_counted_session(world, by_handle):
     rework = {**GOOD, "signal": "rework"}
@@ -1208,7 +1150,6 @@ def test_capture_reports_a_new_case_of_a_counted_session(world, by_handle):
     ]
 
 
-@pytest.mark.slow
 def test_capture_records_a_case_on_a_general_lesson(world):
     g = global_lesson()
     os.utime(world.transcript, (0, datetime.datetime(2026, 11, 20, 12).timestamp()))
