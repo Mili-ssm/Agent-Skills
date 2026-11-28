@@ -231,6 +231,8 @@ Outcome: `tests/capture/capture_world.py` holds the chain's shared helpers; the 
 
 ### Task 20: Core seams, misfiled tests and `patching.py`
 
+- [x] Done: commits da7d80e..5178c73, reviewed.
+
 Outcome: T7 (`core/file_journal`) and T10 (`core/safe_io`) pass; the `safe_io` sandbox tests move from `tests/synthesize/test_synth_session.py` to `tests/core/test_safe_io.py`; `tests/syntheses/test_split_*` re-homed by what each imports (tests of `commands.split_*` → `tests/commands/`; `test_split_auto.py`, testing `entry/split_auto.py`, goes with them, and `affected_tests.py` gains `entry/split_auto.py` → that folder); job goldens in `tests/core/` move to their job package; `patch_all` callers inject faults at `core.safe_io.replace_file` (or a read-only folder) and assert through files and the journal; `patching.py` deleted with its last caller. Check: `tests/core/test_safe_io.py` alone kills the audit's 31/35 mutants (was 14/35 alone).
 
 ### Task 21: One shared claude fake
