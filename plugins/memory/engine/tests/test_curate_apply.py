@@ -5,7 +5,7 @@ import subprocess
 
 import mem
 import pytest
-from test_curation import put
+from support.store import put
 
 RC_USAGE = 2
 NOTE_BODY = (
