@@ -16,7 +16,7 @@ State: **measured** = a trial or gate recorded on the linked page; **not measure
 | Notes, memories, scopes, stores, import | implemented, not measured | [store-and-records](docs/store-and-records.md) |
 | Store history (git commits at three points); a remote for backup | implemented, not measured; remote planned | [history](docs/store-and-records.md#history) |
 | Session start lines about the store | implemented, not measured | [store-and-records](docs/store-and-records.md#session-start-lines-about-the-store) |
-| Syntheses, project syntheses, `split` | implemented, not measured | [syntheses](docs/syntheses.md) |
+| Syntheses, project syntheses, `split` | implemented; `split` measured (2026-11-28, seeded trial, 2 of 2) | [syntheses](docs/syntheses.md) |
 | Joining loose notes to syntheses (`mem-integrate`) | implemented and measured (2026-11-27, seeded trial); sibling updates planned | [integrate](docs/syntheses.md#joining-loose-notes-to-syntheses) |
 | Curation queue and `memory-curator` | implemented, not measured | [curation](docs/curation-and-settling.md#curation) |
 | Automatic curation (`auto_curation`, off) | implemented and measured (2026-11-28, seeded copies) | [auto curation](docs/curation-and-settling.md#automatic-curation) |
@@ -28,7 +28,7 @@ State: **measured** = a trial or gate recorded on the linked page; **not measure
 | Automatic rewording (`auto_reword`, off) | implemented and measured (gate 2026-11-23, one store) | [reword](docs/loaded-rules.md#loaded-rules) |
 | Digest layout (`rules_layout: digest`, off) | implemented and measured (gate 2026-11-23); grouped against flat not measured | [digest](docs/loaded-rules.md#the-digest-per-topic) |
 | Research (`mem-research`) | implemented and measured (2026-11-18 trial) | [research](docs/research.md) |
-| Five subagents and the offload table | implemented and measured (ADR 0032 Measurement 2026-11-26); the `memory-researcher` web-command change not measured | [subagents](docs/hooks-and-subagents.md) |
+| Five subagents and the offload table | implemented and measured (ADR 0032 Measurement 2026-11-26) | [subagents](docs/hooks-and-subagents.md) |
 | Compaction hooks (`PreCompact`, `PostCompact`) | implemented, not measured | [hooks](docs/hooks-and-subagents.md#compaction-hooks) |
 | Codex support | implemented; Codex runner for settle and corroborate experimental (settle trial 2026-11-27; corroborate one live run, unmeasured) | [codex](docs/codex.md) |
 
@@ -94,7 +94,7 @@ Plugin options take effect in the next session: a `SessionStart` hook exports th
 
 ## First commands
 
-`mem --help` lists every command; the `memory` skill holds the recall and writing recipes.
+`mem --help` lists the commands; the `memory` skill holds the recall and writing recipes.
 
 | Command | Use |
 |---|---|
