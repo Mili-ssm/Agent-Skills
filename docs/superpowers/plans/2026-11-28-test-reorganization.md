@@ -213,6 +213,8 @@ Outcome: top-level `test_fill_auto`, `test_reword`, `test_repo_memories` and the
 
 ### Task 17: Capture gaps T8 and T9
 
+- [x] Done: commits 159a45d..b2cf9f9, reviewed.
+
 Outcome: T8 and T9 (`functional.md` § 5) pass; the clock reaches `capture/state.py` through a parameter or env seam, never `sleep`. Check: red before green; the audit's mutation approach rerun on `capture/state.py` (audit: 19/30 killed), number reported.
 
 ### Task 18: Capture launcher in-process
