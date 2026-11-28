@@ -8,7 +8,7 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 
 - README: split into an overview (features and state, install and update, configuration, first commands) and pages under `plugins/memory/docs/`; the page text moved unchanged, the overview tables and update lines are new and derived from the pages and the manifest. Docs only.
 - README: measurement labels now match the recorded trials (settle, capture, `mem-research`, the offload table hook) and the `mem-integrate` evidence and limits are stated; docs only.
-- The `research_depth` option description gives the real deep-run limit (9 minutes, not 15) and its 2026-11-18 measurement.
+- Option descriptions match the recorded trials: `research_depth` gives the real deep-run limit (9 minutes, not 15) and its 2026-11-18 measurement; `auto_settle`, `auto_capture` and `auto_reword` name their measurements instead of "not yet measured".
 
 ## [0.22.0] - 2026-11-28
 
