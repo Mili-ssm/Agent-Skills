@@ -4,8 +4,8 @@ from datetime import date
 import pytest
 from commands.split_plan import SplitProposal, candidate_input, prepare_split
 from notes.note import split_frontmatter
+from split_world import FIVE, world
 from syntheses import units
-from syntheses_world import FIVE, world
 
 __all__ = ["world"]  # re-exported: pytest finds the fixture in this module by its name
 

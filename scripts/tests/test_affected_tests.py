@@ -25,8 +25,8 @@ WHOLE_ENGINE = engine(f"{ENGINE}/tests")
 
 @pytest.fixture
 def engine_tree(tmp_path, monkeypatch: pytest.MonkeyPatch):
-    """A repository root whose engine tests have a `settle` and a `capture` folder with a test, and an empty `notes`."""
-    for pkg in ("settle", "capture"):
+    """A repository root whose engine tests have a `settle`, a `capture` and a `commands` folder with a test, and an empty `notes`."""
+    for pkg in ("settle", "capture", "commands"):
         folder = tmp_path / ENGINE / "tests" / pkg
         folder.mkdir(parents=True)
         (folder / "nested").mkdir()
@@ -41,6 +41,7 @@ def engine_tree(tmp_path, monkeypatch: pytest.MonkeyPatch):
     [
         (f"{ENGINE}/settle/state.py", engine(f"{ENGINE}/tests/settle")),
         (f"{ENGINE}/entry/capture.py", engine(f"{ENGINE}/tests/capture")),
+        (f"{ENGINE}/entry/split_auto.py", engine(f"{ENGINE}/tests/commands")),
         (f"{ENGINE}/tests/settle/test_state.py", engine(f"{ENGINE}/tests/settle")),
         (f"{ENGINE}/tests/support/paths.py", WHOLE_ENGINE),
         (f"{ENGINE}/mem.py", WHOLE_ENGINE),

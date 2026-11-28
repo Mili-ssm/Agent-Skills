@@ -4,7 +4,7 @@
     python3 scripts/affected_tests.py [--base REF] [--slow] [--run] [--only engine|scripts|studies|mods] [PATH ...]
 
 No paths: the files changed since `--base` (default `origin/dev`) plus the working tree. Rules, first match wins:
-a memory-engine package or `entry/<x>.py` runs its `tests/<x>/` folder when that folder holds a `test_*.py` file; any other
+a memory-engine package or `entry/<x>.py` runs its `tests/<x>/` folder when that folder holds a `test_*.py` file (`entry/split_auto.py` runs `tests/commands/`); any other
 `plugins/memory/` path runs the whole engine suite; `scripts/`, `shared/`, `plugins/agent-skills/` and
 `user-config/` run the scripts suite; `docs/studies/scripts/` the studies suite; `plugins/tool-fold/` and
 `plugins/plan-progress/` their `claude plugin test`. Engine runs use `-n auto` and skip `slow` tests unless `--slow`.
@@ -40,6 +40,7 @@ MODS = ("tool-fold", "plan-progress")
 ENGINE_ARGS = ["-q", "-n", "auto"]
 KINDS = ("engine", "scripts", "studies", "mods")
 HELPER_FOLDERS = ("support",)  # engine test folders that hold helpers, not tests
+ENTRY_FOLDERS = {"split_auto": "commands"}  # entry/<x>.py whose tests live in another folder
 
 
 class GitError(RuntimeError):
@@ -63,7 +64,8 @@ def _engine_folder(rest: list[str]) -> str | None:
     if head == "tests":
         name = tail[0] if len(tail) > 1 and tail[0] not in HELPER_FOLDERS else None
     elif head == "entry":
-        name = Path(tail[0]).stem if len(tail) == 1 else None
+        stem = Path(tail[0]).stem if len(tail) == 1 else None
+        name = ENTRY_FOLDERS.get(stem, stem) if stem else None
     else:
         name = head if tail else None  # an engine root file has no folder
     return _folder(name) if name else None
