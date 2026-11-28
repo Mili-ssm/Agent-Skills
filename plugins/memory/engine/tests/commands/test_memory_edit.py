@@ -4,7 +4,7 @@ import subprocess
 
 import mem
 import pytest
-from patching import patch_all
+from core import safe_io
 
 RC_USAGE = 2  # `mem` exit code for a refused edit or bad usage
 RC_REFUSED = 4  # a hard refusal: a secret or a forbidden term
@@ -217,13 +217,13 @@ def test_global_flag_picks_the_global_memory_when_both_scopes_hold_the_handle(
 def test_a_file_changed_since_it_was_read_is_refused(project, capsys, monkeypatch):
     path = put(project)
     other = path.read_bytes() + b"concurrent\n"
-    real = mem.records.log_before
+    real = safe_io.append_text
 
-    def racing(memory, action):
-        real(memory, action)
+    def racing(log, text):
+        real(log, text)
         path.write_bytes(other)  # another writer lands between the read and the swap
 
-    patch_all(monkeypatch, "log_before", racing)
+    monkeypatch.setattr(safe_io, "append_text", racing)
     code, _, err = run(
         capsys, "m:retry-keys", "--claim", "Changed claim needs idempotency keys to stay."
     )
@@ -235,13 +235,16 @@ def test_a_failure_after_the_swap_puts_the_file_and_the_log_back(project, capsys
     path = put(project)
     before = path.read_bytes()
 
-    real = mem.records.update
+    real = safe_io.replace_file
+    swaps = []
 
-    def boom(*a, **k):
-        real(*a, **k)  # the swap happened; the read-back then fails
-        raise OSError("read-back failed")
+    def boom(target, data, mode=None):
+        real(target, data, mode)
+        if target == path and not swaps:  # the rollback writes the file again and must succeed
+            swaps.append(target)
+            raise OSError("read-back failed")
 
-    patch_all(monkeypatch, "update", boom)
+    monkeypatch.setattr(safe_io, "replace_file", boom)
     code, _, err = run(
         capsys, "m:retry-keys", "--claim", "Changed claim needs idempotency keys to stay."
     )
