@@ -189,6 +189,8 @@ Outcome: as Task 10 for the names defined in `commands.common`, `commands.hooks`
 
 ### Task 13: Shared hub helpers into `support/store.py`
 
+- [x] Done: commits e0d7cc8..36c3972, reviewed.
+
 Outcome: `write_note` (from `test_find_new`), `add` (`test_search_stats`), `edit`/`know` (`test_check`), `pad`/`FIT` (`test_rules_session`), and the helpers imported from `test_show`, `test_session_index`, `test_case_log`, `test_store_git` live in `support/store.py` (or a package-local `<pkg>_world.py` when only one package uses them), unchanged; importers repointed; groups moved to `notes/`, `memories/`, `commands/`, `digest/`. Check: `ALLOWED` and its ceiling shrink by every removed edge; identity equal; files alone pass.
 
 ### Task 14: Split `test_curation.py`
