@@ -717,3 +717,138 @@ def test_an_unresolved_integration_is_a_failure_and_keeps_the_retry(world, monke
     mod.cmd_run(world.store, str(world.fake), None, 3)
     s = status(world)
     assert s["state"] == "failed" and s["retry"] == ["integrate"]
+
+
+# ---- the split phase ----
+
+
+def _split_result(cost=0.1, failures=(), group=None, cost_known=True):
+    undo = f"mem synthesis split --undo {group}" if group else None
+    return SimpleNamespace(
+        cost=cost, failures=list(failures), group=group, undo=undo, cost_known=cost_known
+    )
+
+
+def _with_split(world, monkeypatch, integrations, splits, *, enabled=True):
+    """`_inproc` plus `split_auto.run_locked` replaced: its budgets, in order."""
+    mod, seen = _inproc(world, monkeypatch, integrations)
+    monkeypatch.setattr(mod, "SPLIT_ENABLED", enabled)
+    budgets: list[float] = []
+
+    def fake(store, claude, budget):
+        budgets.append(budget)
+        return splits.pop(0)
+
+    monkeypatch.setattr(mod.split_auto, "run_locked", fake)
+    return mod, seen, budgets
+
+
+def test_split_runs_after_integration_with_the_remaining_budget(world, monkeypatch):
+    memories(world, 3)
+    g = "a" * 32
+    mod, _, budgets = _with_split(world, monkeypatch, [_job(0.1)], [_split_result(0.2, group=g)])
+    mod.cmd_run(world.store, str(world.fake), "1.0", 3)
+    assert budgets == [pytest.approx(0.85)]
+    s = status(world)
+    assert s["state"] == "ok" and s["cost"] == pytest.approx(0.35) and s["retry"] == []
+    assert f"mem synthesis split --undo {g}" in _log(world)
+
+
+def test_split_is_skipped_while_disabled(world, monkeypatch):
+    memories(world, 3)
+    mod, _, budgets = _with_split(world, monkeypatch, [_job(0.1)], [], enabled=False)
+    mod.cmd_run(world.store, str(world.fake), "1.0", 3)
+    assert budgets == [] and status(world)["retry"] == []
+    assert "split" not in _log(world)
+
+
+def test_split_is_skipped_after_an_integration_stop_and_stays_marked(world, monkeypatch):
+    memories(world, 3)
+    mod, _, budgets = _with_split(world, monkeypatch, [_job(0.0, failures=["boom"])], [])
+    mod.cmd_run(world.store, str(world.fake), "1.0", 3)
+    s = status(world)
+    assert budgets == [] and s["retry"] == ["integrate", "split"]
+
+
+def test_a_failed_split_sets_retry_and_shows_in_the_session_text(world, monkeypatch):
+    memories(world, 3)
+    mod, _, _ = _with_split(
+        world, monkeypatch, [_job(0.0)], [_split_result(0.02, failures=["editor session failed"])]
+    )
+    mod.cmd_run(world.store, str(world.fake), "1.0", 3)
+    s = status(world)
+    assert s["state"] == "failed" and "split: editor session failed" in s["reason"]
+    assert s["retry"] == ["split"]
+    assert "split: editor session failed" in session_text(world)
+
+
+def test_a_clean_split_without_a_group_clears_the_retry(world, monkeypatch):
+    """No candidate, ambiguous only or a checker abstention: a decision, not retried every session."""
+    memories(world, 3)
+    mod, _, _ = _with_split(
+        world,
+        monkeypatch,
+        [_job(0.0), _job(0.0)],
+        [_split_result(0.0, failures=["x"]), _split_result(0.03)],
+    )
+    mod.cmd_run(world.store, str(world.fake), "1.0", 3)
+    assert status(world)["retry"] == ["split"]
+    mod.cmd_run(world.store, str(world.fake), "1.0", 1000)  # retry-only run
+    s = status(world)
+    assert s["state"] == "ok" and s["retry"] == []
+
+
+def test_a_retry_only_run_with_split_marked_runs_only_split(world, monkeypatch):
+    memories(world, 3)
+    mod, seen, budgets = _with_split(
+        world,
+        monkeypatch,
+        [_job(0.0)],
+        [_split_result(0.0, failures=["boom"]), _split_result(0.04)],
+    )
+    mod.cmd_run(world.store, str(world.fake), "1.0", 3)
+    assert len(seen) == 1 and calls(world) == 1 and len(budgets) == 1
+    mod.cmd_run(world.store, str(world.fake), "1.0", 1000)
+    assert len(seen) == 1 and calls(world) == 1  # no curator, no integration
+    assert budgets == [pytest.approx(0.95), pytest.approx(1.0)]
+    s = status(world)
+    assert s["state"] == "ok" and s["retry"] == [] and s["cost"] == pytest.approx(0.04)
+
+
+def test_split_without_budget_left_is_marked_not_failed_and_spend_stays_in_budget(
+    world, monkeypatch
+):
+    memories(world, 3)
+    mod, _, budgets = _with_split(world, monkeypatch, [_job(0.0)], [], enabled=True)
+    mod.cmd_run(world.store, str(world.fake), "0.05", 3)  # the curator spends all of it
+    s = status(world)
+    assert budgets == [] and s["state"] == "ok" and s["retry"] == ["integrate", "split"]
+    assert s["cost"] <= 0.05 + 1e-9
+
+
+def test_split_spend_over_the_run_budget_is_reported_and_marked(world, monkeypatch):
+    memories(world, 3)
+    mod, _, _ = _with_split(
+        world, monkeypatch, [_job(0.1)], [_split_result(0.9, failures=["budget spent"])]
+    )
+    mod.cmd_run(world.store, str(world.fake), "1.0", 3)
+    s = status(world)
+    assert s["state"] == "failed" and s["cost"] > 1.0  # over budget is reported, never silent
+    assert "over the budget" in s["reason"] and s["retry"] == ["split"]
+
+
+def test_unknown_split_spend_stops_the_run_and_marks_retry(world, monkeypatch):
+    memories(world, 3)
+    mod, _, _ = _with_split(
+        world,
+        monkeypatch,
+        [_job(0.0)],
+        [_split_result(0.0, failures=[mod_no_cost()], cost_known=False)],
+    )
+    mod.cmd_run(world.store, str(world.fake), "1.0", 3)
+    s = status(world)
+    assert s["state"] == "failed" and s["retry"] == ["split"]
+
+
+def mod_no_cost():
+    return sp.NO_COST

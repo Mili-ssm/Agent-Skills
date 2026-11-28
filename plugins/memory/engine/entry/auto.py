@@ -8,12 +8,14 @@ threshold (option `auto_curation_threshold`, default 10: global memories plus no
 `auto_curation_budget`, default 2 USD): `curate` (the curator in apply mode, where only `mem curate apply --safe`
 changes anything, then `mem-synthesize` for the store topics with 8 notes or more and no synthesis) and `integrate`
 (loose notes joined to their syntheses by `entry/integrate.py::run_locked` with the budget left; each committed group
-is logged with its `mem-integrate --undo` route). A session without a cost report or with unknown spend ends the run
+is logged with its `mem-integrate --undo` route) and `split` (at most one verified split by
+`entry/split_auto.py::run_locked` with the budget left, only while `SPLIT_ENABLED`; its committed group is logged with
+its `mem synthesis split --undo` route). A session without a cost report or with unknown spend ends the run
 before any further phase. Status, logs and transcripts: `<state folder>/auto/<id>/`, mode 0700, runs kept 30 days.
 It never records `mem curate --done`.
 
-Retry: an `integrate` phase that recorded a failure, or was not started for lack of budget, sets `retry` in the
-status (a list of phase names; the mark is written when the phase starts, so a killed run leaves it); one that completes without failure (no candidates counts) clears it. While `retry` is
+Retry: an `integrate` or `split` phase that recorded a failure, or was not started for lack of budget, sets `retry` in the
+status (a list of phase names; the mark is written when the phase starts, so a killed run leaves it); one that completes without failure (no candidates, only ambiguous ones or a checker abstention count) clears it. While `retry` is
 set and the option is on, a trigger below the threshold runs only the marked phases (no curator, no synthesis) and
 leaves the count window (`window`, else `finished`, else `started`) where it was; at the threshold every phase runs.
 A phase not started because the run stopped is marked too. A retry-only run that ends with failures sets `retry_held`:
@@ -48,7 +50,7 @@ from synthesize import pipeline as sp
 from synthesize import run as synth_run
 from synthesize import topics as synth_topics
 
-from entry import integrate
+from entry import integrate, split_auto
 
 logger = logging.getLogger(__name__)
 
@@ -59,6 +61,7 @@ DEFAULT_BUDGET = 2.0  # USD per run
 DEFAULT_THRESHOLD = 10  # new memories and notes that start a run
 CURATE = "curate"
 INTEGRATE = "integrate"
+SPLIT = "split"
 KEEP_SECONDS = 30 * 86400
 DIR_MODE = 0o700
 CHECK_BUDGET = 0.6
@@ -275,17 +278,49 @@ def _integrate(ctx: RunContext, acct: dict) -> None:
         acct["stop"] = True
 
 
+def _split(ctx: RunContext, acct: dict) -> None:
+    """At most one verified split with the budget left, under the rules of `_integrate`: no budget is no start (marked
+    for retry), a failure or unknown spend stops the run. No candidate, ambiguous candidates only and a checker
+    abstention are clean completions."""
+    state, claude, run_budget, _, log = ctx
+    remaining = run_budget - acct["cost"]
+    acct["retry"].add(SPLIT)
+    if remaining <= integrate.EPSILON:
+        log("split: not started: budget")
+        return
+    state.save_status(retry=sorted(acct["retry"]))  # a killed run leaves the phase marked
+    result = split_auto.run_locked(state.store, claude, remaining)
+    acct["cost"] += result.cost
+    for text in result.failures:
+        acct["failures"].append(f"split: {text}")
+    if result.group:
+        log(f"split: group {result.group}; undo: {result.undo}")
+    log(f"split: cost={result.cost:.3f} failures={len(result.failures)}")
+    if result.failures or not result.cost_known:
+        acct["stop"] = True
+    else:
+        acct["retry"].discard(SPLIT)
+
+
+SPLIT_ENABLED = False  # Task 3c flips it after the paid trial; while False the phase does not exist
+
+
+def active_phases() -> tuple[Phase, ...]:
+    """The phases in run order: `curate`, `integrate`, then `split` while `SPLIT_ENABLED`."""
+    return PHASES + ((Phase(SPLIT, _split),) if SPLIT_ENABLED else ())
+
+
 PHASES = (
     Phase(CURATE, _curate),
     Phase(INTEGRATE, _integrate),
-)  # run in this order; Task 3b appends `split`
+)  # run in this order; `active_phases` adds `split`
 
 
 def run_steps(ctx: RunContext, acct: dict, names: frozenset[str] | None = None) -> None:
     """The phases named (all by default), in order. `acct` (`cost`, `failures`, `retry`) is filled as work finishes, so
     an exception later still leaves what was spent. A stopping failure (`acct["stop"]`) ends the run: no further phase,
     and each phase left unstarted is marked for retry."""
-    pending = [p for p in PHASES if names is None or p.name in names]
+    pending = [p for p in active_phases() if names is None or p.name in names]
     for index, phase in enumerate(pending):
         phase.run(ctx, acct)
         if acct["stop"]:
@@ -330,7 +365,7 @@ def _finish(state: State, acct: dict) -> None:
 def _marked(state: State) -> frozenset[str]:
     """The phases the last run left marked for retry (only names this module knows)."""
     found = state.status().get("retry")
-    known = {phase.name for phase in PHASES}
+    known = {phase.name for phase in active_phases()}
     return frozenset(n for n in found if n in known) if isinstance(found, list) else frozenset()
 
 
