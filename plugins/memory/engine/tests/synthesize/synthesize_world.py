@@ -1,11 +1,11 @@
 import io
-import json
 import subprocess
 import sys
 from types import SimpleNamespace
 
 import mem
 import pytest
+from support.fakes import claude as claude_fake
 from synthesize import backfill as sb
 from synthesize import pipeline as sp
 from synthesize import references as bf
@@ -82,17 +82,10 @@ def synthesis_text(root):
     return (root / "syntheses" / "attention.md").read_text(encoding="utf-8")
 
 
-FAKE = """#!/usr/bin/env python3
-import json, os, sys
-with open(os.environ["FAKE_ARGS"], "a") as f:
-    f.write(json.dumps(sys.argv[1:]) + "\\n")
-mode = os.environ.get("FAKE_MODE", "answer")
-if mode == "answer":
-    print(json.dumps({"type": "result", "is_error": False, "result": open(os.environ["FAKE_ANSWER"]).read(),
-                      "total_cost_usd": 0.02, "modelUsage": {}}))
-elif mode == "error":
-    print(json.dumps({"type": "result", "is_error": True, "result": "boom", "total_cost_usd": 0.01}))
-"""
+FAILURES = {
+    "error": {"error": True, "result": "boom", "cost": 0.01},
+    "silent": {"silent": True},
+}
 
 
 @pytest.fixture
@@ -109,18 +102,18 @@ def ms():
 
 @pytest.fixture
 def fake(tmp_path, monkeypatch):
-    claude = tmp_path / "fake-claude"
-    claude.write_text(FAKE)
-    claude.chmod(0o755)
-    monkeypatch.setenv("FAKE_ARGS", str(tmp_path / "args.jsonl"))
-    monkeypatch.setenv("FAKE_ANSWER", str(tmp_path / "answer.txt"))
-    return claude
+    return claude_fake.install(tmp_path, monkeypatch).binary
 
 
 def sessions(tmp_path):
-    path = tmp_path / "args.jsonl"
-    return [json.loads(line) for line in path.read_text().splitlines()] if path.exists() else []
+    return claude_fake.FakeClaude(tmp_path).argvs
 
 
 def answer(tmp_path, text):
-    (tmp_path / "answer.txt").write_text(text)
+    """Every session from now on answers `text`."""
+    claude_fake.FakeClaude(tmp_path).plan(default={"result": text, "cost": 0.02})
+
+
+def fail_session(tmp_path, mode):
+    """Every session from now on fails as `mode` says (`error` or `silent`)."""
+    claude_fake.FakeClaude(tmp_path).plan(default=FAILURES[mode])

@@ -10,7 +10,17 @@ from synthesize import cli
 from synthesize import pipeline as sp
 from synthesize import references as bf
 from synthesize import run as sr
-from synthesize_world import A, B, answer, fake, ms, sessions, store, synthesis_text
+from synthesize_world import (
+    A,
+    B,
+    answer,
+    fail_session,
+    fake,
+    ms,
+    sessions,
+    store,
+    synthesis_text,
+)
 
 __all__ = [
     "fake",
@@ -164,9 +174,9 @@ def test_second_run_starts_no_session_and_a_reworded_part_is_due_again(ms, fake,
 
 @pytest.mark.slow
 @pytest.mark.parametrize("mode", ["error", "silent"])
-def test_failed_session_applies_nothing_and_marks_nothing(ms, fake, full, monkeypatch, mode):
+def test_failed_session_applies_nothing_and_marks_nothing(ms, fake, full, mode):
     tmp_path = fake.parent  # the fixture writes the fake claude and its logs in tmp_path
-    monkeypatch.setenv("FAKE_MODE", mode)
+    fail_session(tmp_path, mode)
     before = (full / "syntheses" / "attention.md").read_bytes()
     code, _, rows = backfill(ms, fake, full)
     assert code == 1 and rows[0]["status"].startswith("failed") and rows[0]["applied"] == 0
@@ -323,10 +333,10 @@ def test_a_failed_done_list_write_does_not_skip_the_table_or_the_commit(
 
 
 @pytest.mark.slow
-def test_rows_after_a_session_without_cost_say_why(ms, fake, full, tmp_path, monkeypatch):
+def test_rows_after_a_session_without_cost_say_why(ms, fake, full, tmp_path):
     for name in ("two",):
         text = (full / "syntheses" / "attention.md").read_text()
         (full / "syntheses" / f"{name}.md").write_text(text)
-    monkeypatch.setenv("FAKE_MODE", "silent")
+    fail_session(tmp_path, "silent")
     _, _, rows = backfill(ms, fake, full, handles=("s:attention", "s:two"))
     assert rows[1]["status"] == "not started: an earlier session returned no cost"
