@@ -1,6 +1,6 @@
 # Independent Memory CLI repository and installation
 
-Status: accepted 2026-11-29 ([ADR 0043](../../adr/0043-the-memory-engine-ships-as-the-memory-cli-package.md)); tasks 1–3 done (2026-11-29; task 1 on branch `feat/memory-cli`, PR #267); next: task 4 (release pipeline; the owner has a PyPI account).
+Status: accepted 2026-11-29 ([ADR 0043](../../adr/0043-the-memory-engine-ships-as-the-memory-cli-package.md)); tasks 1–3 done and task 4 rehearsed on TestPyPI (2026-11-29; task 1 on branch `feat/memory-cli`, PR #267); next: the PyPI publication after the owner's go, then task 5.
 
 **Goal.** One `mem` per user, installed with `uv tool install memory-cli` from PyPI, released from the public repository `Mili-ssm/memory-cli` independently of the Memory plugin. Claude and Codex resolve that installation through the protocol check of the [shared CLI spec](../specs/2026-11-29-shared-memory-cli.md); then the plugin drops its bundled engine.
 
@@ -35,7 +35,8 @@ Status: accepted 2026-11-29 ([ADR 0043](../../adr/0043-the-memory-engine-ships-a
 
 - [ ] Child owns version, tags (`v*`), `CHANGELOG.md` and a release workflow: build once, test that artifact on the matrix, publish it through Trusted Publishing from a protected `pypi` environment.
 - [x] Owner action, done 2026-11-29 (PyPI and TestPyPI publishers configured): pending publisher for `memory-cli` with owner `Mili-ssm`, repository `memory-cli`, workflow `release.yml`, environment `pypi`; the same on TestPyPI (a separate account) with environment `testpypi`. Rehearse on TestPyPI first.
-- [ ] Install rehearsal on Linux and macOS under a fresh user profile: install, new-shell discovery, upgrade over the previous candidate, uninstall preserving user data. The installer refuses, with one repair line, when a marker launcher from `mem install-command` occupies the target.
+- [x] Install rehearsal on Linux and macOS under a fresh user profile: install, new-shell discovery, upgrade over the previous candidate, uninstall preserving user data. The installer refuses, with one repair line, when a marker launcher from `mem install-command` occupies the target.
+- **Done 2026-11-29:** [memory-cli#2](https://github.com/Mili-ssm/memory-cli/pull/2): `release.yml` (build once, test the artifact on Linux and macOS, install rehearsal, Trusted Publishing; PyPI only from a `v*` tag); GitHub environments `testpypi` (from `main`) and `pypi` (owner approval, `v*` tags only); `main` protected in both repositories. `0.1.0.dev0` published to TestPyPI ([run](https://github.com/Mili-ssm/memory-cli/actions/runs/46315275341)) and installed from there in a clean profile. Found: uv ignored `<3.15` and picked a stale 3.15.0b1, where PyYAML's C extension crashes (works on 3.15.2). Pending: PyPI publication after the owner's go.
 - **Check:** `uv tool install memory-cli==<candidate>` from TestPyPI passes the rehearsal; publish to PyPI only after the owner's go.
 
 ### Task 5 — Hosts resolve the installed CLI
