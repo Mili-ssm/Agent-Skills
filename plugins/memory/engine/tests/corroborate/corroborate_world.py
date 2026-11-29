@@ -99,6 +99,9 @@ def w(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> World:
     monkeypatch.setenv("FAKE_INPUTS", str(tmp_path / "asked"))
     monkeypatch.setenv("TMPDIR", str(tmp_path / "tmp"))
     monkeypatch.delenv(OPTION, raising=False)
+    monkeypatch.setattr(
+        subprocess, "run", dispatch_mem(subprocess.run, _mem_run_now)
+    )  # a direct call of the fill also runs `bin/mem` in process
     (tmp_path / "tmp").mkdir()
     return w
 

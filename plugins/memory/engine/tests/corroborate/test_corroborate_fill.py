@@ -859,7 +859,12 @@ def test_fill_auto_with_the_lock_taken_writes_nothing(w, monkeypatch):
 
 def test_two_fill_runs_in_the_same_second_keep_separate_run_folders(w, monkeypatch):
     pinned = one_lesson(w)
-    monkeypatch.setattr(corroborate_fill.time, "strftime", lambda fmt: "20260101-000000")
+    real_strftime = corroborate_fill.time.strftime  # the in-process `bin/mem` formats dates too
+    monkeypatch.setattr(
+        corroborate_fill.time,
+        "strftime",
+        lambda fmt, *a: "20260101-000000" if fmt == world.RUN_STAMP else real_strftime(fmt, *a),
+    )
     answers(w, monkeypatch)
     assert auto(w)["written"] == 1
     other = one_lesson(
