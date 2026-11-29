@@ -16,7 +16,7 @@ from support.isolation import drop_inherited_env
 # `bin/mem` runs `uv run --script`: the slow tier needs a uv cache that no other session shares (two suites at
 # once from two worktrees raced on the user's real one) and that survives the test HOME. The pytest controller
 # creates one per session; xdist workers inherit its path through this variable.
-UV_CACHE_VAR = "MEM_TEST_UV_CACHE"
+UV_CACHE_VAR = "TEST_UV_CACHE_DIR"
 
 
 def pytest_configure(config: pytest.Config) -> None:
