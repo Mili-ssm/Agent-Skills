@@ -52,7 +52,7 @@ Wall time: 73 s on an idle machine (load about 2, `-n auto`, 2026-11-28), agains
 1. **Behavior over structure:** assert outputs, exit codes and files through the public entry (function or CLI), never private names; pin exact text only where the text is the contract, in golden tests.
 2. **Doubles at boundaries:** real objects and `tmp_path` inside the process; fakes for processes, network, model calls; `autospec=True` when replacing a function; a seam (argument, env var) instead of patching a private.
 3. **One home per behavior:** each behavior tested at the lowest level that can show it; one end-to-end path per command; variants via `parametrize`; shared setup in `conftest.py` or a `support/` module, not redefined per file.
-4. **Tiers by marker:** `slow` for tests that spawn interpreters or take ≥1 s; the inner loop runs `-m "not slow"` on affected paths; `pre-push` runs everything.
+4. **Tiers by marker:** `slow` for tests that spawn the engine or take ≥1 s (exact reading: ADR 0040 Review 2026-11-29); the inner loop runs `-m "not slow"` on affected paths; `pre-push` runs everything.
 5. **Configured and strict:** `strict = true`, `testpaths`, `-ra`, warnings as errors, one marker registry; random order run periodically.
 6. **Hermetic:** no shared user caches, clocks injected where time matters, no `sleep`.
 7. **Prune with proof:** delete or merge only with per-file counts before and after, a name-by-name audit and, for high-risk modules, a mutation run; a test that no mutant kills is a deletion candidate.
@@ -61,19 +61,21 @@ Wall time: 73 s on an idle machine (load about 2, `-n auto`, 2026-11-28), agains
 
 ## After the reorganization (2026-11-29)
 
-Measurable rows of the table above for the memory engine, after Tasks 1–22 on `feat/test-reorg` ([plan](../superpowers/plans/2026-11-28-test-reorganization.md); ADR [0040](../adr/0040-test-suites-are-managed-for-cost-and-selective-runs.md), [0041](../adr/0041-engine-tests-have-a-support-package-an-import-rule-and-in-process-launchers.md), [0042](../adr/0042-mem-stops-serving-moved-names-to-tests.md) Reviews 2026-11-29). Times: `-n auto`, load 2–5.
+Measurable rows of the table above for the memory engine, after Tasks 1–23 on `feat/test-reorg` ([plan](../superpowers/plans/2026-11-28-test-reorganization.md); ADR [0040](../adr/0040-test-suites-are-managed-for-cost-and-selective-runs.md), [0041](../adr/0041-engine-tests-have-a-support-package-an-import-rule-and-in-process-launchers.md), [0042](../adr/0042-mem-stops-serving-moved-names-to-tests.md) Reviews 2026-11-29). Times: `-n auto`, load 2–5.
 
 | Practice | Before | After |
 |---|---|---|
-| Configuration | none | `tests/pytest.ini`: `strict = true`, `testpaths`, `-ra`, marker `slow`, `pythonpath`; the `uv` skip is one marker in `support/markers.py` |
+| Configuration | none | `engine/tests/pytest.ini`: `strict = true`, `testpaths`, `-ra`, marker `slow`, `pythonpath`; the `uv` skip is one marker in `support/markers.py` |
 | Tiers and speed | 3,686 passed in 73 s idle; 96 tests ≥ 1 s; the 22.8 s harness test set the floor | full suite, fast tier and `slow` count: figures in ADR 0040 Review 2026-11-29 (measured there once) |
 | Isolation | user's real uv cache; raw `git` in tests could write to the pushed branch | per-session uv cache, fast tier passes offline; `GIT_*` and session variables dropped for every test |
 | Layout | 84 top-level test files beside package folders; test-to-test imports | none at the top level but `conftest.py`; one folder per package or launcher; import ban with an empty allowlist |
-| Duplication | 31 near-duplicate pairs | unchanged: pruning is Task 23, owner-gated (shared `world` and `run` helpers moved to `support/` or package-local modules) |
+| Duplication | 31 near-duplicate pairs | Task 23: 33 engine and 46 `scripts/` test functions merged into parametrize ids, 0 deleted, collected counts unchanged; shared `world` and `run` helpers in `support/` or package-local modules |
+| Coverage (engine, with subprocesses) | line 94.3%, branch-point 91.4% | line 95.0% (978 of 19,695 statements missed), branch-point 91.9% (483 partial of 5,936); `scripts/` not comparable (1,786 statements measured against the audit's 2,652) |
+| Per-suite time (`-n auto`, load 6–7) | — | engine full and fast tier: ADR 0040 Review 2026-11-29; `scripts/tests` 1.9–2.0 s, studies 0.1–0.3 s |
 | Doubles | 237 `monkeypatch.setattr`, 0 `autospec`; `patch_all` patched every binding | 257 `setattr`, 2 `autospec`; `patch_all` deleted, doubles patch the defining module; shared claude and codex fakes in `support/fakes/` |
 | Selection | none; `pre-push` skipped the engine | `scripts/affected_tests.py --run` maps changed paths to test folders |
 | Gate | engine suite manual | `pre-push` runs every suite, the full engine suite included |
 
 Entries covered by launcher tests lowered to in-process calls: `entry/settle.py` coverage 51 → 91% (fast tier), `auto` fast tests 1 → 43 of 47, `research` 76 → 102 of 106. `mem.py` 1,380 → 1,188 lines.
 
-Not measured here: engine line and branch coverage after the reorganization (audit baseline 94.3% / 91.4%; Task 23's final report), and the duplication count.
+Not measured here: the duplication count by the audit's AST scan. Coverage was measured with `coverage run -m pytest` and subprocess patching (pytest-cov under `-n auto` recorded no arcs).

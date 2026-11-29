@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-Status: in progress · Date: 2026-11-28 · Parent: [test practices plan](2026-11-28-test-practices.md) tasks 4–5 · Pre-mortem 2026-11-28 applied
+Status: done 2026-11-29 (on `feat/test-reorg`, not merged) · Date: 2026-11-28 · Parent: [test practices plan](2026-11-28-test-practices.md) tasks 4–5 · Pre-mortem 2026-11-28 applied
 
 **Goal:** the repository's test suites follow ADR 0040, 0041 and 0042: hermetic, configured, tiered, selectable by changed path, laid out by source package, with no test-to-test imports, launchers tested in-process, and the audit's functional gaps closed.
 
@@ -249,9 +249,11 @@ Outcome: `entry/auto.py`, `entry/research.py`, `entry/synthesize.py` take `argv`
 
 ### Task 23: Prune with proof (owner-gated)
 
-- [ ] Candidate list: the 31 AST near-duplicate pairs (study), the Task 15 duplicate-level pairs, `scripts/tests` validator cases that differ in one field; for each, merge by `parametrize` or delete, with its reason.
-- [ ] **Stop for the owner:** present the list with per-file counts before and after, name by name; delete only what the owner approves. A doubtful deletion in a high-risk module is decided by a mutation run (`m:when-an-agent-deletes-legacy-code-under-a`).
-- [ ] Final report: collected counts, fast-tier and full wall time, per-suite times, engine line and branch coverage against the audit's 94.3% / 91.4%; update the study's table and the parent plan.
+- [x] Candidate list: the 31 AST near-duplicate pairs (study), the Task 15 duplicate-level pairs, `scripts/tests` validator cases that differ in one field; for each, merge by `parametrize` or delete, with its reason.
+- [x] **Stop for the owner:** present the list with per-file counts before and after, name by name; delete only what the owner approves. A doubtful deletion in a high-risk module is decided by a mutation run (`m:when-an-agent-deletes-legacy-code-under-a`).
+- [x] Final report: collected counts, fast-tier and full wall time, per-suite times, engine line and branch coverage against the audit's 94.3% / 91.4%; update the study's table and the parent plan.
+
+Outcome 2026-11-29: the owner approved every candidate by name (engine E1–E11, scripts S1–S10); 33 engine and 46 scripts test functions became parametrize ids under their old names; 0 deletions (the only candidate pair is the sole killer of a mutant); collected counts unchanged (engine 3,488, scripts 328). Coverage and timings: [study § After the reorganization](../../studies/2026-11-28-test-practices.md).
 
 ## Decisions
 
