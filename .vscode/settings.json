@@ -1,5 +1,2 @@
 {
-  // Shows the optional nested checkout packages/memory-cli (its own Git repository, see packages/README.md)
-  // in Source Control: VS Code scans one folder level for repositories by default.
-  "git.repositoryScanMaxDepth": 2
 }
