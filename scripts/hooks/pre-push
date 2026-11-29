@@ -41,6 +41,8 @@ run "test suite" uv run --with pytest pytest scripts/tests -q
 run "studies suite" uv run --with pytest pytest docs/studies/scripts/tests -q
 # The full suite, slow tests included: the engine tests use a uv cache of their own per session (ADR 0040)
 run "engine tests" uv run --with pytest --with pyyaml --with pytest-xdist pytest plugins/memory/engine/tests -q -n auto
+# The host layer (bin, hooks, agents, skills) against the published CLI, not the bundled engine (ADR 0043)
+run "host tests" uv run -q --with memory-cli==0.2.0 --with pytest --with pyyaml --with pytest-xdist pytest plugins/memory/tests -q -n auto -p no:cacheprovider
 run "mod tests" python3 scripts/affected_tests.py --only mods --run
 run "claude plugin validate" claude plugin validate .
 exit $status

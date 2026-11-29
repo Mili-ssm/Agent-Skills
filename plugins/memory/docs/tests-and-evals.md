@@ -1,12 +1,24 @@
 # Tests and routing trials
 
-Engine tests, the routing trials and how trials keep out of a real store. Back to the [overview](../README.md).
+Engine tests, host tests, the routing trials and how trials keep out of a real store. Back to the [overview](../README.md).
 
 ## Tests
 
 ```sh
 uv run --with pytest --with pyyaml --with pytest-xdist pytest plugins/memory/engine/tests -q -n auto
 ```
+
+### Host tests
+
+The plugin's own layer (`bin/` launchers, `hooks/`, `plugin.json` options, agents and skills files, Codex wiring) is tested in `plugins/memory/tests/`, against the published CLI and never the bundled engine ([ADR 0043](../../../docs/adr/0043-the-memory-engine-ships-as-the-memory-cli-package.md)). Run it from the repository root:
+
+```sh
+uv run -q --with memory-cli==0.2.0 --with pytest --with pyyaml --with pytest-xdist pytest plugins/memory/tests -q -n auto -p no:cacheprovider
+```
+
+- **Which CLI**: the autouse fixture in `tests/conftest.py` sets `MEM_CLI_BIN` to the `mem` of the test interpreter's environment, so launchers and hooks run the version the command installs; `MEM_LAUNCHER_ACTIVE` stays unset.
+- **Layout**: `tests/{launchers,hooks,codex}/` by what each tests, `tests/support/` for helpers, `tests/fixtures/` for the sample store. Tests marked `bundled_fallback` assert the bundled-engine fallback that the engine's removal flips to "exit 127 plus status".
+- `scripts/affected_tests.py` maps `plugins/memory/{bin,hooks,agents,skills,codex-agents,tests}/` to this suite (`--only host`); the pre-push hook runs it in full.
 
 ### Running and adding tests
 

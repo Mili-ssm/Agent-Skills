@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Print (or run) the test commands that cover a change, so an edit runs seconds of tests, not the whole gate.
 
-    python3 scripts/affected_tests.py [--base REF] [--slow] [--run] [--only engine|scripts|studies|mods] [PATH ...]
+    python3 scripts/affected_tests.py [--base REF] [--slow] [--run] [--only engine|host|scripts|studies|mods] [PATH ...]
 
 No paths: the files changed since `--base` (default `origin/dev`) plus the working tree. Rules, first match wins:
 a memory-engine module runs its own `tests/<package>/` folder (`entry/<x>.py`: `tests/<x>/`) when that folder holds a `test_*.py` file, plus every
 test folder whose `test_*.py` or `*_world.py` files import the module (found with `ast`; a `tests/support/` module that imports it counts through the folders importing that support module);
+`plugins/memory/{bin,hooks,agents,skills,codex-agents,tests}/` runs the host suite (the plugin layer against the published memory-cli);
 any other `plugins/memory/` path, and a module nobody imports, runs the whole engine suite; `scripts/`, `shared/`, `plugins/agent-skills/` and
 `user-config/` run the scripts suite; `docs/studies/scripts/` the studies suite; `plugins/tool-fold/` and
 `plugins/plan-progress/` their `claude plugin test`. Engine runs use `-n auto` and skip `slow` tests unless `--slow`.
@@ -37,12 +38,37 @@ ENGINE_CMD = [
     "pytest-xdist",
     "pytest",
 ]
+MEMORY_CLI = "memory-cli==0.2.0"  # the published CLI the host suite runs against (ADR 0043)
+HOST_CMD = [
+    "uv",
+    "run",
+    "-q",
+    "--with",
+    MEMORY_CLI,
+    "--with",
+    "pytest",
+    "--with",
+    "pyyaml",
+    "--with",
+    "pytest-xdist",
+    "pytest",
+    "plugins/memory/tests",
+    "-q",
+    "-n",
+    "auto",
+    "-p",
+    "no:cacheprovider",
+]
+HOST_PREFIXES = tuple(
+    f"plugins/memory/{part}/"
+    for part in ("bin", "hooks", "agents", "skills", "codex-agents", "tests")
+)
 SCRIPTS_CMD = ["uv", "run", "--with", "pytest", "pytest", "scripts/tests", "-q"]
 STUDIES_CMD = ["uv", "run", "--with", "pytest", "pytest", "docs/studies/scripts/tests", "-q"]
 SCRIPTS_PREFIXES = ("scripts/", "shared/", "plugins/agent-skills/", "user-config/")
 MODS = ("tool-fold", "plan-progress")
 ENGINE_ARGS = ["-q", "-n", "auto"]
-KINDS = ("engine", "scripts", "studies", "mods")
+KINDS = ("engine", "host", "scripts", "studies", "mods")
 HELPER_FOLDERS = ("support",)  # engine test folders that hold helpers, not tests
 
 
@@ -135,6 +161,8 @@ def _engine_folders(rest: list[str], root: Path) -> list[str] | None:
 
 
 def _kind(path: str) -> str | None:
+    if path.startswith(HOST_PREFIXES):
+        return "host"
     if path.startswith("plugins/memory/"):
         return "engine"
     if path.startswith(SCRIPTS_PREFIXES):
@@ -154,6 +182,8 @@ def _command(path: str, kind: str, slow: bool) -> list[str]:
             else None
         )
         return _engine_command(folder or [f"{ENGINE}/tests"], slow)
+    if kind == "host":
+        return [*HOST_CMD, *([] if slow else ["-m", "not slow"])]
     if kind == "mods":
         return ["claude", "plugin", "test", "/".join(path.split("/")[:2])]
     return SCRIPTS_CMD if kind == "scripts" else STUDIES_CMD

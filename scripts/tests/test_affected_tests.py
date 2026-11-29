@@ -26,6 +26,11 @@ def folders(*names: str) -> list[str]:
 
 
 WHOLE_ENGINE = engine(f"{ENGINE}/tests")
+HOST = [
+    "uv", "run", "-q", "--with", "memory-cli==0.2.0", "--with", "pytest", "--with", "pyyaml",
+    "--with", "pytest-xdist", "pytest", "plugins/memory/tests", "-q", "-n", "auto",
+    "-p", "no:cacheprovider",
+]  # fmt: skip
 
 
 @pytest.fixture
@@ -54,7 +59,6 @@ def engine_tree(tmp_path, monkeypatch: pytest.MonkeyPatch):
         (f"{ENGINE}/tests/settle/test_state.py", engine(f"{ENGINE}/tests/settle")),
         (f"{ENGINE}/tests/support/paths.py", WHOLE_ENGINE),
         (f"{ENGINE}/mem.py", WHOLE_ENGINE),
-        ("plugins/memory/bin/mem", WHOLE_ENGINE),
         ("scripts/validate.py", SCRIPTS),
         ("shared/models.toml", SCRIPTS),
         ("plugins/agent-skills/agents/fixer.md", SCRIPTS),
@@ -66,6 +70,22 @@ def engine_tree(tmp_path, monkeypatch: pytest.MonkeyPatch):
 )
 def test_commands_maps_each_rule(engine_tree, path: str, expected: list[str]) -> None:
     assert affected_tests.commands([path]) == [expected]
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "plugins/memory/bin/mem",
+        "plugins/memory/hooks/session-end.sh",
+        "plugins/memory/agents/memory-researcher.md",
+        "plugins/memory/skills/memory-recall/SKILL.md",
+        "plugins/memory/codex-agents/memory-researcher.toml",
+        "plugins/memory/tests/hooks/test_plugin_shell.py",
+    ],
+)
+def test_host_layer_runs_the_host_suite_against_the_published_cli(engine_tree, path: str) -> None:
+    assert affected_tests.commands([path]) == [[*HOST, "-m", "not slow"]]
+    assert affected_tests.commands([path], slow=True) == [HOST]
 
 
 @pytest.mark.parametrize(
