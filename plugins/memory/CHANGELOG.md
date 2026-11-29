@@ -4,6 +4,8 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 
 ## [Unreleased]
 
+## [0.23.0] - 2026-11-29
+
 ### Changed
 
 - `mem memories` prints Markdown: one `### m:<handle>` block per memory (kind, topic, observed count, date and markers on the line below, then the claim) and a summary footer (`<M> memories · <T> topics (<U> without topic)`). New flags: `--names` lists only `m:<handle>` lines; `--pretty` groups entries under `## <topic> (<n>)` headings and wraps claims to the terminal width. **Migration:** scripts that parsed the tab-separated line must read the `### m:` heading instead (or use `--names`); an empty listing now prints `0 memories` instead of nothing.
