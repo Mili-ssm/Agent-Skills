@@ -64,3 +64,6 @@ def isolated_env(monkeypatch, tmp_path):
     for name in [n for n in os.environ if n.startswith(("MEM_", "CLAUDE_PLUGIN_OPTION_"))]:
         if name not in {"MEM_DATA", "MEM_PROJECT"}:
             monkeypatch.delenv(name, raising=False)
+    # the bin/ launchers would run (or refuse) a memory-cli installed on this machine: tests of anything else get the
+    # bundled engine, with no status line (tests/plugin/test_cli_launch.py builds its own environment)
+    monkeypatch.setenv("MEM_LAUNCHER_ACTIVE", "1")

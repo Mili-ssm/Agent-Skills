@@ -26,12 +26,13 @@ cli_status() {
 # cli_usable CANDIDATE LAUNCHER_DIR: succeeds for an executable file that is not a plugin launcher (a bin/ folder
 # beside hooks/, or this launcher's own folder) and does not carry the install-command marker.
 cli_usable() {
-  local cand="$1" dir head
+  local cand="$1" dir head l1="" l2="" l3=""
   [ -f "$cand" ] && [ -x "$cand" ] || return 1
   dir="$(cd -P "${cand%/*}" 2>/dev/null && pwd)" || return 1
   [ -d "$dir/../hooks" ] && return 1
   [ "$dir" = "$2" ] && return 1
-  IFS= read -r -N 400 head < "$cand" 2>/dev/null
+  { IFS= read -r l1; IFS= read -r l2; IFS= read -r l3; } < "$cand" 2>/dev/null   # the marker is on line 2 (bash 3.2 has no read -N)
+  head="$l1$l2$l3"
   case "$head" in *"agent-memory launcher"*) return 1 ;; esac
   return 0
 }
@@ -51,7 +52,8 @@ cli_interpreter_gone() {
 cli_find() {
   local name="$1" cand dir uvbin="${UV_TOOL_BIN_DIR:-${XDG_BIN_HOME:-${HOME:+$HOME/.local/bin}}}" rest
   for dir in "${MEM_CLI_BIN:-}" "$uvbin"; do
-    [ -n "$dir" ] && cli_usable "${dir%/}/$name" "$2" && { printf '%s' "${dir%/}/$name"; return 0; }
+    case "$dir" in /*) ;; *) continue ;; esac   # only absolute folders count
+    cli_usable "${dir%/}/$name" "$2" && { printf '%s' "${dir%/}/$name"; return 0; }
   done
   rest="${PATH:-}:"
   while [ -n "$rest" ]; do
@@ -62,25 +64,26 @@ cli_find() {
   return 1
 }
 
-# cli_verified STATE CANDIDATE: cache hit, else one `protocol` run whose verdict is cached.
+# cli_verified STATE DIR: the install folder's verdict, from the cache or from one `protocol` run of its `mem` (only
+# `mem` has that subcommand; the other console scripts of the install share its version). Either verdict holds until
+# `DIR/mem` changes (an upgrade or reinstall rewrites it), so a refused CLI does not cost a run at every start.
+# Returns 0 accepted, 1 refused, 2 no answer in time (not cached: a cold first start decides again next time).
 cli_verified() {
-  local state="$1" cand="$2" cache="$1/cli-check" cpath="" verdict="" out verdict_new=bad
+  local state="$1" dir="$2" mem="$2/mem" cache="$1/cli-check" cdir="" verdict="" out code=0 new=bad
   if [ -f "$cache" ]; then
-    IFS=$'\t' read -r cpath verdict < "$cache"
-    # Either verdict holds until the candidate changes (an upgrade or reinstall rewrites it), so a refused CLI does not
-    # cost a `protocol` run at every start.
-    if [ "$cpath" = "$cand" ] && ! [ "$cand" -nt "$cache" ]; then [ "$verdict" = ok ]; return; fi
+    IFS=$'\t' read -r cdir verdict < "$cache"
+    if [ "$cdir" = "$dir" ] && ! [ "$mem" -nt "$cache" ]; then [ "$verdict" = ok ]; return; fi
   fi
-  local code=0
+  [ -f "$mem" ] && [ -x "$mem" ] || return 1
   if command -v timeout >/dev/null 2>&1; then
-    out="$(unset MEM_REQUIRE_PROTOCOL; timeout 5 "$cand" protocol 2>/dev/null </dev/null)" || code=$?
+    out="$(unset MEM_REQUIRE_PROTOCOL; MEM_LAUNCHER_ACTIVE=1 timeout 3 "$mem" protocol 2>/dev/null </dev/null)" || code=$?
   else
-    out="$(unset MEM_REQUIRE_PROTOCOL; "$cand" protocol 2>/dev/null </dev/null)" || code=$?
+    out="$(unset MEM_REQUIRE_PROTOCOL; MEM_LAUNCHER_ACTIVE=1 "$mem" protocol 2>/dev/null </dev/null)" || code=$?
   fi
-  [ "$code" -eq 0 ] && [[ $out =~ $CLI_PROTOCOL_RE ]] && verdict_new=ok
-  [ "$code" -eq 124 ] && return 1  # timed out (a cold first start): refuse this time, decide again next time
-  (umask 077; mkdir -p "$state" && printf '%s\t%s\n' "$cand" "$verdict_new" > "$cache") 2>/dev/null
-  [ "$verdict_new" = ok ]
+  [ "$code" -eq 124 ] && return 2
+  [ "$code" -eq 0 ] && [[ $out =~ $CLI_PROTOCOL_RE ]] && new=ok
+  (umask 077; mkdir -p "$state" && printf '%s\t%s\n' "$dir" "$new" > "$cache") 2>/dev/null
+  [ "$new" = ok ]
 }
 
 cli_launch() {
@@ -98,10 +101,14 @@ cli_launch() {
     cli_status "$state" "memory: $cand points to a Python that no longer exists. Reinstall: uv tool install --reinstall memory-cli"
     return 0
   fi
-  if ! cli_verified "$state" "$cand"; then
-    cli_status "$state" "memory: $cand is not a compatible memory-cli (needs protocol 1, memory-cli 0.2.0 or later). Upgrade: uv tool install --upgrade memory-cli"
-    return 0
-  fi
+  cli_verified "$state" "${cand%/*}"
+  case $? in
+    0) ;;
+    2) cli_status "$state" "memory: ${cand%/*}/mem did not answer its protocol check in time; the plugin used its bundled copy this time."
+       return 0 ;;
+    *) cli_status "$state" "memory: $cand is not a compatible memory-cli (needs protocol 1, memory-cli 0.2.0 or later). Upgrade: uv tool install --upgrade memory-cli"
+       return 0 ;;
+  esac
   [ -f "$state/cli-status" ] && rm -f "$state/cli-status"
   MEM_PLUGIN_ROOT="$(cd -P "$root" && pwd)" MEM_REQUIRE_PROTOCOL=1 MEM_LAUNCHER_ACTIVE=1 exec "$cand" "$@"
 }

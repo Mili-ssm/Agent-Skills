@@ -859,6 +859,7 @@ def test_the_hooks_pass_the_digest_value(tmp_path):
     env = {
         "HOME": str(home),
         "PATH": os.environ["PATH"],
+        "MEM_LAUNCHER_ACTIVE": "1",
         "MEM_STORE": str(store),
         "MEM_DATA": str(data),
     }

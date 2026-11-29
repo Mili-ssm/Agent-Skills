@@ -65,6 +65,7 @@ def world(tmp_path, hub_root):
     home.mkdir()
     env = {
         "PATH": os.environ["PATH"],
+        "MEM_LAUNCHER_ACTIVE": "1",  # the bundled engine, whatever memory-cli this machine has
         "HOME": str(home),
         "MEM_DATA": os.environ["MEM_DATA"],
         "XDG_CONFIG_HOME": os.environ["XDG_CONFIG_HOME"],

@@ -19,6 +19,7 @@ BLOCK = "Earlier text\nnot yet recorded: the cache key ignores the locale\nHANDO
 def run_compact(tmp_path, data, stdin=None):
     env = {
         "PATH": os.environ["PATH"],
+        "MEM_LAUNCHER_ACTIVE": "1",  # the bundled engine, whatever memory-cli this machine has
         "HOME": os.environ["HOME"],
         "MEM_DATA": str(tmp_path / "d"),
         "XDG_CONFIG_HOME": str(tmp_path / "c"),
@@ -90,13 +91,8 @@ def test_bad_input_is_silent(tmp_path, stdin):
     r = run_compact(tmp_path, None, stdin=stdin)
     assert r.returncode == 0 and not r.stdout and not r.stderr
     data = tmp_path / "d"
-    launcher_files = {
-        "hooks",
-        "cli-status",
-        "cli-check",
-    }  # the bin/ launcher's note on the missing memory-cli
     assert not data.exists() or all(
-        p.relative_to(data).parts[0] in launcher_files for p in data.rglob("*") if p.is_file()
+        p.relative_to(data).parts[0] == "hooks" for p in data.rglob("*") if p.is_file()
     )
 
 

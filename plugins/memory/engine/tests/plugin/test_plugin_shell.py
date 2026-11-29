@@ -12,7 +12,6 @@ from memory_cli.core import store_git
 from memory_cli.session import handoff
 from support.capture import FAKE, world
 from support.capture import hook as capture_hook
-from support.cli_launch import without_cli_status
 from support.markers import needs_uv
 from support.paths import ENGINE, PLUGIN
 from support.store import FULL_TAIL, NOTE
@@ -35,7 +34,12 @@ def run(
     }
     return subprocess.run(
         cmd,
-        env={"PATH": os.environ["PATH"], "HOME": os.environ["HOME"], **env},
+        env={
+            "PATH": os.environ["PATH"],
+            "HOME": os.environ["HOME"],
+            "MEM_LAUNCHER_ACTIVE": "1",
+            **env,
+        },
         capture_output=True,
         text=True,
         check=False,
@@ -303,6 +307,7 @@ def test_session_index_hook_with_spaced_store_and_logs(hub_root, tmp_path):
         input=json.dumps({"cwd": str(proj), "source": "startup"}),
         env={
             "PATH": os.environ["PATH"],
+            "MEM_LAUNCHER_ACTIVE": "1",  # the bundled engine, whatever memory-cli this machine has
             "HOME": os.environ["HOME"],
             "CLAUDE_PLUGIN_OPTION_STORE": str(spaced),
             "MEM_DATA": str(tmp_path / "d"),
@@ -314,7 +319,7 @@ def test_session_index_hook_with_spaced_store_and_logs(hub_root, tmp_path):
         text=True,
         check=False,
     )
-    lines = without_cli_status(r.stdout).split("\n")
+    lines = r.stdout.split("\n")
     assert r.returncode == 0 and not r.stderr
     assert (
         lines[0].startswith("memory: the mem command")
@@ -370,6 +375,7 @@ def _signal_env(tmp_path, **extra):
     )
     return {
         "PATH": os.environ["PATH"],
+        "MEM_LAUNCHER_ACTIVE": "1",  # the bundled engine, whatever memory-cli this machine has
         "HOME": os.environ["HOME"],
         "MEM_DATA": str(tmp_path / "d"),
         "XDG_CONFIG_HOME": str(tmp_path / "c"),
@@ -458,7 +464,7 @@ def test_subagent_start_is_silent_for_the_plugins_own_agents(agent):
     r = subprocess.run(
         [str(HOOKS / "subagent-start.sh")],
         input=json.dumps({"agent_type": agent, "agent_id": "a1"}),
-        env={"PATH": os.environ["PATH"]},
+        env={"PATH": os.environ["PATH"], "MEM_LAUNCHER_ACTIVE": "1"},
         capture_output=True,
         text=True,
         check=False,
@@ -471,7 +477,7 @@ def test_subagent_start_still_speaks_to_other_agents():
     r = subprocess.run(
         [str(HOOKS / "subagent-start.sh")],
         input=json.dumps({"agent_type": "Explore", "agent_id": "a1"}),
-        env={"PATH": os.environ["PATH"]},
+        env={"PATH": os.environ["PATH"], "MEM_LAUNCHER_ACTIVE": "1"},
         capture_output=True,
         text=True,
         check=False,
@@ -487,6 +493,7 @@ def test_session_index_hook_finds_the_default_store(tmp_path):
     proj.mkdir()
     env = {
         "PATH": os.environ["PATH"],
+        "MEM_LAUNCHER_ACTIVE": "1",  # the bundled engine, whatever memory-cli this machine has
         "HOME": os.environ["HOME"],
         "MEM_DATA": str(tmp_path / "d"),
         "XDG_CONFIG_HOME": str(tmp_path / "c"),
@@ -507,11 +514,7 @@ def test_session_index_hook_finds_the_default_store(tmp_path):
         text=True,
         check=False,
     )
-    assert (
-        r.returncode == 0
-        and not r.stderr
-        and " Store: 0 notes." in without_cli_status(r.stdout).split("\n")[0]
-    )
+    assert r.returncode == 0 and not r.stderr and " Store: 0 notes." in r.stdout.split("\n")[0]
 
 
 @pytest.mark.slow
@@ -552,6 +555,7 @@ def test_session_index_falls_back_to_the_fixed_rules_when_mem_cannot_run(tmp_pat
         text=True,
         env={
             "PATH": "/usr/bin:/bin",
+            "MEM_LAUNCHER_ACTIVE": "1",  # the bundled engine, whatever memory-cli this machine has
             "HOME": str(tmp_path),
             "XDG_DATA_HOME": str(tmp_path / "data"),
             "XDG_CONFIG_HOME": str(tmp_path / "cfg"),
@@ -568,6 +572,7 @@ def test_session_index_falls_back_to_the_fixed_rules_when_mem_cannot_run(tmp_pat
 def _session_end(tmp_path, store, fake_git=None):
     env = {
         "PATH": os.environ["PATH"],
+        "MEM_LAUNCHER_ACTIVE": "1",  # the bundled engine, whatever memory-cli this machine has
         "HOME": str(tmp_path / "home"),
         "CLAUDE_PLUGIN_OPTION_STORE": str(store),
         "MEM_DATA": str(tmp_path / "d"),
@@ -701,6 +706,7 @@ def _stub_plugin(tmp_path, commit_sleep):
         (root / "bin" / name).chmod(0o755)
     env = {
         "PATH": os.environ["PATH"],
+        "MEM_LAUNCHER_ACTIVE": "1",  # the bundled engine, whatever memory-cli this machine has
         "HOME": str(tmp_path),
         "CLAUDE_PLUGIN_OPTION_STORE": str(tmp_path),
         "CLAUDE_PLUGIN_OPTION_AUTO_CURATION": "true",
@@ -906,8 +912,7 @@ def test_session_index_text_is_the_same_with_capture_on_and_off(world):
     on = _session_index(world, "true")
     off = _session_index(world, None)
     assert on.returncode == 0 and off.returncode == 0 and not on.stderr and not off.stderr
-    assert on.stdout == off.stdout
-    assert without_cli_status(on.stdout).startswith("memory: the mem command")
+    assert on.stdout == off.stdout and on.stdout.startswith("memory: the mem command")
 
 
 @pytest.mark.slow
@@ -940,8 +945,7 @@ def test_session_index_exits_0_when_mem_capture_is_missing(world, tmp_path):
         timeout=30,
         check=False,
     )
-    assert done.returncode == 0
-    assert without_cli_status(done.stdout).startswith("memory: the mem command")
+    assert done.returncode == 0 and done.stdout.startswith("memory: the mem command")
 
 
 @pytest.mark.slow
@@ -965,6 +969,7 @@ def test_session_index_codex_fallback_has_no_auto_memory(tmp_path):
         text=True,
         env={
             "PATH": "/usr/bin:/bin",
+            "MEM_LAUNCHER_ACTIVE": "1",  # the bundled engine, whatever memory-cli this machine has
             "HOME": str(tmp_path),
             "XDG_DATA_HOME": str(tmp_path / "data"),
             "XDG_CONFIG_HOME": str(tmp_path / "cfg"),

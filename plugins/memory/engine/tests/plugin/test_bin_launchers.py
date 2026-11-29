@@ -80,7 +80,7 @@ def test_launcher_without_uv_exits_127_with_a_message(name, tmp_path):
     (shim / "dirname").symlink_to(dirname)
     done = subprocess.run(
         ["/bin/bash", str(BIN / name), "--help"],
-        env={"PATH": str(shim)},
+        env={"PATH": str(shim), "MEM_LAUNCHER_ACTIVE": "1"},
         capture_output=True,
         text=True,
         check=False,

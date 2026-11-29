@@ -14,7 +14,6 @@ from pathlib import Path
 from support.paths import PLUGIN
 
 TOOLS = ("dirname", "mkdir", "readlink", "rm", "timeout", "cat", "env")
-STATUS_PREFIX = "memory: the memory CLI is not installed"
 PROTOCOL_OK = '{"version": "0.2.0", "protocols": [1]}'
 
 
@@ -71,18 +70,30 @@ def write_script(path: Path, body: str, shebang: str = "#!/bin/bash") -> Path:
 def fake_cli(
     box: Sandbox, path: Path, tag: str, protocol: str = PROTOCOL_OK, protocol_exit: int = 0
 ) -> Path:
-    """A candidate: `protocol` prints `protocol` JSON (and logs `PROTOCOL tag`); any other call logs its argv and env."""
+    """A candidate. As in the real CLI only `mem` has the `protocol` subcommand (it logs `PROTOCOL tag active=…`);
+    every other name exits 2 on it. Any other call logs its argv and env."""
+    answer = (
+        f"echo '{protocol}'\nexit {protocol_exit}"
+        if path.name == "mem"
+        else "echo 'invalid choice' >&2\nexit 2"
+    )
     return write_script(
         path,
         f"""if [ "$1" = protocol ]; then
-  echo "PROTOCOL {tag}" >> "{box.log}"
-  echo '{protocol}'
-  exit {protocol_exit}
+  echo "PROTOCOL {tag} active=$MEM_LAUNCHER_ACTIVE" >> "{box.log}"
+  {answer}
 fi
 echo "RUN {tag} $*" >> "{box.log}"
 echo "ENV root=$MEM_PLUGIN_ROOT require=$MEM_REQUIRE_PROTOCOL active=$MEM_LAUNCHER_ACTIVE" >> "{box.log}"
 """,
     )
+
+
+def fake_install(box: Sandbox, folder: Path, tag: str, *names: str, **kwargs) -> Path:
+    """An install folder like uv's: `mem` plus the named console scripts."""
+    for name in dict.fromkeys(["mem", *names]):
+        fake_cli(box, folder / name, tag, **kwargs)
+    return folder
 
 
 def run_launcher(
@@ -96,9 +107,3 @@ def run_launcher(
         check=False,
         timeout=60,
     )
-
-
-def without_cli_status(text: str) -> str:
-    """The session text of a run with no installed `memory-cli` opens with the launcher's status line: drop it."""
-    first, _, rest = text.partition("\n")
-    return rest if first.startswith(STATUS_PREFIX) else text
