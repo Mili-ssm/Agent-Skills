@@ -58,3 +58,22 @@ Wall time: 73 s on an idle machine (load about 2, `-n auto`, 2026-11-28), agains
 7. **Prune with proof:** delete or merge only with per-file counts before and after, a name-by-name audit and, for high-risk modules, a mutation run; a test that no mutant kills is a deletion candidate.
 8. **Agent guards:** failing test first; never edit a test to make it pass; review test diffs as code; prefer fewer, sharper tests to many near-copies.
 9. **Layout mirrors the source:** `tests/<pkg>/` beside `engine/<pkg>/` (ADR 0034), helpers in `support/`, so path-to-test selection works.
+
+## After the reorganization (2026-11-29)
+
+Measurable rows of the table above for the memory engine, after Tasks 1–22 on `feat/test-reorg` ([plan](../superpowers/plans/2026-11-28-test-reorganization.md); ADR [0040](../adr/0040-test-suites-are-managed-for-cost-and-selective-runs.md), [0041](../adr/0041-engine-tests-have-a-support-package-an-import-rule-and-in-process-launchers.md), [0042](../adr/0042-mem-stops-serving-moved-names-to-tests.md) Reviews 2026-11-29). Times: `-n auto`, load 2–5.
+
+| Practice | Before | After |
+|---|---|---|
+| Configuration | none | `tests/pytest.ini`: `strict = true`, `testpaths`, `-ra`, marker `slow`, `pythonpath`; the `uv` skip is one marker in `support/markers.py` |
+| Tiers and speed | 3,686 passed in 73 s idle; 96 tests ≥ 1 s; the 22.8 s harness test set the floor | 3,482 passed, 6 skipped in 47–52 s; fast tier 3,004 passed in 11.7–12.4 s; 479 tests `slow` |
+| Isolation | user's real uv cache; raw `git` in tests could write to the pushed branch | per-session uv cache, fast tier passes offline; `GIT_*` and session variables dropped for every test |
+| Layout | 84 top-level test files beside package folders; test-to-test imports | none at the top level but `conftest.py`; one folder per package or launcher; import ban with an empty allowlist |
+| Duplication | 31 near-duplicate pairs | unchanged: pruning is Task 23, owner-gated (shared `world` and `run` helpers moved to `support/` or package-local modules) |
+| Doubles | 237 `monkeypatch.setattr`, 0 `autospec`; `patch_all` patched every binding | 257 `setattr`, 2 `autospec`; `patch_all` deleted, doubles patch the defining module; shared claude and codex fakes in `support/fakes/` |
+| Selection | none; `pre-push` skipped the engine | `scripts/affected_tests.py --run` maps changed paths to test folders |
+| Gate | engine suite manual | `pre-push` runs every suite, the full engine suite included |
+
+Entries covered by launcher tests lowered to in-process calls: `entry/settle.py` coverage 51 → 91% (fast tier), `auto` fast tests 1 → 43 of 47, `research` 76 → 102 of 106. `mem.py` 1,380 → 1,188 lines.
+
+Not measured here: engine line and branch coverage after the reorganization (audit baseline 94.3% / 91.4%; Task 23's final report), and the duplication count.

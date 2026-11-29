@@ -26,3 +26,14 @@ About 40 test files retarget their imports once; `mem.py` shrinks by about 160 l
 ## Revisit if
 
 An external caller (eval, hook, port) needs to read a `mem.<name>` other than `main`.
+
+## Review 2026-11-29
+
+Done in Tasks 9–13: `_MOVED` shrank from 155 names to none (table), then `mem.__getattr__`, `_MOVED` and `test_mem_moved.py` were deleted; tests import the defining module or call `mem.main`. A frozen-set guard held the count while names left (`test_mem_line_ceiling.py` remains as the line ceiling).
+
+| Measure | Estimate (Consequences) | Measured |
+|---|---|---|
+| `mem.py` lines | 1,380 → about 1,220 (−160) | 1,380 → 1,188 (−192) |
+| `_MOVED` names left per task | — | 155 → 41 (Task 9, unused names deleted) → 40 (10) → 11 (11) → 0 (12) |
+
+The estimate was low by 32 lines; the last 30 came with the shim deletion in Task 12 (1,218 → 1,188). The retarget changed 162 assert lines in Task 11, all rewrites checked by AST against their originals (none weaker).

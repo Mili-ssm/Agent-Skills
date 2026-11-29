@@ -35,3 +35,19 @@ Status: accepted · Date: 2026-11-28 · Amends 0040
 ## Revisit if
 
 The engine becomes an installed package (ADR 0034 trigger), pytest changes its default import mode, or a launcher's in-process run diverges from its process run (an end-to-end test fails while the in-process ones pass).
+
+## Review 2026-11-29
+
+What landed (Tasks 3–22), against the Decision:
+
+| Rule | State |
+|---|---|
+| Support package | `tests/support/` holds paths, store, lessons, launch, markers, isolation and the fakes; no tests, no `__init__.py`; `conftest.py` holds fixtures only |
+| Import rule | `architecture/test_tree_imports.py` bans `from test_*`, `import test_*` and `from conftest` with an allowlist that started frozen and shrank to empty |
+| Layout | one folder per engine package plus one per launcher feature; no top-level test file except `conftest.py` (the study counted 84) |
+| Launchers | `main(argv: list[str] \| None = None)` in all seven launchers; each keeps one real process test marked `slow` |
+| In-process `bin/mem` | `support/launch.py` (`inprocess_mem`, `dispatch_mem`, `run_entry`) replaces `subprocess.run` of `bin/mem` with `mem.main(argv)`, passing the call's env and stdin |
+
+Pilot (`settle`, 2026-11-28): folder 27.6 → 16.2 s serial, 5.3 → about 4 s with `-n auto`; fast tier 115 tests in 1.6 s, 12 of 127 `slow`; `entry/settle.py` coverage 51 → 91% (fast tier). Rollout, serial: `capture` 34.1 → 14.7 s (254 of 266 fast), `auto` 28.5 → 13.8 s (1 → 43 of 47 fast), `corroborate` run file 22.3 → 8.8 s, `research` 76 → 102 of 106 fast.
+
+Known risk: a run folder is named by second and pid, so two in-process runs inside one second collide, which a process never does. The tests pin or suffix the stamp (`RUN_STAMP`); the launchers do not change. In-process `mem` can diverge from the process; the kept `slow` process tests guard it (Revisit if).

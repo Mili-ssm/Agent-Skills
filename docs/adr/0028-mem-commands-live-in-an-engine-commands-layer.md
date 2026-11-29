@@ -40,3 +40,7 @@ Create `engine/commands/` (`common`, `admin`, `read`, `edit`, `sources`, `synthe
 ## Measurement 2026-11-26
 
 After the nine tasks ([plan](../superpowers/plans/done/2026-11-26-memory-mem-split.md)): `mem.py` 10,502 → 1,403 lines (the parser alone 948); command modules 364 (`admin`) to 2,077 (`memory`) lines, `notes/search.py` 392; `_MOVED` 101 → 155 names; the patch-guard allow-list ended empty; session-index hook p95 292 ms before, 284 ms after; suite 2,795 → 3,032 tests (new guards and goldens).
+
+## Review 2026-11-29
+
+The `patch_all` helper named in the Decision (`tests/patching.py`) no longer exists: doubles patch the defining module, which the commands layer already allowed (it calls shared names through their module attribute). See [ADR 0041](0041-engine-tests-have-a-support-package-an-import-rule-and-in-process-launchers.md) Review 2026-11-29.
