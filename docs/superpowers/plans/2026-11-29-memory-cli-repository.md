@@ -1,6 +1,6 @@
 # Independent Memory CLI repository and installation
 
-Status: accepted 2026-11-29 ([ADR 0043](../../adr/0043-the-memory-engine-ships-as-the-memory-cli-package.md)); task 1 done on branch `feat/memory-cli` (2026-11-29: 3,501 passed, 6 skipped on Python 3.12, 3.14 and default); next: task 2.
+Status: accepted 2026-11-29 ([ADR 0043](../../adr/0043-the-memory-engine-ships-as-the-memory-cli-package.md)); tasks 1 and 2 done (2026-11-29; task 1 on branch `feat/memory-cli`, PR #267); next: task 3 (CI in the child).
 
 **Goal.** One `mem` per user, installed with `uv tool install memory-cli` from PyPI, released from the public repository `Mili-ssm/memory-cli` independently of the Memory plugin. Claude and Codex resolve that installation through the protocol check of the [shared CLI spec](../specs/2026-11-29-shared-memory-cli.md); then the plugin drops its bundled engine.
 
@@ -17,9 +17,10 @@ Status: accepted 2026-11-29 ([ADR 0043](../../adr/0043-the-memory-engine-ships-a
 
 ### Task 2 — Extract the child repository
 
-- [ ] Create `Mili-ssm/memory-cli` (public, MIT) from an attributed snapshot of `plugins/memory/engine/` at a recorded parent commit: package, tests, fixtures, license, README, changelog. Exclude caches, stores and transcripts. Assemble outside `packages/` first, verify a fresh clone against the inventory, then place the checkout at `Agent-Skills/packages/memory-cli/`.
-- [ ] Parent: tracked `packages/README.md` (repository URL, optional clone, end-user install versus local development); ignore only `/packages/memory-cli/`; a fresh parent clone passes its checks without the child.
-- [ ] Split host-specific integration tests (they need `plugins/memory/bin`, `hooks/`, agents) from CLI tests; the host tests stay in the parent.
+- [x] Create `Mili-ssm/memory-cli` (public, MIT) from an attributed snapshot of `plugins/memory/engine/` at a recorded parent commit: package, tests, fixtures, license, README, changelog. Exclude caches, stores and transcripts. Assemble outside `packages/` first, verify a fresh clone against the inventory, then place the checkout at `Agent-Skills/packages/memory-cli/`.
+- [x] Parent: tracked `packages/README.md` (repository URL, optional clone, end-user install versus local development); ignore only `/packages/memory-cli/`; a fresh parent clone passes its checks without the child.
+- [x] Split host-specific integration tests (they need `plugins/memory/bin`, `hooks/`, agents) from CLI tests; the host tests stay in the parent.
+- **Done 2026-11-29:** [Mili-ssm/memory-cli](https://github.com/Mili-ssm/memory-cli) `main` holds the snapshot of `675ce579` plus the standalone adaptations; 3,196 CLI tests pass from a fresh clone on Python 3.12 and 3.14 (excluded host tests: `tests/plugin/`, `tests/evals/`, the trial-grading tests and about 14 hook or plugin-folder tests; they stay here).
 - **Check:** from a fresh child clone alone: build sdist, then a wheel from the sdist; the CLI suite passes; `git -C packages/memory-cli rev-parse --show-toplevel` is the child and `git ls-files packages/memory-cli` is empty in the parent.
 
 ### Task 3 — POSIX hardening and CI in the child

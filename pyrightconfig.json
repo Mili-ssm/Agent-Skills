@@ -1,6 +1,6 @@
 {
   "include": ["."],
-  "exclude": ["ports", "target", "**/node_modules", "**/__pycache__", "**/.venv", ".git"],
+  "exclude": ["ports", "target", "packages", "**/node_modules", "**/__pycache__", "**/.venv", ".git"],
   "extraPaths": ["plugins/memory/engine", "scripts"],
   "executionEnvironments": [
     {
