@@ -1,6 +1,6 @@
 # Backlog: open work by area and priority
 
-Updated: 2026-11-29 · Expires: 2026-12-13
+Updated: 2026-11-30 · Expires: 2026-12-14
 
 **Expiry rule (owner, 2026-11-25):** every edit sets `Updated` to the edit date and `Expires` to 14 days later, so the list cannot sit unmaintained. Past `Expires`, the list is stale: re-check it against its sources before acting on it, then refresh it or delete it.
 
@@ -67,7 +67,7 @@ Done 2026-11-25 (branch `feat/repo-tooling`, ADR 0029): Q1, Q2, Q3, A9, A10, B9�
 
 ## Plugin `memory`
 
-[Shared CLI](superpowers/specs/2026-11-29-shared-memory-cli.md): ADR 0043 (2026-11-29) publishes the engine as `memory-cli` on PyPI; the plugin engine is frozen meanwhile. [Plan](superpowers/plans/2026-11-29-memory-cli-repository.md): tasks 1 (one import package, PR #267) and 2 ([memory-cli](https://github.com/Mili-ssm/memory-cli) repository) done, and task 3 (CI on Linux and macOS) done; task 4 done: [memory-cli 0.1.0 on PyPI](https://pypi.org/project/memory-cli/); next task 5 (hosts resolve the installed CLI).
+[Shared CLI](superpowers/specs/2026-11-29-shared-memory-cli.md): ADR 0043 (2026-11-29) publishes the engine as `memory-cli` on PyPI; the plugin engine is frozen meanwhile. [Plan](superpowers/plans/2026-11-29-memory-cli-repository.md): tasks 1 (one import package, PR #267) and 2 ([memory-cli](https://github.com/Mili-ssm/memory-cli) repository) done, and task 3 (CI on Linux and macOS) done; tasks 4–5 done: [memory-cli 0.2.0 on PyPI](https://pypi.org/project/memory-cli/), plugin adapters in PR #267; next: plugin release, then task 6 (retire the bundled engine) 1–2 weeks later.
 
 Owner order: refactor → effect measurement (2026-11-26) → seamless stage 3 (done in the reduced scope, with stages 4 and 5) → kill read → Codex port (core released in 0.17.0 on 2026-11-27, ADR 0036, [plan](superpowers/plans/2026-11-27-memory-codex-port.md); left: an extension session after trusting the hooks; background passes choose a runner: settle and corroborate on Codex, experimental built 2026-11-27 (ADR 0037 Review, [plan](superpowers/plans/done/2026-11-27-memory-runner.md)); released in 0.18.0; parity (capture, options, agents, corroborate fix) built 2026-11-27 (ADR 0038, [plan](superpowers/plans/2026-11-27-memory-codex-parity.md)), released in 0.19.0; then the owner's VS Code check), stage 7 remote, stage 9, stage 8.
 

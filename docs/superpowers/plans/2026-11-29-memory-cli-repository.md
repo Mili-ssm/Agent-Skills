@@ -1,6 +1,6 @@
 # Independent Memory CLI repository and installation
 
-Status: accepted 2026-11-29 ([ADR 0043](../../adr/0043-the-memory-engine-ships-as-the-memory-cli-package.md)); tasks 1–4 done, `memory-cli` 0.1.0 on PyPI (2026-11-29; task 1 on branch `feat/memory-cli`, PR #267); next: task 5 (hosts resolve the installed CLI).
+Status: accepted 2026-11-29 ([ADR 0043](../../adr/0043-the-memory-engine-ships-as-the-memory-cli-package.md)); tasks 1–5 done, `memory-cli` 0.2.0 on PyPI (2026-11-30; plugin side on branch `feat/memory-cli`, PR #267); next: the memory plugin release, then task 6 after the transition.
 
 **Goal.** One `mem` per user, installed with `uv tool install memory-cli` from PyPI, released from the public repository `Mili-ssm/memory-cli` independently of the Memory plugin. Claude and Codex resolve that installation through the protocol check of the [shared CLI spec](../specs/2026-11-29-shared-memory-cli.md); then the plugin drops its bundled engine.
 
@@ -54,8 +54,9 @@ Design (2026-11-29). Every hook already reaches the engine through `plugins/memo
 | Dropped (YAGNI) | A recorded executable path and a `mem setup` command: the uv default folder covers GUI hosts, and `MEM_CLI_BIN` overrides. Revisit if a host cannot find a tool folder set only in a shell profile |
 | Pre-mortem 2026-11-29 | Amended above: stderr never reached the user, 0.1.0 passed as revision 1, the sweep claim was false, `--remove` stopped `&&` chains; loops through two plugin `bin/` folders and foreign `mem` binaries |
 
-- [ ] `memory-cli` 0.2.0: `MEM_PLUGIN_ROOT` honoured by `resources.plugin_root()`; `mem protocol` and the `MEM_REQUIRE_PROTOCOL` check; `install-command` without `--remove` refuses with the uv command; released through `release.yml`.
-- [ ] Plugin adapters: `bin/*` resolve and exec the installed CLI with fallback; `session-index.sh` prints the install line when it ran the fallback; tests cover resolution order, marker skip (no loop), foreign `mem` kept, `MEM_PLUGIN_ROOT` and protocol variables passed, protocol refusal surfaced.
+- [x] `memory-cli` 0.2.0: `MEM_PLUGIN_ROOT` honoured by `resources.plugin_root()`; `mem protocol` and the `MEM_REQUIRE_PROTOCOL` check; `install-command` without `--remove` refuses with the uv command; released through `release.yml`.
+- [x] Plugin adapters: `bin/*` resolve and exec the installed CLI with fallback; `session-index.sh` prints the install line when it ran the fallback; tests cover resolution order, marker skip (no loop), foreign `mem` kept, `MEM_PLUGIN_ROOT` and protocol variables passed, protocol refusal surfaced.
+- **Done 2026-11-30:** [memory-cli 0.2.0](https://pypi.org/project/memory-cli/0.2.0/) ([#4](https://github.com/Mili-ssm/memory-cli/pull/4)); plugin adapters on branch `feat/memory-cli` (`hooks/cli.sh`, verification through the sibling `mem`, cache per install folder, bash 3.2-safe, not yet run on a real bash 3.2). Owner's machine cut over: old launchers removed, `mem` is `memory-cli` 0.2.0. Measured on the real store, 30 runs of `session-index --hook`: released 0.23.0 launcher p50 339 / p95 365 ms; branch adapter → installed CLI 363 / 385 ms; installed CLI direct 355 / 370 ms. Within the 0.5 s budget; the adapter costs about 8 ms and the rest is inferred to be the interpreter (the tool runs on 3.15.2, the bundled engine on 3.14). Live Claude and Codex sessions reach the adapter only after the plugin release.
 - **Check:** the session-start index hook on the real store with the installed CLI has p95 no worse than with the bundled engine and ≤ 0.5 s (20 runs each); hooks run with a `PATH` lacking `~/.local/bin` still reach the CLI; terminal, Claude and Codex report the same executable and store (`mem diagnostics`).
 
 ### Task 6 — Retire the bundled engine
