@@ -1,7 +1,13 @@
 {
   "include": ["."],
   "exclude": ["ports", "target", "**/node_modules", "**/__pycache__", "**/.venv", ".git"],
-  "extraPaths": ["plugins/memory/engine", "plugins/memory/engine/tests", "scripts"],
+  "extraPaths": ["plugins/memory/engine", "scripts"],
+  "executionEnvironments": [
+    {
+      "root": "plugins/memory/engine",
+      "extraPaths": ["plugins/memory/engine", "plugins/memory/engine/tests", "scripts"]
+    }
+  ],
   "pythonVersion": "3.12",
   "typeCheckingMode": "standard"
 }

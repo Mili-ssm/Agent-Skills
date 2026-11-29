@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 import validate
-from conftest import write  # pyright: ignore[reportAttributeAccessIssue]
+from conftest import write
 from promptkit import fragments as fr
 from promptkit.fragments import FragmentError, find_unmarked, render, strip_markers
 

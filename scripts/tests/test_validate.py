@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 import validate
-from conftest import EXTRA_AGENT, MEMORY_AGENT, MEMORY_SKILL, SKILL, run_checks  # pyright: ignore[reportAttributeAccessIssue]
+from conftest import EXTRA_AGENT, MEMORY_AGENT, MEMORY_SKILL, SKILL, run_checks
 from gitrepo import commit_and_tag
 
 if TYPE_CHECKING:
