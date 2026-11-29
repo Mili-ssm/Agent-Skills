@@ -89,14 +89,15 @@ def test_pending_prints_nothing_without_a_new_side(gfolder, run):
     assert json.loads(run("pending", "--json")[1]) == []
 
 
-def test_pipeline_records_are_never_the_new_side(gfolder, run):
-    seeded(gfolder, run, extra="origin: pipeline\n")
-    assert not run("pending")[1]
-    assert run("due", "--minutes", "0")[0] == 1
-
-
-def test_web_records_are_never_the_new_side(gfolder, run):
-    seeded(gfolder, run, extra="origin: web\n")
+@pytest.mark.parametrize(
+    "extra",
+    [
+        pytest.param("origin: pipeline\n", id="test_pipeline_records_are_never_the_new_side"),
+        pytest.param("origin: web\n", id="test_web_records_are_never_the_new_side"),
+    ],
+)
+def test_non_session_records_are_never_the_new_side(gfolder, run, extra):
+    seeded(gfolder, run, extra=extra)
     assert not run("pending")[1]
     assert run("due", "--minutes", "0")[0] == 1
 
