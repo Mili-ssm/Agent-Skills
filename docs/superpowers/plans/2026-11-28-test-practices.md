@@ -16,8 +16,8 @@ Status: in progress · Date: 2026-11-28 · Owner request 2026-11-28
   - [x] 3c. Proposed Testing row for the owner's `~/.claude/CLAUDE.md` Principles table; owner approves the text before the edit.
   - [x] 3d. `qa-principles` skill: add what the study shows missing (agent-skills CHANGELOG line; skill body, so no eval suite; unmeasured: read one `qa-engineer` trace on its next run).
   - [x] 3e. ADR: this repository's test conventions (layout, doubles, tiers and markers, selective runs, what not to test).
-- [ ] 4. Reorganization plan (`writing-plans`), written 2026-11-28: [test reorganization](2026-11-28-test-reorganization.md), audit in [`docs/studies/2026-11-28-test-audit/`](../../studies/2026-11-28-test-audit/), ADR 0041 and 0042; pre-mortem applied; pending owner confirmation. one pilot package of the memory engine first, then rollout; pre-mortem; owner confirmation before deleting tests. Check: committed plan; deletions gated on per-file test counts before and after plus a name-by-name audit (memory `m:when-an-agent-deletes-legacy-code-under-a`).
-- [ ] 5. Execute the plan. Check: the plan's own checks; full suite green; timings measured before and after.
+- [x] 4. Reorganization plan (`writing-plans`), written 2026-11-28: [test reorganization](2026-11-28-test-reorganization.md), audit in [`docs/studies/2026-11-28-test-audit/`](../../studies/2026-11-28-test-audit/), ADR 0041 and 0042; pre-mortem applied; confirmed by the owner and executed (tasks 1–22 on `feat/test-reorg`). one pilot package of the memory engine first, then rollout; pre-mortem; owner confirmation before deleting tests. Check: committed plan; deletions gated on per-file test counts before and after plus a name-by-name audit (memory `m:when-an-agent-deletes-legacy-code-under-a`).
+- [ ] 5. Execute the plan. Check: the plan's own checks; full suite green; timings measured before and after. Progress 2026-11-29: tasks 1–22 of the reorganization plan done on `feat/test-reorg`; Task 23 (pruning) awaits the owner.
 
 ## Decisions
 

@@ -6,7 +6,7 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 
 ### Changed
 
-- Developer docs: `docs/tests-and-evals.md` gains "Running and adding tests" (test layout, markers, the affected-tests command). Docs only.
+- Developer docs: `docs/tests-and-evals.md` gains "Running and adding tests" (test layout, markers, `scripts/affected_tests.py --run` to run only the tests a change affects). The push hook runs the full engine suite, each pytest session with its own uv cache. Tests and docs only.
 
 ## [0.22.1] - 2026-11-28
 
