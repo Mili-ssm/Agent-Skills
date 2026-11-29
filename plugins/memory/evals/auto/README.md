@@ -28,8 +28,8 @@ Each prints one JSON line: `scenario`, `verdict` (`pass`, `fail`, `abstained`, `
 
 | Command | Cost |
 |---|---|
-| `uv run --with memory-cli python plugins/memory/evals/auto/run_trial.py --self-check` | none: every scenario against a fake `claude` (about 20 s); also runs in `tests/evals/test_auto_trial_harness.py` |
-| `uv run --with memory-cli python plugins/memory/evals/auto/run_trial.py --scenario integrate [--scenario split ...] [--claude PATH] [--max-usd 1.00] [--run-budget 0.40]` | paid: real `claude` sessions |
+| `uv run --with "$MEM_CLI" python plugins/memory/evals/auto/run_trial.py --self-check` | none: every scenario against a fake `claude` (about 20 s); also runs in `tests/evals/test_auto_trial_harness.py` |
+| `uv run --with "$MEM_CLI" python plugins/memory/evals/auto/run_trial.py --scenario integrate [--scenario split ...] [--claude PATH] [--max-usd 1.00] [--run-budget 0.40]` | paid: real `claude` sessions |
 
 Cost guard: `--max-usd` caps the whole invocation; a scenario is skipped when the spend so far plus its run budget
 (twice for `interrupt`, which runs twice) would exceed it. The `budget` scenario uses its own 0.002 budget.

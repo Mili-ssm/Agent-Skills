@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Choose the signal thresholds on the labelled set (set.json), by the rule written in the stage 6 plan.
 
-Run: uv run --with memory-cli python plugins/memory/evals/signal/score.py
+Run: uv run --with "$MEM_CLI" python plugins/memory/evals/signal/score.py
 The set is split by alternating briefs: odd ids tune, even ids test. For each pair of thresholds it prints, on
 the tuning half, how many signalled briefs name only related records (precision by brief) and how many briefs
 that have a related record get a signal (coverage); then the same two figures for every pair on the test half.

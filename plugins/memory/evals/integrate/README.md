@@ -59,10 +59,10 @@ nothing; else `kill: <criteria>` when one failed, `pending: <criteria>` when non
 
 | Command | What it does | Cost |
 |---|---|---|
-| `uv run --with memory-cli python plugins/memory/evals/integrate/run_trial.py --self-check` | the whole flow against a fake `claude` whose answers come from the labels (grading must come out clean), then once per wrong answer (a forbidden label attached; `append` where the label names a sentence; another sentence than the label's; a row for another part): the verdict must kill each | none |
-| `uv run --with memory-cli python plugins/memory/evals/integrate/run_trial.py --dry-run` | builds the seeded store, runs `mem-integrate run --dry-run`, prints syntheses, sessions, input size and the cost estimate in two parts with their sum (Haiku price constants in `run_trial.py`, dated; `shared/models.toml` holds only relative costs) | none |
-| `uv run --with memory-cli python plugins/memory/evals/integrate/run_trial.py --budget USD --claude PATH [--out DIR]` | the paid run: Haiku sessions through `mem-integrate run`, grade, undo and compare; writes the results JSON and the audit prompt under `target/mem-trials/integrate-results/`; if the run raises after sessions spent money, it saves the run record (cost, failures, output, exception text) as `integrate-failed-*.json` there and exits 1; removes its work folder and the session folders under the user's Claude projects folder | needs the owner's cap |
-| `uv run --with memory-cli python plugins/memory/evals/integrate/run_trial.py verdict RESULT_JSON --audit-reply FILE [--audit-cost USD]` | the table and the final verdict of a saved result with the audit session's reply (strict parse, see criterion 3) | none |
+| `uv run --with "$MEM_CLI" python plugins/memory/evals/integrate/run_trial.py --self-check` | the whole flow against a fake `claude` whose answers come from the labels (grading must come out clean), then once per wrong answer (a forbidden label attached; `append` where the label names a sentence; another sentence than the label's; a row for another part): the verdict must kill each | none |
+| `uv run --with "$MEM_CLI" python plugins/memory/evals/integrate/run_trial.py --dry-run` | builds the seeded store, runs `mem-integrate run --dry-run`, prints syntheses, sessions, input size and the cost estimate in two parts with their sum (Haiku price constants in `run_trial.py`, dated; `shared/models.toml` holds only relative costs) | none |
+| `uv run --with "$MEM_CLI" python plugins/memory/evals/integrate/run_trial.py --budget USD --claude PATH [--out DIR]` | the paid run: Haiku sessions through `mem-integrate run`, grade, undo and compare; writes the results JSON and the audit prompt under `target/mem-trials/integrate-results/`; if the run raises after sessions spent money, it saves the run record (cost, failures, output, exception text) as `integrate-failed-*.json` there and exits 1; removes its work folder and the session folders under the user's Claude projects folder | needs the owner's cap |
+| `uv run --with "$MEM_CLI" python plugins/memory/evals/integrate/run_trial.py verdict RESULT_JSON --audit-reply FILE [--audit-cost USD]` | the table and the final verdict of a saved result with the audit session's reply (strict parse, see criterion 3) | none |
 
 Unit tests of the grading: `plugins/memory/tests/evals/test_trial_grading.py`.
 
@@ -88,8 +88,8 @@ The `append` floor: the seed holds 17 `append` notes; the kill criterion needs a
 
 | Command | What it does | Cost |
 |---|---|---|
-| `uv run --with memory-cli python plugins/memory/evals/integrate/check_probe.py --self-check` | a fake `claude` that accepts the right rows (the grade must be clean), then once also one wrong row (it must be reported) | none |
-| `uv run --with memory-cli python plugins/memory/evals/integrate/check_probe.py --budget USD [--claude PATH] [--runs N] [--brief PATH] [--out DIR]` | the paid run: `--runs` check sessions (default 2) over all 46 rows, one session per run; `--brief` uses another check brief for the run without touching the shipped one; prints accepted/total per group and each wrong row accepted; writes the JSON under `target/mem-trials/check-probe/`; stops when `--budget` is spent | about 0.01 USD a run |
+| `uv run --with "$MEM_CLI" python plugins/memory/evals/integrate/check_probe.py --self-check` | a fake `claude` that accepts the right rows (the grade must be clean), then once also one wrong row (it must be reported) | none |
+| `uv run --with "$MEM_CLI" python plugins/memory/evals/integrate/check_probe.py --budget USD [--claude PATH] [--runs N] [--brief PATH] [--out DIR]` | the paid run: `--runs` check sessions (default 2) over all 46 rows, one session per run; `--brief` uses another check brief for the run without touching the shipped one; prints accepted/total per group and each wrong row accepted; writes the JSON under `target/mem-trials/check-probe/`; stops when `--budget` is spent | about 0.01 USD a run |
 
 Unit tests: `plugins/memory/tests/evals/test_check_probe.py`.
 

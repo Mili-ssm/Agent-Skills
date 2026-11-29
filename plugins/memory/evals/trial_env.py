@@ -13,10 +13,15 @@ import sys
 import tempfile
 from pathlib import Path
 
-import memory_cli
-
 REPO = Path(__file__).resolve().parents[3]
 PLUGIN = Path(__file__).resolve().parents[1]
+# The published memory_cli finds the plugin folder through MEM_PLUGIN_ROOT, else the owner's state record (the
+# installed plugin cache): every eval imports this module first, so the sessions and `synthesize.pipeline.PLUGIN`
+# use this repository's plugin. Children inherit it through `make_env`.
+os.environ.setdefault("MEM_PLUGIN_ROOT", str(PLUGIN))
+
+import memory_cli
+
 TARGET = REPO / "target" / "mem-trials"
 FIXTURE = PLUGIN / "evals" / "fixtures" / "valid"  # a valid store the trials copy and seed
 TEMPLATES = (
@@ -154,7 +159,7 @@ def self_check(prefix: str) -> int:
         "installed plugin on PATH"
     )
     found = shutil.which("mem", path=env["PATH"])
-    # the plugin launcher, or the `mem` of the environment that runs the trial (`uv run --with memory-cli`)
+    # the plugin launcher, or the `mem` of the environment that runs the trial (`uv run --with "$MEM_CLI"`)
     assert (
         found is None
         or Path(found).resolve() == (PLUGIN / "bin" / "mem").resolve()

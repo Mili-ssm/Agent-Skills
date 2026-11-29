@@ -63,8 +63,8 @@ Design (2026-11-29). Every hook already reaches the engine through `plugins/memo
 
 Owner decision 2026-11-29: transition. Superseded 2026-11-30 by the owner: the owner is the only user, so task 6 starts now, on a branch stacked on `feat/memory-cli`.
 
-- [ ] Evals stop importing engine internals through `sys.path` and stop reading `engine/tests/fixtures/` (copy the fixtures they need); an eval-import smoke test joins the host tests.
-- [ ] Remove `plugins/memory/engine/` and the launchers' fallback; host tests (`tests/plugin/`, eval harness tests) move to `plugins/memory/tests/` and run against a pinned released CLI (`uv run --with memory-cli==X.Y.Z`); `scripts/affected_tests.py`, `scripts/hooks/pre-push`, `validate.py`, `pyrightconfig.json`, Ruff config, `CLAUDE.md` commands and plugin docs follow.
+- [x] Evals stop importing engine internals through `sys.path` and stop reading `engine/tests/fixtures/` (copy the fixtures they need); an eval-import smoke test joins the host tests.
+- [x] Remove `plugins/memory/engine/` and the launchers' fallback; host tests (`tests/plugin/`, eval harness tests) move to `plugins/memory/tests/` and run against a pinned released CLI (`uv run --with memory-cli==X.Y.Z`); `scripts/affected_tests.py`, `scripts/hooks/pre-push`, `validate.py`, `pyrightconfig.json`, Ruff config, `CLAUDE.md` commands and plugin docs follow.
 - [ ] Plugin CHANGELOG migration note (breaking: the CLI must be installed); README install steps; the owner's own cutover on this machine.
 - [ ] Rollback: marketplace users follow `main`, so rollback is a revert release; the immediate fix for a user is `uv tool install memory-cli`. Notes stay readable (no store format change).
 - **Check:** a fresh clone passes `validate.py`, the host tests and the pre-push hook; installed Claude and Codex sessions start, index and capture through the installed CLI.
