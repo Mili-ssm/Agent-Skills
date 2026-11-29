@@ -17,6 +17,7 @@ from pathlib import Path
 
 PACKAGE_DIR = Path(__file__).resolve().parents[1]
 TEMPLATES = PACKAGE_DIR / "templates"
+MEM_PY = PACKAGE_DIR / "mem.py"  # `mem stats` counts this file by name
 INTEGRATE_BRIEFS = PACKAGE_DIR / "integrate" / "briefs"
 SPLIT_BRIEFS = PACKAGE_DIR / "split" / "briefs"
 SYNTHESIZE_BRIEFS = PACKAGE_DIR / "synthesize" / "briefs"

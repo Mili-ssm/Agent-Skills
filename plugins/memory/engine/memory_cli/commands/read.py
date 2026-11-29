@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, TypedDict, Unpack, cast
 
 from memory_cli.commands import common
+from memory_cli.core import resources
 from memory_cli.memories import records
 from memory_cli.notes import check as check_rules
 from memory_cli.notes import due as due_queries
@@ -29,8 +30,6 @@ from memory_cli.syntheses import project as project_syntheses
 if TYPE_CHECKING:
     import argparse
     from collections.abc import Mapping, Sequence
-
-_MEM_PY = Path(__file__).resolve().parents[1] / "mem.py"  # `mem stats` counts this file by name
 
 
 _SECTION_LEVEL = 2  # the heading level of a `## ` section
@@ -829,7 +828,7 @@ def cmd_stats(args: argparse.Namespace) -> int:
     memory_line = _stats_memory_line(args)
     if memory_line is not None:
         lines.insert(1, memory_line)
-    script = _MEM_PY.read_text(encoding="utf-8")
+    script = resources.MEM_PY.read_text(encoding="utf-8")
     lines.append(f"orphans: {len(link_rules.orphan_notes(root))}")
     lines += [
         f"topics: {topic_count}",

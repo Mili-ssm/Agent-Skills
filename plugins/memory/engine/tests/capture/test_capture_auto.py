@@ -235,8 +235,6 @@ def test_mem_failure_is_a_failed_window(world):
     assert failure(world).startswith("Automatic capture failed on")
 
 
-@needs_uv
-@pytest.mark.slow
 def test_no_memory_folder_skips(world):
     other = world.tmp / "bare"
     other.mkdir()

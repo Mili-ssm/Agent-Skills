@@ -1,6 +1,6 @@
 # Independent Memory CLI repository and installation
 
-Status: accepted 2026-11-29 ([ADR 0043](../../adr/0043-the-memory-engine-ships-as-the-memory-cli-package.md)); task 1 in progress on branch `feat/memory-cli`.
+Status: accepted 2026-11-29 ([ADR 0043](../../adr/0043-the-memory-engine-ships-as-the-memory-cli-package.md)); task 1 done on branch `feat/memory-cli` (2026-11-29: 3,501 passed, 6 skipped on Python 3.12, 3.14 and default); next: task 2.
 
 **Goal.** One `mem` per user, installed with `uv tool install memory-cli` from PyPI, released from the public repository `Mili-ssm/memory-cli` independently of the Memory plugin. Claude and Codex resolve that installation through the protocol check of the [shared CLI spec](../specs/2026-11-29-shared-memory-cli.md); then the plugin drops its bundled engine.
 
@@ -10,9 +10,9 @@ Status: accepted 2026-11-29 ([ADR 0043](../../adr/0043-the-memory-engine-ships-a
 
 ### Task 1 — One import package inside the parent
 
-- [ ] Move every engine package, `mem.py` and `templates/` under `plugins/memory/engine/memory_cli/`; rewrite imports, mock targets and module-name strings in the engine and its tests; add `memory_cli/__main__.py` and keep `engine/run.py` as the PEP 723 launcher, so the `bin/` launchers (ADR 0035) stay unchanged.
-- [ ] One resource module replaces every `Path(__file__).parents[N]` lookup: package data (templates, briefs), the plugin root (source-relative, `None` when absent: behavior unchanged until task 5), and the command that starts a child entry point from the running installation, so an older `mem` on `PATH` never intercepts it. Agent-facing command strings stay resolvable from a shell.
-- [ ] `plugins/memory/engine/pyproject.toml` builds a wheel and sdist named `memory-cli` with the eight console entry points. The prototype `packages/memory-cli/` is removed; its wheel test moves to the engine tests with platform-aware paths.
+- [x] Move every engine package, `mem.py` and `templates/` under `plugins/memory/engine/memory_cli/`; rewrite imports, mock targets and module-name strings in the engine and its tests; add `memory_cli/__main__.py` and keep `engine/run.py` as the PEP 723 launcher, so the `bin/` launchers (ADR 0035) stay unchanged.
+- [x] One resource module replaces every `Path(__file__).parents[N]` lookup: package data (templates, briefs), the plugin root (source-relative, `None` when absent: behavior unchanged until task 5), and the command that starts a child entry point from the running installation, so an older `mem` on `PATH` never intercepts it. Agent-facing command strings stay resolvable from a shell.
+- [x] `plugins/memory/engine/pyproject.toml` builds a wheel and sdist named `memory-cli` with the eight console entry points. The prototype `packages/memory-cli/` is removed; its wheel test moves to the engine tests with platform-aware paths.
 - **Check:** the full engine suite passes with the same pass and skip counts as before the move on Python 3.12 and 3.14; `test_import_graph.py` pins the `memory_cli` package set; the wheel test builds the wheel, asserts `memory_cli` is its only top-level package, and runs help for all eight commands, init, remember and search outside the checkout; `python3 scripts/validate.py`, `claude plugin validate .`, Ruff and basedpyright on touched files pass.
 
 ### Task 2 — Extract the child repository
