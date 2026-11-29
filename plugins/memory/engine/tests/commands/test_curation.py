@@ -55,6 +55,48 @@ def run(capsys, *argv):
     return code, out.out, out.err
 
 
+@pytest.mark.parametrize(
+    ("flags", "expected"),
+    [
+        (
+            ["--names"],
+            ("m:b1\nm:z1\nm:a2\nm:a1\n\n4 memories · 2 topics (1 without topic)\n"),
+        ),
+        (
+            ["--pretty", "--names"],
+            (
+                "## alpha (2)\n\n- m:a2\n- m:a1\n\n## beta (1)\n\n- m:b1\n\n"
+                "## no topic (1)\n\n- m:z1\n\n4 memories · 2 topics (1 without topic)\n"
+            ),
+        ),
+        (
+            ["--pretty", "--kind", "state"],
+            (
+                "## beta (1)\n\n### m:b1\nstate · topic: beta · observed 1 · {d}\n\nBeta thing\n\n"
+                "1 memory · 1 topic\n"
+            ),
+        ),
+        (["--kind", "state", "--dead", "--quarantine"], "0 memories\n"),
+    ],
+)
+def test_memories_names_pretty_and_footer(project, capsys, flags, expected):
+    d = days_ago(1)
+    put(project, "a1", "Alpha one", extra="topic: alpha\n", created=days_ago(4))
+    put(project, "a2", "Alpha two", extra="topic: alpha\n", created=days_ago(3))
+    put(project, "b1", "Beta thing", kind="state", extra="topic: beta\n", created=d)
+    put(project, "z1", "No topic here", created=days_ago(2))
+    out = run(capsys, "memories", *flags)[1]
+    assert out == expected.format(d=d)
+
+
+def test_memories_pretty_wraps_claims_to_the_terminal_width(project, capsys, monkeypatch):
+    claim = "A long claim about retries and idempotency keys that cannot fit on one narrow line"
+    put(project, "long", claim, created=days_ago(1))
+    monkeypatch.setenv("COLUMNS", "30")
+    body = run(capsys, "memories", "--pretty")[1].split("\n\n")[2]  # heading, block head, claim
+    assert all(len(line) <= 30 for line in body.splitlines()) and " ".join(body.split()) == claim
+
+
 def mem_of(path):
     return records.load_memories(path.parent, "project")[
         [p.name for p in sorted(path.parent.glob("*.md"))].index(path.name)
@@ -72,22 +114,24 @@ def test_memories_order_kind_dead_and_scope(project, gfolder, capsys):
     put(gfolder, "gl", "Global lesson", created=days_ago(1))
     code, out, _ = run(capsys, "memories")
     assert code == 0
-    assert out.splitlines() == [
-        f"m:st\t[state, observed 1, {days_ago(9)}]\tA state thing",
-        f"m:new\t[lesson, observed 1, {days_ago(1)}]\tNewer lesson here",
-        f"m:old\t[lesson, observed 1, {days_ago(5)}]\tOlder lesson here",
-    ]
-    assert [
-        ln.split("\t")[0] for ln in run(capsys, "memories", "--kind", "state")[1].splitlines()
-    ] == ["m:st"]
+    assert out == (
+        f"### m:st\nstate · topic: none · observed 1 · {days_ago(9)}\n\nA state thing\n\n"
+        f"### m:new\nlesson · topic: none · observed 1 · {days_ago(1)}\n\nNewer lesson here\n\n"
+        f"### m:old\nlesson · topic: none · observed 1 · {days_ago(5)}\n\nOlder lesson here\n\n"
+        "3 memories · 0 topics (3 without topic)\n"
+    )
+    assert run(capsys, "memories", "--kind", "state", "--names")[1] == (
+        "m:st\n\n1 memory · 0 topics (1 without topic)\n"
+    )
     dead = run(capsys, "memories", "--dead")[1]
     assert (
-        f"m:dead\t[lesson, observed 1, {days_ago(2)}, forgotten]\tGone thing now" in dead
+        f"### m:dead\nlesson · topic: none · observed 1 · {days_ago(2)} · forgotten\n\nGone thing now"
+        in dead
         and "m:old" in dead
     )
-    assert (
-        run(capsys, "memories", "--global")[1]
-        == f"m:gl\t[lesson, observed 1, {days_ago(1)}]\tGlobal lesson\n"
+    assert run(capsys, "memories", "--global")[1] == (
+        f"### m:gl\nlesson · topic: none · observed 1 · {days_ago(1)}\n\nGlobal lesson\n\n"
+        "1 memory · 0 topics (1 without topic)\n"
     )
     assert (
         "m:gl" in run(capsys, "memories", "--all")[1]
@@ -512,7 +556,7 @@ def test_chain_with_a_forgotten_replacement_stays_hidden(project, capsys):
     put(project, "new", "Alpha beta gamma delta")
     run(capsys, "supersede", "m:old", "m:new")
     assert run(capsys, "forget", "m:new")[0] == 0
-    assert not run(capsys, "memories")[1]
+    assert run(capsys, "memories")[1] == "0 memories\n"
     assert not run(capsys, "search", "--scope", "memories", "alpha beta gamma")[1]
     assert (
         run(capsys, "search", "--scope", "memories", "--all-memories", "alpha beta gamma")[1].count(

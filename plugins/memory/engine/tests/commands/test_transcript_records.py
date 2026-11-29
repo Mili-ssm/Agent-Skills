@@ -163,7 +163,8 @@ def test_a_merge_unions_the_sessions(project):
 def line_of(capsys, handle):
     capsys.readouterr()
     assert mem.main(["memories"]) == 0
-    return next(ln for ln in capsys.readouterr().out.splitlines() if ln.startswith(f"m:{handle}\t"))
+    lines = capsys.readouterr().out.splitlines()
+    return lines[lines.index(f"### m:{handle}") + 1]  # the metadata line under the heading
 
 
 def test_remember_confirm_and_the_tag(project, capsys):
@@ -186,13 +187,13 @@ def test_remember_confirm_and_the_tag(project, capsys):
         == 0
     )
     handle = "pagination-cursors-must-be-opaque"
-    assert "from transcript, unconfirmed" in line_of(capsys, handle)
+    assert "from transcript · unconfirmed" in line_of(capsys, handle)
     until = (datetime.date.today() + datetime.timedelta(days=60)).isoformat()
     assert mem.main(["confirm", f"m:{handle}"]) == 0
     assert (
         mem.main(["confirm", f"m:{handle}", "--until", until]) == EXIT_USAGE
     )  # only a new session confirms it
-    assert "from transcript, unconfirmed" in line_of(capsys, handle)
+    assert "from transcript · unconfirmed" in line_of(capsys, handle)
     before = (project / f"{handle}.md").read_text()
     assert mem.main(["confirm", f"m:{handle}", "--source", "session a"]) == EXIT_DUPLICATE
     assert (project / f"{handle}.md").read_text() == before
