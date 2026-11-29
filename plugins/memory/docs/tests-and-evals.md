@@ -21,7 +21,7 @@ The engine suite is the command above; add `-m "not slow"` for the fast tier (co
 - **Layout** (paths relative to `plugins/memory/`; [ADR 0041](../../../docs/adr/0041-engine-tests-have-a-support-package-an-import-rule-and-in-process-launchers.md)): a test folder per engine package under `engine/tests/<pkg>/`, and an `engine/tests/<feature>/` folder for each `engine/entry/<feature>.py`; no `__init__.py` in test folders, and test file names stay unique across the suite.
 - **Markers** ([ADR 0040](../../../docs/adr/0040-test-suites-are-managed-for-cost-and-selective-runs.md)): `slow` marks a test that spawns the engine or takes long; the exact reading is pending owner confirmation, see the ADR 0040 Review 2026-11-29; unmarked tests are the fast tier.
 - **Helpers**: shared helpers, paths and fakes go in `engine/tests/support/`; a helper used by one folder lives beside it.
-- **Import rule**: tests import the engine as the tree defines it; `engine/tests/architecture/test_tree_imports.py` enforces it.
+- **Import rule**: a test never imports another test file or `conftest` (`from test_*`, `import test_*`, `from conftest`); shared code goes in `support/` or a `_world` module; `engine/tests/architecture/test_tree_imports.py` enforces it.
 
 Routing trials (nine headless sessions that cost model usage; they check that each kind of thing to remember lands in the right place, and that a client's name never reaches the store):
 
