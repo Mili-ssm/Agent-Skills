@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import subprocess
+import time
 
 import affected_tests
 import pytest
@@ -20,6 +21,10 @@ def engine(target: str) -> list[str]:
     return [*ENGINE_BASE, target, *FAST]
 
 
+def folders(*names: str) -> list[str]:
+    return [*ENGINE_BASE, *(f"{ENGINE}/tests/{name}" for name in names), *FAST]
+
+
 WHOLE_ENGINE = engine(f"{ENGINE}/tests")
 
 
@@ -32,6 +37,9 @@ def engine_tree(tmp_path, monkeypatch: pytest.MonkeyPatch):
         (folder / "nested").mkdir()
         (folder / "nested" / "test_x.py").touch()
     (tmp_path / ENGINE / "tests" / "notes" / "__pycache__").mkdir(parents=True)  # no test file
+    (tmp_path / ENGINE / "tests" / "commands" / "test_split_auto.py").write_text(
+        "from entry import split_auto\n"
+    )
     monkeypatch.setattr(affected_tests, "ROOT", tmp_path)
     return tmp_path
 
@@ -70,6 +78,77 @@ def test_unmapped_paths_fall_back_to_whole_suite(engine_tree, path: str) -> None
 @pytest.mark.parametrize("path", [f"{ENGINE}/notes/x.py", f"{ENGINE}/tests/notes/test_x.py"])
 def test_folder_without_test_files_falls_back_to_whole_suite(engine_tree, path: str) -> None:
     assert affected_tests.commands([path]) == [WHOLE_ENGINE]
+
+
+def _write(root, rel: str, source: str = "") -> None:
+    path = root / ENGINE / rel
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(source)
+
+
+@pytest.fixture
+def import_tree(tmp_path, monkeypatch: pytest.MonkeyPatch):
+    """Engine modules and tests that import them in the ways the scan must follow."""
+    monkeypatch.setattr(affected_tests, "ROOT", tmp_path)
+    for rel in ("notes/due.py", "notes/links.py", "memories/records.py", "entry/check.py"):
+        _write(tmp_path, rel)
+    _write(tmp_path, "tests/notes/test_a.py")
+    _write(tmp_path, "tests/session/test_due.py", "from notes import due\n")
+    _write(tmp_path, "tests/commands/test_links.py", "import notes.links as links\n")
+    _write(tmp_path, "tests/settle/test_records.py", "import mem\nfrom memories.records import r\n")
+    _write(tmp_path, "tests/capture/test_none.py", "import mem\n")
+    _write(tmp_path, "tests/integrate/test_check.py")
+    _write(tmp_path, "tests/integrate/integrate_world.py", "from entry import check\n")
+    return tmp_path
+
+
+@pytest.mark.parametrize(
+    ("path", "expected"),
+    [
+        ("notes/due.py", ["notes", "session"]),  # `from a import b`
+        ("notes/links.py", ["notes", "commands"]),  # `import a.b as x`
+        ("memories/records.py", ["settle"]),  # `from a.b import x`; no own folder with tests
+        ("entry/check.py", ["integrate"]),  # a `_world` file counts; `entry/<x>` folder absent
+    ],
+)
+def test_engine_module_runs_its_folder_and_the_folders_importing_it(
+    import_tree, path: str, expected: list[str]
+) -> None:
+    assert affected_tests.commands([f"{ENGINE}/{path}"]) == [folders(*expected)]
+
+
+def test_support_module_counts_through_the_folders_importing_it(import_tree) -> None:
+    _write(import_tree, "tests/support/store.py", "from notes import due\nimport pytest\n")
+    _write(import_tree, "tests/capture/test_store.py", "from support.store import put\n")
+    _write(import_tree, "tests/auto/test_s.py", "from support import store\n")
+    _write(import_tree, "tests/support/helper.py", "from notes import links\n")  # nobody imports it
+    assert affected_tests.commands([f"{ENGINE}/notes/due.py"]) == [
+        folders("notes", "auto", "capture", "session")
+    ]
+    assert affected_tests.commands([f"{ENGINE}/notes/links.py"]) == [folders("notes", "commands")]
+
+
+def test_engine_root_module_and_unimported_module_run_the_whole_suite(import_tree) -> None:
+    _write(import_tree, "orphan/mod.py")
+    paths = [f"{ENGINE}/mem.py", f"{ENGINE}/orphan/mod.py"]
+    assert affected_tests.commands(paths[:1]) == [WHOLE_ENGINE]
+    assert affected_tests.commands(paths[1:]) == [WHOLE_ENGINE]
+
+
+def test_import_scan_ignores_unparsable_and_relative_imports(import_tree) -> None:
+    _write(import_tree, "tests/session/test_bad.py", "def (:\n")
+    _write(import_tree, "tests/auto/test_rel.py", "from . import due\nfrom .notes import links\n")
+    assert affected_tests.commands([f"{ENGINE}/notes/links.py"]) == [folders("notes", "commands")]
+
+
+def test_real_tree_selects_the_importing_folders_in_well_under_a_second() -> None:
+    affected_tests._consumers.cache_clear()
+    start = time.perf_counter()
+    [due] = affected_tests.commands([f"{ENGINE}/notes/due.py"])
+    assert time.perf_counter() - start < 1
+    assert f"{ENGINE}/tests/session" in due
+    [check] = affected_tests.commands([f"{ENGINE}/entry/integrate_self_check.py"])
+    assert check == folders("integrate")
 
 
 def test_paths_outside_every_suite_select_nothing(engine_tree) -> None:
