@@ -1,6 +1,7 @@
 import os
 import shutil
 import sys
+import tempfile
 from pathlib import Path
 
 import pytest
@@ -12,11 +13,25 @@ sys.path.insert(0, str(ENGINE))
 
 from support.isolation import drop_inherited_env
 
-# Read before any test points HOME at a temp dir: `bin/mem` runs `uv run --script`, and an empty uv cache
-# per test costs about 0.35 s per launch plus a network fetch of its dependencies.
-UV_CACHE = os.environ.get("UV_CACHE_DIR") or str(
-    Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "uv"
-)
+# `bin/mem` runs `uv run --script`: the slow tier needs a uv cache that no other session shares (two suites at
+# once from two worktrees raced on the user's real one) and that survives the test HOME. The pytest controller
+# creates one per session; xdist workers inherit its path through this variable.
+UV_CACHE_VAR = "MEM_TEST_UV_CACHE"
+
+
+def pytest_configure(config: pytest.Config) -> None:
+    if not hasattr(config, "workerinput"):  # the controller, or a run without xdist
+        config.stash[_CACHE_KEY] = tempfile.mkdtemp(prefix="mem-tests-uv-cache-")
+        os.environ[UV_CACHE_VAR] = config.stash[_CACHE_KEY]
+
+
+def pytest_unconfigure(config: pytest.Config) -> None:
+    if _CACHE_KEY in config.stash:
+        shutil.rmtree(config.stash[_CACHE_KEY], ignore_errors=True)
+        os.environ.pop(UV_CACHE_VAR, None)
+
+
+_CACHE_KEY = pytest.StashKey[str]()
 
 
 @pytest.fixture
@@ -39,7 +54,9 @@ def isolated_env(monkeypatch, tmp_path):
         "XDG_DATA_HOME", str(tmp_path / "mem-share")
     )  # the default store never lands in the real home
     monkeypatch.delenv("MEM_STORE", raising=False)
-    monkeypatch.setenv("UV_CACHE_DIR", UV_CACHE)  # the real cache, even where a test sets HOME
+    monkeypatch.setenv(
+        "UV_CACHE_DIR", os.environ[UV_CACHE_VAR]
+    )  # the session's cache, even where a test sets HOME
     # not the repository the tests run in: its own .memory/ would leak into every command that reads project memories
     monkeypatch.setenv("MEM_PROJECT", str(tmp_path / "mem-project"))
     monkeypatch.delenv("MEM_MEMORIES", raising=False)
