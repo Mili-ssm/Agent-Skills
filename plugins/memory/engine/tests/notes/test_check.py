@@ -33,9 +33,16 @@ def test_research_month_out_of_range(hub_root):
     assert has(check_rules.check(hub_root), "research/2026-13-llm-eval-methods", "invalid name")
 
 
-def test_stray_file_in_research(hub_root):
-    (hub_root / "research" / "notes.md").write_text("x\n", encoding="utf-8")
-    assert has(check_rules.check(hub_root), "research/notes.md", "not allowed here")
+@pytest.mark.parametrize(
+    "rel",
+    [
+        pytest.param("research/notes.md", id="test_stray_file_in_research"),
+        pytest.param("knowledge/loose.md", id="test_note_at_top_level_is_not_allowed"),
+    ],
+)
+def test_stray_file_is_not_allowed_here(hub_root, rel):
+    (hub_root / rel).write_text("x\n", encoding="utf-8")
+    assert has(check_rules.check(hub_root), rel, "not allowed here")
 
 
 def test_frontmatter_not_mapping(hub_root):
@@ -260,11 +267,6 @@ def test_unknown_domain_folder(hub_root):
     (hub_root / "knowledge" / "ml").mkdir()  # a topic, but not a root topic
     bad = [p for p in check_rules.check(hub_root) if "not allowed here" in p.message]
     assert sorted(p.path for p in bad) == ["knowledge/ml", "literature/misc"]
-
-
-def test_note_at_top_level_is_not_allowed(hub_root):
-    (hub_root / "knowledge" / "loose.md").write_text("x\n", encoding="utf-8")
-    assert has(check_rules.check(hub_root), "knowledge/loose.md", "not allowed here")
 
 
 def test_note_in_subfolder_of_domain(hub_root):
