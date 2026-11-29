@@ -9,12 +9,19 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
+
+import memory_cli
 
 REPO = Path(__file__).resolve().parents[3]
 PLUGIN = Path(__file__).resolve().parents[1]
 TARGET = REPO / "target" / "mem-trials"
+FIXTURE = PLUGIN / "evals" / "fixtures" / "valid"  # a valid store the trials copy and seed
+TEMPLATES = (
+    Path(memory_cli.__file__).resolve().parent / "templates"
+)  # of the published package, not a plugin folder
 
 
 def work_dir(prefix: str) -> Path:
@@ -147,9 +154,12 @@ def self_check(prefix: str) -> int:
         "installed plugin on PATH"
     )
     found = shutil.which("mem", path=env["PATH"])
-    assert found is None or Path(found).resolve() == (PLUGIN / "bin" / "mem").resolve(), (
-        f"another mem on PATH: {found}"
-    )
+    # the plugin launcher, or the `mem` of the environment that runs the trial (`uv run --with memory-cli`)
+    assert (
+        found is None
+        or Path(found).resolve() == (PLUGIN / "bin" / "mem").resolve()
+        or Path(found).parent == Path(sys.executable).parent
+    ), f"another mem on PATH: {found}"
     assert _snapshot(real) == before, "a file of the owner's store changed"
     clean(work)
     print("self-check passed")

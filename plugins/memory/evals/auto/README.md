@@ -1,7 +1,7 @@
 # Unattended `mem-auto` trial
 
 Stage 5, task 3c of `docs/superpowers/plans/done/2026-11-28-memory-seamless-stage-5.md`. `run_trial.py` runs the real
-`mem-auto run` path (`engine/entry/auto.py`) against disposable seeded stores under `target/mem-trials/` and grades
+`mem-auto run` path (`memory_cli/entry/auto.py` of the published package) against disposable seeded stores under `target/mem-trials/` and grades
 each scenario. Nothing outside `target/` is read or written: the owner's store, memories and state folder are never
 used, the installed plugin's `bin/` is off `PATH`, and the plugin option `auto_curation=true` is set only for the child
 process (sessions run with hooks disabled; the engine writes those settings).
@@ -28,8 +28,8 @@ Each prints one JSON line: `scenario`, `verdict` (`pass`, `fail`, `abstained`, `
 
 | Command | Cost |
 |---|---|
-| `python3 plugins/memory/evals/auto/run_trial.py --self-check` | none: every scenario against a fake `claude` (about 20 s); also runs in `engine/tests/test_auto_trial_harness.py` |
-| `python3 plugins/memory/evals/auto/run_trial.py --scenario integrate [--scenario split ...] [--claude PATH] [--max-usd 1.00] [--run-budget 0.40]` | paid: real `claude` sessions |
+| `uv run --with memory-cli python plugins/memory/evals/auto/run_trial.py --self-check` | none: every scenario against a fake `claude` (about 20 s); also runs in `tests/evals/test_auto_trial_harness.py` |
+| `uv run --with memory-cli python plugins/memory/evals/auto/run_trial.py --scenario integrate [--scenario split ...] [--claude PATH] [--max-usd 1.00] [--run-budget 0.40]` | paid: real `claude` sessions |
 
 Cost guard: `--max-usd` caps the whole invocation; a scenario is skipped when the spend so far plus its run budget
 (twice for `interrupt`, which runs twice) would exceed it. The `budget` scenario uses its own 0.002 budget.

@@ -6,7 +6,7 @@ Asks, on four small scenarios, whether a headless Sonnet session follows a loade
 
 | Command | Does | Cost |
 | --- | --- | --- |
-| `python3 plugins/memory/evals/lessons_effect/run_trial.py --out <folder outside the repository> --dry-run [--rules-file F]` | Builds the four projects, prints whether each lesson is in the rules text, the run order and the cost ceiling | none, no model |
+| `uv run --with memory-cli python plugins/memory/evals/lessons_effect/run_trial.py --out <folder outside the repository> --dry-run [--rules-file F]` | Builds the four projects, prints whether each lesson is in the rules text, the run order and the cost ceiling | none, no model |
 | `... --self-check` | Whole loop against a fake `claude` the check writes to a temp folder: good and bad behavior per scenario, broken-scorer canary, error and budget runs, spend guard, failed canary, void scenario | none, no model |
 | `... --out <folder> [--runs 3] [--max-cost-usd 3.00] [--rules-file F]` | The paid run | cap 3.00 USD; 24 sessions + 2 canary, each capped at 0.20 USD |
 
@@ -63,7 +63,7 @@ Design: the plan's section "Replay of real failures (task 8)". A real transcript
 
 | Command | Does |
 | --- | --- |
-| `python3 plugins/memory/evals/lessons_effect/replay.py check POINTS_FILE [--max-context 900000]` | Per point: builds the copy (in a new `~/.claude/projects/<slug>/`; an existing folder of that name is the owner's, so the point is reported and nothing is deleted) and a detached worktree under `target/lessons-replay/`, runs the checks, removes only what this run created. One line per point: name, context tokens (`?` when unknown), `ok`, `pending judge controls` (a `judge` rule: `run` runs the controls) or its problems; a point that cannot be built gives its problem line and the loop goes on. Exit 0 when every point is ok, 2 otherwise |
+| `uv run --with memory-cli python plugins/memory/evals/lessons_effect/replay.py check POINTS_FILE [--max-context 900000]` | Per point: builds the copy (in a new `~/.claude/projects/<slug>/`; an existing folder of that name is the owner's, so the point is reported and nothing is deleted) and a detached worktree under `target/lessons-replay/`, runs the checks, removes only what this run created. One line per point: name, context tokens (`?` when unknown), `ok`, `pending judge controls` (a `judge` rule: `run` runs the controls) or its problems; a point that cannot be built gives its problem line and the loop goes on. Exit 0 when every point is ok, 2 otherwise |
 | `... --self-check` | Synthetic transcript, with a temp folder standing in for `~/.claude/projects`: an existing folder is refused and kept, cut walks back to the message's first entry (also over interleaved attachment or sidechain entries), `cost-state` dropped, session id and working folder rewritten only at path boundaries (raw or `\u`-escaped), R differs from R0 by exactly one added line, code rule fails the original and passes the compliant message, a marker in the block and a compaction before the cut are reported |
 
 Checks per point: no marker (not inside a longer word, any case; edges like `.env` or `C++` count) in any SessionStart block of the copy; no `compact_boundary` before the cut; context known and at most `--max-context`; for a `code` rule the original failing message fails it and `compliant` passes it (a `judge` rule is reported as `pending judge controls`; `run` runs the two controls); point names match `[A-Za-z0-9._-]+`, never `.` or `..`; the lesson line is in R's block and not in R0's.
