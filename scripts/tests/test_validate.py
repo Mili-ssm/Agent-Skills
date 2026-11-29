@@ -8,16 +8,20 @@ from typing import TYPE_CHECKING
 
 import pytest
 import validate
-from conftest import EXTRA_AGENT, MEMORY_AGENT, MEMORY_SKILL, SKILL, run_checks
+from conftest import EXTRA_AGENT, MEMORY_AGENT, MEMORY_SKILL, SKILL, run_checks  # pyright: ignore[reportAttributeAccessIssue]
 from gitrepo import commit_and_tag
 
 if TYPE_CHECKING:
     from pathlib import Path
 
 PLUGIN = "plugins/agent-skills"
+PLUGIN_JSON = f"{PLUGIN}/.claude-plugin/plugin.json"
 SKILL_MD = f"{PLUGIN}/skills/{SKILL}/SKILL.md"
+THIRD_PERSON = f"{SKILL_MD}: description must be third person (found 'we')"
 AGENT_MD = f"{PLUGIN}/agents/{EXTRA_AGENT}.md"
 WORKER_MD = f"{PLUGIN}/agents/fixer.md"
+EXTRA_CMD = f"{PLUGIN}/commands/{EXTRA_AGENT}.md"
+OFFLOAD_CMD = f"{PLUGIN}/commands/offload.md"
 GRADERS = f"{PLUGIN}/evals"
 MEMORY = "plugins/memory"
 MEMORY_AGENT_MD = f"{MEMORY}/agents/{MEMORY_AGENT}.md"
@@ -44,36 +48,71 @@ def test_mini_repo_is_valid(mini_repo):
 # --- skills ---------------------------------------------------------------------------------------------------
 
 
-def test_skill_name_differs_from_folder(mini_repo):
-    edit(mini_repo, SKILL_MD, f"name: {SKILL}", "name: other")
-    assert run_checks(mini_repo) == [f"{SKILL_MD}: frontmatter name must be '{SKILL}'"]
+@pytest.mark.parametrize(
+    ("old", "new", "expected"),
+    [
+        pytest.param(
+            f"name: {SKILL}",
+            "name: other",
+            f"{SKILL_MD}: frontmatter name must be '{SKILL}'",
+            id="test_skill_name_differs_from_folder",
+        ),
+        pytest.param(
+            "Explains the demo. Use when a demo is needed.",
+            "Explains the demo.",
+            f"{SKILL_MD}: description must state its trigger ('Use when…')",
+            id="test_description_without_trigger",
+        ),
+        pytest.param(
+            "Explains the demo.",
+            "Explains what we do.",
+            THIRD_PERSON,
+            id="test_description_first_person",
+        ),
+        pytest.param(
+            "Explains the demo.",
+            "Explains what do we know about X.",
+            THIRD_PERSON,
+            id="test_unquoted_we_fails",
+        ),
+        pytest.param(
+            "Explains the demo. Use when",
+            "Use when",
+            f"{SKILL_MD}: description must say what it does before 'Use when…'",
+            id="test_description_starts_with_trigger",
+        ),
+        pytest.param(
+            "Use when a demo",
+            "Use proactively when a demo",
+            f"{SKILL_MD}: only offload workers may say 'Use proactively' (ADR 0010)",
+            id="test_skill_says_use_proactively",
+        ),
+        pytest.param(
+            "Body.\n",
+            "See [x](references/missing.md).\n",
+            f"{SKILL_MD}: broken link 'references/missing.md'",
+            id="test_broken_relative_link",
+        ),
+    ],
+)
+def test_skill_edit_is_reported(mini_repo, old, new, expected):
+    edit(mini_repo, SKILL_MD, old, new)
+    assert run_checks(mini_repo) == [expected]
 
 
-def test_description_without_trigger(mini_repo):
-    edit(mini_repo, SKILL_MD, "Explains the demo. Use when a demo is needed.", "Explains the demo.")
-    assert run_checks(mini_repo) == [
-        f"{SKILL_MD}: description must state its trigger ('Use when…')"
-    ]
-
-
-def test_description_first_person(mini_repo):
-    edit(mini_repo, SKILL_MD, "Explains the demo.", "Explains what we do.")
-    assert run_checks(mini_repo) == [f"{SKILL_MD}: description must be third person (found 'we')"]
-
-
-def test_quoted_we_passes(mini_repo):
-    edit(
-        mini_repo,
-        SKILL_MD,
-        "Explains the demo.",
-        'Explains the demo for questions such as "what do we know about X".',
-    )
+@pytest.mark.parametrize(
+    "new",
+    [
+        pytest.param(
+            'Explains the demo for questions such as "what do we know about X".',
+            id="test_quoted_we_passes",
+        ),
+        pytest.param("Explains “what we do”.", id="test_curly_quoted_we_passes"),
+    ],
+)
+def test_we_in_quotes_passes(mini_repo, new):
+    edit(mini_repo, SKILL_MD, "Explains the demo.", new)
     assert run_checks(mini_repo) == []
-
-
-def test_unquoted_we_fails(mini_repo):
-    edit(mini_repo, SKILL_MD, "Explains the demo.", "Explains what do we know about X.")
-    assert run_checks(mini_repo) == [f"{SKILL_MD}: description must be third person (found 'we')"]
 
 
 def test_quoted_phrase_only_is_stripped(mini_repo):
@@ -88,29 +127,10 @@ def test_quoted_phrase_only_is_stripped(mini_repo):
         edit(mini_repo, SKILL_MD, desc, "Explains the demo. Use when a demo is needed.")
 
 
-def test_curly_quoted_we_passes(mini_repo):
-    edit(mini_repo, SKILL_MD, "Explains the demo.", "Explains “what we do”.")
-    assert run_checks(mini_repo) == []
-
-
 def test_description_over_max_length(mini_repo):
     edit(mini_repo, SKILL_MD, "Explains the demo.", "Explains the demo" + " a" * 600 + ".")
     desc = (mini_repo / SKILL_MD).read_text().splitlines()[2].removeprefix("description: ")
     assert run_checks(mini_repo) == [f"{SKILL_MD}: description {len(desc)} chars > 1024"]
-
-
-def test_description_starts_with_trigger(mini_repo):
-    edit(mini_repo, SKILL_MD, "Explains the demo. Use when", "Use when")
-    assert run_checks(mini_repo) == [
-        f"{SKILL_MD}: description must say what it does before 'Use when…'"
-    ]
-
-
-def test_skill_says_use_proactively(mini_repo):
-    edit(mini_repo, SKILL_MD, "Use when a demo", "Use proactively when a demo")
-    assert run_checks(mini_repo) == [
-        f"{SKILL_MD}: only offload workers may say 'Use proactively' (ADR 0010)"
-    ]
 
 
 def test_skill_name_format(mini_repo):
@@ -161,11 +181,6 @@ def test_long_reference_with_contents_passes(mini_repo):
     assert run_checks(mini_repo) == []
 
 
-def test_broken_relative_link(mini_repo):
-    edit(mini_repo, SKILL_MD, "Body.\n", "See [x](references/missing.md).\n")
-    assert run_checks(mini_repo) == [f"{SKILL_MD}: broken link 'references/missing.md'"]
-
-
 def test_reference_links_another_reference(mini_repo):
     base = f"{PLUGIN}/skills/{SKILL}/references"
     put(mini_repo, f"{base}/a.md", "See [b](b.md).\n")
@@ -178,9 +193,84 @@ def test_reference_links_another_reference(mini_repo):
 # --- agents ---------------------------------------------------------------------------------------------------
 
 
-def test_agent_without_tools(mini_repo):
-    edit(mini_repo, AGENT_MD, "tools: [Read, Grep]\n", "")
-    assert run_checks(mini_repo) == [f"{AGENT_MD}: missing 'tools'"]
+@pytest.mark.parametrize(
+    ("rel", "old", "new", "expected"),
+    [
+        pytest.param(
+            AGENT_MD,
+            "tools: [Read, Grep]\n",
+            "",
+            f"{AGENT_MD}: missing 'tools'",
+            id="test_agent_without_tools",
+        ),
+        pytest.param(
+            AGENT_MD,
+            "effort: low\n",
+            "",
+            f"{AGENT_MD}: missing 'effort'",
+            id="test_agent_missing_effort",
+        ),
+        pytest.param(
+            AGENT_MD,
+            f"name: {EXTRA_AGENT}",
+            "name: other",
+            f"{AGENT_MD}: frontmatter name must be '{EXTRA_AGENT}'",
+            id="test_agent_name_differs_from_file",
+        ),
+        pytest.param(
+            WORKER_MD,
+            "maxTurns: 10\n",
+            "",
+            f"{WORKER_MD}: worker must set 'maxTurns' to a positive integer",
+            id="test_worker_without_max_turns",
+        ),
+        pytest.param(
+            WORKER_MD,
+            "maxTurns: 10",
+            "maxTurns: 0",
+            f"{WORKER_MD}: 'maxTurns' must be a positive integer (got '0')",
+            id="test_worker_with_zero_max_turns",
+        ),
+        pytest.param(
+            AGENT_MD,
+            "effort: low",
+            "effort: xhigh",
+            f"{AGENT_MD}: 'effort' must be high | low | medium (got 'xhigh')",
+            id="test_agent_effort_outside_allowed_set",
+        ),
+        pytest.param(
+            AGENT_MD,
+            "effort: low",
+            "effort: low\nomitClaudeMd: maybe",
+            f"{AGENT_MD}: 'omitClaudeMd' must be true or false",
+            id="test_agent_omit_claude_md_not_boolean",
+        ),
+        pytest.param(
+            AGENT_MD,
+            "effort: low",
+            "effort:\n  - low",
+            f"{AGENT_MD}: 'effort' must be high | low | medium (got ['low'])",
+            id="test_agent_effort_as_list_is_reported_not_crashing",
+        ),
+        pytest.param(
+            AGENT_MD,
+            "effort: low",
+            "effort: low\nmaxTurns: ²",
+            f"{AGENT_MD}: 'maxTurns' must be a positive integer (got '²')",
+            id="test_agent_max_turns_non_ascii_digit",
+        ),
+        pytest.param(
+            AGENT_MD,
+            "Use when asked for it.",
+            "Use proactively when asked for it.",
+            f"{AGENT_MD}: only offload workers may say 'Use proactively' (ADR 0010)",
+            id="test_non_worker_says_use_proactively",
+        ),
+    ],
+)
+def test_agent_edit_is_reported(mini_repo, rel, old, new, expected):
+    edit(mini_repo, rel, old, new)
+    assert run_checks(mini_repo) == [expected]
 
 
 def test_agent_invalid_model(mini_repo):
@@ -202,42 +292,6 @@ def test_agent_full_model_id_passes(mini_repo):
     assert run_checks(mini_repo) == []
 
 
-def test_agent_missing_effort(mini_repo):
-    edit(mini_repo, AGENT_MD, "effort: low\n", "")
-    assert run_checks(mini_repo) == [f"{AGENT_MD}: missing 'effort'"]
-
-
-def test_agent_name_differs_from_file(mini_repo):
-    edit(mini_repo, AGENT_MD, f"name: {EXTRA_AGENT}", "name: other")
-    assert run_checks(mini_repo) == [f"{AGENT_MD}: frontmatter name must be '{EXTRA_AGENT}'"]
-
-
-def test_worker_without_max_turns(mini_repo):
-    edit(mini_repo, WORKER_MD, "maxTurns: 10\n", "")
-    assert run_checks(mini_repo) == [
-        f"{WORKER_MD}: worker must set 'maxTurns' to a positive integer"
-    ]
-
-
-def test_worker_with_zero_max_turns(mini_repo):
-    edit(mini_repo, WORKER_MD, "maxTurns: 10", "maxTurns: 0")
-    assert run_checks(mini_repo) == [
-        f"{WORKER_MD}: 'maxTurns' must be a positive integer (got '0')"
-    ]
-
-
-def test_agent_effort_outside_allowed_set(mini_repo):
-    edit(mini_repo, AGENT_MD, "effort: low", "effort: xhigh")
-    assert run_checks(mini_repo) == [
-        f"{AGENT_MD}: 'effort' must be high | low | medium (got 'xhigh')"
-    ]
-
-
-def test_agent_omit_claude_md_not_boolean(mini_repo):
-    edit(mini_repo, AGENT_MD, "effort: low", "effort: low\nomitClaudeMd: maybe")
-    assert run_checks(mini_repo) == [f"{AGENT_MD}: 'omitClaudeMd' must be true or false"]
-
-
 def test_check_ports_does_not_repeat_an_error_already_found(mini_repo, monkeypatch):
     line = f"{AGENT_MD}: 'effort' must be high | low | medium (got 'xhigh')"
     fake = subprocess.CompletedProcess([], 1, stdout=f"{line}\nother\n", stderr="")
@@ -253,25 +307,6 @@ def test_check_ports_keeps_its_own_repeated_lines(mini_repo, monkeypatch):
     errors: list[str] = []
     validate.check_ports(errors)
     assert errors == ["other", "other"]
-
-
-def test_agent_effort_as_list_is_reported_not_crashing(mini_repo):
-    edit(mini_repo, AGENT_MD, "effort: low", "effort:\n  - low")
-    assert run_checks(mini_repo) == [
-        f"{AGENT_MD}: 'effort' must be high | low | medium (got ['low'])"
-    ]
-
-
-def test_agent_max_turns_non_ascii_digit(mini_repo):
-    edit(mini_repo, AGENT_MD, "effort: low", "effort: low\nmaxTurns: ²")
-    assert run_checks(mini_repo) == [f"{AGENT_MD}: 'maxTurns' must be a positive integer (got '²')"]
-
-
-def test_non_worker_says_use_proactively(mini_repo):
-    edit(mini_repo, AGENT_MD, "Use when asked for it.", "Use proactively when asked for it.")
-    assert run_checks(mini_repo) == [
-        f"{AGENT_MD}: only offload workers may say 'Use proactively' (ADR 0010)"
-    ]
 
 
 def make_read_only(root: Path, tools: str = "[Read, Grep]", omit: bool = True) -> None:
@@ -290,9 +325,24 @@ def test_read_only_agent_valid(mini_repo):
     assert run_checks(mini_repo) == []
 
 
-def test_read_only_agent_grants_edit(mini_repo):
-    make_read_only(mini_repo, tools="[Read, Edit]")
-    assert run_checks(mini_repo) == [f"{AGENT_MD}: Read-only agent must not grant Edit in tools"]
+@pytest.mark.parametrize(
+    ("kwargs", "expected"),
+    [
+        pytest.param(
+            {"tools": "[Read, Edit]"},
+            f"{AGENT_MD}: Read-only agent must not grant Edit in tools",
+            id="test_read_only_agent_grants_edit",
+        ),
+        pytest.param(
+            {"omit": False},
+            f"{AGENT_MD}: Read-only agent must set omitClaudeMd: true",
+            id="test_read_only_agent_without_omit_claude_md",
+        ),
+    ],
+)
+def test_read_only_agent_edit_is_reported(mini_repo, kwargs, expected):
+    make_read_only(mini_repo, **kwargs)
+    assert run_checks(mini_repo) == [expected]
 
 
 def test_read_only_agent_without_disallowed_tools(mini_repo):
@@ -306,11 +356,6 @@ def test_read_only_agent_without_disallowed_tools(mini_repo):
     assert run_checks(mini_repo) == [
         f"{AGENT_MD}: Read-only agent must list NotebookEdit, Write in disallowedTools"
     ]
-
-
-def test_read_only_agent_without_omit_claude_md(mini_repo):
-    make_read_only(mini_repo, omit=False)
-    assert run_checks(mini_repo) == [f"{AGENT_MD}: Read-only agent must set omitClaudeMd: true"]
 
 
 def test_agent_preloads_unknown_skill(mini_repo):
@@ -343,48 +388,63 @@ def test_worker_agent_file_missing(mini_repo):
 # --- commands -------------------------------------------------------------------------------------------------
 
 
-def test_command_without_arguments(mini_repo):
-    cmd = f"{PLUGIN}/commands/{EXTRA_AGENT}.md"
-    edit(mini_repo, cmd, " $ARGUMENTS", "")
-    assert run_checks(mini_repo) == [f"{cmd}: body must use $ARGUMENTS"]
-
-
-def test_command_without_description(mini_repo):
-    cmd = f"{PLUGIN}/commands/{EXTRA_AGENT}.md"
-    edit(mini_repo, cmd, "description: A command.\n", "")
-    assert run_checks(mini_repo) == [f"{cmd}: missing 'description'"]
-
-
-def test_command_without_argument_hint(mini_repo):
-    cmd = f"{PLUGIN}/commands/{EXTRA_AGENT}.md"
-    edit(mini_repo, cmd, 'argument-hint: "[task]"\n', "")
-    assert run_checks(mini_repo) == [f"{cmd}: missing 'argument-hint'"]
-
-
-def test_command_model_invocable(mini_repo):
-    cmd = f"{PLUGIN}/commands/{EXTRA_AGENT}.md"
-    edit(mini_repo, cmd, "disable-model-invocation: true", "disable-model-invocation: false")
-    assert run_checks(mini_repo) == [
-        f"{cmd}: commands must set disable-model-invocation: true (user-only)"
-    ]
-
-
-def test_non_worker_agent_without_command(mini_repo):
-    cmd = f"{PLUGIN}/commands/{EXTRA_AGENT}.md"
-    edit(mini_repo, cmd, f"agent-skills:{EXTRA_AGENT}", "agent-skills:" + SKILL)
-    assert run_checks(mini_repo) == [f"{AGENT_MD}: no command names 'agent-skills:{EXTRA_AGENT}'"]
-
-
-def test_command_names_unknown_agent(mini_repo):
-    cmd = f"{PLUGIN}/commands/{EXTRA_AGENT}.md"
-    edit(mini_repo, cmd, "Run ", "Run agent-skills:ghost and ")
-    assert run_checks(mini_repo) == [f"{cmd}: references unknown agent/skill 'ghost'"]
-
-
-def test_offload_command_misses_worker_row(mini_repo):
-    cmd = f"{PLUGIN}/commands/offload.md"
-    edit(mini_repo, cmd, "| agent-skills:fixer |", "")
-    assert run_checks(mini_repo) == [f"{cmd}: no row for worker 'agent-skills:fixer'"]
+@pytest.mark.parametrize(
+    ("cmd", "old", "new", "expected"),
+    [
+        pytest.param(
+            EXTRA_CMD,
+            " $ARGUMENTS",
+            "",
+            f"{EXTRA_CMD}: body must use $ARGUMENTS",
+            id="test_command_without_arguments",
+        ),
+        pytest.param(
+            EXTRA_CMD,
+            "description: A command.\n",
+            "",
+            f"{EXTRA_CMD}: missing 'description'",
+            id="test_command_without_description",
+        ),
+        pytest.param(
+            EXTRA_CMD,
+            'argument-hint: "[task]"\n',
+            "",
+            f"{EXTRA_CMD}: missing 'argument-hint'",
+            id="test_command_without_argument_hint",
+        ),
+        pytest.param(
+            EXTRA_CMD,
+            "disable-model-invocation: true",
+            "disable-model-invocation: false",
+            f"{EXTRA_CMD}: commands must set disable-model-invocation: true (user-only)",
+            id="test_command_model_invocable",
+        ),
+        pytest.param(
+            EXTRA_CMD,
+            f"agent-skills:{EXTRA_AGENT}",
+            "agent-skills:" + SKILL,
+            f"{AGENT_MD}: no command names 'agent-skills:{EXTRA_AGENT}'",
+            id="test_non_worker_agent_without_command",
+        ),
+        pytest.param(
+            EXTRA_CMD,
+            "Run ",
+            "Run agent-skills:ghost and ",
+            f"{EXTRA_CMD}: references unknown agent/skill 'ghost'",
+            id="test_command_names_unknown_agent",
+        ),
+        pytest.param(
+            OFFLOAD_CMD,
+            "| agent-skills:fixer |",
+            "",
+            f"{OFFLOAD_CMD}: no row for worker 'agent-skills:fixer'",
+            id="test_offload_command_misses_worker_row",
+        ),
+    ],
+)
+def test_command_edit_is_reported(mini_repo, cmd, old, new, expected):
+    edit(mini_repo, cmd, old, new)
+    assert run_checks(mini_repo) == [expected]
 
 
 # --- eval graders and offload policy --------------------------------------------------------------------------
@@ -450,49 +510,44 @@ def test_policy_file_missing(mini_repo):
 # --- README catalog -------------------------------------------------------------------------------------------
 
 
-def test_readme_catalog_missing_agent(mini_repo):
-    edit(mini_repo, "README.md", f"| `{EXTRA_AGENT}` | haiku | — | does it |\n", "")
-    assert run_checks(mini_repo) == [
-        f"README.md: Agents table is missing a row for '{EXTRA_AGENT}'"
-    ]
-
-
-def test_readme_catalog_extra_skill(mini_repo):
-    edit(
-        mini_repo,
-        "README.md",
-        f"| `{SKILL}` | does it |",
-        f"| `{SKILL}` | does it |\n| `ghost` | does it |",
-    )
-    assert run_checks(mini_repo) == [
-        "README.md: Skills table has extra row 'ghost' (no such item in the plugin)"
-    ]
-
-
-def test_readme_catalog_wrong_model(mini_repo):
-    edit(mini_repo, "README.md", f"| `{EXTRA_AGENT}` | haiku |", f"| `{EXTRA_AGENT}` | opus |")
-    assert run_checks(mini_repo) == [
-        f"README.md: Agents table: '{EXTRA_AGENT}' has model 'opus', frontmatter says 'haiku'"
-    ]
-
-
-def test_readme_catalog_wrong_preloads(mini_repo):
-    edit(
-        mini_repo,
-        "README.md",
-        f"| `{EXTRA_AGENT}` | haiku | — |",
-        f"| `{EXTRA_AGENT}` | haiku | {SKILL} |",
-    )
-    assert run_checks(mini_repo) == [
-        f"README.md: Agents table: '{EXTRA_AGENT}' preloads ['{SKILL}'], frontmatter says []"
-    ]
-
-
-def test_readme_catalog_missing_command(mini_repo):
-    edit(mini_repo, "README.md", f"| `/agent-skills:{EXTRA_AGENT}` | does it |\n", "")
-    assert run_checks(mini_repo) == [
-        f"README.md: Commands table is missing a row for '{EXTRA_AGENT}'"
-    ]
+@pytest.mark.parametrize(
+    ("old", "new", "expected"),
+    [
+        pytest.param(
+            f"| `{EXTRA_AGENT}` | haiku | — | does it |\n",
+            "",
+            f"README.md: Agents table is missing a row for '{EXTRA_AGENT}'",
+            id="test_readme_catalog_missing_agent",
+        ),
+        pytest.param(
+            f"| `{SKILL}` | does it |",
+            f"| `{SKILL}` | does it |\n| `ghost` | does it |",
+            "README.md: Skills table has extra row 'ghost' (no such item in the plugin)",
+            id="test_readme_catalog_extra_skill",
+        ),
+        pytest.param(
+            f"| `{EXTRA_AGENT}` | haiku |",
+            f"| `{EXTRA_AGENT}` | opus |",
+            f"README.md: Agents table: '{EXTRA_AGENT}' has model 'opus', frontmatter says 'haiku'",
+            id="test_readme_catalog_wrong_model",
+        ),
+        pytest.param(
+            f"| `{EXTRA_AGENT}` | haiku | — |",
+            f"| `{EXTRA_AGENT}` | haiku | {SKILL} |",
+            f"README.md: Agents table: '{EXTRA_AGENT}' preloads ['{SKILL}'], frontmatter says []",
+            id="test_readme_catalog_wrong_preloads",
+        ),
+        pytest.param(
+            f"| `/agent-skills:{EXTRA_AGENT}` | does it |\n",
+            "",
+            f"README.md: Commands table is missing a row for '{EXTRA_AGENT}'",
+            id="test_readme_catalog_missing_command",
+        ),
+    ],
+)
+def test_readme_catalog_edit_is_reported(mini_repo, old, new, expected):
+    edit(mini_repo, "README.md", old, new)
+    assert run_checks(mini_repo) == [expected]
 
 
 # --- public paths and versions --------------------------------------------------------------------------------
@@ -514,18 +569,24 @@ def test_readme_anchor_missing(mini_repo):
     assert run_checks(mini_repo) == ["README.md: missing heading '## Update' (ADR 0026)"]
 
 
-def test_version_without_changelog_entry(mini_repo):
-    edit(mini_repo, f"{PLUGIN}/.claude-plugin/plugin.json", "1.0.0", "1.1.0")
-    assert run_checks(mini_repo) == [
-        f"{PLUGIN}/CHANGELOG.md: no heading '## [1.1.0] - YYYY-MM-DD' (ADR 0027)"
-    ]
-
-
-def test_version_not_semver(mini_repo):
-    edit(mini_repo, f"{PLUGIN}/.claude-plugin/plugin.json", "1.0.0", "1.0")
-    assert run_checks(mini_repo) == [
-        f"{PLUGIN}/.claude-plugin/plugin.json: 'version' is '1.0', expected SemVer X.Y.Z (ADR 0027)"
-    ]
+@pytest.mark.parametrize(
+    ("new", "expected"),
+    [
+        pytest.param(
+            "1.1.0",
+            f"{PLUGIN}/CHANGELOG.md: no heading '## [1.1.0] - YYYY-MM-DD' (ADR 0027)",
+            id="test_version_without_changelog_entry",
+        ),
+        pytest.param(
+            "1.0",
+            f"{PLUGIN_JSON}: 'version' is '1.0', expected SemVer X.Y.Z (ADR 0027)",
+            id="test_version_not_semver",
+        ),
+    ],
+)
+def test_version_edit_is_reported(mini_repo, new, expected):
+    edit(mini_repo, PLUGIN_JSON, "1.0.0", new)
+    assert run_checks(mini_repo) == [expected]
 
 
 def test_changelog_missing(mini_repo):
