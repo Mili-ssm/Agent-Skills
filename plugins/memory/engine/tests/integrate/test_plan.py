@@ -110,7 +110,7 @@ def test_placement_rows_refuse(line, offered_notes, refused_reason):
 )
 def test_answer_lines_refuses(texts):
     for text in texts:
-        assert answer_lines(text) is None
+        assert answer_lines(text) is None, text
 
 
 @pytest.mark.parametrize(
