@@ -7,6 +7,7 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 ### Changed
 
 - `mem memories` prints Markdown: one `### m:<handle>` block per memory (kind, topic, observed count, date and markers on the line below, then the claim) and a summary footer (`<M> memories · <T> topics (<U> without topic)`). New flags: `--names` lists only `m:<handle>` lines; `--pretty` groups entries under `## <topic> (<n>)` headings and wraps claims to the terminal width. **Migration:** scripts that parsed the tab-separated line must read the `### m:` heading instead (or use `--names`); an empty listing now prints `0 memories` instead of nothing.
+- `memory-status-checker` groups state memories by the subject each memory's text names, matching the new `mem memories` layout.
 - Developer docs: `docs/tests-and-evals.md` gains "Running and adding tests" (test layout, markers, `scripts/affected_tests.py --run` to run only the tests a change affects). The push hook runs the full engine suite, each pytest session with its own uv cache. Internal refactor with no user-visible behavior change: the `mem.py` shim that served moved names to tests is gone (ADR 0042), so only `mem.main` resolves on `mem` for external callers (no migration for the `mem` command or the hooks); every `engine/entry/*` launcher and `synthesize/cli.py` now accept `main(argv)` (ADR 0041).
 
 ## [0.22.1] - 2026-11-28
