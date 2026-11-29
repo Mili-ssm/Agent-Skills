@@ -1,3 +1,4 @@
+# shellcheck shell=bash
 # Sourced by every bin/ launcher (ADR 0043): cli_launch NAME PLUGIN_ROOT ARGS... execs the installed memory-cli
 # console script NAME when one is found and verified, and returns otherwise, so the launcher runs the bundled engine.
 # A refused or missing CLI leaves one line in <state>/cli-status, which session-index.sh prints (hooks discard stderr).
@@ -66,13 +67,18 @@ cli_verified() {
   local state="$1" cand="$2" cache="$1/cli-check" cpath="" verdict="" out verdict_new=bad
   if [ -f "$cache" ]; then
     IFS=$'\t' read -r cpath verdict < "$cache"
-    [ "$cpath" = "$cand" ] && [ "$verdict" = ok ] && ! [ "$cand" -nt "$cache" ] && return 0
+    # Either verdict holds until the candidate changes (an upgrade or reinstall rewrites it), so a refused CLI does not
+    # cost a `protocol` run at every start.
+    if [ "$cpath" = "$cand" ] && ! [ "$cand" -nt "$cache" ]; then [ "$verdict" = ok ]; return; fi
   fi
+  local code=0
   if command -v timeout >/dev/null 2>&1; then
-    out="$(unset MEM_REQUIRE_PROTOCOL; timeout 5 "$cand" protocol 2>/dev/null </dev/null)" && [[ $out =~ $CLI_PROTOCOL_RE ]] && verdict_new=ok
+    out="$(unset MEM_REQUIRE_PROTOCOL; timeout 5 "$cand" protocol 2>/dev/null </dev/null)" || code=$?
   else
-    out="$(unset MEM_REQUIRE_PROTOCOL; "$cand" protocol 2>/dev/null </dev/null)" && [[ $out =~ $CLI_PROTOCOL_RE ]] && verdict_new=ok
+    out="$(unset MEM_REQUIRE_PROTOCOL; "$cand" protocol 2>/dev/null </dev/null)" || code=$?
   fi
+  [ "$code" -eq 0 ] && [[ $out =~ $CLI_PROTOCOL_RE ]] && verdict_new=ok
+  [ "$code" -eq 124 ] && return 1  # timed out (a cold first start): refuse this time, decide again next time
   (umask 077; mkdir -p "$state" && printf '%s\t%s\n' "$cand" "$verdict_new" > "$cache") 2>/dev/null
   [ "$verdict_new" = ok ]
 }

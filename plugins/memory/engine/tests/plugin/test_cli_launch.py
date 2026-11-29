@@ -114,6 +114,20 @@ def test_a_refused_candidate_gets_the_fallback_and_a_status_line(tmp_path, proto
     assert (box.state / "cli-check").read_text(encoding="utf-8") == f"{cand}\tbad\n"
 
 
+def test_a_refused_candidate_is_not_checked_again_until_it_changes(tmp_path):
+    box = make_sandbox(tmp_path)
+    cand = fake_cli(
+        box, box.home / "uvbin" / "mem", "uv", PROTOCOL_OK, 2
+    )  # 0.1.0: no `protocol` command
+    run_launcher(box, "mem", env=box.env())
+    run_launcher(box, "mem", env=box.env())
+    assert [x for x in box.lines() if x.startswith("PROTOCOL")] == ["PROTOCOL uv"]
+    later = (box.state / "cli-check").stat().st_mtime + 100
+    os.utime(cand, (later, later))  # an upgrade rewrites the console script
+    run_launcher(box, "mem", env=box.env())
+    assert [x for x in box.lines() if x.startswith("PROTOCOL")] == ["PROTOCOL uv"] * 2
+
+
 @pytest.mark.parametrize("protocols", ["[1]", "[1, 2]", "[0,1]", "[ 1 ]"])
 def test_a_candidate_listing_protocol_1_is_accepted(tmp_path, protocols):
     box = make_sandbox(tmp_path)
