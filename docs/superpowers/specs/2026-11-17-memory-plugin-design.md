@@ -194,7 +194,7 @@ Further ideas and requests of the owner (2026-11-17), with their state:
 | One query searches the global and the project memory at once | Built: `mem search` covers both and labels each block |
 | A curation pass is suggested after many memories were stored in a project or within one session, run by subagents so the main context stays clean, possibly in parallel | The session index announces a due pass at start; a reminder printed by `mem remember` when the threshold is passed within a session is to be added |
 | Skills hold the procedures for everything beyond a query or a simple write (curation, cleaning, syntheses) | Built: `memory-curation` and `memory-synthesis`; the start text covers only recall and writing |
-| Field research on comparable plugins: how they do it, what to take, what this one does better | Started 2026-11-17: five research passes (capture, curation and consolidation, retrieval and injection, storage and sync, evaluation); results go to a document in this repository |
+| Field research on comparable plugins: how they do it, what to take, what this one does better | Started 2026-11-17: five research passes (capture, curation and consolidation, retrieval and injection, storage and sync, evaluation); results: [field research](2026-11-17-memory-plugin-field-research.md) |
 
 Not settled: which of the three means handles Spanish prompts; whether old unconfirmed memories rank lower; the thresholds of the bands; the sync repository.
 
