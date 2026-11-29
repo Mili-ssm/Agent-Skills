@@ -3,13 +3,16 @@
 from __future__ import annotations
 
 import os
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
+import validate
 from conftest import write
-
 from promptkit import fragments as fr
 from promptkit.fragments import FragmentError, find_unmarked, render, strip_markers
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 FRAGS = {"rule": "Never guess.", "greet": "Hello {{name}}."}
 
@@ -18,9 +21,23 @@ def block(body: str, fid: str = "rule", attrs: str = "") -> str:
     return f"<!-- shared:{fid}{attrs} -->\n{body}\n<!-- /shared:{fid} -->"
 
 
-def test_render_fills_block() -> None:
-    out = render(f"intro\n{block('stale')}\noutro\n", FRAGS)
-    assert out == f"intro\n{block('Never guess.')}\noutro\n"
+@pytest.mark.parametrize(
+    ("src", "expected"),
+    [
+        pytest.param(
+            f"intro\n{block('stale')}\noutro\n",
+            f"intro\n{block('Never guess.')}\noutro\n",
+            id="test_render_fills_block",
+        ),
+        pytest.param(
+            f"a\r\nb\n{block('stale')}\n",
+            f"a\r\nb\n{block('Never guess.')}\n",
+            id="test_render_mixed_newlines_keeps_lines_outside_blocks",
+        ),
+    ],
+)
+def test_render_equals_expected(src: str, expected: str) -> None:
+    assert render(src, FRAGS) == expected
 
 
 def test_render_is_idempotent() -> None:
@@ -33,19 +50,17 @@ def test_params_fill_placeholders() -> None:
     assert "Hello Ana." in out
 
 
-def test_missing_param_fails() -> None:
-    with pytest.raises(FragmentError, match="name"):
-        render(block("", "greet"), FRAGS)
-
-
-def test_unused_param_fails() -> None:
-    with pytest.raises(FragmentError, match="extra"):
-        render(block("", "rule", ' extra="x"'), FRAGS)
-
-
-def test_unknown_id_fails() -> None:
-    with pytest.raises(FragmentError, match="nope"):
-        render(block("", "nope"), FRAGS)
+@pytest.mark.parametrize(
+    ("text", "match"),
+    [
+        pytest.param(block("", "greet"), "name", id="test_missing_param_fails"),
+        pytest.param(block("", "rule", ' extra="x"'), "extra", id="test_unused_param_fails"),
+        pytest.param(block("", "nope"), "nope", id="test_unknown_id_fails"),
+    ],
+)
+def test_render_raises_fragment_error(text: str, match: str) -> None:
+    with pytest.raises(FragmentError, match=match):
+        render(text, FRAGS)
 
 
 def test_unclosed_marker_fails() -> None:
@@ -55,8 +70,15 @@ def test_unclosed_marker_fails() -> None:
         render("<!-- shared:rule -->\n<!-- /shared:greet -->\n", FRAGS)
 
 
-def test_markers_in_code_fence_ignored() -> None:
-    text = f"```\n{block('stale')}\n```\n"
+@pytest.mark.parametrize(
+    "fence",
+    [
+        pytest.param("```", id="test_markers_in_code_fence_ignored"),
+        pytest.param("~~~", id="test_tilde_fence"),
+    ],
+)
+def test_fenced_markers_render_unchanged(fence: str) -> None:
+    text = f"{fence}\n{block('stale')}\n{fence}\n"
     assert render(text, FRAGS) == text
 
 
@@ -65,11 +87,6 @@ def test_nested_fence_four_backticks() -> None:
     out = render(text, FRAGS)
     assert out.endswith(block("Never guess.") + "\n")
     assert out.startswith(f"````\n```\n{block('stale')}\n````\n")
-
-
-def test_tilde_fence() -> None:
-    text = f"~~~\n{block('stale')}\n~~~\n"
-    assert render(text, FRAGS) == text
 
 
 def test_unclosed_fence_hiding_a_marker_fails() -> None:
@@ -92,13 +109,32 @@ def make_root(root: Path, agent: str, verbatim: str | None = None) -> None:
     write(root / "plugins" / "p" / "agents" / "a.md", agent)
 
 
-def test_check_reports_hand_edit(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
-    make_root(tmp_path, f"---\n---\n{block('Never guess!')}\n")
+@pytest.mark.parametrize(
+    ("agent_body", "message"),
+    [
+        pytest.param(
+            f"---\n---\n{block('Never guess!')}\n",
+            "plugins/p/agents/a.md: block 'rule' differs from shared/fragments/rule.md",
+            id="test_check_reports_hand_edit",
+        ),
+        pytest.param(
+            f"```\n{block('stale')}\n",
+            "plugins/p/agents/a.md: unclosed code fence opened before a shared marker",
+            id="test_check_reports_unclosed_fence",
+        ),
+    ],
+)
+def test_check_reports(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], agent_body: str, message: str
+) -> None:
+    make_root(tmp_path, agent_body)
     assert fr.main(["--check", "--root", str(tmp_path)]) == 1
-    assert "plugins/p/agents/a.md: block 'rule' differs from shared/fragments/rule.md" in capsys.readouterr().out
+    assert message in capsys.readouterr().out
 
 
-def test_shared_text_outside_block_reported(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+def test_shared_text_outside_block_reported(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     make_root(tmp_path, "Intro.\nNever guess.\n")
     assert fr.main(["--check", "--root", str(tmp_path)]) == 1
     assert "plugins/p/agents/a.md: text of 'rule' outside a block" in capsys.readouterr().out
@@ -128,15 +164,15 @@ def test_missing_folder_means_no_fragments(tmp_path: Path) -> None:
 
 
 def test_validate_check_fragments_reads_root(mini_repo: Path) -> None:
-    import validate
-
     errors: list[str] = []
     validate.check_fragments(errors)
     assert errors == []
     write(mini_repo / "shared" / "fragments" / "rule.md", "Never guess.\n")
     write(mini_repo / "plugins" / "memory" / "agents" / "x.md", f"{block('Never guess!')}\n")
     validate.check_fragments(errors)
-    assert errors == ["plugins/memory/agents/x.md: block 'rule' differs from shared/fragments/rule.md"]
+    assert errors == [
+        "plugins/memory/agents/x.md: block 'rule' differs from shared/fragments/rule.md"
+    ]
 
 
 def test_readme_is_not_a_fragment(tmp_path: Path) -> None:
@@ -156,12 +192,6 @@ def test_indented_marker_is_a_marker() -> None:
         render(code, FRAGS)
 
 
-def test_check_reports_unclosed_fence(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
-    make_root(tmp_path, f"```\n{block('stale')}\n")
-    assert fr.main(["--check", "--root", str(tmp_path)]) == 1
-    assert "plugins/p/agents/a.md: unclosed code fence opened before a shared marker" in capsys.readouterr().out
-
-
 def test_render_preserves_crlf(tmp_path: Path) -> None:
     make_root(tmp_path, "")
     path = tmp_path / "plugins/p/agents/a.md"
@@ -178,7 +208,9 @@ def test_substring_is_not_an_unmarked_copy() -> None:
     assert find_unmarked("guess.", frags) == ["g"]
 
 
-def test_missing_folder_still_scans_markers(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+def test_missing_folder_still_scans_markers(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     write(tmp_path / "plugins" / "p" / "agents" / "a.md", f"{block('hand edit')}\n")
     write(tmp_path / "plugins" / "p" / "agents" / "b.md", "No markers.\n")
     assert fr.main(["--check", "--root", str(tmp_path)]) == 1
@@ -196,7 +228,12 @@ def test_unchanged_render_does_not_write(tmp_path: Path) -> None:
 
 
 def test_scan_scope(tmp_path: Path) -> None:
-    for rel in ("agents/a.md", "commands/c.md", "skills/s/SKILL.md", "skills/s/references/deep/r.md"):
+    for rel in (
+        "agents/a.md",
+        "commands/c.md",
+        "skills/s/SKILL.md",
+        "skills/s/references/deep/r.md",
+    ):
         write(tmp_path / "plugins" / "p" / rel, "x\n")
     write(tmp_path / "plugins" / "p" / "README.md", "x\n")
     write(tmp_path / "user-config" / "u.md", "x\n")
@@ -207,11 +244,6 @@ def test_scan_scope(tmp_path: Path) -> None:
         "plugins/p/skills/s/SKILL.md",
         "plugins/p/skills/s/references/deep/r.md",
     }
-
-
-def test_render_mixed_newlines_keeps_lines_outside_blocks() -> None:
-    out = render(f"a\r\nb\n{block('stale')}\n", FRAGS)
-    assert out == f"a\r\nb\n{block('Never guess.')}\n"
 
 
 def test_marker_indented_four_spaces_is_an_error() -> None:
@@ -228,14 +260,20 @@ def test_fragment_leaving_a_fence_open_fails(tmp_path: Path) -> None:
 def test_markers_in_user_config_are_reported(tmp_path: Path) -> None:
     make_root(tmp_path, "")
     write(tmp_path / "user-config/offload-policy.md", f"intro\n{block('Never guess.')}\n")
-    assert "user-config/offload-policy.md: shared markers are not allowed in user-config" in fr.check(tmp_path)
+    assert (
+        "user-config/offload-policy.md: shared markers are not allowed in user-config"
+        in fr.check(tmp_path)
+    )
 
 
 def test_verbatim_in_needs_whole_lines(tmp_path: Path) -> None:
     make_root(tmp_path, "")
     write(tmp_path / "shared/fragments/v.md", "verbatim-in: user-config/p.md\nNever guess.\n")
     write(tmp_path / "user-config/p.md", "I never guess. Never guess. ok\n")
-    assert "user-config/p.md: text of 'v' is not verbatim in it (shared/fragments/v.md)" in fr.check(tmp_path)
+    assert (
+        "user-config/p.md: text of 'v' is not verbatim in it (shared/fragments/v.md)"
+        in fr.check(tmp_path)
+    )
 
 
 def test_check_reports_a_bad_fragment_without_traceback(tmp_path: Path) -> None:

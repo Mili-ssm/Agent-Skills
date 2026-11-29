@@ -45,7 +45,10 @@ ignore = [
 ]
 
 [lint.per-file-ignores]
-"**/tests/**" = ["F811"] # pytest fixtures imported and then named as parameters
+"**/tests/**" = [
+    "F811",    # pytest fixtures imported and then named as parameters
+    "PLR2004", # magic values: in a test the expected literal is the documentation (owner, 2026-11-29)
+]
 
 [lint.flake8-type-checking]
 strict = true

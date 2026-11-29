@@ -73,14 +73,14 @@ Consequences for later tasks: Task 3 takes owner text only from `response_item` 
 **Files:**
 - Create: `plugins/memory/hooks/codex-options.sh`
 - Modify: `plugins/memory/hooks/session-index.sh`, `session-end.sh`, `pre-compact.sh`, `subagent-start.sh` (source the helper first when `MEM_HOST=codex`)
-- Test: `plugins/memory/engine/tests/hooks/test_codex_options.py`
+- Test: `plugins/memory/engine/tests/plugin/test_codex_options.py`
 
 **Interfaces:**
 - Produces: shell function `codex_options` — for each name in `userConfig` of `.claude-plugin/plugin.json` except `store` and `runner` (the engine reads those files itself), when `CLAUDE_PLUGIN_OPTION_<UPPER>` is unset and `${XDG_CONFIG_HOME:-$HOME/.config}/agent-memory/<name>` exists, export the variable with that file's first line, stripped.
 
 - [ ] Tests (run the helper with `bash -c`): `test_file_sets_unset_option` (file `auto_capture` = `true\n` → `CLAUDE_PLUGIN_OPTION_AUTO_CAPTURE=true`); `test_set_variable_wins` (variable `false`, file `true` → `false`); `test_missing_file_leaves_unset`; `test_whitespace_stripped` (` true ` → `true`); `test_xdg_config_home_honoured`; `test_option_list_matches_plugin_json` (fails on drift).
 - [ ] Implement; source it in the four hooks only when `MEM_HOST=codex`. Shell commands in a Codex session see no hook-exported variables (no `session-env.sh` equivalent), so the `auto_settle` trigger after a write stays Claude-only: document it in Task 7.
-- [ ] Run `uv run --with pytest --with pyyaml pytest plugins/memory/engine/tests/hooks -q`: PASS. Commit.
+- [ ] Run `uv run --with pytest --with pyyaml pytest plugins/memory/engine/tests/plugin -q`: PASS. Commit.
 
 ### Task 3: Codex rollout decoder for capture
 
@@ -101,7 +101,7 @@ Consequences for later tasks: Task 3 takes owner text only from `response_item` 
 
 **Files:**
 - Modify: `plugins/memory/hooks/codex.json` (add `SessionEnd` → `MEM_HOST=codex session-end.sh`, timeout 3; `PreCompact` → `MEM_HOST=codex pre-compact.sh`, timeout 5), `pre-compact.sh` (no handoff text when `MEM_HOST=codex`, capture only), `engine/entry/capture.py` (sweep on Codex: the day folders of the last `SWEEP_MAX_AGE_DAYS` days, filtered by `session_meta.payload.cwd` and `thread_source == user` before a file counts as examined; Review Focus 5, 6, 7)
-- Test: `plugins/memory/engine/tests/hooks/test_codex_hooks.py`, sweep tests in `tests/capture/`
+- Test: `plugins/memory/engine/tests/plugin/test_codex_hooks.py`, sweep tests in `tests/capture/`
 
 **Interfaces:**
 - Consumes: `codex_options` (Task 2), `codex_rollout` (Task 3).

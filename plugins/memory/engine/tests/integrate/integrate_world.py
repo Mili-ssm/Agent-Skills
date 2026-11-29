@@ -4,9 +4,8 @@ import from it."""
 
 from __future__ import annotations
 
-import json
 import subprocess
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, NamedTuple
 
 import pytest
@@ -15,30 +14,23 @@ from integrate import state as run_state
 from integrate_store import (  # ruff: ignore[unused-import]  (a fixture)
     store_with_part,
 )
+from support.fakes import claude as claude_fake
 
 if TYPE_CHECKING:
     from pathlib import Path
 
     from integrate_store import Store
+    from support.fakes.claude import FakeClaude
 
 LOGS = (".git", ".curation-log", ".integrate-recovery")
 
 
-FAKE = """#!/usr/bin/env python3
-import json, os, sys
-argv = sys.argv[1:]
-plan_file, count_file = os.environ["FAKE_PLAN"], os.environ["FAKE_COUNT"]
-plan = json.load(open(plan_file))
-n = int(open(count_file).read()) if os.path.exists(count_file) else 0
-open(count_file, "w").write(str(n + 1))
-with open(os.environ["FAKE_ARGS"], "a") as f:
-    f.write(json.dumps(argv) + "\\n")
-step = plan[n] if n < len(plan) else {"answer": "none"}
-if step.get("silent"):
-    sys.exit(0)
-print(json.dumps({"type": "result", "is_error": step.get("error", False), "result": step["answer"],
-                  "total_cost_usd": step.get("cost", 0.02), "modelUsage": {}}))
-"""
+DEFAULT_COST = 0.02
+
+
+def renamed(step: dict) -> dict:
+    """A step of `World.answers` as the shared fake reads it (`answer` is its `result`)."""
+    return {("result" if key == "answer" else key): value for key, value in step.items()}
 
 
 def flag_values(argv: list[str], flag: str) -> list[str]:
@@ -68,23 +60,26 @@ class World:
     claude: Path
     tmp: Path
     capsys: pytest.CaptureFixture[str]
+    fake: FakeClaude = field(init=False)
     work: Path | None = None
 
     def answers(self, *steps: str | dict) -> None:
-        plan = [s if isinstance(s, dict) else {"answer": s} for s in steps]
-        (self.tmp / "plan.json").write_text(json.dumps(plan), encoding="utf-8")
+        """The session's answers in order: a text, or a step with `answer` (its text), `cost`, `error` or `silent`."""
+        plan = [
+            {"cost": DEFAULT_COST, **({"result": s} if isinstance(s, str) else renamed(s))}
+            for s in steps
+        ]
+        self.fake.plan(*plan, default={"result": "none", "cost": DEFAULT_COST})
 
     @property
     def sessions(self) -> list[dict]:
-        path = self.tmp / "args.jsonl"
-        lines = path.read_text(encoding="utf-8").splitlines() if path.exists() else []
         return [
             {
                 "tools": ",".join(flag_values(argv, "--tools")),
                 "allowed_tools": flag_values(argv, "--allowedTools"),
                 "argv": argv,
             }
-            for argv in map(json.loads, lines)
+            for argv in self.fake.argvs
         ]
 
     def run(self, *extra: str) -> tuple[int, str]:
@@ -157,20 +152,13 @@ class World:
 
 @pytest.fixture
 def world(store_with_part, tmp_path, monkeypatch, capsys) -> World:
-    claude = tmp_path / "fake-claude"
-    claude.write_text(FAKE, encoding="utf-8")
-    claude.chmod(0o755)
-    for name, file in (
-        ("FAKE_PLAN", "plan.json"),
-        ("FAKE_COUNT", "count"),
-        ("FAKE_ARGS", "args.jsonl"),
-    ):
-        monkeypatch.setenv(name, str(tmp_path / file))
+    fake = claude_fake.install(tmp_path, monkeypatch)
     root = store_with_part.root
     git = ["git", "-C", str(root)]
     subprocess.run([*git, "init", "-q"], check=True)
     subprocess.run([*git, "config", "user.email", "t@example.org"], check=True)
     subprocess.run([*git, "config", "user.name", "t"], check=True)
-    result = World(store_with_part, claude, tmp_path, capsys)
+    result = World(store_with_part, fake.binary, tmp_path, capsys)
+    result.fake = fake
     result.work = entry.state_folder(root)
     return result

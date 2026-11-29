@@ -1,6 +1,6 @@
 # Backlog: open work by area and priority
 
-Updated: 2026-11-28 · Expires: 2026-12-12
+Updated: 2026-11-29 · Expires: 2026-12-13
 
 **Expiry rule (owner, 2026-11-25):** every edit sets `Updated` to the edit date and `Expires` to 14 days later, so the list cannot sit unmaintained. Past `Expires`, the list is stale: re-check it against its sources before acting on it, then refresh it or delete it.
 
@@ -24,7 +24,7 @@ Item 4d is closed: the offload tables load from session start hooks (ADR 0032). 
 
 1. Set aside (owner, 2026-11-26): the `ui-verifier` eval case (3g) ran 0/2 because no browser launches in the eval sandbox (ADR 0017 Measurement 2026-11-26).
 2. Memory refactor: merged to dev through #217 on 2026-11-26 (A1–A3, A5–A7, A14, `bin/` through `uv` in #216, ADR 0035); left: A4's remaining session orchestration and sheet duplication, A8 (split `agents.tsx` in the `tool-fold` mod, after Q6), the low items below.
-3. Memory effect measurement ([plan](superpowers/plans/2026-11-26-memory-effect-measurement.md)): the pilot showed no headroom; the owner asked on 2026-11-27 for a scenario the model fails without the lesson (its task 8). First replay run 2026-11-27: failures repeat in 3 of 3 points, the lesson ahead in 2 of 3; no verdict below six points. Memory seamless: the reduced stage 3 (attachment path) was built on 2026-11-27, stages 4 (splitting) and 5 (both steps inside `mem-auto`) on 2026-11-28, released in memory 0.22.0; left: sibling updates and web contrast, see [Plugin memory](#plugin-memory) ([seamless plan](superpowers/plans/2026-11-17-memory-seamless.md)).
+3. Memory effect measurement ([plan](superpowers/plans/2026-11-26-memory-effect-measurement.md)): the pilot showed no headroom; the owner asked on 2026-11-27 for a scenario the model fails without the lesson (its task 8). First paid replay: failures repeat in 3 of 3 points, the lesson ahead in 2 of 3. Offline preparation added six points with valid wire captures. Five judge controls and a cap for further model runs remain pending. Memory seamless: the reduced stage 3 (attachment path) was built on 2026-11-27, stages 4 (splitting) and 5 (both steps inside `mem-auto`) on 2026-11-28, released in memory 0.22.0; left: sibling updates and web contrast, see [Plugin memory](#plugin-memory) ([seamless plan](superpowers/plans/2026-11-17-memory-seamless.md)).
 4. Memory kill read: formal record on 2026-12-01; a provisional read on 2026-11-26 gives a day ratio of 10/10, its denominator all session days because session starts carry no outside flag; details in the [memory plan](superpowers/plans/2026-11-17-memory-plugin.md) § Current state.
 5. Main-context token reduction ([plan](superpowers/plans/2026-11-27-main-context-token-reduction.md), ADR 0039): released 2026-11-27 as agent-skills 1.5.0 and memory 0.21.0 (#244–#246), including the Codex fix (`fork_turns: "none"`); the owner's pasted tables are refreshed. Left: the after-read on or after 2026-12-04, five working days after the release (stage 7), which also checks Codex role children for a first request under 40k input tokens; the `plan-task` workflow dry run and pilot (stage 8).
 
@@ -34,11 +34,11 @@ Done 2026-11-25 (branch `feat/repo-tooling`, ADR 0029): Q1, Q2, Q3, A9, A10, B9�
 
 | Pri | ID | Task | Effort | State |
 |---|---|---|---|---|
-| high | — | Test practices: study, lesson, then reorganize the suites (selective runs, doubles, TDD, no duplication, delete what earns no upkeep); [plan](superpowers/plans/2026-11-28-test-practices.md) | L | In progress 2026-11-28: study and audit |
+| high | — | Test practices: study, lesson, then reorganize the suites (selective runs, doubles, TDD, no duplication, delete what earns no upkeep); [plan](superpowers/plans/2026-11-28-test-practices.md) | L | Implemented 2026-11-29: Tasks 1–23 of the [reorganization plan](superpowers/plans/2026-11-28-test-reorganization.md) on `feat/test-reorg` (ADR 0041, 0042); pull request #262 to `dev`, waiting for the owner's merge |
 | low | D7 | Finished plans still without a `Status` line | S | Done 2026-11-27: the release 1.3.0/0.16.0 plan got its line; `2026-11-25-usage-ledger-mod` is untracked again (local by the owner's choice, c109e98; 179eaf4 re-added it) |
-| low | D9 | Misc. doc fixes: left the R1–R5 ID clash (`superpowers-seams.md` vs `requirements.md`), one orphan spec (`specs/2026-11-17-memory-plugin-field-research.md`), `tool-fold/README.md` line length | S | Partly done (anchor and platform-parity status fixed 2026-11-26; requirements date was right) |
-| low | — | Tooling follow-ups from the `feat/repo-tooling` reviews: marker splice and catalog tables from `port.py` into `promptkit`; `AGENT_EFFORTS` vs the catalog's efforts; one derivation in `port.py`; the hook runs on branch deletes; parked edge cases (two stray quotes hide 'we'; a multi-line fragment split by a block counts as unmarked; the Claude-only Explore line kept outside commands); PR #186 pre-merge review: the pre-push hook checks the working tree, not the pushed refs; a catalog override may target `xhigh` on a non-top model; `check-runner` keeps an unmarked near-copy of `bash-leaves-files-unchanged`; no negative test for `check_memory_offload`; no check keeps the memory `-with-policy` eval's embedded table equal to `plugins/memory/user-config/offload-policy.md` | M | Deferred (ADR 0029) |
-| low | — | pre-commit follow-ups (ADR 0031): the basedpyright hook lacks `playwright`, so touching `ux_audit.py` fails on its import; nothing runs `pre-commit validate-config` before a commit | S | Deferred |
+| low | D9 | Misc. doc fixes: left the R1–R5 ID clash (`superpowers-seams.md` vs `requirements.md`), `tool-fold/README.md` line length (bullets up to ~5,600 characters: a docs rewrite) | S | Partly done (anchor and platform-parity status fixed 2026-11-26; requirements date was right; orphan spec linked from the design 2026-11-29) |
+| low | — | Tooling follow-ups from the `feat/repo-tooling` reviews: marker splice and catalog tables from `port.py` into `promptkit`; `AGENT_EFFORTS` vs the catalog's efforts; one derivation in `port.py`; parked edge cases (two stray quotes hide 'we'; a multi-line fragment split by a block counts as unmarked; the Claude-only Explore line kept outside commands); PR #186 pre-merge review: the pre-push hook checks the working tree, not the pushed refs; a catalog override may target `xhigh` on a non-top model; `check-runner` keeps an unmarked near-copy of `bash-leaves-files-unchanged`; no negative test for `check_memory_offload`; no check keeps the memory `-with-policy` eval's embedded table equal to `plugins/memory/user-config/offload-policy.md` | M | Deferred (ADR 0029) |
+| low | — | pre-commit follow-ups (ADR 0031): nothing runs `pre-commit validate-config` before a commit | S | Deferred |
 | medium | — | Parity on Copilot and Antigravity ([plan](superpowers/plans/2026-11-28-google-copilot-parity.md)): audit done 2026-11-28, nothing built | L | Proposed. Owner, 2026-11-28: Antigravity only for Google; `agent-skills` on both tools first (stages 1–4), `memory` decided after; Copilot probes in VS Code, no Antigravity access |
 
 ### Usage and cost (local study)
@@ -111,5 +111,5 @@ Owner order: refactor → effect measurement (2026-11-26) → seamless stage 3 (
 
 | Pri | ID | Task |
 |---|---|---|
-| medium | — | Correct fenced example counts and stale remaining-work summaries ([acceptance cases](superpowers/plans/2026-11-27-project-review-followup.md#plan-progress-and-audit-mode)) |
+| medium | — | Fenced example counts and stale remaining-work summaries fixed on `fix/plan-progress-fences`, pull request to `dev` pending ([verification](superpowers/plans/2026-11-27-project-review-followup.md#plan-progress-and-audit-mode)) |
 | low | Q9 | Separate fixtures per input format; see the 2026-11-27 follow-up for Markdown coverage |

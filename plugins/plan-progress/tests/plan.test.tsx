@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 
-import { activeTask, bar, cleanPhrase, glyphBar, isPlanPath, parsePlan, progressSvg } from '../hooks/register'
+import { activeTask, bar, cleanPhrase, glyphBar, isPlanPath, parsePlan, progressSvg, withoutFences } from '../hooks/register'
 
 // A plan in the shape Superpowers' writing-plans produces.
 const PLAN = `# Login with magic links
@@ -27,6 +27,7 @@ const BAND = {
   component: 'AbovePrompt',
   props: {
     hasSurvey: false,
+    isCollapsed: false,
     isWorking: false,
     maxRows: 4,
     bodyColumns: 80,
@@ -98,6 +99,26 @@ test('parsePlan task list: flat list, stale subtasks under a ticked task, indent
   expect(fenced.tasks.map(row)).toEqual(['real 0/1'])
 })
 
+test('fenced examples cannot change title, shape or counts', () => {
+  const example = '````md\n# Fake title\n### Fake heading\n- [ ] fake\n```\n~~~\n- [ ] still fake\n````\n'
+  const headed = parsePlan('p.md', example + '# Real\n### First\n- [x] done\n### Second\n- [ ] open\n')
+  expect([headed.title, headed.unit, headed.done, headed.total, headed.tasks.map(row)]).toEqual(['Real', 'steps', 1, 2, ['First 1/1', 'Second 0/1']])
+  const nestedFence = parsePlan('p.md', '# Real\n- [ ] parent\n    ```md\n    - [ ] example\n    ```\n  - [ ] real nested\n- [ ] other\n')
+  expect(nestedFence.tasks.map(row)).toEqual(['parent 0/1', 'other 0/1'])
+  const listed = parsePlan('p.md', example + '# Real\n- [x] done\n- [ ] open\n')
+  expect([listed.title, listed.unit, listed.done, listed.total, listed.tasks.map(row)]).toEqual(['Real', 'tasks', 1, 2, ['done 1/1', 'open 0/1']])
+})
+
+test('withoutFences handles inline code, list-marker openers and unclosed fences', () => {
+  const cases: [string, string[], string[]][] = [
+  ['inline triple-backtick code is not a fence', ['- [ ] Step A', '```npm install``` then run', '## Two', '- [ ] Step B'], ['- [ ] Step A', '```npm install``` then run', '## Two', '- [ ] Step B']],
+  ['a fence opened after a list marker', ['- ```md', '  - [ ] example', '  ```', '- [ ] real'], ['- [ ] real']],
+  ['a fence opened after an ordered marker', ['1. ~~~', '- [ ] example', '~~~', 'after'], ['after']],
+  ['an unclosed fence keeps the lines after its opener', ['# P', '## A', '- [x] one', '```', '## B', '- [ ] two'], ['# P', '## A', '- [x] one', '```', '## B', '- [ ] two']],
+  ]
+  for (const [name, lines, expected] of cases) expect(withoutFences(lines), name).toEqual(expected)
+})
+
 test('bar and isPlanPath', () => {
   expect(bar(3, 6, 10)).toBe('█████░░░░░')
   expect(bar(0, 0, 4)).toBe('░░░░')
@@ -149,7 +170,7 @@ test('cards show the newest plan and Haiku\'s remaining line; the status line st
 
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
   // Haiku's call is fire and forget: let it land.
-  await new Promise(resolve => setTimeout(resolve, 0))
+  await waitForHooks()
   expect(statuses.at(-1)).toBeUndefined()
 
   const terminal = await $.ui.mount({ ...BAND, surface: 'terminal' })
@@ -171,7 +192,7 @@ test('cards show the newest plan and Haiku\'s remaining line; the status line st
   haiku = null
   text = PLAN.replace('- [ ] **Step 2: Implement**', '- [x] **Step 2: Implement**')
   await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
-  await new Promise(resolve => setTimeout(resolve, 0))
+  await waitForHooks()
   const fallback = await $.ui.mount({ ...BAND, surface: 'terminal' })
   expect((await fallback.find({ type: 'Text', text: /▶/ }))?.text).toBe('▶ Task 2: Email sender · 2/3')
   await fallback.unmount()
@@ -193,6 +214,84 @@ test('cards show the newest plan and Haiku\'s remaining line; the status line st
   const empty = await $.ui.mount({ ...BAND, surface: 'terminal' })
   expect((await empty.find({ type: 'Text' }))?.text).toBe('engine band')
   await empty.unmount()
+})
+
+const waitForHooks = () => new Promise(resolve => setTimeout(resolve, 0))
+
+test('summary follows renamed tasks and ignores late replies and reads', async ($, on) => {
+  let text = '# Freshness\n- [ ] Old task\n'
+  const replies: ((value: never) => void)[] = []
+  const reads: ((value: { value: string }) => void)[] = []
+  let deferReads = false
+  on('fs.list', (_, e) => e.path.endsWith('/docs/plans')
+    ? { value: [{ name: 'fresh.md', kind: 'file', size: 1, mtimeMs: 1, isLink: false }] }
+    : { value: [] })
+  on('fs.read', () => deferReads ? new Promise(resolve => reads.push(resolve)) : { value: text })
+  on('command.register', () => ({ value: { command: 'plan-progress' } }))
+  on('ui.status', () => ({ value: undefined }))
+  on('model.complete', () => new Promise(resolve => replies.push(resolve)) as never)
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+  on('ui.render', ($, e) => { const { Text } = $.ui.resolve(e); return <Text>engine band</Text> })
+  const start = () => $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+  const answer = (index: number, phrase: string) => replies[index]?.({ value: { isAnswered: true, text: phrase } } as never)
+  await start()
+  await start()
+  expect(replies.length).toBe(1)
+  text = '# Freshness\n- [ ] New task\n'
+  await start()
+  expect(replies.length).toBe(2)
+  answer(1, 'New summary')
+  await waitForHooks()
+  let card = await $.ui.mount({ ...BAND, surface: 'terminal' })
+  expect((await card.find({ type: 'Text', text: /▶/ }))?.text).toBe('▶ New summary')
+  await card.unmount()
+  text = '# Freshness\n- [ ] Old task\n'
+  await start()
+  expect(replies.length).toBe(3)
+  answer(0, 'Obsolete old summary')
+  await waitForHooks()
+  card = await $.ui.mount({ ...BAND, surface: 'terminal' })
+  expect((await card.find({ type: 'Text', text: /▶/ }))?.text).toBe('▶ Old task')
+  await card.unmount()
+  answer(2, 'Current old summary')
+  await waitForHooks()
+  text = '# Freshness\n- [ ] New task\n'
+  await start()
+  expect(replies.length).toBe(4)
+  deferReads = true
+  const older = start()
+  await waitForHooks()
+  const newer = start()
+  await waitForHooks()
+  reads[1]?.({ value: '# Freshness\n- [ ] Latest task\n' })
+  await newer
+  reads[0]?.({ value: '# Freshness\n- [ ] New task\n' })
+  await older
+  expect(replies.length).toBe(5)
+  answer(4, 'Latest summary')
+  await waitForHooks()
+  card = await $.ui.mount({ ...BAND, surface: 'terminal' })
+  expect((await card.find({ type: 'Text', text: /▶/ }))?.text).toBe('▶ Latest summary')
+  await card.unmount()
+})
+
+test('summary refreshes when two unfinished tasks are swapped', async ($, on) => {
+  let text = '# Swap\n- [ ] Alpha\n- [ ] Beta\n'
+  let calls = 0
+  on('fs.list', (_, e) => e.path.endsWith('/docs/plans')
+    ? { value: [{ name: 'swap.md', kind: 'file', size: 1, mtimeMs: 1, isLink: false }] }
+    : { value: [] })
+  on('fs.read', () => ({ value: text }))
+  on('command.register', () => ({ value: { command: 'plan-progress' } }))
+  on('ui.status', () => ({ value: undefined }))
+  on('model.complete', () => { calls += 1; return new Promise(() => {}) as never })
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+  on('ui.render', ($, e) => { const { Text } = $.ui.resolve(e); return <Text>engine band</Text> })
+  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+  expect(calls).toBe(1)
+  text = '# Swap\n- [ ] Beta\n- [ ] Alpha\n'
+  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+  expect(calls).toBe(2)
 })
 
 test('cleanPhrase keeps the first line and drops thinking aloud', () => {

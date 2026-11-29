@@ -3,17 +3,19 @@
 import http.server
 import json
 import os
-import shutil
 import subprocess
 import sys
 import threading
 from pathlib import Path
 
 import pytest
+from entry import research
 from memories import records
 from research import pipeline as rp
+from support.launch import dispatch_mem, run_entry
+from support.markers import needs_uv
+from support.paths import PLUGIN
 
-PLUGIN = Path(__file__).resolve().parents[3]
 # `bin/mem-research` is a uv launcher: the test Python runs its entry through `engine/run.py`
 RESEARCH = [sys.executable, str(PLUGIN / "engine" / "run.py"), "--bin", "mem-research"]
 HANDLE = "attention-replaces-recurrence"
@@ -25,8 +27,6 @@ FIGURE = "The model reaches 28.4 BLEU on the translation task."
 FAKE_TOKEN = "ghp_" + "a" * 36  # built from parts: obviously fake
 LEAKY = "Internal builds ship with the key " + FAKE_TOKEN
 ANSWER = "ANSWERMARK from memory (attention-replaces-recurrence)"
-
-pytestmark = pytest.mark.skipif(shutil.which("uv") is None, reason="uv is not installed")
 
 FAKE = """#!/usr/bin/env python3
 import json, os, shutil, sys
@@ -155,20 +155,30 @@ def confirmed(w, quote=QUOTE, **kw):
     }
 
 
+def argv(w, question, *args):
+    return [
+        question,
+        "--store",
+        str(w.store),
+        "--claude",
+        str(w.fake),
+        "--allow-host",
+        "127.0.0.1",
+        *args,
+    ]
+
+
 def go(w, question="How does attention compare with recurrence?", *args, env=None):
+    """The command in process; the `bin/mem` calls of its checks run in process too, the fake `claude` is spawned."""
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(subprocess, "run", dispatch_mem(subprocess.run))
+        return run_entry(research.main, argv(w, question, *args), env={**os.environ, **(env or {})})
+
+
+def go_process(w, question="How does attention compare with recurrence?", *args):
     return subprocess.run(
-        [
-            *RESEARCH,
-            question,
-            "--store",
-            str(w.store),
-            "--claude",
-            str(w.fake),
-            "--allow-host",
-            "127.0.0.1",
-            *args,
-        ],
-        env={**os.environ, **(env or {})},
+        [*RESEARCH, *argv(w, question, *args)],
+        env=os.environ.copy(),
         capture_output=True,
         text=True,
         timeout=120,
@@ -554,6 +564,18 @@ def test_render_fills_placeholders_in_one_pass():
     assert "- q: what is {PAGES} and {X}?" in text and "at most 5 pages" in text
 
 
+@needs_uv
+@pytest.mark.slow
+def test_a_run_works_as_a_process_calling_the_real_mem(world):
+    need(world)
+    done = go_process(world, "How does attention compare with recurrence?", "--depth", "memory")
+    assert done.returncode == 0 and kinds(world) == ["memory"]
+    assert "ANSWERMARK" in done.stdout
+    assert json.loads((last_run(world) / "status.json").read_text())["state"] == "ok"
+
+
+@needs_uv
+@pytest.mark.slow
 def test_self_check_passes():
     done = subprocess.run(
         [*RESEARCH, "--self-check"], capture_output=True, text=True, env=os.environ, check=False

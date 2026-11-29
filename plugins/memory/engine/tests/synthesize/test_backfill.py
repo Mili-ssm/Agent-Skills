@@ -3,67 +3,36 @@
 import json
 import sys
 from pathlib import Path
-from types import SimpleNamespace
 
 import pytest
 from syntheses import document, units
-from synthesize import backfill as sb
-from synthesize import cli, topics
+from synthesize import cli
 from synthesize import pipeline as sp
 from synthesize import references as bf
 from synthesize import run as sr
-from test_synth_pipeline_refs import A, B, store, synthesis_text
+from synthesize_world import (
+    A,
+    B,
+    answer,
+    fail_session,
+    fake,
+    ms,
+    sessions,
+    store,
+    synthesis_text,
+)
 
-__all__ = ["store"]  # re-exported: pytest finds the fixture in this module by its name
+__all__ = [
+    "fake",
+    "ms",
+    "store",
+]  # re-exported: pytest finds the fixtures in this module by their names
 
 URL_PART = "Delta says a thing.\n\nSources: [paper](https://example.org/paper)"
 TWO_SESSIONS = 2
 USAGE_EXIT = 2
 ANSWER_LINES = 5
 DONE_PART = f"Epsilon is already linked.[a]({A})\n\nSources: [a]({A})"
-
-FAKE = """#!/usr/bin/env python3
-import json, os, sys
-with open(os.environ["FAKE_ARGS"], "a") as f:
-    f.write(json.dumps(sys.argv[1:]) + "\\n")
-mode = os.environ.get("FAKE_MODE", "answer")
-if mode == "answer":
-    print(json.dumps({"type": "result", "is_error": False, "result": open(os.environ["FAKE_ANSWER"]).read(),
-                      "total_cost_usd": 0.02, "modelUsage": {}}))
-elif mode == "error":
-    print(json.dumps({"type": "result", "is_error": True, "result": "boom", "total_cost_usd": 0.01}))
-"""
-
-
-@pytest.fixture
-def ms():
-    """The names the tests read, from the modules that define them (`bf` is `synthesize.references`)."""
-    return SimpleNamespace(
-        run=topics.run,
-        run_backfill=sb.run_backfill,
-        done_file=sb.done_file,
-        ESTIMATE_PER_BACKFILL=sr.ESTIMATE_PER_BACKFILL,
-        bf=bf,
-    )
-
-
-@pytest.fixture
-def fake(tmp_path, monkeypatch):
-    claude = tmp_path / "fake-claude"
-    claude.write_text(FAKE)
-    claude.chmod(0o755)
-    monkeypatch.setenv("FAKE_ARGS", str(tmp_path / "args.jsonl"))
-    monkeypatch.setenv("FAKE_ANSWER", str(tmp_path / "answer.txt"))
-    return claude
-
-
-def sessions(tmp_path):
-    path = tmp_path / "args.jsonl"
-    return [json.loads(line) for line in path.read_text().splitlines()] if path.exists() else []
-
-
-def answer(tmp_path, text):
-    (tmp_path / "answer.txt").write_text(text)
 
 
 @pytest.fixture
@@ -133,6 +102,7 @@ def test_select_skips_url_only_fully_referenced_and_done_parts(full):
     assert [p["handle"] for p in bf.select(path, {"beta": "stale"})] == ["alpha", "beta"]
 
 
+@pytest.mark.slow
 def test_session_has_only_read_and_no_other_permission(ms, fake, full, tmp_path):
     answer(tmp_path, f"beta | 1 | {B}\n")
     backfill(ms, fake, full)
@@ -150,6 +120,7 @@ def test_session_has_only_read_and_no_other_permission(ms, fake, full, tmp_path)
     assert "--max-budget-usd" in argv
 
 
+@pytest.mark.slow
 def test_valid_lines_apply_and_nothing_else_changes(ms, fake, full, tmp_path):
     answer(tmp_path, ANSWER)
     before_words = words(full)
@@ -186,6 +157,7 @@ def test_valid_lines_apply_and_nothing_else_changes(ms, fake, full, tmp_path):
     assert "none: alpha | 3 | Third has an inline one in it." in log and "refused:" in log
 
 
+@pytest.mark.slow
 def test_second_run_starts_no_session_and_a_reworded_part_is_due_again(ms, fake, full, tmp_path):
     answer(tmp_path, ANSWER)
     backfill(ms, fake, full)
@@ -200,10 +172,11 @@ def test_second_run_starts_no_session_and_a_reworded_part_is_due_again(ms, fake,
     assert len(sessions(tmp_path)) == TWO_SESSIONS
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("mode", ["error", "silent"])
-def test_failed_session_applies_nothing_and_marks_nothing(ms, fake, full, monkeypatch, mode):
+def test_failed_session_applies_nothing_and_marks_nothing(ms, fake, full, mode):
     tmp_path = fake.parent  # the fixture writes the fake claude and its logs in tmp_path
-    monkeypatch.setenv("FAKE_MODE", mode)
+    fail_session(tmp_path, mode)
     before = (full / "syntheses" / "attention.md").read_bytes()
     code, _, rows = backfill(ms, fake, full)
     assert code == 1 and rows[0]["status"].startswith("failed") and rows[0]["applied"] == 0
@@ -213,12 +186,14 @@ def test_failed_session_applies_nothing_and_marks_nothing(ms, fake, full, monkey
     assert len(sessions(tmp_path)) == TWO_SESSIONS
 
 
+@pytest.mark.slow
 def test_an_answer_without_a_readable_line_marks_nothing(ms, fake, full, tmp_path):
     answer(tmp_path, "nothing to say\n")
     code, _, rows = backfill(ms, fake, full)
     assert code == 1 and rows[0]["unreadable"] == 1 and not marks(ms)
 
 
+@pytest.mark.slow
 def test_restore_returns_the_synthesis_to_its_bytes(ms, fake, full, tmp_path):
     path = full / "syntheses" / "attention.md"
     before = path.read_bytes()
@@ -276,6 +251,7 @@ def test_line_counts_add_up():
     assert len(proposed) + len(nones) + bad + repeated == ANSWER_LINES
 
 
+@pytest.mark.slow
 def test_nothing_answer_marks_all_parts_done_and_second_run_is_free(ms, fake, full, tmp_path):
     answer(tmp_path, "Nothing.\n")
     code, _, rows = backfill(ms, fake, full)
@@ -285,6 +261,7 @@ def test_nothing_answer_marks_all_parts_done_and_second_run_is_free(ms, fake, fu
     assert len(sessions(tmp_path)) == 1
 
 
+@pytest.mark.slow
 def test_only_parts_named_by_a_readable_line_are_marked_when_a_line_is_unreadable(
     ms, fake, full, tmp_path
 ):
@@ -317,6 +294,7 @@ def test_corrupt_done_file_stops_before_any_session(ms, fake, full, tmp_path, ca
     assert bf.load_done(tmp_path / "missing.json") == ({}, True)
 
 
+@pytest.mark.slow
 def test_store_key_is_the_resolved_path(ms, fake, full, tmp_path):
     link = tmp_path / "link"
     link.symlink_to(full)
@@ -334,6 +312,7 @@ def test_topic_or_self_check_with_backfill_is_an_error(ms, monkeypatch, capsys):
         assert "--backfill takes synthesis handles" in capsys.readouterr().err
 
 
+@pytest.mark.slow
 def test_a_failed_done_list_write_does_not_skip_the_table_or_the_commit(
     ms, fake, full, tmp_path, monkeypatch
 ):
@@ -353,10 +332,11 @@ def test_a_failed_done_list_write_does_not_skip_the_table_or_the_commit(
     assert commits[-1] == "mem-synthesize: after backfill attention"
 
 
-def test_rows_after_a_session_without_cost_say_why(ms, fake, full, tmp_path, monkeypatch):
+@pytest.mark.slow
+def test_rows_after_a_session_without_cost_say_why(ms, fake, full, tmp_path):
     for name in ("two",):
         text = (full / "syntheses" / "attention.md").read_text()
         (full / "syntheses" / f"{name}.md").write_text(text)
-    monkeypatch.setenv("FAKE_MODE", "silent")
+    fail_session(tmp_path, "silent")
     _, _, rows = backfill(ms, fake, full, handles=("s:attention", "s:two"))
     assert rows[1]["status"] == "not started: an earlier session returned no cost"

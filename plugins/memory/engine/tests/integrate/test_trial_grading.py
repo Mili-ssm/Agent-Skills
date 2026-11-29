@@ -9,13 +9,13 @@ import json
 import re
 import subprocess
 import sys
-from pathlib import Path
 from typing import Any
 
 import pytest
+from support.paths import PLUGIN
 from syntheses import units
 
-TRIAL = Path(__file__).resolve().parents[3] / "evals" / "integrate" / "run_trial.py"
+TRIAL = PLUGIN / "evals" / "integrate" / "run_trial.py"
 LINK = "../knowledge/indexing/{}.md"
 SYN = "db-indexing"
 PART = f"{SYN}#structures"

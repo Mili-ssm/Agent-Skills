@@ -3,7 +3,8 @@ import io
 
 import mem
 import pytest
-from memories import records
+from commands import hooks
+from memories import matching, records
 from settle import state as settle_state
 from settle import verdicts as settle_verdicts
 
@@ -65,7 +66,7 @@ def test_search_does_not_show_a_quarantined_record(both, capsys):
 
 
 def test_session_index_counts_only_readable(both, gfolder):
-    assert "Global memories: 1." in mem.session_index(None, None, gfolder, TODAY)
+    assert "Global memories: 1." in hooks.session_index(None, None, gfolder, TODAY)
 
 
 def test_memories_listing_hides_it_and_the_flag_shows_it(both, capsys):
@@ -74,8 +75,8 @@ def test_memories_listing_hides_it_and_the_flag_shows_it(both, capsys):
     out = capsys.readouterr().out
     assert e.handle in out and q.handle not in out
     assert mem.main(["memories", "--global", "--quarantine"]) == 0
-    lines = capsys.readouterr().out.strip().splitlines()
-    assert len(lines) == 1 and q.handle in lines[0] and "quarantine" in lines[0]
+    out = capsys.readouterr().out
+    assert out.count("### m:") == 1 and f"### m:{q.handle}" in out and " · quarantine" in out
 
 
 def test_remember_hint_does_not_show_it(both, capsys):
@@ -131,7 +132,7 @@ def test_project_scope_is_unchanged(tmp_path, monkeypatch, capsys):
     capsys.readouterr()
     assert mem.main(["memories"]) == 0
     assert "unconfirmed" in capsys.readouterr().out
-    assert "This project: 1 memories." in mem.session_index(
+    assert "This project: 1 memories." in hooks.session_index(
         None, records.project_dir(root), None, TODAY
     )
 
@@ -147,7 +148,7 @@ def test_settle_leaves_quarantine_alone(gfolder, monkeypatch):
     loaded = records.load_memories(gfolder, "global")
     state = settle_verdicts.load_state(gfolder)
     state["judged"] = []
-    found = settle_verdicts.pending(loaded, state, TODAY, tokenize=mem.tokenize)
+    found = settle_verdicts.pending(loaded, state, TODAY, tokenize=matching.tokenize)
     held = {m.handle for m in loaded if records.quarantined(m)}
     assert held and found
     assert all(not ({p["a"], p["b"]} & held) for p in found)
@@ -196,7 +197,7 @@ def test_settle_state_ignores_quarantine_until_release(gfolder, capsys):
     loaded = records.load_memories(gfolder, "global")
     assert any(
         q.handle in {p["a"], p["b"]}
-        for p in settle_verdicts.pending(loaded, state, TODAY, tokenize=mem.tokenize)
+        for p in settle_verdicts.pending(loaded, state, TODAY, tokenize=matching.tokenize)
     )
 
 
@@ -214,6 +215,6 @@ def test_quarantine_listing_hides_a_forgotten_record(both, capsys):
     assert mem.main(["forget", "--global", q.handle]) == 0
     capsys.readouterr()
     assert mem.main(["memories", "--global", "--quarantine"]) == 0
-    assert not capsys.readouterr().out.strip()
+    assert capsys.readouterr().out.strip() == "0 memories"
     assert mem.main(["memories", "--global", "--quarantine", "--dead"]) == 0
     assert q.handle in capsys.readouterr().out

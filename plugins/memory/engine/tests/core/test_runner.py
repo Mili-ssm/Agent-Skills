@@ -309,6 +309,7 @@ def test_run_codex_passes_prompt_on_stdin(tmp_path: Path) -> None:
     assert raw == runner.CodexRaw("hello", False, 0, "")
 
 
+@pytest.mark.slow
 def test_run_codex_captures_stderr_and_decodes_utf8(tmp_path: Path) -> None:
     cmd = ["sh", "-c", "printf '\\303\\251 \\377'; printf 'bad flag' >&2; exit 2"]
     raw = runner.run_codex(
@@ -317,6 +318,7 @@ def test_run_codex_captures_stderr_and_decodes_utf8(tmp_path: Path) -> None:
     assert raw == runner.CodexRaw("\u00e9 \ufffd", False, 2, "bad flag")
 
 
+@pytest.mark.slow
 def test_run_codex_timeout_keeps_partial(tmp_path: Path) -> None:
     raw = runner.run_codex(
         [sys.executable, "-u", "-c", "import time; print('partial', flush=True); time.sleep(30)"],
@@ -462,6 +464,7 @@ def test_codex_failure_does_not_expose_sensitive_error_text() -> None:
     assert "exit 1" in out.error
 
 
+@pytest.mark.slow
 def test_codex_timeout_terminates_child_holding_pipe(tmp_path: Path) -> None:
     pidfile = tmp_path / "child.pid"
     script = (
@@ -482,8 +485,15 @@ def test_codex_timeout_terminates_child_holding_pipe(tmp_path: Path) -> None:
     assert time.monotonic() - start < max_seconds
     pid = int(pidfile.read_text())
     status = Path(f"/proc/{pid}/stat")
-    try:
-        state = status.read_text(encoding="utf-8").split()[2]
-    except (FileNotFoundError, ProcessLookupError):
-        state = "gone"
+    # SIGKILL to the group is delivered asynchronously: under load the child can
+    # still read as running for a moment, so poll briefly instead of reading once
+    deadline = time.monotonic() + 2
+    while True:
+        try:
+            state = status.read_text(encoding="utf-8").split()[2]
+        except (FileNotFoundError, ProcessLookupError):
+            state = "gone"
+        if state in {"gone", "Z"} or time.monotonic() > deadline:
+            break
+        time.sleep(0.02)
     assert state in {"gone", "Z"}

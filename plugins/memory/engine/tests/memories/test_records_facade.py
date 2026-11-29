@@ -1,9 +1,10 @@
 import ast
-from pathlib import Path
 
+import pytest
 from memories import records
+from support.paths import PLUGIN
 
-MEMORY = Path(__file__).resolve().parents[3]
+MEMORY = PLUGIN
 ROOTS = (MEMORY / "engine", MEMORY / "bin", MEMORY / "evals")
 
 
@@ -47,6 +48,7 @@ def _reached_names():
     return reached
 
 
+@pytest.mark.slow
 def test_every_attribute_importers_reach_through_records_is_there():
     reached = _reached_names()
     assert "update" in reached  # the scan finds the usual users

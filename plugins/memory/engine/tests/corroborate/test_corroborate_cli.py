@@ -30,6 +30,8 @@ from corroborate_world import (
     worse_one,
 )
 
+pytestmark = pytest.mark.slow
+
 __all__ = ["w"]  # re-exported: pytest finds the fixture in this module by its name
 
 USAGE_EXIT = 2  # exit code for a refused command line
@@ -82,24 +84,6 @@ def test_auto_does_not_reword_without_auto_capture(w, monkeypatch):
     assert done.returncode == 0 and log_lines(w) == [] and by_claim(w, NARROW).short == OLD_WORDING
 
 
-def test_a_failure_in_reword_does_not_fail_auto(w, monkeypatch):
-    worse_one(w)
-    model(w, [])
-
-    def boom(*_args, **_kw):
-        raise RuntimeError("the step broke")
-
-    monkeypatch.setattr(corroborate_reword, "reword_auto", boom)
-    monkeypatch.setenv(OPTION, "true")
-    monkeypatch.setenv(REWORD_OPTION, "true")
-    monkeypatch.setattr(sys, "argv", ["mem-corroborate", "auto", "--claude", str(w.fake)])
-    assert corroborate_cli.cmd_auto(argparse.Namespace(claude=str(w.fake))) == 0
-    lines = log_lines(w)
-    assert any("fill" in x for x in lines) and not any("reword" in x for x in lines)
-
-
-# ---- the option rules_layout: the digest step in the automatic run -------------------------------------------------
-
 LAYOUT_OPTION = "CLAUDE_PLUGIN_OPTION_RULES_LAYOUT"
 
 
@@ -124,20 +108,37 @@ def test_auto_runs_digest_only_with_the_layout(w, monkeypatch):
     assert isinstance(digested["ms"], int) and digested["t"]
 
 
-def test_a_failure_in_digest_does_not_fail_auto(w, monkeypatch):
+@pytest.mark.parametrize(
+    ("target", "env", "step"),
+    [
+        pytest.param(
+            (corroborate_reword, "reword_auto"),
+            {OPTION: "true", REWORD_OPTION: "true"},
+            "reword",
+            id="test_a_failure_in_reword_does_not_fail_auto",
+        ),
+        pytest.param(
+            (corroborate_digest, "digest_auto"),
+            {OPTION: "true", LAYOUT_OPTION: "digest"},
+            "digest",
+            id="test_a_failure_in_digest_does_not_fail_auto",
+        ),
+    ],
+)
+def test_a_failure_in_a_step_does_not_fail_auto(w, monkeypatch, target, env, step):
     worse_one(w)
     model(w, [])
 
     def boom(*_args, **_kw):
         raise RuntimeError("the step broke")
 
-    monkeypatch.setattr(corroborate_digest, "digest_auto", boom)
-    monkeypatch.setenv(OPTION, "true")
-    monkeypatch.setenv(LAYOUT_OPTION, "digest")
+    monkeypatch.setattr(*target, boom)
+    for name, value in env.items():
+        monkeypatch.setenv(name, value)
     monkeypatch.setattr(sys, "argv", ["mem-corroborate", "auto", "--claude", str(w.fake)])
     assert corroborate_cli.cmd_auto(argparse.Namespace(claude=str(w.fake))) == 0
     lines = log_lines(w)
-    assert any("fill" in x for x in lines) and not any("digest" in x for x in lines)
+    assert any("fill" in x for x in lines) and not any(step in x for x in lines)
 
 
 def test_auto_without_the_layout_is_as_before(w, monkeypatch):

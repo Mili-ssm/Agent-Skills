@@ -8,7 +8,9 @@ import json
 import logging
 import os
 import re
+import shutil
 import sys
+import textwrap
 import time
 from dataclasses import dataclass
 from pathlib import Path
@@ -1712,7 +1714,87 @@ def _loaded(
 
 
 def _flat(text: str) -> str:
-    return " ".join(text.split())  # a hand-edited tab or newline must not add a column
+    return " ".join(
+        text.split()
+    )  # a hand-edited tab or newline must not split the claim's paragraph
+
+
+def add_memories_arguments(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("--kind", choices=records.KINDS)
+    parser.add_argument(
+        "--quarantine",
+        action="store_true",
+        help="only the global lessons in quarantine (not shown anywhere else until corroborated)",
+    )
+    parser.add_argument(
+        "--dead", action="store_true", help="also list refuted, superseded, forgotten and expired"
+    )
+    parser.add_argument("--names", action="store_true", help="list only the m:<handle> names")
+    parser.add_argument(
+        "--pretty", action="store_true", help="group by topic and wrap claims to the terminal width"
+    )
+
+
+def _memory_meta(m: records.Memory, args: argparse.Namespace, today: datetime.date) -> str:
+    dead = common._memory_status(m, today)
+    created = m.created.isoformat() if m.created else "undated"
+    return (
+        f"{m.kind} · topic: {m.topic or 'none'} · observed {m.observed} · {created}"
+        f"{common._unconfirmed(m).replace(', ', ' · ')}"
+        f"{' · quarantine' if args.quarantine else ''}"
+        f"{' · ' + dead if dead else ''}"
+    )
+
+
+def _memories_footer(shown: list[records.Memory]) -> str:
+    if not shown:
+        return "0 memories"
+    topics = len({m.topic for m in shown if m.topic})
+    bare = sum(1 for m in shown if not m.topic)
+    memories = "1 memory" if len(shown) == 1 else f"{len(shown)} memories"
+    return (
+        f"{memories} · {topics} {'topic' if topics == 1 else 'topics'}"
+        f"{f' ({bare} without topic)' if bare else ''}"
+    )
+
+
+def _memories_groups(shown: list[records.Memory]) -> list[tuple[str, list[records.Memory]]]:
+    """Topic groups by count descending then name; the no-topic group last."""
+    groups: dict[str, list[records.Memory]] = {}
+    for m in shown:
+        groups.setdefault(m.topic or "", []).append(m)
+    named = sorted(((t, g) for t, g in groups.items() if t), key=lambda x: (-len(x[1]), x[0]))
+    return [*named, *([("no topic", groups[""])] if "" in groups else [])]
+
+
+def _memory_entry(m: records.Memory, args: argparse.Namespace, today: datetime.date) -> str:
+    claim = _flat(m.claim)
+    if args.pretty:
+        claim = textwrap.fill(claim, width=shutil.get_terminal_size((100, 24)).columns)
+    return f"### m:{m.handle}\n{_memory_meta(m, args, today)}\n\n{claim}"
+
+
+def _memories_body(
+    items: list[records.Memory], args: argparse.Namespace, today: datetime.date
+) -> str:
+    if args.names:
+        return "\n".join(f"{'- ' if args.pretty else ''}m:{m.handle}" for m in items)
+    return "\n\n".join(_memory_entry(m, args, today) for m in items)
+
+
+def _print_memories(
+    shown: list[records.Memory], args: argparse.Namespace, today: datetime.date
+) -> None:
+    if args.pretty:
+        text = "\n\n".join(
+            f"## {topic} ({len(items)})\n\n{_memories_body(items, args, today)}"
+            for topic, items in _memories_groups(shown)
+        )
+    else:
+        text = _memories_body(shown, args, today)
+    if shown:
+        print(f"{text}\n")
+    print(_memories_footer(shown))
 
 
 def cmd_memories(args: argparse.Namespace) -> int:
@@ -1747,14 +1829,7 @@ def cmd_memories(args: argparse.Namespace) -> int:
     shown.sort(
         key=lambda m: (m.kind != "state", -(m.created or datetime.date.min).toordinal(), m.handle)
     )
-    for m in shown:
-        dead = common._memory_status(m, today)
-        created = m.created.isoformat() if m.created else "undated"
-        print(
-            f"m:{m.handle}\t[{m.kind}, observed {m.observed}, {created}{common._unconfirmed(m)}"
-            f"{', quarantine' if args.quarantine else ''}"
-            f"{', ' + dead if dead else ''}]\t{_flat(m.claim)}"
-        )
+    _print_memories(shown, args, today)
     return 0
 
 

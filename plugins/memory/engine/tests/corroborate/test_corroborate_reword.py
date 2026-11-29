@@ -79,6 +79,7 @@ NOTHING = {
 }
 
 
+@pytest.mark.slow
 def test_reword_applies_an_accepted_wording(w, monkeypatch):
     worse_one(w)
     found = candidate_ids(w)
@@ -100,12 +101,14 @@ def test_reword_applies_an_accepted_wording(w, monkeypatch):
     assert not records.got_worse(m)
 
 
+@pytest.mark.slow
 def test_reword_applies_an_answer_with_no_topic(w, monkeypatch):
     worse_one(w)
     reword_answers(w, monkeypatch)  # the default answer has no `topic`
     assert reword(w)["written"] == 1 and by_claim(w, NARROW).short == NEW_WORDING
 
 
+@pytest.mark.slow
 def test_reword_applies_to_a_global_lesson(w, monkeypatch):
     worse_one(w, claim=GCLAIM, scope="global")
     reword_answers(
@@ -119,6 +122,7 @@ def test_reword_applies_to_a_global_lesson(w, monkeypatch):
     assert g.reworded == TODAY and (g.short or "").startswith("Reading the whole")
 
 
+@pytest.mark.slow
 def test_two_refusals_give_up_and_mark_the_lesson(w, monkeypatch):
     worse_one(w)
     reword_answers(w, monkeypatch, checker=False)
@@ -133,6 +137,7 @@ def test_two_refusals_give_up_and_mark_the_lesson(w, monkeypatch):
     assert reword(w) == NOTHING and calls(w) == before
 
 
+@pytest.mark.slow
 def test_a_refusal_by_code_and_a_repeat_are_counted_and_the_checker_is_not_paid(w, monkeypatch):
     worse_one(w)
     worse_one(w, claim=SECOND_CLAIM)
@@ -149,6 +154,7 @@ def test_a_refusal_by_code_and_a_repeat_are_counted_and_the_checker_is_not_paid(
     assert calls(w) == 1
 
 
+@pytest.mark.slow
 def test_an_unusable_answer_changes_no_lesson_and_three_in_a_row_wait(w, monkeypatch):
     worse_one(w)
     reword_answers(w, monkeypatch, writer="this is not json")
@@ -167,6 +173,7 @@ def test_an_unusable_answer_changes_no_lesson_and_three_in_a_row_wait(w, monkeyp
     assert reword(w)["stopped"] != waiting["stopped"] and calls(w) == before + 1
 
 
+@pytest.mark.slow
 def test_a_checker_that_gives_no_usable_answer_is_a_failed_session(w, monkeypatch):
     worse_one(w)
     reword_answers(w, monkeypatch, checker="none")  # "none": the checker writes no usable answer
@@ -176,6 +183,7 @@ def test_a_checker_that_gives_no_usable_answer_is_a_failed_session(w, monkeypatc
     assert by_claim(w, NARROW).short == OLD_WORDING
 
 
+@pytest.mark.slow
 def test_undo_still_does_not_bring_a_second_rewording(w, monkeypatch):
     worse_one(w)
     reword_answers(w, monkeypatch)
@@ -201,6 +209,7 @@ def test_undo_still_does_not_bring_a_second_rewording(w, monkeypatch):
     assert m.handle in mem_curate(w)
 
 
+@pytest.mark.slow
 def test_a_reworded_version_that_got_worse_stays_with_the_owner(w, monkeypatch):
     worse_one(w)
     reword_answers(w, monkeypatch)
@@ -222,6 +231,7 @@ def test_a_reworded_version_that_got_worse_stays_with_the_owner(w, monkeypatch):
     assert m.handle in shown and "got worse too" in shown
 
 
+@pytest.mark.slow
 def test_dry_run_writes_the_sheet_and_nothing_else(w, monkeypatch):
     worse_one(w)
     worse_one(w, claim=SECOND_CLAIM)
@@ -247,6 +257,7 @@ def test_dry_run_writes_the_sheet_and_nothing_else(w, monkeypatch):
     assert any(NEW_WORDING in x for x in rows) and any(NARROW in x for x in rows)
 
 
+@pytest.mark.slow
 def test_without_a_sheet_nothing_is_written_beside_the_records(w, monkeypatch):
     worse_one(w)
     reword_answers(w, monkeypatch)
@@ -256,6 +267,7 @@ def test_without_a_sheet_nothing_is_written_beside_the_records(w, monkeypatch):
     assert not (w.cdir / "reword-attempts.json").exists()
 
 
+@pytest.mark.slow
 def test_every_and_limit_pass_through(w, monkeypatch):
     for claim in (NARROW, SECOND_CLAIM, GCLAIM):
         worse_one(w, claim=claim)
@@ -293,6 +305,7 @@ def test_a_missing_claude_binary_is_a_stop_not_an_exception(w, monkeypatch):
     assert by_claim(w, NARROW).short == OLD_WORDING
 
 
+@pytest.mark.slow
 def test_reword_skips_a_lesson_edited_meanwhile(w, monkeypatch):
     worse_one(w)
     reword_answers(w, monkeypatch)
@@ -320,6 +333,7 @@ def edit_between(w, mp, **changes):
     mp.setattr(corroborate_run, "_ask", ask_then_edit)
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize(
     "changes",
     [
@@ -343,6 +357,7 @@ def test_reword_skips_a_lesson_the_owner_kept_meanwhile(w, monkeypatch, changes)
     assert next(m for m in project_lessons(w) if m.claim == NARROW).short == OLD_WORDING
 
 
+@pytest.mark.slow
 def test_a_strong_lesson_that_got_worse_is_reworded(w, monkeypatch):
     worse_one(w)
     m = by_claim(w, NARROW)
@@ -351,6 +366,7 @@ def test_a_strong_lesson_that_got_worse_is_reworded(w, monkeypatch):
     assert reword(w)["written"] == 1 and by_claim(w, NARROW).short == NEW_WORDING
 
 
+@pytest.mark.slow
 def test_a_lesson_that_became_strong_meanwhile_is_still_applied(w, monkeypatch):
     worse_one(w)
     reword_answers(w, monkeypatch)
@@ -382,6 +398,7 @@ EDIT_EXITS = (
 )
 
 
+@pytest.mark.slow
 def test_a_missing_proposal_spends_an_attempt_and_two_give_up(w, monkeypatch):
     worse_one(w)
     reword_answers(w, monkeypatch, writer=json.dumps({"items": []}))
@@ -395,6 +412,7 @@ def test_a_missing_proposal_spends_an_attempt_and_two_give_up(w, monkeypatch):
     assert reword(w) == NOTHING and calls(w) == before
 
 
+@pytest.mark.slow
 def test_a_usage_error_of_the_edit_is_a_failed_edit(w, monkeypatch):
     worse_one(w)
     reword_answers(w, monkeypatch)
@@ -416,6 +434,7 @@ def test_a_usage_error_of_the_edit_is_a_failed_edit(w, monkeypatch):
     assert calls(w) == before and "waiting" in waiting["stopped"]
 
 
+@pytest.mark.slow
 def test_a_forbidden_term_is_a_refusal(w, monkeypatch):
     worse_one(w)
     reword_answers(w, monkeypatch)
@@ -426,6 +445,7 @@ def test_a_forbidden_term_is_a_refusal(w, monkeypatch):
     assert entry["count"] == 1 and reword_state(w)["failures"]["count"] == 0
 
 
+@pytest.mark.slow
 def test_a_failed_give_up_is_retried_without_a_session(w, monkeypatch):
     worse_one(w)
     reword_answers(w, monkeypatch, checker=False)
@@ -449,6 +469,7 @@ def test_a_failed_give_up_is_retried_without_a_session(w, monkeypatch):
     assert reword(w) == NOTHING and calls(w) == before
 
 
+@pytest.mark.slow
 def test_every_needs_dry_run(w, monkeypatch):
     worse_one(w)
     reword_answers(w, monkeypatch)
@@ -484,6 +505,7 @@ def test_a_broken_state_file_reads_as_empty(w, content):
     )
 
 
+@pytest.mark.slow
 def test_the_two_sessions_of_a_reword_share_one_spend(w, monkeypatch):
     worse_one(w)
     reword_answers(w, monkeypatch)

@@ -28,8 +28,37 @@ const BOX_TEXT = /^\s*[-*] \[[ xX]\]\s*/
 
 // Any list item, checkbox or not: `- text`, `* text`, `1. text`.
 const LIST_ITEM = /^\s*(?:[-*+]|\d+[.)])\s/
-// Opening or closing line of a fenced code block.
-const FENCE = /^\s*(?:```|~~~)/
+// A fence opens after optional indentation or a list marker. Closing needs the same delimiter, at least the
+// opening length and nothing else on the line.
+const FENCE = /^[ \t]*(?:(?:[-*+]|\d+[.)])[ \t]+)?(`{3,}|~{3,})(.*)$/
+
+/** Fence delimiter and info string of a line, or undefined: a backtick fence whose info has a backtick is inline code. */
+function fenceOf(line: string): { delimiter: string, info: string } | undefined {
+  const match = FENCE.exec(line)
+  const delimiter = match?.[1]
+  const info = match?.[2] ?? ''
+  if (delimiter === undefined || (delimiter[0] === '`' && info.includes('`'))) return undefined
+  return { delimiter, info }
+}
+
+/**
+ * Drops fenced code. A fence that never closes is more likely a typo than an example running to the end of a
+ * progress plan, so its opener stays plain text and the lines after it are kept.
+ */
+export function withoutFences(lines: string[]): string[] {
+  const kept: string[] = []
+  for (let index = 0; index < lines.length; index += 1) {
+    const line = lines[index] ?? ''
+    const open = fenceOf(line)
+    const close = open === undefined ? -1 : lines.findIndex((candidate, at) => {
+      const end = at > index ? fenceOf(candidate) : undefined
+      return end !== undefined && end.delimiter[0] === open.delimiter[0] && end.delimiter.length >= open.delimiter.length && end.info.trim() === ''
+    })
+    if (close === -1) kept.push(line)
+    else index = close
+  }
+  return kept
+}
 
 /** Indentation width of a line, a tab counting as 4. */
 function indentOf(line: string): number {
@@ -46,16 +75,7 @@ export function isTaskDone(task: PlanTask): boolean {
  * checkboxes after it are its subtasks. The plan counts tasks, not subtasks, so its total ignores subtask edits.
  */
 function parseTaskList(path: string, title: string, lines: string[]): Plan {
-  // Checkboxes inside fenced code are examples, not tasks.
-  let fenced = false
-  const body = lines.filter(line => {
-    if (FENCE.test(line)) {
-      fenced = !fenced
-      return false
-    }
-    return !fenced
-  })
-  const boxes = body.filter(line => CHECKBOX.test(line))
+  const boxes = lines.filter(line => CHECKBOX.test(line))
   if (boxes.length === 0) {
     return { path, title, tasks: [], done: 0, total: 0, unit: 'tasks' }
   }
@@ -73,7 +93,7 @@ function parseTaskList(path: string, title: string, lines: string[]): Plan {
       tasks.push({ ...task, done: task.ticked === true ? subtasks : subtasksDone, total: subtasks })
     }
   }
-  for (const line of body) {
+  for (const line of lines) {
     const box = CHECKBOX.exec(line)
     if (box === null) {
       // A plain list item no deeper than the task above it ends that task: checkboxes nested under it are tasks of their own.
@@ -105,11 +125,11 @@ function parseTaskList(path: string, title: string, lines: string[]): Plan {
  * Checkboxes before any heading go to an unnamed task in the first shape. Pure, so it is unit-tested directly.
  */
 export function parsePlan(path: string, text: string): Plan {
-  const title = /^#\s+(.+)$/m.exec(text)?.[1]?.trim() ?? path.split('/').pop() ?? path
+  const lines = withoutFences(text.split('\n'))
+  const title = /^#\s+(.+)$/m.exec(lines.join('\n'))?.[1]?.trim() ?? path.split('/').pop() ?? path
   const tasks: PlanTask[] = []
   let current: PlanTask = { title: '(no heading)', done: 0, total: 0 }
   let headed = 0
-  const lines = text.split('\n')
 
   for (const line of lines) {
     const heading = HEADING.exec(line)
@@ -237,10 +257,11 @@ function justFinished(previous: Plan | null, next: Plan | null): PlanTask[] {
  * Returns the tasks this write completed: judged against the value the update replaces, so two
  * overlapping refreshes never both see the same task as new.
  */
-async function publish($: EngineInterface, next: Plan | null): Promise<PlanTask[]> {
+async function publish($: EngineInterface, next: Plan | null, revision: number): Promise<PlanTask[]> {
   let finished: PlanTask[] = []
   // The updater may run again on a version miss: it only assigns, so the last run wins.
   await update($, plan, previous => {
+    if (revision !== refreshRevision) return previous
     finished = justFinished(previous, next)
     return next
   })
@@ -248,34 +269,36 @@ async function publish($: EngineInterface, next: Plan | null): Promise<PlanTask[
   return finished
 }
 
-/** The key of a plan state: Haiku's description is asked again only when it changes. */
+/** The exact model input identifies a summary, including task ordering and progress. */
+function remainingInput(plan: Plan): string {
+  const tasks = plan.tasks.filter(task => !isTaskDone(task)).map(
+    (task, index) => `- ${index === 0 ? '(current) ' : ''}${task.title}${task.solo === true ? '' : ` ${task.done}/${task.total}`}`,
+  )
+  return `<plan>${plan.title}</plan>\n<unfinished_tasks>(done/total; the first is current)\n${tasks.join('\n')}</unfinished_tasks>\n\n${remainingPrompt(plan.unit)}`
+}
+
 function remainingKey(plan: Plan): string {
-  // A task list's plan count ignores subtasks, so the active task's own count joins the key.
-  const active = plan.unit === 'tasks' ? activeTask(plan) : undefined
-  return `${plan.path}:${plan.done}/${plan.total}${active === undefined ? '' : `:${active.done}/${active.total}`}`
+  return JSON.stringify([plan.path, remainingInput(plan)])
 }
 
 // The key last asked about, so a refresh without change does not ask Haiku again.
 let asked: string | undefined
+let requestToken: object | undefined
+let refreshRevision = 0
 
 /** Asks Haiku what remains and stores it; keeps the fallback line on a miss. Never throws. */
-async function describeRemaining($: EngineInterface, plan: Plan, key: string): Promise<void> {
+async function describeRemaining($: EngineInterface, plan: Plan, key: string, token: object): Promise<void> {
   try {
-    const open = plan.tasks.filter(task => !isTaskDone(task))
-    // A task without subtasks has no count of its own to show.
-    const tasks = open.map(
-      (task, index) => `- ${index === 0 ? '(current) ' : ''}${task.title}${task.solo === true ? '' : ` ${task.done}/${task.total}`}`,
-    )
     const reply = await $.model.complete({
       model: 'haiku',
-      prompt: `<plan>${plan.title}</plan>\n<unfinished_tasks>(done/total; the first is current)\n${tasks.join('\n')}</unfinished_tasks>\n\n${remainingPrompt(plan.unit)}`,
+      prompt: remainingInput(plan),
       maxTokens: PHRASE_TOKENS,
       timeoutMs: 15000,
     })
     const text = phraseOf(reply)
     // A newer plan state took over while Haiku answered: drop this text.
-    if (text !== '' && asked === key) {
-      await update($, remaining, () => ({ key, text }))
+    if (text !== '' && requestToken === token) {
+      await update($, remaining, previous => requestToken === token ? { key, text } : previous)
     }
   } catch (error) {
     $.ui.log(`plan-progress: ${String(error)}`, { to: 'debug' })
@@ -284,23 +307,30 @@ async function describeRemaining($: EngineInterface, plan: Plan, key: string): P
 
 /** Re-reads the active plan into state; toasts when a task has just been completed. */
 async function refresh($: EngineInterface): Promise<void> {
+  const revision = ++refreshRevision
   const path = (await read($, pinned)) ?? (await newestPlan($))
   const text = path === undefined ? undefined : await $.fs.read(path).catch(() => undefined)
+  if (revision !== refreshRevision) return
   if (path === undefined || text === undefined) {
-    await publish($, null)
+    asked = undefined
+    requestToken = undefined
+    await publish($, null, revision)
     return
   }
   const next = parsePlan(path, text)
   // Same plan, more steps done: name the tasks that just reached their total.
-  for (const task of await publish($, next)) {
+  for (const task of await publish($, next, revision)) {
     $.ui.toast(`✓ ${task.title} (${next.done}/${next.total})`)
   }
+  if (revision !== refreshRevision) return
   // Fire and forget: the card shows the fallback line until Haiku answers.
   const key = remainingKey(next)
   if (key !== asked) {
     asked = key
+    const token = {}
+    requestToken = token
     if (!isFinished(next)) {
-      void describeRemaining($, next, key)
+      void describeRemaining($, next, key, token)
     }
   }
 }

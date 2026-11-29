@@ -10,12 +10,18 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-import validate  # noqa: E402
+import validate
+from isolation import drop_inherited_env
 
 SKILL = "demo-skill"
 EXTRA_AGENT = "demo-reviewer"  # a non-worker agent, so it needs a command
 MEMORY_SKILL = "memo-skill"  # the second plugin: its agent has no command and is no worker
 MEMORY_AGENT = "memo-agent"
+
+
+@pytest.fixture(autouse=True)
+def hermetic_git_env(monkeypatch: pytest.MonkeyPatch) -> None:
+    drop_inherited_env(monkeypatch)
 
 
 def write(path: Path, text: str) -> None:
@@ -24,7 +30,9 @@ def write(path: Path, text: str) -> None:
 
 
 def agent_text(name: str, worker: bool) -> str:
-    desc = f"Runs the {name} job. " + ("Use proactively when delegating it." if worker else "Use when asked for it.")
+    desc = f"Runs the {name} job. " + (
+        "Use proactively when delegating it." if worker else "Use when asked for it."
+    )
     turns = "maxTurns: 10\n" if worker else ""
     return f"---\nname: {name}\ndescription: {desc}\ntools: [Read, Grep]\neffort: low\nmodel: haiku\n{turns}---\nBody.\n"
 
@@ -39,7 +47,10 @@ def write_evals(plugin: Path) -> None:
     skills = SKILL
     agents = "|".join([*sorted(validate.WORKERS), EXTRA_AGENT])
     head = "---\ntype: regex\ntarget: trace\n"
-    write(evals / "trigger" / SKILL / "graders" / "fired.md", f"{head}pattern: '\\\"skill\\W{{1,8}}(agent-skills:)?{SKILL}\\b'\n---\n")
+    write(
+        evals / "trigger" / SKILL / "graders" / "fired.md",
+        f"{head}pattern: '\\\"skill\\W{{1,8}}(agent-skills:)?{SKILL}\\b'\n---\n",
+    )
     write(
         evals / "no-trigger" / "neg-demo" / "graders" / "silent.md",
         f"{head}match: not_contains\npattern: '\\\"skill\\W{{1,8}}(agent-skills:)?({skills})\\b|subagent_type\\W{{1,8}}(agent-skills:)?({agents})\\b'\n---\n",
@@ -61,8 +72,14 @@ def build_mini_repo(root: Path) -> None:
     write(plugin / "agents" / f"{EXTRA_AGENT}.md", agent_text(EXTRA_AGENT, worker=False))
     offload = "\n".join(f"| agent-skills:{name} |" for name in sorted(validate.WORKERS))
     write(plugin / "commands" / "offload.md", command_text(f"Offload table:\n{offload}\n"))
-    write(plugin / "commands" / f"{EXTRA_AGENT}.md", command_text(f"Run agent-skills:{EXTRA_AGENT} on"))
-    write(plugin / ".claude-plugin" / "plugin.json", json.dumps({"name": "agent-skills", "version": "1.0.0"}))
+    write(
+        plugin / "commands" / f"{EXTRA_AGENT}.md",
+        command_text(f"Run agent-skills:{EXTRA_AGENT} on"),
+    )
+    write(
+        plugin / ".claude-plugin" / "plugin.json",
+        json.dumps({"name": "agent-skills", "version": "1.0.0"}),
+    )
     write(plugin / "CHANGELOG.md", "# Changelog\n\n## [1.0.0] - 2026-01-01\n\n- First release.\n")
 
     write_evals(plugin)
@@ -72,14 +89,27 @@ def build_mini_repo(root: Path) -> None:
         memory / "skills" / MEMORY_SKILL / "SKILL.md",
         f"---\nname: {MEMORY_SKILL}\ndescription: Keeps notes. Use when a note is needed.\n---\nBody.\n",
     )
-    write(memory / "agents" / f"{MEMORY_AGENT}.md", agent_text(MEMORY_AGENT, worker=False).replace("---\nBody", f"skills: [{MEMORY_SKILL}]\n---\nBody"))
-    write(memory / ".claude-plugin" / "plugin.json", json.dumps({"name": "memory", "version": "1.0.0"}))
+    write(
+        memory / "agents" / f"{MEMORY_AGENT}.md",
+        agent_text(MEMORY_AGENT, worker=False).replace(
+            "---\nBody", f"skills: [{MEMORY_SKILL}]\n---\nBody"
+        ),
+    )
+    write(
+        memory / ".claude-plugin" / "plugin.json",
+        json.dumps({"name": "memory", "version": "1.0.0"}),
+    )
     write(memory / "CHANGELOG.md", "# Changelog\n\n## [1.0.0] - 2026-01-01\n\n- First release.\n")
 
     entry = {"plugins": [{"name": "agent-skills", "source": "./plugins/agent-skills"}]}
     for rel in validate.CATALOGS:
         write(root / rel, json.dumps(entry))
-    for rel in ("user-config/offload-policy.md", "user-config/routing.md", "user-agents/Explore.md", "LICENSE"):
+    for rel in (
+        "user-config/offload-policy.md",
+        "user-config/routing.md",
+        "user-agents/Explore.md",
+        "LICENSE",
+    ):
         write(root / rel, "x\n")
 
     agents = "\n".join(
@@ -110,7 +140,7 @@ def mini_repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 
 def run_checks(root: Path) -> list[str]:
     """Errors of every check except `check_ports` and the `--release` git checks (`root` documents the target)."""
-    assert validate.ROOT == root, "patch validate.ROOT with the mini_repo fixture first"
+    assert root == validate.ROOT, "patch validate.ROOT with the mini_repo fixture first"
     errors: list[str] = []
     skills: set[str] = set()
     agents: set[str] = set()

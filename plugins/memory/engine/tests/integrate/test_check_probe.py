@@ -8,14 +8,17 @@ import importlib.util
 import json
 import sys
 from collections import Counter
-from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import pytest
 from entry import integrate as engine
 from integrate.rows import row_line
+from support.paths import PLUGIN
 
-EVALS = Path(__file__).resolve().parents[3] / "evals" / "integrate"
+if TYPE_CHECKING:
+    from pathlib import Path
+
+EVALS = PLUGIN / "evals" / "integrate"
 SEED = json.loads((EVALS / "seed.json").read_text(encoding="utf-8"))
 SYN = SEED["synthesis"]["slug"]
 

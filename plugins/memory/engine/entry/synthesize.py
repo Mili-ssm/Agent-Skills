@@ -18,5 +18,5 @@ Usage: mem-synthesize [--topic T]... [--budget USD (3)] [--no-references] [--dry
 from synthesize import cli
 
 
-def main() -> int:
-    return cli.main(__doc__ or "")
+def main(argv: list[str] | None = None) -> int:
+    return cli.main(__doc__ or "", argv)

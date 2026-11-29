@@ -20,7 +20,7 @@ repos:
         name: basedpyright (warnings fail)
         entry: basedpyright --warnings
         language: python
-        additional_dependencies: [basedpyright==1.40.2, pyyaml, pytest]
+        additional_dependencies: [basedpyright==1.40.2, pyyaml, pytest, playwright]
         types: [python]
       - id: repo-checks
         name: validate.py, script tests, claude plugin validate

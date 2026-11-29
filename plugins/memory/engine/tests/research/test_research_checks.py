@@ -11,9 +11,9 @@ import threading
 import time
 from pathlib import Path
 
-import mem
 import pytest
 from memories import records
+from notes import note as note_files
 from research import checks as rc
 
 ENGINE = Path(__file__).resolve().parents[2]
@@ -783,6 +783,7 @@ def mem_env(hub_root, tmp_path, monkeypatch):
     return {"mem_cmd": [sys.executable, str(ENGINE / "mem.py")], "root": hub_root}
 
 
+@pytest.mark.slow
 def test_apply_writes_the_marks_and_the_finding(hub_root, tmp_path, mem_env):
     verdicts = {
         "answer": "a",
@@ -802,7 +803,7 @@ def test_apply_writes_the_marks_and_the_finding(hub_root, tmp_path, mem_env):
     report = rc.apply(verdicts, ENTRIES, PAGES_FETCHED, [HANDLE], **mem_env)
     assert report["failed"] == [] and len(report["applied"]) == COMMANDS_APPLIED
     assert len(report["refused"]) == 1 and "not sent" in report["refused"][0]["reason"]
-    meta, body = mem.split_frontmatter(
+    meta, body = note_files.split_frontmatter(
         (hub_root / "knowledge/computing" / f"{HANDLE}.md").read_text()
     )[:2]
     assert meta["disputed"][0]["source"] == "http://p/2"
@@ -811,6 +812,7 @@ def test_apply_writes_the_marks_and_the_finding(hub_root, tmp_path, mem_env):
     assert found.origin == "web" and found.claim.startswith("The gadget survives")
 
 
+@pytest.mark.slow
 def test_apply_reports_a_failing_command(mem_env):
     entries = [
         {

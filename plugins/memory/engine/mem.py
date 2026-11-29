@@ -28,14 +28,8 @@ from commands import (
 from commands.diagnostics import add_parser as _parser_add_diagnostics
 from commands.install import add_parser as _parser_add_install
 from core import config, safe_io
-from memories import matching, records, rules
-from notes import check as check_rules
+from memories import records, rules
 from notes import due as due_queries
-from notes import fields as note_fields
-from notes import index as index_files
-from notes import links as link_rules
-from notes import note as note_files
-from notes import search as note_search
 from notes.fields import (
     LEVELS,
 )
@@ -48,192 +42,6 @@ if TYPE_CHECKING:
     import datetime
     from collections.abc import Mapping
     from pathlib import Path
-
-
-# Names that live in check, fields, links, due, notes and index; callers may still read them from `mem`.
-# Each maps to the one module that defines it; `_MOVED_MODULES` holds the already-imported module objects
-# (no `importlib`: the import graph test bans it).
-_MOVED_MODULES = {
-    "commands.common": common,
-    "commands.curate": curate,
-    "commands.edit": edit,
-    "commands.hooks": hooks,
-    "commands.memory": memory,
-    "commands.read": read,
-    "commands.sources": sources,
-    "commands.synthesis": synthesis,
-    "memories.matching": matching,
-    "notes.check": check_rules,
-    "notes.due": due_queries,
-    "notes.fields": note_fields,
-    "notes.index": index_files,
-    "notes.links": link_rules,
-    "notes.note": note_files,
-    "notes.search": note_search,
-}
-_MOVED: dict[str, str] = {
-    "BASELINE_HEADING": "notes.check",
-    "EXPERIMENT_DIRS": "notes.check",
-    "FrontmatterError": "notes.note",
-    "HubLoader": "notes.note",
-    "INDEX_END": "notes.index",
-    "INDEX_START": "notes.index",
-    "IndexTarget": "notes.index",
-    "MAX_KNOWLEDGE_NAME": "notes.check",
-    "MAX_FILE_BYTES": "notes.check",
-    "MODEL_SPECIFIC_ROOT": "notes.due",
-    "NO_STORE": "commands.common",
-    "NewNoteError": "commands.common",
-    "Note": "notes.note",
-    "PAIR_WORK": "commands.hooks",
-    "RELATIONS": "notes.search",
-    "REQUIRED_HEADINGS": "notes.check",
-    "REREAD_DAYS": "notes.due",
-    "RESERVED_TOPIC": "notes.check",
-    "RETEST_DAYS": "notes.due",
-    "RULES": "notes.check",
-    "Validator": "notes.fields",
-    "_CODE_SPAN": "notes.links",
-    "_CONCRETE_ID": "notes.due",
-    "_DATE": "notes.fields",
-    "_DISPUTE_KEYS": "notes.fields",
-    "_DOMAIN_PURPOSE": "notes.index",
-    "_DROPPED_TAGS": "notes.note",
-    "_FENCE": "notes.links",
-    "_IMPERATIVES": "notes.fields",
-    "_INDEX_COLUMNS": "notes.index",
-    "_INDEX_LIMIT": "commands.hooks",
-    "_INDEX_RULES": "commands.hooks",
-    "_INSTRUCTION_FIX": "notes.fields",
-    "_INTENT_ID": "notes.due",
-    "_LINK": "notes.links",
-    "_LOCAL_DIRS": "notes.check",
-    "_LONG_NAME_FIX": "notes.check",
-    "_MONTH": "notes.fields",
-    "_NAME_FIX": "notes.check",
-    "_PART_OF": "notes.fields",
-    "_REFDEF": "notes.links",
-    "_REQUIREMENTS": "notes.due",
-    "_SCHEME": "notes.links",
-    "_STATUS_LINE": "commands.hooks",
-    "_TOPIC_ID": "notes.check",
-    "_UNTRACKED_DIRS": "notes.check",
-    "_USER_AGENT": "commands.sources",
-    "_authors": "notes.fields",
-    "_blank": "notes.links",
-    "_cell": "notes.index",
-    "_changed_since": "commands.curate",
-    "_check_terms": "commands.common",
-    "_count_notes": "commands.hooks",
-    "_date": "notes.fields",
-    "_decisions": "commands.curate",
-    "_disputed": "notes.fields",
-    "_domain_notes": "notes.index",
-    "_download": "commands.sources",
-    "_edited_note_text": "commands.edit",
-    "_enum": "notes.fields",
-    "_fill_attempts": "commands.common",
-    "_handle": "notes.note",
-    "_handle_list": "notes.fields",
-    "_handle_value": "notes.fields",
-    "_has_committable_file": "notes.check",
-    "_heading_problems": "notes.check",
-    "_in_fence": "notes.links",
-    "_index_cells": "notes.index",
-    "_index_files": "commands.edit",
-    "_index_row": "notes.index",
-    "_indexable": "notes.index",
-    "_is_hidden": "notes.note",
-    "_is_index_readme": "notes.links",
-    "_iso_date": "notes.due",
-    "_markdown_files": "notes.links",
-    "_marks_file": "commands.curate",
-    "_matching_notes": "notes.search",
-    "_mention_pattern": "notes.search",
-    "_month": "notes.fields",
-    "_no_duplicate_keys": "notes.note",
-    "_nonempty_dir": "notes.check",
-    "_note_files": "notes.note",
-    "_parent": "notes.note",
-    "_part_hash": "notes.fields",
-    "_part_of": "notes.fields",
-    "_read_note": "notes.note",
-    "_read_text": "notes.note",
-    "_relative_links": "notes.links",
-    "_requirement_rows": "notes.due",
-    "_rows_table": "notes.index",
-    "_split_cells": "notes.due",
-    "_starts_with_author": "notes.check",
-    "_string": "notes.fields",
-    "_strip_code": "notes.links",
-    "_subtopics": "notes.index",
-    "_swap_file": "commands.common",
-    "_target_spans": "notes.links",
-    "_topic_line": "notes.check",
-    "_topics": "notes.fields",
-    "_url": "notes.fields",
-    "_visible": "notes.check",
-    "_with_index": "notes.index",
-    "_write_logged_changes": "commands.synthesis",
-    "_write_marks": "commands.curate",
-    "_write_passes": "commands.curate",
-    "_yaml_problem": "notes.note",
-    "_year": "notes.fields",
-    "ancestors": "notes.note",
-    "apply_index": "notes.index",
-    "build_corpus": "notes.search",
-    "check": "notes.check",
-    "data_dir": "commands.common",
-    "descendants": "notes.note",
-    "discover_notes": "notes.note",
-    "find": "notes.search",
-    "html_to_text": "commands.sources",
-    "key_line": "notes.note",
-    "leaf_topics": "notes.note",
-    "load_topics": "notes.note",
-    "load_yaml": "notes.note",
-    "log_usage": "commands.common",
-    "new_note": "commands.edit",
-    "passages": "commands.read",
-    "read_marks": "commands.curate",
-    "read_passes": "commands.curate",
-    "render_domain_index": "notes.index",
-    "render_index": "notes.index",
-    "resolve_note": "commands.common",
-    "resolve_root": "commands.common",
-    "rule_consistency": "notes.check",
-    "root_topics": "notes.note",
-    "rule_domain": "notes.check",
-    "rule_file_size": "notes.check",
-    "rule_flat": "notes.check",
-    "rule_handles": "notes.check",
-    "rule_index_fresh": "notes.check",
-    "rule_links": "notes.links",
-    "rule_names": "notes.check",
-    "rule_placeholders": "notes.check",
-    "rule_requirements": "notes.due",
-    "rule_schema": "notes.check",
-    "rule_supersession": "notes.check",
-    "rule_syntheses": "notes.check",
-    "rule_topics_file": "notes.check",
-    "rule_topics_used": "notes.check",
-    "search": "notes.search",
-    "session_index": "commands.hooks",
-    "short_handles": "commands.read",
-    "signal_text": "commands.hooks",
-    "slugify": "notes.note",
-    "source_text": "commands.read",
-    "split_frontmatter": "notes.note",
-    "tokenize": "memories.matching",
-    "topic_tree": "commands.read",
-    "unlinked_mentions": "notes.search",
-}
-
-
-def __getattr__(name: str) -> object:
-    if module := _MOVED.get(name):
-        return getattr(_MOVED_MODULES[module], name)
-    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 
 _WRITE_COMMANDS = ("new", "note", "rename", "unify", "index", "fetch-sources", "import")
@@ -926,15 +734,7 @@ def _parser_add_memories(sub: Any) -> None:
     curate_scope.add_argument(
         "--global", dest="is_global", action="store_true", help="the global memories only"
     )
-    memories_parser.add_argument("--kind", choices=records.KINDS)
-    memories_parser.add_argument(
-        "--quarantine",
-        action="store_true",
-        help="only the global lessons in quarantine (not shown anywhere else until corroborated)",
-    )
-    memories_parser.add_argument(
-        "--dead", action="store_true", help="also list refuted, superseded, forgotten and expired"
-    )
+    memory.add_memories_arguments(memories_parser)
     memories_parser.set_defaults(func=memory.cmd_memories)
     rules_parser = sub.add_parser(
         "rules", help="print the rules that load at session start; --more lists the rest"
