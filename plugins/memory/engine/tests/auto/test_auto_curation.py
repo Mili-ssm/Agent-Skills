@@ -614,6 +614,9 @@ def _inproc(world, monkeypatch, outcomes):
     monkeypatch.setenv("XDG_DATA_HOME", world.env["XDG_DATA_HOME"])
     monkeypatch.setenv(mod.OPTION, "true")
     monkeypatch.setenv("FAKE_CALLS", str(world.calls))
+    monkeypatch.setattr(
+        subprocess, "run", dispatch_mem(subprocess.run)
+    )  # its `bin/mem` calls run in process
     seen: list[tuple[float, bool]] = []
 
     def fake(store, claude, budget, *, stop_on_failure=False):
