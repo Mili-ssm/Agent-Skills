@@ -1,8 +1,8 @@
 import io
 import sys
 
-import mem
-from notes import check as check_rules
+from memory_cli import mem
+from memory_cli.notes import check as check_rules
 
 EXIT_SECRET = 4  # a refused body: a token in the text
 MESSAGES_ON_BAD_ARGS = 4

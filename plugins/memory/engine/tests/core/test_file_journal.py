@@ -2,8 +2,8 @@ import json
 from pathlib import Path
 
 import pytest
-from core import safe_io
-from core.file_journal import SPLIT_VERSION, DivergedError, FileJournal
+from memory_cli.core import safe_io
+from memory_cli.core.file_journal import SPLIT_VERSION, DivergedError, FileJournal
 
 
 def test_create_delete_empty_and_retry(tmp_path: Path, monkeypatch):

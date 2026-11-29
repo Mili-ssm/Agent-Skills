@@ -1,6 +1,6 @@
 """A patch of `mem.<name>` reaches only code that looks `name` up in `mem`: tests patch the defining module instead.
 
-ADR 0028: names move out of `mem.py` into `commands/` and `notes/`, and a `monkeypatch.setattr(mem, name, ...)` left
+ADR 0028: names move out of `mem.py` into `commands/` and `notes/` (inside `memory_cli`), and a `monkeypatch.setattr(mem, name, ...)` left
 behind would silently patch nothing. This scan fails on a patch of a name `mem.py` does not define itself
 (a `def`, a class or an assignment; an imported name does not count)."""
 
@@ -8,10 +8,11 @@ import ast
 from pathlib import Path
 
 import pytest
-from support.paths import ENGINE
+from support.paths import ENGINE, PACKAGE
 
 SCANNED = [ENGINE / "tests", ENGINE.parent / "evals"]
 MEM = "mem"
+MEM_MODULE = "memory_cli.mem"
 
 # Patches aimed at an import `mem.py` holds, not at the defining module: none is left (every A5 task retargeted its
 # names); a new entry needs a reason.
@@ -25,7 +26,7 @@ _PATCH_CALLS = {
 
 def _defined_in_mem() -> set[str]:
     names: set[str] = set()
-    for node in ast.parse((ENGINE / "mem.py").read_text(encoding="utf-8")).body:
+    for node in ast.parse((PACKAGE / "mem.py").read_text(encoding="utf-8")).body:
         if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef | ast.ClassDef):
             names.add(node.name)
         elif isinstance(node, ast.Assign):
@@ -44,15 +45,15 @@ def _string(node: ast.expr) -> str | None:
 
 
 def _call_patch(node: ast.Call) -> str | None:
-    """The `mem` name a call patches, or None: `setattr(mem, "n", v)`, `patch.object(mem, "n")`, `patch("mem.n")`."""
+    """The `mem` name a call patches, or None: `setattr(mem, "n", v)`, `patch.object(mem, "n")`, `patch("memory_cli.mem.n")`."""
     func = node.func
     called = func.attr if isinstance(func, ast.Attribute) else getattr(func, "id", "")
     args = node.args
     if called in _PATCH_CALLS and args and _is_mem(args[0]):
         return _string(args[1]) if len(args) > 1 else None
     if called in {"setattr", "patch"} and args and (target := _string(args[0])):
-        module, _, name = target.partition(".")
-        return name if module == MEM and name and "." not in name else None
+        module, _, name = target.rpartition(".")
+        return name if module == MEM_MODULE and name else None
     return None
 
 
@@ -105,9 +106,9 @@ def test_allow_list_is_empty():
     [
         'monkeypatch.setattr(mem, "gone", f)',
         'setattr(mem, "gone", f)',
-        'monkeypatch.setattr("mem.gone", f)',
+        'monkeypatch.setattr("memory_cli.mem.gone", f)',
         'mock.patch.object(mem, "gone")',
-        'mock.patch("mem.gone")',
+        'mock.patch("memory_cli.mem.gone")',
         "mem.gone = f",
     ],
 )

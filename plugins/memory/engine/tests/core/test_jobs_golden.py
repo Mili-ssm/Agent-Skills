@@ -15,12 +15,12 @@ from types import ModuleType
 from typing import Any
 
 import pytest
-from core import auto_state, jobs
-from corroborate import state as corroborate_state
-from research import pipeline as research_pipeline
-from settle import state as settle_state
+from memory_cli.core import auto_state, jobs
+from memory_cli.corroborate import state as corroborate_state
+from memory_cli.research import pipeline as research_pipeline
+from memory_cli.settle import state as settle_state
+from memory_cli.synthesize import run as sr
 from support.paths import PLUGIN
-from synthesize import run as sr
 
 DAY = 86400
 NOW = 1_700_100_000.0
@@ -34,9 +34,9 @@ ENV_NAMES = ("MEM_DATA", "XDG_STATE_HOME", "HOME")
 
 
 ENTRIES = {
-    "mem-auto": "entry.auto",
-    "mem-capture": "entry.capture",
-    "mem-settle": "entry.settle",
+    "mem-auto": "memory_cli.entry.auto",
+    "mem-capture": "memory_cli.entry.capture",
+    "mem-settle": "memory_cli.entry.settle",
 }  # launchers: the module they run lives in `engine/entry`
 
 

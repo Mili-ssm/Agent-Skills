@@ -1,9 +1,9 @@
 """`mem synthesis rename | remove | detach | topics`: a synthesis's structure changes only through mem, with undo."""
 
-import mem
 import pytest
-from commands import common, synthesis
-from notes import note as note_files
+from memory_cli import mem
+from memory_cli.commands import common, synthesis
+from memory_cli.notes import note as note_files
 
 SRC = "Sources: [attention](../knowledge/computing/attention-replaces-recurrence.md)"
 SYN = "syntheses/attention.md"

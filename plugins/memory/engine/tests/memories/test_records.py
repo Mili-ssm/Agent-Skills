@@ -7,7 +7,7 @@ from typing import TypedDict, Unpack
 
 import pytest
 import yaml
-from memories import records
+from memory_cli.memories import records
 
 TODAY = datetime.date(2026, 11, 17)
 RAW_OBSERVED = 3

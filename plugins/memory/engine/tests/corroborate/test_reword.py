@@ -1,10 +1,10 @@
 import os
 from pathlib import Path
 
-import mem
 import pytest
-from corroborate import decide as corroborate_decide
-from memories import records, rules
+from memory_cli import mem
+from memory_cli.corroborate import decide as corroborate_decide
+from memory_cli.memories import records, rules
 from support.lessons import (
     FAILS,
     FIT,

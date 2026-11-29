@@ -1,9 +1,9 @@
 """Stage 5b task 2: unified notes (`mem unify`), superseded notes, `distinct` for notes and the two curation blocks."""
 
-import mem
 import pytest
-from commands import hooks
-from notes import note as note_files
+from memory_cli import mem
+from memory_cli.commands import hooks
+from memory_cli.notes import note as note_files
 
 EXIT_USAGE = 2
 EXIT_SECRET = 4

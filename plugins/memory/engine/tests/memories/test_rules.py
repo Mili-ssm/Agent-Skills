@@ -6,11 +6,11 @@ import subprocess
 from pathlib import Path
 from typing import TypedDict, Unpack
 
-import mem
 import pytest
-from corroborate import decide as corroborate_decide
-from memories import records, rules
 from memories_world import FIT_HELD
+from memory_cli import mem
+from memory_cli.corroborate import decide as corroborate_decide
+from memory_cli.memories import records, rules
 from support.lessons import FIT, pad
 
 TODAY = datetime.date.today()

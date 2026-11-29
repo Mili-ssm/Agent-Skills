@@ -1,6 +1,6 @@
-import mem
-from notes import note as note_files
-from notes import search as note_search
+from memory_cli import mem
+from memory_cli.notes import note as note_files
+from memory_cli.notes import search as note_search
 from support.store import write_note
 
 LIT = "literature/computing/2017-vaswani-attention.md"

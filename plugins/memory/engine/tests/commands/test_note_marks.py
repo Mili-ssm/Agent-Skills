@@ -2,10 +2,10 @@
 
 import datetime
 
-import mem
 import pytest
-from notes import check as check_rules
-from notes import note as note_files
+from memory_cli import mem
+from memory_cli.notes import check as check_rules
+from memory_cli.notes import note as note_files
 
 REL = "knowledge/computing/attention-replaces-recurrence.md"
 HANDLE = "attention-replaces-recurrence"

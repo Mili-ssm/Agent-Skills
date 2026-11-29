@@ -3,8 +3,8 @@ import datetime
 import json
 from typing import Any, cast
 
-from digest import lessons as digest_lessons
-from memories import records
+from memory_cli.digest import lessons as digest_lessons
+from memory_cli.memories import records
 
 TODAY = datetime.date.today()
 K1, K2 = "0123456789ab", "ba9876543210"
@@ -565,9 +565,9 @@ def test_a_heading_needs_one_verdict_and_every_verdict_fitting():
 import os
 import subprocess
 
-import mem
 import pytest
-from memories import rules
+from memory_cli import mem
+from memory_cli.memories import rules
 from support.lessons import pad
 from support.paths import PLUGIN
 

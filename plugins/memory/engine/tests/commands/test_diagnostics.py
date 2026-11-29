@@ -2,8 +2,8 @@ import json
 import os
 from pathlib import Path
 
-import mem
-from commands import diagnostics
+from memory_cli import mem
+from memory_cli.commands import diagnostics
 
 
 def test_diagnostics_reports_missing_roles_and_unknown_delivery(tmp_path, monkeypatch, capsys):

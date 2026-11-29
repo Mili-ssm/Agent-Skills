@@ -1,6 +1,6 @@
 import time
 
-from session import handoff
+from memory_cli.session import handoff
 
 TWO_LINES = 2
 THREE_ITEMS = 3

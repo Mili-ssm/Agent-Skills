@@ -1,7 +1,7 @@
 import pytest
-from integrate.answers import answer_lines
-from integrate.plan import Offered, PartInfo, agreed, ignored_lines, placement_rows
-from integrate.rows import Row
+from memory_cli.integrate.answers import answer_lines
+from memory_cli.integrate.plan import Offered, PartInfo, agreed, ignored_lines, placement_rows
+from memory_cli.integrate.rows import Row
 
 FP = "ab12cd34ef"
 TARGET = "s:alpha#basics"

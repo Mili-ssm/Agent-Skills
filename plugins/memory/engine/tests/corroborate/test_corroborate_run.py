@@ -7,10 +7,6 @@ import stat
 from pathlib import Path
 
 import pytest
-from capture import state as capture_state
-from core import jobs
-from corroborate import decide as corroborate_decide
-from corroborate import state as corroborate_state
 from corroborate_world import (
     BRIEF,
     BRIEF2,
@@ -37,8 +33,12 @@ from corroborate_world import (
     verdict,
     w,
 )
-from entry import corroborate
-from memories import records
+from memory_cli.capture import state as capture_state
+from memory_cli.core import jobs
+from memory_cli.corroborate import decide as corroborate_decide
+from memory_cli.corroborate import state as corroborate_state
+from memory_cli.entry import corroborate
+from memory_cli.memories import records
 
 __all__ = ["w"]  # re-exported: pytest finds the fixture in this module by its name
 

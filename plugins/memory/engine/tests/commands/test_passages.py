@@ -1,8 +1,8 @@
 import json
 
-import mem
 import pytest
-from commands import read as read_commands
+from memory_cli import mem
+from memory_cli.commands import read as read_commands
 from support.store import usage_log_path
 
 WORDS_23 = 23

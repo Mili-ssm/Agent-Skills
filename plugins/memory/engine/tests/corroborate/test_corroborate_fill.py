@@ -10,12 +10,6 @@ from pathlib import Path
 
 import corroborate_world as world
 import pytest
-from core import jobs
-from corroborate import cli as corroborate_cli
-from corroborate import decide as corroborate_decide
-from corroborate import fill as corroborate_fill
-from corroborate import run as corroborate_run
-from corroborate import state as corroborate_state
 from corroborate_world import (
     BRIEF,
     BRIEF2,
@@ -48,7 +42,13 @@ from corroborate_world import (
     two_projects,
     w,
 )
-from memories import records
+from memory_cli.core import jobs
+from memory_cli.corroborate import cli as corroborate_cli
+from memory_cli.corroborate import decide as corroborate_decide
+from memory_cli.corroborate import fill as corroborate_fill
+from memory_cli.corroborate import run as corroborate_run
+from memory_cli.corroborate import state as corroborate_state
+from memory_cli.memories import records
 from support.launch import RUN_STAMP
 
 __all__ = ["w"]  # re-exported: pytest finds the fixture in this module by its name

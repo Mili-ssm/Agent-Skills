@@ -3,11 +3,11 @@ import io
 import json
 from pathlib import Path
 
-import mem
 import pytest
-from commands import hooks
-from memories import matching, records
-from memories.records import Related
+from memory_cli import mem
+from memory_cli.commands import hooks
+from memory_cli.memories import matching, records
+from memory_cli.memories.records import Related
 
 TODAY = datetime.date(2026, 11, 17)
 MAX_SIGNAL_CHARS = 400

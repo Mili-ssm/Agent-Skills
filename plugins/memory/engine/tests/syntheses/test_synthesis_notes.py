@@ -1,8 +1,8 @@
 """Stage 5b amendments A to C: a synthesis section and its note, sections that grow, search and overlap."""
 
-import mem
 import pytest
-from syntheses import document, units
+from memory_cli import mem
+from memory_cli.syntheses import document, units
 
 NOTE = "../knowledge/computing/attention-replaces-recurrence.md"
 SRC = f"Sources: [attention]({NOTE})"

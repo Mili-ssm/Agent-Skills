@@ -1,10 +1,10 @@
 from pathlib import Path
 
-import mem
 import pytest
-from commands import read
-from notes import links as link_rules
-from notes import search as note_search
+from memory_cli import mem
+from memory_cli.commands import read
+from memory_cli.notes import links as link_rules
+from memory_cli.notes import search as note_search
 from support.store import add, knowledge, write_note
 
 LIMIT = 2  # the result limit these tests ask for

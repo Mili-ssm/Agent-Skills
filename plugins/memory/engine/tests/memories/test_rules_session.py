@@ -7,10 +7,10 @@ import sys
 from pathlib import Path
 from typing import Any
 
-import mem
 import pytest
-from commands import hooks
-from memories import records, rules
+from memory_cli import mem
+from memory_cli.commands import hooks
+from memory_cli.memories import records, rules
 from support.lessons import FIT, K1, K2, pad, write
 from support.paths import PLUGIN
 from support.store import gfolder

@@ -3,10 +3,10 @@ import os
 from dataclasses import replace
 
 import pytest
-from commands import split_transaction as tx
-from commands.split_plan import SplitPlan
-from core import jobs, safe_io
-from core.file_journal import DivergedError
+from memory_cli.commands import split_transaction as tx
+from memory_cli.commands.split_plan import SplitPlan
+from memory_cli.core import jobs, safe_io
+from memory_cli.core.file_journal import DivergedError
 
 
 def plan(root, conflicts=()):

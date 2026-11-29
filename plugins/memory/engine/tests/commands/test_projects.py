@@ -4,10 +4,10 @@ import os
 import shutil
 from pathlib import Path
 
-import mem
 import pytest
-from commands import common
-from memories import records
+from memory_cli import mem
+from memory_cli.commands import common
+from memory_cli.memories import records
 from support.store import usage_log_path
 
 USAGE_EXIT = 2

@@ -54,9 +54,9 @@ from typing import TYPE_CHECKING, ClassVar, NamedTuple
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "engine"))
 import trial_env
-from memories.records import memories_root
-from notes.note import FrontmatterError, split_frontmatter
-from synthesize import pipeline as sp
+from memory_cli.memories.records import memories_root
+from memory_cli.notes.note import FrontmatterError, split_frontmatter
+from memory_cli.synthesize import pipeline as sp
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -674,7 +674,7 @@ def make_fixture(folder: Path) -> Path:
     (store / "knowledge" / "README.md").write_text("# Knowledge\n")
     (store / "mem-store.yaml").write_text("format: 1\n")
     (store / "topics.yaml").write_text("gadgets: {description: Invented gadgets}\n")
-    shutil.copytree(trial_env.PLUGIN / "engine" / "templates", store / "templates")
+    shutil.copytree(trial_env.PLUGIN / "engine" / "memory_cli" / "templates", store / "templates")
     for handle, claim in {**CONFIRM, **EXPERIENCE}.items():
         (store / "knowledge" / "gadgets" / f"{handle}.md").write_text(
             NOTE.format(claim=claim, origin="experience" if handle in EXPERIENCE else "literature")

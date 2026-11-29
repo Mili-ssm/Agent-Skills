@@ -48,6 +48,7 @@ def engine_tree(tmp_path, monkeypatch: pytest.MonkeyPatch):
     ("path", "expected"),
     [
         (f"{ENGINE}/settle/state.py", engine(f"{ENGINE}/tests/settle")),
+        (f"{ENGINE}/memory_cli/settle/state.py", engine(f"{ENGINE}/tests/settle")),
         (f"{ENGINE}/entry/capture.py", engine(f"{ENGINE}/tests/capture")),
         (f"{ENGINE}/entry/split_auto.py", engine(f"{ENGINE}/tests/commands")),
         (f"{ENGINE}/tests/settle/test_state.py", engine(f"{ENGINE}/tests/settle")),
@@ -146,10 +147,10 @@ def test_import_scan_ignores_unparsable_and_relative_imports(import_tree) -> Non
 def test_real_tree_selects_the_importing_folders_in_well_under_a_second() -> None:
     affected_tests._consumers.cache_clear()
     start = time.perf_counter()
-    [due] = affected_tests.commands([f"{ENGINE}/notes/due.py"])
+    [due] = affected_tests.commands([f"{ENGINE}/memory_cli/notes/due.py"])
     assert time.perf_counter() - start < 1
     assert f"{ENGINE}/tests/session" in due
-    [check] = affected_tests.commands([f"{ENGINE}/entry/integrate_self_check.py"])
+    [check] = affected_tests.commands([f"{ENGINE}/memory_cli/entry/integrate_self_check.py"])
     assert check == folders("integrate")
 
 

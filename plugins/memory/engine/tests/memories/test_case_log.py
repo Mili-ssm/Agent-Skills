@@ -3,12 +3,12 @@ import os
 import subprocess
 from pathlib import Path
 
-import mem
 import pytest
-from capture import extract as capture_extract
-from commands import hooks
-from core import safe_io
-from memories import records, rules
+from memory_cli import mem
+from memory_cli.capture import extract as capture_extract
+from memory_cli.commands import hooks
+from memory_cli.core import safe_io
+from memory_cli.memories import records, rules
 from support.lessons import (
     CATEGORY,
     FIT,

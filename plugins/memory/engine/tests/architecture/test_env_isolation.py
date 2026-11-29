@@ -7,7 +7,7 @@ import subprocess
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from entry.settle import SESSION_VARS
+from memory_cli.entry.settle import SESSION_VARS
 from support.isolation import drop_inherited_env
 
 if TYPE_CHECKING:

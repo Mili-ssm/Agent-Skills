@@ -1,7 +1,7 @@
 import json
 
-import mem
-from notes import search as note_search
+from memory_cli import mem
+from memory_cli.notes import search as note_search
 from support.store import add, usage_log_path
 
 THREE_SCORES = 3

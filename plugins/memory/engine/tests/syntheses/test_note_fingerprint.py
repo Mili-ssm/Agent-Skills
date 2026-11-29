@@ -1,11 +1,11 @@
 """Per-note staleness stamps (`u:`): a note goes stale only when a sentence that cites it, or a table row of its
 part, changes."""
 
-import mem
 import pytest
-from notes import check as check_rules
-from notes import note as note_files
-from syntheses import document, units
+from memory_cli import mem
+from memory_cli.notes import check as check_rules
+from memory_cli.notes import note as note_files
+from memory_cli.syntheses import document, units
 
 FIRST_NOTE = "../knowledge/computing/one-note.md"
 SECOND_NOTE = "../knowledge/computing/two-note.md"

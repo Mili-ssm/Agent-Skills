@@ -3,8 +3,8 @@ import importlib
 import json
 from pathlib import Path
 
-from capture import extract as capture_extract
-from memories import matching
+from memory_cli.capture import extract as capture_extract
+from memory_cli.memories import matching
 
 FIVE_LINES = 5
 THREE_PIECES = 3
@@ -551,7 +551,7 @@ def test_capture_imports_the_records_module_only():
     } | {
         a.name
         for n in ast.walk(ast.parse(Path(capture_extract.__file__).read_text(encoding="utf-8")))
-        if isinstance(n, ast.ImportFrom) and n.module == "memories"
+        if isinstance(n, ast.ImportFrom) and n.module == "memory_cli.memories"
         for a in n.names
     }
     assert "mem" not in names and "records" in names
@@ -652,7 +652,7 @@ def test_a_step_the_owner_asked_for_that_paid_off_needs_the_owners_words():
 
 
 def test_the_brief_names_every_signal_and_the_amended_exclusion():
-    mod = importlib.import_module("entry.capture")
+    mod = importlib.import_module("memory_cli.entry.capture")
     for name in capture_extract.SIGNALS:
         assert f'"{name}"' in mod.BRIEF
     assert (

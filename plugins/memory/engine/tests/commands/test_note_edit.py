@@ -3,12 +3,12 @@
 import datetime
 import io
 
-import mem
 import pytest
 import yaml
-from commands import edit
-from notes import check as check_rules
-from notes import index as index_files
+from memory_cli import mem
+from memory_cli.commands import edit
+from memory_cli.notes import check as check_rules
+from memory_cli.notes import index as index_files
 
 REL = "knowledge/computing/attention-replaces-recurrence.md"
 EXIT_USAGE = 2  # argparse's exit code, which `mem` also uses for a refused edit

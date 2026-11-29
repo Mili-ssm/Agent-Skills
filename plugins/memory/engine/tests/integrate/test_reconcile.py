@@ -9,14 +9,14 @@ import sys
 from typing import TYPE_CHECKING
 
 import pytest
-from entry import integrate as entry
-from integrate import state as run_state
 from integrate_world import (  # ruff: ignore[unused-import]  (a fixture)
     LOGS,
     snapshot,
     store_with_part,
     world,
 )
+from memory_cli.entry import integrate as entry
+from memory_cli.integrate import state as run_state
 from support.paths import ENGINE
 
 pytestmark = pytest.mark.slow
@@ -119,7 +119,7 @@ def test_pending_journal_is_recovered_before_candidates(world, monkeypatch):
     def crashing(store, env, *args, **kw):
         if _is_apply(args):
             script = (
-                "import os, sys\nimport mem\nfrom core import safe_io\n"
+                "import os, sys\nfrom memory_cli import mem\nfrom memory_cli.core import safe_io\n"
                 "original = safe_io.replace_file\n"
                 "def crash(path, *a, **k):\n"
                 "    result = original(path, *a, **k)\n"

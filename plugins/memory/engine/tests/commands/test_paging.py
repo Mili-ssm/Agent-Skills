@@ -1,7 +1,7 @@
 import json
 
-import mem
 import pytest
+from memory_cli import mem
 from support.store import add, usage_log_path
 
 DEFAULT_LIMIT = 50

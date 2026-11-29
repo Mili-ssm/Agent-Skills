@@ -6,11 +6,11 @@ import time
 from pathlib import Path
 from typing import TypedDict, Unpack
 
-import mem
 import pytest
-from commands import common, curate, hooks
-from corroborate import decide as corroborate_decide
-from memories import records
+from memory_cli import mem
+from memory_cli.commands import common, curate, hooks
+from memory_cli.corroborate import decide as corroborate_decide
+from memory_cli.memories import records
 from support.store import TODAY, days_ago, gfolder, put
 
 __all__ = ["gfolder"]  # re-exported: pytest finds the fixture in this module by its name

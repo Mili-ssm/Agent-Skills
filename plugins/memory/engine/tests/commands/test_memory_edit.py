@@ -2,9 +2,9 @@
 
 import subprocess
 
-import mem
 import pytest
-from core import safe_io
+from memory_cli import mem
+from memory_cli.core import safe_io
 
 RC_USAGE = 2  # `mem` exit code for a refused edit or bad usage
 RC_REFUSED = 4  # a hard refusal: a secret or a forbidden term

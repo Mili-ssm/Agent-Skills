@@ -5,11 +5,11 @@ import subprocess
 import time
 from pathlib import Path
 
-import mem
 import pytest
-from commands import hooks
-from core import store_git
-from session import handoff
+from memory_cli import mem
+from memory_cli.commands import hooks
+from memory_cli.core import store_git
+from memory_cli.session import handoff
 from support.capture import FAKE, world
 from support.capture import hook as capture_hook
 from support.markers import needs_uv
@@ -599,7 +599,7 @@ def test_session_end_hook_commits_the_store(hub_root, tmp_path):
             "python3",
             "-c",
             (
-                f"import sys; sys.path.insert(0, {sys_path!r}); from core import store_git; import pathlib; "
+                f"import sys; sys.path.insert(0, {sys_path!r}); from memory_cli.core import store_git; import pathlib; "
                 f"store_git.init(pathlib.Path({str(hub_root)!r}))"
             ),
         ],

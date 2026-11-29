@@ -4,10 +4,10 @@ import datetime
 import subprocess
 from pathlib import Path
 
-import mem
 import pytest
-from corroborate import decide as corroborate_decide
-from memories import records
+from memory_cli import mem
+from memory_cli.corroborate import decide as corroborate_decide
+from memory_cli.memories import records
 
 K1, K2 = "0123456789ab", "ba9876543210"
 SHORT = "Retries need idempotency keys on payment calls."

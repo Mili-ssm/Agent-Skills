@@ -1,4 +1,4 @@
-from syntheses.split_conservation import check_conservation
+from memory_cli.syntheses.split_conservation import check_conservation
 
 
 def test_canonical_references_in_body_and_sources(tmp_path):

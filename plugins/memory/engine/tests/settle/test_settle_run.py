@@ -5,12 +5,12 @@ import os
 import subprocess
 import time
 
-import mem
 import pytest
-from core import jobs
-from entry import settle
-from settle import state as settle_state
-from settle import verdicts as settle_verdicts
+from memory_cli import mem
+from memory_cli.core import jobs
+from memory_cli.entry import settle
+from memory_cli.settle import state as settle_state
+from memory_cli.settle import verdicts as settle_verdicts
 from settle_world import (
     NEW,
     OLD,

@@ -1,14 +1,14 @@
 import re
 from datetime import date
 
-import mem
 import pytest
-from commands import common
-from commands import edit as edit_commands
-from commands import read as read_commands
-from notes import check as check_rules
-from notes import note as note_files
-from notes import search as note_search
+from memory_cli import mem
+from memory_cli.commands import common
+from memory_cli.commands import edit as edit_commands
+from memory_cli.commands import read as read_commands
+from memory_cli.notes import check as check_rules
+from memory_cli.notes import note as note_files
+from memory_cli.notes import search as note_search
 from support.store import write_note
 
 MAX_LINES = 4

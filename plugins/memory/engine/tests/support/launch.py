@@ -12,10 +12,10 @@ import traceback
 from collections.abc import Callable
 from pathlib import Path
 
-import mem
-from support.paths import PLUGIN
+from memory_cli import mem
+from memory_cli.core import resources
 
-MEM = PLUGIN / "bin" / "mem"
+MEM = resources.mem_command()  # the argv prefix the engine starts `mem` with
 RUN_STAMP = "%Y%m%d-%H%M%S"  # the run folder name of the settle, corroborate and auto runs: second and process id
 _RUN_STAMPS = (
     itertools.count()
@@ -108,9 +108,9 @@ def dispatch_mem(real_run, run_mem=mem_run):
     (a fake `claude`) to `real_run`."""
 
     def dispatch(command, *a, **kw):
-        if command and command[0] == str(MEM):
+        if list(command[: len(MEM)]) == MEM:
             done = run_mem(
-                *command[1:], env=kw.get("env"), cwd=kw.get("cwd"), stdin=kw.get("input")
+                *command[len(MEM) :], env=kw.get("env"), cwd=kw.get("cwd"), stdin=kw.get("input")
             )
             return subprocess.CompletedProcess(command, done.returncode, done.stdout, done.stderr)
         return real_run(command, *a, **kw)

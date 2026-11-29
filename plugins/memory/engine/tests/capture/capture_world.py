@@ -9,9 +9,9 @@ import time
 from pathlib import Path
 
 import pytest
-from capture import state as capture_state
-from core import jobs
-from entry import capture as capture_entry
+from memory_cli.capture import state as capture_state
+from memory_cli.core import jobs
+from memory_cli.entry import capture as capture_entry
 from support.capture import SPEC, hook
 from support.launch import dispatch_mem, mem_run, run_entry
 from support.paths import PLUGIN
@@ -104,7 +104,7 @@ def load_capture(monkeypatch, world, started, detached=False):
     fake = world.tmp / "fake-corroborate"
     fake.write_text(f'#!/bin/sh\necho "$@" >> {started}\n')
     fake.chmod(0o755)
-    monkeypatch.setattr(module, "CORROBORATE", fake)
+    monkeypatch.setattr(module, "CORROBORATE", [str(fake)])
     for name, value in (("FAKE_MODE", "good"), (capture_state.OPTION, "true")):
         monkeypatch.setenv(name, value)
     monkeypatch.delenv("MEM_PROJECT", raising=False)

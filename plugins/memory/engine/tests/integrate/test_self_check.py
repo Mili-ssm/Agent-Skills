@@ -6,14 +6,14 @@ import os
 from unittest import mock
 
 import pytest
-from entry import integrate as entry
-from entry import integrate_self_check as check
-from integrate import state as run_state
 from integrate_world import (  # ruff: ignore[unused-import]  (fixtures)
     store_with_part,
     world,
 )
-from synthesize import pipeline as sp
+from memory_cli.entry import integrate as entry
+from memory_cli.entry import integrate_self_check as check
+from memory_cli.integrate import state as run_state
+from memory_cli.synthesize import pipeline as sp
 
 pytestmark = pytest.mark.slow
 

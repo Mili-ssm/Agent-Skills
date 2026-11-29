@@ -1,9 +1,9 @@
 import datetime
 import subprocess
 
-import mem
 import pytest
-from memories import records
+from memory_cli import mem
+from memory_cli.memories import records
 
 K1 = "0123456789ab"
 K2 = "ba9876543210"

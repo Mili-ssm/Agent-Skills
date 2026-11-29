@@ -1,8 +1,8 @@
-import mem
 import pytest
 import yaml
-from notes import check as check_rules
-from notes import note as note_files
+from memory_cli import mem
+from memory_cli.notes import check as check_rules
+from memory_cli.notes import note as note_files
 from support.store import write_note
 
 MB5 = 5 * 1024 * 1024

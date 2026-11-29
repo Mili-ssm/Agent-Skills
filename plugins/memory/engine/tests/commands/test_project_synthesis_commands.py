@@ -1,9 +1,9 @@
 import io
 import subprocess
 
-import mem
 import pytest
-from syntheses import project as ps
+from memory_cli import mem
+from memory_cli.syntheses import project as ps
 
 USAGE_ERROR = 2
 SECRET_REFUSED = 4

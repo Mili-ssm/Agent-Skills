@@ -3,14 +3,14 @@ import os
 import stat
 from pathlib import Path
 
-import mem
 import pytest
-from core import jobs, safe_io
-from memories import records
-from notes import index as index_files
-from research import checks as research_checks
-from settle import verdicts as settle_verdicts
-from syntheses import project as ps
+from memory_cli import mem
+from memory_cli.core import jobs, safe_io
+from memory_cli.memories import records
+from memory_cli.notes import index as index_files
+from memory_cli.research import checks as research_checks
+from memory_cli.settle import verdicts as settle_verdicts
+from memory_cli.syntheses import project as ps
 
 TODAY = datetime.date(2026, 11, 24)
 MODE_GROUP_READABLE = 0o644

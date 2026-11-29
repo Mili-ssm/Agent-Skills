@@ -1,8 +1,8 @@
 """short_by: a short form a model wrote and nobody read, the list of those, and the code check on a plain --short."""
 
-import mem
 import pytest
-from memories import records
+from memory_cli import mem
+from memory_cli.memories import records
 
 CLAIM = "A cache may hide a stale value after a deploy, so consider clearing it."
 SHORT = "Consider clearing the cache after a deploy; it may hide a stale value."

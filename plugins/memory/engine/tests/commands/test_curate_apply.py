@@ -3,8 +3,8 @@
 import io
 import subprocess
 
-import mem
 import pytest
+from memory_cli import mem
 from support.store import put
 
 RC_USAGE = 2

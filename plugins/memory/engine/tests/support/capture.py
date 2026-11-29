@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
-from capture import state as capture_state
+from memory_cli.capture import state as capture_state
 from support.launch import mem_run
 
 FAKE = """#!/usr/bin/env python3

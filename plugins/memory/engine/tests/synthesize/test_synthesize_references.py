@@ -6,8 +6,8 @@ test_backfill, so its command line and its answer are the real ones."""
 import math
 
 import pytest
-from synthesize import backfill as sb
-from synthesize import pipeline as sp
+from memory_cli.synthesize import backfill as sb
+from memory_cli.synthesize import pipeline as sp
 from synthesize_world import ALPHA, BETA, B, answer, fail_session, fake, ms, sessions, store
 
 # re-exported: pytest finds the fixture in this module by its name

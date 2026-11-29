@@ -1,4 +1,6 @@
-"""Import direction among engine modules: leaves stay below mem, and no module imports another in a cycle."""
+"""Import direction among engine modules: leaves stay below mem, and no module imports another in a cycle.
+
+Module names here are relative to the `memory_cli` package (`core.jobs` is `memory_cli.core.jobs`)."""
 
 import ast
 import re
@@ -8,17 +10,26 @@ from pathlib import Path
 
 import pytest
 from support.paths import ENGINE
+from support.paths import PACKAGE as PACKAGE_DIR
 
 PACKAGE = "synthesize"
 
 
+ROOT = "memory_cli"
+
+
+def _relative(name: str) -> str:
+    """`memory_cli.core.jobs` as `core.jobs`; any other name unchanged."""
+    return name.removeprefix(f"{ROOT}.")
+
+
 def _module_name(path: Path) -> str:
     """Dotted name of an engine file: `a/b.py` is `a.b`, a package's `__init__.py` is the package."""
-    parts = list(path.relative_to(ENGINE).with_suffix("").parts)
+    parts = list(path.relative_to(PACKAGE_DIR).with_suffix("").parts)
     return ".".join(parts[:-1] if parts[-1] == "__init__" else parts)
 
 
-ENGINE_FILES = sorted(p for p in ENGINE.rglob("*.py") if "tests" not in p.relative_to(ENGINE).parts)
+ENGINE_FILES = sorted(p for p in PACKAGE_DIR.rglob("*.py") if p != PACKAGE_DIR / "__init__.py")
 MODULES = {_module_name(path) for path in ENGINE_FILES}
 # Feature packages: the directories of the engine that hold an `__init__.py`.
 PACKAGES = {path.parent.name for path in ENGINE_FILES if path.name == "__init__.py"}
@@ -43,7 +54,7 @@ def test_modules_cover_every_engine_file():
 
 def _source(name: str) -> Path:
     """The file of a module name: `a.b` is `a/b.py`, a package is its `__init__.py`."""
-    path = ENGINE / name.replace(".", "/")
+    path = PACKAGE_DIR / name.replace(".", "/")
     return path / "__init__.py" if path.is_dir() else path.with_suffix(".py")
 
 
@@ -52,7 +63,7 @@ def _source(name: str) -> Path:
     "module", [*NOTE_MODULES, *SYNTHESES_MODULES, "session.notices", "commands.split_plan"]
 )
 def test_module_imports_without_mem(module):
-    code = f"import sys, {module}; assert 'mem' not in sys.modules, sorted(sys.modules)"
+    code = f"import sys, memory_cli.{module}; assert 'memory_cli.mem' not in sys.modules, sorted(sys.modules)"
     result = subprocess.run(
         [sys.executable, "-c", code], check=False, cwd=ENGINE, capture_output=True, text=True
     )
@@ -62,9 +73,9 @@ def test_module_imports_without_mem(module):
 @pytest.mark.slow
 def test_note_module_imports_only_core_yaml_load():
     code = (
-        "import sys; before = set(sys.modules); from notes import note; "
-        f"engine = {sorted(MODULES)!r}; "
-        "loaded = (set(sys.modules) - before) & set(engine) - {'notes', 'notes.note', 'core', 'core.yaml_load'}; assert not loaded, loaded"
+        "import sys; before = set(sys.modules); from memory_cli.notes import note; "
+        f"engine = {sorted(f'memory_cli.{m}' for m in MODULES)!r}; "
+        "loaded = (set(sys.modules) - before) & set(engine) - {'memory_cli.notes', 'memory_cli.notes.note', 'memory_cli.core', 'memory_cli.core.yaml_load'}; assert not loaded, loaded"
     )
     result = subprocess.run(
         [sys.executable, "-c", code], check=False, cwd=ENGINE, capture_output=True, text=True
@@ -89,8 +100,8 @@ def test_check_stays_pure(module):
         if isinstance(n, ast.ImportFrom) and n.module
         for a in n.names
     }
-    assert not {"store_git", "core.store_git", "subprocess"} & imported
-    code = f"import sys, {module}; assert 'core.store_git' not in sys.modules"
+    assert not {"store_git", "memory_cli.core.store_git", "subprocess"} & imported
+    code = f"import sys, memory_cli.{module}; assert 'memory_cli.core.store_git' not in sys.modules"
     result = subprocess.run(
         [sys.executable, "-c", code], check=False, cwd=ENGINE, capture_output=True, text=True
     )
@@ -98,10 +109,10 @@ def test_check_stays_pure(module):
 
 
 def test_session_notices_does_not_import_mem():
-    tree = ast.parse((ENGINE / "session" / "notices.py").read_text(encoding="utf-8"))
+    tree = ast.parse((PACKAGE_DIR / "session" / "notices.py").read_text(encoding="utf-8"))
     imported = {a.name for n in ast.walk(tree) if isinstance(n, ast.Import) for a in n.names}
     imported |= {n.module for n in ast.walk(tree) if isinstance(n, ast.ImportFrom) and n.module}
-    assert "mem" not in imported
+    assert "memory_cli.mem" not in imported and "mem" not in imported
 
 
 def _trees() -> dict[str, ast.Module]:
@@ -114,10 +125,15 @@ def _imported_engine_modules(tree: ast.Module, own: str) -> set[str]:
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
             for alias in node.names:
-                found.update({alias.name, alias.name.split(".")[0]})
+                name = _relative(alias.name)
+                found.update({name, name.split(".")[0]})
         elif isinstance(node, ast.ImportFrom) and node.level == 0 and node.module:
-            found.update({node.module.split(".")[0], node.module})
-            found.update(f"{node.module}.{alias.name}" for alias in node.names)
+            if node.module == ROOT:  # `from memory_cli import mem`
+                found.update(alias.name for alias in node.names)
+                continue
+            module = _relative(node.module)
+            found.update({module.split(".")[0], module})
+            found.update(f"{module}.{alias.name}" for alias in node.names)
     return (found & MODULES) - {own}
 
 
@@ -231,7 +247,7 @@ def test_packages_are_planned_and_edges_frozen():
 
 
 # Engine modules a package may import besides its own and stdlib: its low-level dependencies and the
-# frozen edges to other features. `entry` is the top layer: it imports any package, and only `run` imports it. `core`, `memories`, `syntheses` and `notes` are base layers that any package may
+# frozen edges to other features. `entry` is the top layer: it imports any package, and only `__main__` imports it. `core`, `memories`, `syntheses` and `notes` are base layers that any package may
 # import: `core` imports only itself and the standard library, `memories` only those and `core`, `syntheses` those
 # and `memories`, `notes` those and `syntheses`; `memories` never imports `syntheses` or `notes`, and `syntheses`
 # never imports `notes` (the owner ruling that split the old `store`, ADR 0034).
@@ -264,7 +280,7 @@ PACKAGE_IMPORTERS = {
     "integrate": {"mem", "commands"},
     "digest": {"mem", "corroborate", "commands"},
     "session": {"mem", "commands"},
-    "entry": {"run"},
+    "entry": {"__main__"},
     "commands": {"mem"},
 }
 
@@ -297,9 +313,9 @@ def test_package_is_imported_only_by_its_importers():
         assert not extra, f"modules importing {package} that may not: {extra}"
 
 
-# Root modules: the entry points `mem` and `run`. No package may import them: a package that imports an entry
+# Root modules: the entry points `mem` and `__main__`. No package may import them: a package that imports an entry
 # point couples a feature to the launcher.
-ENTRY_MODULES = {"mem", "run"}
+ENTRY_MODULES = {"mem", "__main__"}
 
 
 def test_no_package_imports_the_entry_modules():
@@ -310,7 +326,7 @@ def test_no_package_imports_the_entry_modules():
         if name.split(".")[0] in PACKAGES
         for dep in deps & ENTRY_MODULES
     )
-    assert not extra, f"packages importing `mem` or `run`: {extra}"
+    assert not extra, f"packages importing `mem` or `__main__`: {extra}"
 
 
 def test_engine_uses_no_relative_imports():
@@ -339,7 +355,7 @@ def test_store_modules_import_the_defining_module_not_the_records_facade():
 def test_package_docstring_maps_every_module():
     """An agent reads a package's `__init__.py` docstring as its module map: one `` `name`: role`` line per module, none for a missing one."""
     problems = []
-    for init in sorted(ENGINE.glob("*/__init__.py")):
+    for init in sorted(PACKAGE_DIR.glob("*/__init__.py")):
         doc = ast.get_docstring(ast.parse(init.read_text(encoding="utf-8"))) or ""
         listed = set(re.findall(r"^`(\w+)`: \S", doc, re.MULTILINE))
         files = {p.stem for p in init.parent.glob("*.py")} - {"__init__"}

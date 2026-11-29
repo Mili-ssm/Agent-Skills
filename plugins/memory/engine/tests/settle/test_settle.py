@@ -7,17 +7,17 @@ import subprocess
 import time
 from unittest import mock
 
-import mem
 import pytest
-from commands import memory
-from core import jobs, store_git
-from entry import settle
-from memories import records
-from settle import verdicts as settle_verdicts
+from memory_cli import mem
+from memory_cli.commands import memory
+from memory_cli.core import jobs, store_git
+from memory_cli.entry import settle
+from memory_cli.memories import records
+from memory_cli.settle import verdicts as settle_verdicts
+from memory_cli.synthesize import pipeline as synth_pipeline
 from settle_world import supersede_all
 from support.fakes import claude as claude_fake
 from support.store import days_ago, gfolder, put
-from synthesize import pipeline as synth_pipeline
 
 # re-exported: pytest finds the fixture in this module by its name
 __all__ = ["gfolder"]

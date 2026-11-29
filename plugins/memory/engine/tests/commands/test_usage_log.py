@@ -1,7 +1,7 @@
 import json
 
-import mem
 from commands_world import NOTE, REL
+from memory_cli import mem
 from support.store import usage_log_path, write_note
 
 TIMESTAMP_LEN = 20

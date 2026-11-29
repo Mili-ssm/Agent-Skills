@@ -6,10 +6,6 @@ from pathlib import Path
 from typing import TypedDict, Unpack
 
 import pytest
-from commands.common import data_dir
-from core import jobs
-from corroborate import digest as corroborate_digest
-from corroborate import run as corroborate_run
 from corroborate_world import (
     DG_LESSONS,
     DG_TOPIC,
@@ -21,8 +17,12 @@ from corroborate_world import (
     snapshot,
     w,
 )
-from digest import lessons as digest_module
-from memories import records
+from memory_cli.commands.common import data_dir
+from memory_cli.core import jobs
+from memory_cli.corroborate import digest as corroborate_digest
+from memory_cli.corroborate import run as corroborate_run
+from memory_cli.digest import lessons as digest_module
+from memory_cli.memories import records
 
 pytestmark = pytest.mark.slow
 

@@ -8,12 +8,12 @@ import subprocess
 import sys
 from pathlib import Path
 
-import mem
 import pytest
-from core import headless
-from entry import split_auto
+from memory_cli import mem
+from memory_cli.core import headless
+from memory_cli.entry import split_auto
+from memory_cli.synthesize import pipeline as sp
 from split_world import world  # ruff: ignore[unused-import]
-from synthesize import pipeline as sp
 
 pytestmark = pytest.mark.slow
 
@@ -267,11 +267,11 @@ def prepared_file(root, body, tmp_path):
 def crash_apply(root, file, group):
     """A real `--apply` killed mid-write: leaves a pending `.split-recovery` journal."""
     code = (
-        "import os, sys\nfrom core import safe_io\nimport mem\nold = safe_io.replace_file\nn = 0\n"
+        "import os, sys\nfrom memory_cli.core import safe_io\nfrom memory_cli import mem\nold = safe_io.replace_file\nn = 0\n"
         "def replace(*a, **kw):\n global n\n n += 1\n if n == 3: os._exit(77)\n return old(*a, **kw)\n"
         "safe_io.replace_file = replace\nsys.exit(mem.main(sys.argv[1:]))\n"
     )
-    engine = Path(mem.__file__).parent
+    engine = Path(mem.__file__).parent.parent
     result = subprocess.run(
         [
             sys.executable,

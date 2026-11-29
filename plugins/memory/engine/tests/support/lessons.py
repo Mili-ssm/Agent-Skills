@@ -3,9 +3,9 @@ import os
 import subprocess
 from pathlib import Path
 
-import mem
 import pytest
-from memories import records, rules
+from memory_cli import mem
+from memory_cli.memories import records, rules
 
 K1, K2 = "0123456789ab", "ba9876543210"
 # Lessons are limited by characters only. A short form of LONG characters makes a line of 132 characters

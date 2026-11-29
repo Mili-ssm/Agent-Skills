@@ -1,10 +1,10 @@
 from pathlib import Path
 
-import mem
-from notes.note import Note
-from notes.split_candidates import find_candidates
-from syntheses.document import Section, Synthesis
-from synthesize.run import topics_without_synthesis
+from memory_cli import mem
+from memory_cli.notes.note import Note
+from memory_cli.notes.split_candidates import find_candidates
+from memory_cli.syntheses.document import Section, Synthesis
+from memory_cli.synthesize.run import topics_without_synthesis
 
 FIVE = 5
 TOPICS = {"root": {}, "child": {"parent": "root"}, "deep": {"parent": "child"}, "other": {}}

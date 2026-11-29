@@ -7,7 +7,7 @@ import subprocess
 import time
 
 import pytest
-from session import handoff
+from memory_cli.session import handoff
 from support.paths import PLUGIN
 
 pytestmark = pytest.mark.slow

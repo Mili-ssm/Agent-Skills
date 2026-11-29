@@ -8,9 +8,9 @@ import time
 from pathlib import Path
 
 import pytest
-from capture import state as capture_state
-from core import jobs
-from entry import capture as capture_entry
+from memory_cli.capture import state as capture_state
+from memory_cli.core import jobs
+from memory_cli.entry import capture as capture_entry
 
 OFFSET = 42
 PRIVATE_FILE = 0o600
@@ -127,10 +127,10 @@ def test_failure_line_survives_a_malformed_at(tmp_path):
 
 @pytest.mark.slow
 def test_capture_state_imports_without_yaml_records_or_capture_extract():
-    engine = str(Path(capture_state.__file__).parent.parent)
+    engine = str(Path(capture_state.__file__).parent.parent.parent)
     code = (
-        "import sys\nfor n in ('yaml', 'memories', 'notes', 'capture.extract'):\n    sys.modules[n] = None\n"
-        f"sys.path.insert(0, {engine!r})\nfrom capture import state\n"
+        "import sys\nfor n in ('yaml', 'memory_cli.memories', 'memory_cli.notes', 'memory_cli.capture.extract'):\n    sys.modules[n] = None\n"
+        f"sys.path.insert(0, {engine!r})\nfrom memory_cli.capture import state\n"
     )
     done = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=False)
     assert done.returncode == 0, done.stderr

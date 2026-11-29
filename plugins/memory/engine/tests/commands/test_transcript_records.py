@@ -4,10 +4,10 @@ import datetime
 import subprocess
 from dataclasses import replace
 
-import mem
 import pytest
-from commands import curate
-from memories import records
+from memory_cli import mem
+from memory_cli.commands import curate
+from memory_cli.memories import records
 
 EXIT_USAGE = 2
 EXIT_DUPLICATE = 3

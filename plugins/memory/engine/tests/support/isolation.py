@@ -5,7 +5,7 @@ from __future__ import annotations
 import os
 from typing import TYPE_CHECKING
 
-from entry.settle import SESSION_VARS
+from memory_cli.entry.settle import SESSION_VARS
 
 if TYPE_CHECKING:
     import pytest

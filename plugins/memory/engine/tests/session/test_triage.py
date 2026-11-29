@@ -4,11 +4,11 @@ import os
 from pathlib import Path
 from types import SimpleNamespace
 
-import mem
 import pytest
-from commands import hooks
-from core import safe_io
-from memories import records
+from memory_cli import mem
+from memory_cli.commands import hooks
+from memory_cli.core import safe_io
+from memory_cli.memories import records
 
 TODAY = datetime.date.today()
 CLAIM = "Zebra caches expire silently under load."

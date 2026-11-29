@@ -7,6 +7,7 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 ### Changed
 
 - `mem diagnostics` reports `plugin_path` and `hooks.manifest` as `null` when the engine runs without the plugin's hook files, and `mem install-command` refuses (exit 2) to create launchers outside a plugin; `--remove` still cleans up old launchers. Preparation for the standalone `memory-cli` package (ADR 0043); no change inside an installed plugin.
+- Internal refactor: the engine is now the `memory_cli` import package and builds as the `memory-cli` wheel (ADR 0043); background jobs start their children with `python -m memory_cli` from the running installation. No change for plugin users: the `bin/` launchers and commands are the same.
 
 ## [0.23.0] - 2026-11-29
 

@@ -40,8 +40,8 @@ ENGINE = EVALS.parent / "engine"
 sys.path.insert(0, str(ENGINE))
 sys.path.insert(0, str(EVALS))
 import trial_env
-from core import auto_state, jobs
-from entry import auto, split_auto
+from memory_cli.core import auto_state, jobs
+from memory_cli.entry import auto, split_auto
 
 SCENARIOS = ("integrate", "split", "interrupt", "budget")
 OPTION = "CLAUDE_PLUGIN_OPTION_AUTO_CURATION"

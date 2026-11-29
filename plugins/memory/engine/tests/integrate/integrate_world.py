@@ -9,11 +9,11 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, NamedTuple
 
 import pytest
-from entry import integrate as entry
-from integrate import state as run_state
 from integrate_store import (  # ruff: ignore[unused-import]  (a fixture)
     store_with_part,
 )
+from memory_cli.entry import integrate as entry
+from memory_cli.integrate import state as run_state
 from support.fakes import claude as claude_fake
 
 if TYPE_CHECKING:

@@ -1,7 +1,7 @@
 import datetime
 
 import pytest
-from syntheses.edit import append_section, append_text
+from memory_cli.syntheses.edit import append_section, append_text
 
 OLD = "First sentence. [a](../knowledge/d/a.md)\n\nSources: [a](../knowledge/d/a.md)"
 NEW = "Second. [b](../knowledge/d/b.md)\n\nSources: [b](../knowledge/d/b.md)"

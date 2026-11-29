@@ -13,8 +13,8 @@ ENGINE = PLUGIN / "engine"
 sys.path.insert(0, str(ENGINE))
 sys.path.insert(0, str(HERE.parent))
 import trial_env
-from notes.note import split_frontmatter
-from syntheses import units
+from memory_cli.notes.note import split_frontmatter
+from memory_cli.syntheses import units
 
 MOVES = 5
 SEED = json.loads((HERE / "seed.json").read_text())
@@ -50,7 +50,7 @@ def build_store(work, existing, body=None, claims=None):
     with a generic sentence that stays and specific ones that move)."""
     root = work / ("existing" if existing else "new")
     shutil.copytree(ENGINE / "tests/fixtures/valid", root)
-    shutil.copytree(ENGINE / "templates", root / "templates")
+    shutil.copytree(ENGINE / "memory_cli" / "templates", root / "templates")
     (root / "mem-store.yaml").write_text("format: 1\n")
     folder = root / "knowledge/computing"
     folder.mkdir(parents=True, exist_ok=True)

@@ -2,8 +2,8 @@ import datetime
 import io
 from pathlib import Path
 
-import mem
 import pytest
+from memory_cli import mem
 
 TODAY = datetime.date(2026, 11, 17)
 

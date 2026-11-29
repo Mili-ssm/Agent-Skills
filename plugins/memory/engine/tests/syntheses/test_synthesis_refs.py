@@ -3,10 +3,10 @@
 import string
 from pathlib import Path
 
-import mem
 import pytest
-from notes import note as note_files
-from syntheses import document, edit, units
+from memory_cli import mem
+from memory_cli.notes import note as note_files
+from memory_cli.syntheses import document, edit, units
 
 USAGE_EXIT = 2
 GAMMA_UNITS = 2

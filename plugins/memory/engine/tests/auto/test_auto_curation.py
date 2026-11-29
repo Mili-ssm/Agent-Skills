@@ -10,15 +10,15 @@ import time
 from pathlib import Path
 from types import SimpleNamespace
 
-import mem
 import pytest
-from commands import hooks
-from core import auto_state, jobs
-from entry import auto as auto_entry
+from memory_cli import mem
+from memory_cli.commands import hooks
+from memory_cli.core import auto_state, jobs
+from memory_cli.entry import auto as auto_entry
+from memory_cli.synthesize import pipeline as sp
 from support.launch import dispatch_mem, mem_run, run_entry, unique_run_folders
 from support.markers import needs_uv
 from support.paths import PLUGIN
-from synthesize import pipeline as sp
 
 PRIVATE_MODE = 0o700
 RETRY_CALLS = 2  # the failed run's integration, then the retry
@@ -551,7 +551,7 @@ def test_the_loop_starts_no_step_without_budget_left(monkeypatch, tmp_path):
 
 
 def _auto_module():
-    return importlib.import_module("entry.auto")
+    return importlib.import_module("memory_cli.entry.auto")
 
 
 @pytest.fixture(autouse=True)

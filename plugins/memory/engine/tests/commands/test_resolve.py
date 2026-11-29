@@ -1,9 +1,9 @@
 import json
 
-import mem
-from commands import common, read
-from notes import check as check_rules
-from notes import note as notes_mod
+from memory_cli import mem
+from memory_cli.commands import common, read
+from memory_cli.notes import check as check_rules
+from memory_cli.notes import note as notes_mod
 from support.store import add, usage_log_path, write_note
 
 LIT = "literature/computing/2017-vaswani-attention.md"

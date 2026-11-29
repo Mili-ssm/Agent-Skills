@@ -8,18 +8,18 @@ import os
 import subprocess
 from pathlib import Path
 
-import mem
 import pytest
-from core import auto_state, jobs
-from entry import integrate as entry
-from integrate import state as run_state
 from integrate_store import LONG_AGO
 from integrate_world import (  # ruff: ignore[unused-import]  (a fixture)
     flag_values,
     store_with_part,
     world,
 )
-from synthesize import run as synth_run
+from memory_cli import mem
+from memory_cli.core import auto_state, jobs
+from memory_cli.entry import integrate as entry
+from memory_cli.integrate import state as run_state
+from memory_cli.synthesize import run as synth_run
 
 pytestmark = pytest.mark.slow
 

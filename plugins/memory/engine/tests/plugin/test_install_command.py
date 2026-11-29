@@ -8,9 +8,10 @@ import shutil
 import subprocess
 from pathlib import Path
 
-import mem
 import pytest
-from commands import hooks, install
+from memory_cli import mem
+from memory_cli.commands import hooks, install
+from memory_cli.core import resources
 from support.paths import PLUGIN
 
 EXEC_MODE = 0o755
@@ -85,7 +86,7 @@ def test_a_foreign_file_blocks_only_its_own_launcher(tmp_path, home):
 
 
 def test_every_mem_command_the_agents_and_skills_name_gets_a_launcher():
-    root = install.plugin_root()
+    root = PLUGIN
     text = "".join(
         p.read_text(encoding="utf-8")
         for p in [*(root / "agents").glob("*.md"), *(root / "skills").rglob("*")]
@@ -107,7 +108,7 @@ def test_remove_deletes_our_launcher_and_is_idempotent(tmp_path, home):
 def test_each_launcher_runs_its_own_plugin_command(tmp_path, home, monkeypatch):
     root = tmp_path / "root"
     _fake_plugin(root, "p")
-    monkeypatch.setattr(install, "plugin_root", lambda: root)
+    monkeypatch.setattr(resources, "plugin_root", lambda: root)
     assert _install(tmp_path / "bin") == 0
     for name in install.LAUNCHERS:
         assert _run_launcher(tmp_path / "bin" / name, home, tmp_path).stdout == f"{name}:p:a b\n"
@@ -124,7 +125,7 @@ def test_launcher_follows_the_record_then_the_embedded_root_then_fails(
     embedded, recorded = tmp_path / "embedded", tmp_path / name
     _fake_plugin(embedded, "embedded")
     _fake_plugin(recorded, "recorded")
-    monkeypatch.setattr(install, "plugin_root", lambda: embedded)
+    monkeypatch.setattr(resources, "plugin_root", lambda: embedded)
     assert _install(tmp_path / "bin") == 0
     launcher = tmp_path / "bin" / "mem"
     (tmp_path / "data").mkdir()
@@ -161,7 +162,7 @@ def test_launcher_reads_the_record_from_xdg_state_without_mem_data(tmp_path, hom
 def test_record_root_writes_once_and_skips_a_symlink(tmp_path, home, monkeypatch):
     record = tmp_path / "data" / install.RECORD_NAME
     install.record_root()
-    assert record.read_text() == str(install.plugin_root())
+    assert record.read_text() == str(PLUGIN)
     ino = record.stat().st_ino
     install.record_root()
     assert record.stat().st_ino == ino  # unchanged content: not rewritten
@@ -198,7 +199,7 @@ def _run_guarded(launcher: Path, home: Path, tmp_path: Path):
 def test_launcher_skips_a_candidate_that_loops_back_to_itself(tmp_path, home, monkeypatch):
     root = tmp_path / "root"
     (root / "bin").mkdir(parents=True)
-    monkeypatch.setattr(install, "plugin_root", lambda: root)
+    monkeypatch.setattr(resources, "plugin_root", lambda: root)
     assert _install(tmp_path / "bin") == 0
     launcher = tmp_path / "bin" / "mem"
     (root / "bin" / "mem").symlink_to(launcher)  # same file as the running launcher
@@ -228,7 +229,7 @@ def _codex_text(monkeypatch, capsys) -> str:
 
 def test_codex_hint_only_for_codex_without_a_launcher(tmp_path, home, monkeypatch, capsys):
     monkeypatch.setenv("MEM_HOST", "codex")
-    root = install.plugin_root()
+    root = PLUGIN
     mem_cmd = shlex.quote(f"{root}/bin/mem")
     hint = f"memory: mem is not installed as a command; run it as {mem_cmd}, or install it once: {mem_cmd} install-command"
     assert hint in _codex_text(monkeypatch, capsys)

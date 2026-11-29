@@ -1,8 +1,8 @@
-import mem
 import pytest
-from notes import check as check_rules
-from notes import index as index_files
-from notes import note as note_files
+from memory_cli import mem
+from memory_cli.notes import check as check_rules
+from memory_cli.notes import index as index_files
+from memory_cli.notes import note as note_files
 from notes_world import has, know, lit
 
 TWO_ROWS = 2  # a note filed under two topics is listed twice

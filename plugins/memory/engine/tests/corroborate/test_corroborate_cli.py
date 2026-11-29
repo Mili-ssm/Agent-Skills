@@ -6,11 +6,6 @@ import shutil
 import sys
 
 import pytest
-from core import jobs
-from corroborate import cli as corroborate_cli
-from corroborate import digest as corroborate_digest
-from corroborate import reword as corroborate_reword
-from corroborate import run as corroborate_run
 from corroborate_world import (
     CORR,
     NARROW,
@@ -29,6 +24,11 @@ from corroborate_world import (
     w,
     worse_one,
 )
+from memory_cli.core import jobs
+from memory_cli.corroborate import cli as corroborate_cli
+from memory_cli.corroborate import digest as corroborate_digest
+from memory_cli.corroborate import reword as corroborate_reword
+from memory_cli.corroborate import run as corroborate_run
 
 pytestmark = pytest.mark.slow
 

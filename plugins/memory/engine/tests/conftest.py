@@ -5,10 +5,10 @@ import tempfile
 from pathlib import Path
 
 import pytest
-from support.paths import ENGINE, FIXTURE
+from support.paths import ENGINE, FIXTURE, PACKAGE
 
-# Resolved on purpose: `pythonpath = ..` in pytest.ini keeps a literal `tests/..`, and engine modules derive
-# `bin/mem` from their own `__file__` (`corroborate/run.py`).
+# Resolved on purpose: `pythonpath = ..` in pytest.ini keeps a literal `tests/..`, and `core/resources.py` derives
+# the package and plugin folders from its own `__file__`.
 sys.path.insert(0, str(ENGINE))
 
 from support.isolation import drop_inherited_env
@@ -38,7 +38,7 @@ _CACHE_KEY = pytest.StashKey[str]()
 def hub_root(tmp_path: Path) -> Path:
     root = tmp_path / "hub"
     shutil.copytree(FIXTURE, root)
-    shutil.copytree(ENGINE / "templates", root / "templates")
+    shutil.copytree(PACKAGE / "templates", root / "templates")
     (root / "mem-store.yaml").write_text(
         "format: 1\n", encoding="utf-8"
     )  # the marker that makes a store writable
