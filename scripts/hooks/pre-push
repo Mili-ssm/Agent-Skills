@@ -28,8 +28,8 @@ run() {
 run "validate.py" python3 scripts/validate.py
 run "test suite" uv run --with pytest pytest scripts/tests -q
 run "studies suite" uv run --with pytest pytest docs/studies/scripts/tests -q
-# The fast tier: the known flakes sit in slow capture tests (the gate moves to the full suite once they are fixed)
-run "engine tests (fast tier)" uv run --with pytest --with pyyaml --with pytest-xdist pytest plugins/memory/engine/tests -q -n auto -m "not slow"
+# The full suite, slow tests included: the engine tests use a uv cache of their own per session (ADR 0040)
+run "engine tests" uv run --with pytest --with pyyaml --with pytest-xdist pytest plugins/memory/engine/tests -q -n auto
 run "mod tests" python3 scripts/affected_tests.py --only mods --run
 run "claude plugin validate" claude plugin validate .
 exit $status

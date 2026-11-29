@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-# validate, scripts suite, studies suite, engine fast tier, mod tests, plugin validate
+# validate, scripts suite, studies suite, engine suite, mod tests, plugin validate
 ORDER = ["python3", "uv", "uv", "uv", "python3", "claude"]
 HOOK = Path(__file__).resolve().parent.parent / "hooks" / "pre-push"
 

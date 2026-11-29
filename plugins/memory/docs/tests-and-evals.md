@@ -16,7 +16,7 @@ While editing, run only what the change affects (it maps changed files to suites
 python3 scripts/affected_tests.py --run
 ```
 
-The engine suite is the command above; add `-m "not slow"` for the fast tier (about 9 s against 70-80 s). Run a folder with `-n auto` too, for example `... pytest plugins/memory/engine/tests/settle -q -n auto`. The other suites: `uv run --with pytest pytest scripts/tests -q`, `... docs/studies/scripts/tests -q`, and `claude plugin test plugins/tool-fold` or `plugins/plan-progress`. The pre-push hook runs all of them (engine fast tier).
+The engine suite is the command above; add `-m "not slow"` for the fast tier (about 9 s against 70-80 s). Run a folder with `-n auto` too, for example `... pytest plugins/memory/engine/tests/settle -q -n auto`. The other suites: `uv run --with pytest pytest scripts/tests -q`, `... docs/studies/scripts/tests -q`, and `claude plugin test plugins/tool-fold` or `plugins/plan-progress`. The pre-push hook runs all of them (the full engine suite). Each pytest session gets its own uv cache, removed at its end, so a fast-tier test must not launch `bin/mem` or `uv`: it runs the entry in process (`tests/support/launch.py`) or is marked `slow`.
 
 - **Layout** ([ADR 0041](../../../docs/adr/0041-engine-tests-have-a-support-package-an-import-rule-and-in-process-launchers.md)): a test folder per engine package under `engine/tests/<pkg>/`, and a `tests/<feature>/` folder for each `entry/<feature>.py`; no `__init__.py` in test folders, and test file names stay unique across the suite.
 - **Markers** ([ADR 0040](../../../docs/adr/0040-test-suites-are-managed-for-cost-and-selective-runs.md)): `slow` marks a test that spawns an interpreter or takes 1 s or more; unmarked tests are the fast tier.
