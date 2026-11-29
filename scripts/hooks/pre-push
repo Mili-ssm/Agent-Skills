@@ -3,6 +3,17 @@
 # Runs the repo checks before a push; a tool that is not installed is skipped, not failed.
 cd "${0%/*}/../.." || exit 1
 
+# Run directly as git's hook (pre-commit already skips them), a push that only deletes refs has nothing to check.
+if [ -z "${PRE_COMMIT:-}" ] && [ ! -t 0 ]; then
+    seen=0
+    pushed=0
+    while read -r _local_ref local_sha _remote_ref _remote_sha || [ -n "$_local_ref" ]; do
+        seen=1
+        case $local_sha in "" | *[!0]*) pushed=1 ;; esac
+    done
+    [ "$seen" = 1 ] && [ "$pushed" = 0 ] && exit 0
+fi
+
 # Inside a linked worktree git exports GIT_DIR and friends to hooks: a test running raw git would write to the pushed branch.
 for name in $(env | sed -n 's/^\(GIT_[A-Za-z0-9_]*\)=.*/\1/p'); do unset "$name"; done
 # /tmp has a quota on this machine

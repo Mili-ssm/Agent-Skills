@@ -75,8 +75,8 @@ def test_memories_listing_hides_it_and_the_flag_shows_it(both, capsys):
     out = capsys.readouterr().out
     assert e.handle in out and q.handle not in out
     assert mem.main(["memories", "--global", "--quarantine"]) == 0
-    lines = capsys.readouterr().out.strip().splitlines()
-    assert len(lines) == 1 and q.handle in lines[0] and "quarantine" in lines[0]
+    out = capsys.readouterr().out
+    assert out.count("### m:") == 1 and f"### m:{q.handle}" in out and " · quarantine" in out
 
 
 def test_remember_hint_does_not_show_it(both, capsys):
@@ -215,6 +215,6 @@ def test_quarantine_listing_hides_a_forgotten_record(both, capsys):
     assert mem.main(["forget", "--global", q.handle]) == 0
     capsys.readouterr()
     assert mem.main(["memories", "--global", "--quarantine"]) == 0
-    assert not capsys.readouterr().out.strip()
+    assert capsys.readouterr().out.strip() == "0 memories"
     assert mem.main(["memories", "--global", "--quarantine", "--dead"]) == 0
     assert q.handle in capsys.readouterr().out

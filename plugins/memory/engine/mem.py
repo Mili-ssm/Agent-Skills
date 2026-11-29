@@ -734,15 +734,7 @@ def _parser_add_memories(sub: Any) -> None:
     curate_scope.add_argument(
         "--global", dest="is_global", action="store_true", help="the global memories only"
     )
-    memories_parser.add_argument("--kind", choices=records.KINDS)
-    memories_parser.add_argument(
-        "--quarantine",
-        action="store_true",
-        help="only the global lessons in quarantine (not shown anywhere else until corroborated)",
-    )
-    memories_parser.add_argument(
-        "--dead", action="store_true", help="also list refuted, superseded, forgotten and expired"
-    )
+    memory.add_memories_arguments(memories_parser)
     memories_parser.set_defaults(func=memory.cmd_memories)
     rules_parser = sub.add_parser(
         "rules", help="print the rules that load at session start; --more lists the rest"
