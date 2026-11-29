@@ -73,23 +73,22 @@ def test_broken_relative_link(hub_root):
     )
 
 
-def test_link_anchor_and_external_ok(hub_root):
+@pytest.mark.parametrize(
+    "appended",
+    [
+        pytest.param(
+            "\n[a](../../literature/computing/2017-vaswani-attention.md#tl-dr)\n[b](https://x.org)\n",
+            id="test_link_anchor_and_external_ok",
+        ),
+        pytest.param(
+            "\n`[t](nope.md)` and ``a ` [t](nope.md)``\n\n```\n[t](nope.md)\n```\n",
+            id="test_links_in_code_are_ignored",
+        ),
+    ],
+)
+def test_no_broken_link_reported(hub_root, appended):
     path = know(hub_root)
-    path.write_text(
-        path.read_text(encoding="utf-8")
-        + "\n[a](../../literature/computing/2017-vaswani-attention.md#tl-dr)\n[b](https://x.org)\n",
-        encoding="utf-8",
-    )
-    assert not any("broken link" in p.message for p in check_rules.check(hub_root))
-
-
-def test_links_in_code_are_ignored(hub_root):
-    path = know(hub_root)
-    path.write_text(
-        path.read_text(encoding="utf-8")
-        + "\n`[t](nope.md)` and ``a ` [t](nope.md)``\n\n```\n[t](nope.md)\n```\n",
-        encoding="utf-8",
-    )
+    path.write_text(path.read_text(encoding="utf-8") + appended, encoding="utf-8")
     assert not any("broken link" in p.message for p in check_rules.check(hub_root))
 
 
@@ -111,8 +110,18 @@ def broken(root):
     return [p for p in check_rules.check(root) if "broken link" in p.message]
 
 
-def test_titled_link_to_missing_file(hub_root):
-    add_to_knowledge(hub_root, '\n[a](missing.md "title")\n')
+@pytest.mark.parametrize(
+    "appended",
+    [
+        pytest.param('\n[a](missing.md "title")\n', id="test_titled_link_to_missing_file"),
+        pytest.param(
+            "\nstray ` here\n\n[bad](nope.md)\n\nanother ` there\n",
+            id="test_stray_backticks_do_not_hide_links",
+        ),
+    ],
+)
+def test_exactly_one_broken_link(hub_root, appended):
+    add_to_knowledge(hub_root, appended)
     assert len(broken(hub_root)) == 1
 
 
@@ -128,11 +137,6 @@ def test_parenthesized_filename(hub_root):
     (hub_root / "knowledge" / "computing" / "g(1).md").write_text("x\n", encoding="utf-8")
     add_to_knowledge(hub_root, "\n[f](g(1).md)\n")
     assert broken(hub_root) == []
-
-
-def test_stray_backticks_do_not_hide_links(hub_root):
-    add_to_knowledge(hub_root, "\nstray ` here\n\n[bad](nope.md)\n\nanother ` there\n")
-    assert len(broken(hub_root)) == 1
 
 
 def test_line_number_after_multiline_fence(hub_root):
