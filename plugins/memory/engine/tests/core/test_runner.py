@@ -485,8 +485,15 @@ def test_codex_timeout_terminates_child_holding_pipe(tmp_path: Path) -> None:
     assert time.monotonic() - start < max_seconds
     pid = int(pidfile.read_text())
     status = Path(f"/proc/{pid}/stat")
-    try:
-        state = status.read_text(encoding="utf-8").split()[2]
-    except (FileNotFoundError, ProcessLookupError):
-        state = "gone"
+    # SIGKILL to the group is delivered asynchronously: under load the child can
+    # still read as running for a moment, so poll briefly instead of reading once
+    deadline = time.monotonic() + 2
+    while True:
+        try:
+            state = status.read_text(encoding="utf-8").split()[2]
+        except (FileNotFoundError, ProcessLookupError):
+            state = "gone"
+        if state in {"gone", "Z"} or time.monotonic() > deadline:
+            break
+        time.sleep(0.02)
     assert state in {"gone", "Z"}
