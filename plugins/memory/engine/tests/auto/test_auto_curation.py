@@ -593,6 +593,7 @@ def test_an_exception_after_a_session_still_records_what_was_spent(world, monkey
     monkeypatch.setenv("XDG_DATA_HOME", world.env["XDG_DATA_HOME"])
     monkeypatch.setenv(mod.OPTION, "true")
     monkeypatch.setenv("FAKE_CALLS", str(world.calls))
+    monkeypatch.setattr(subprocess, "run", dispatch_mem(subprocess.run))
     memories(world, 3)
     monkeypatch.setattr(
         mod, "topics_due", lambda *a: (_ for _ in ()).throw(RuntimeError("notes broke"))
