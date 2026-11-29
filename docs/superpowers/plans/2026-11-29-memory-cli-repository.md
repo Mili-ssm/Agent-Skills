@@ -27,13 +27,13 @@ Status: accepted 2026-11-29 ([ADR 0043](../../adr/0043-the-memory-engine-ships-a
 
 - [ ] GitHub Actions matrix: Ubuntu and macOS × Python 3.12 and 3.14, running the suite and the installed-wheel test outside the checkout.
 - [ ] The wheel test runs each background job end to end (settle, corroborate, capture) with a deterministic fake runner and asserts its log or state file appears.
-- [ ] Contention test: the plugin's frozen engine and the new CLI take the same `flock` lock files on one store; no lost write, never two holders. POSIX locking stays byte-for-byte.
+- [ ] Contention test: concurrent CLI processes on one store never hold a lock together and lose no write; a guard test pins the lock primitive (`fcntl.flock`) and the lock file paths, so the plugin's frozen copy and the CLI keep excluding each other. The real old-engine-versus-CLI pairing runs in the task 5 rehearsal (the child's CI must not fetch Agent-Skills).
 - **Check:** green matrix on a pushed branch; contention test passes 20 consecutive runs.
 
 ### Task 4 — Release pipeline and first publication
 
 - [ ] Child owns version, tags (`v*`), `CHANGELOG.md` and a release workflow: build once, test that artifact on the matrix, publish it through Trusted Publishing from a protected `pypi` environment.
-- [ ] Owner action: create the PyPI pending publisher for `memory-cli` (repository, workflow file, environment). Rehearse on TestPyPI first.
+- [ ] Owner action (PyPI account exists, 2026-11-29): pending publisher for `memory-cli` with owner `Mili-ssm`, repository `memory-cli`, workflow `release.yml`, environment `pypi`; the same on TestPyPI (a separate account) with environment `testpypi`. Rehearse on TestPyPI first.
 - [ ] Install rehearsal on Linux and macOS under a fresh user profile: install, new-shell discovery, upgrade over the previous candidate, uninstall preserving user data. The installer refuses, with one repair line, when a marker launcher from `mem install-command` occupies the target.
 - **Check:** `uv tool install memory-cli==<candidate>` from TestPyPI passes the rehearsal; publish to PyPI only after the owner's go.
 
