@@ -41,17 +41,27 @@ Status: accepted 2026-11-29 ([ADR 0043](../../adr/0043-the-memory-engine-ships-a
 
 ### Task 5 — Hosts resolve the installed CLI
 
-- [ ] The CLI reports its version and supported protocol revisions cheaply; hooks check the revision in-process (`--require-protocol N` on the commands they already run), not in an extra process.
-- [ ] Explicit setup records the absolute executable in user configuration; the old plugin-root selector (`hooks.py` rewriting `plugin-root`) no longer decides the executable. Operations needing manifests or agents receive the host root explicitly.
-- [ ] Missing or incompatible CLI: the session starts, hooks print one visible repair line, capture hooks leave a pending-capture marker instead of failing silently, `subagent-start.sh` stops advertising a dead path.
-- [ ] Cutover: setup removes marker launchers, preserves foreign executables, then installs. Rehearse on a disposable store with an old Codex plugin still active, alternating terminal, Claude and Codex with different `PATH`s.
-- **Check:** session-start p95 ≤ 0.5 s with the check enabled; the missing, old, foreign and incompatible cases of the spec pass; all three entry routes report the same executable and store.
+Design (2026-11-29). Every hook already reaches the engine through `plugins/memory/bin/*`, so those launchers become the adapter and the hooks barely change.
+
+| Part | Decision |
+|---|---|
+| Resolution | Each `bin/` launcher looks for the installed console script of its own name: `$MEM_CLI_BIN` (a folder), then uv's tool bin folder (`$UV_TOOL_BIN_DIR`, else `$XDG_BIN_HOME`, else `~/.local/bin`), then `PATH`; it skips its own folder and any file carrying the `agent-memory launcher` marker (those launchers exec the plugin and would loop). No extra process, so the session-start cost stays flat |
+| Environment | The launcher execs the CLI with `MEM_PLUGIN_ROOT=<plugin folder>` (manifests, `skills/…/SKILL.md`, `--plugin-dir`) and `MEM_REQUIRE_PROTOCOL=1` |
+| Protocol | Revision 1 is the command surface of `memory-cli` 0.1.0, which ignores the variable and is revision 1 by definition. From 0.2.0, `mem protocol` prints `{"version", "protocols"}`, and any entry point started with `MEM_REQUIRE_PROTOCOL=N` outside its set prints one line (required, available, repair command) and exits 78 |
+| Missing CLI | Task 5: fall back to the bundled engine, and the session-start index prints one line recommending the install. Task 6: the launcher prints the repair line and exits 127; the session starts. Uncaptured sessions are read later by the session-start sweep, so no pending-capture marker is needed |
+| Old launchers | `mem install-command` stops creating launchers from 0.2.0 (`uv tool install memory-cli` replaces it); `--remove` stays. Cutover: `uvx --from memory-cli mem install-command --remove && uv tool install memory-cli` (foreign files are kept: `--remove` deletes only marker files) |
+| Dropped (YAGNI) | A recorded executable path and a `mem setup` command: the uv default folder covers GUI hosts. Revisit if a host cannot find a tool folder set only in a shell profile |
+
+- [ ] `memory-cli` 0.2.0: `MEM_PLUGIN_ROOT` honoured by `resources.plugin_root()`; `mem protocol` and the `MEM_REQUIRE_PROTOCOL` check; `install-command` without `--remove` refuses with the uv command; released through `release.yml`.
+- [ ] Plugin adapters: `bin/*` resolve and exec the installed CLI with fallback; `session-index.sh` prints the install line when it ran the fallback; tests cover resolution order, marker skip (no loop), foreign `mem` kept, `MEM_PLUGIN_ROOT` and protocol variables passed, protocol refusal surfaced.
+- **Check:** the session-start index hook on the real store with the installed CLI has p95 no worse than with the bundled engine and ≤ 0.5 s (20 runs each); hooks run with a `PATH` lacking `~/.local/bin` still reach the CLI; terminal, Claude and Codex report the same executable and store (`mem diagnostics`).
 
 ### Task 6 — Retire the bundled engine
 
-- [ ] One reviewed plugin release removes `plugins/memory/engine/`, the source-relative launchers and obsolete parent test and release paths; `scripts/affected_tests.py`, `scripts/hooks/pre-push` and `validate.py` release scopes follow; parent tests pin a released CLI.
-- [ ] Rollback: the previous plugin and the last known-compatible CLI pair restore a working install; existing notes stay readable.
-- **Check:** installed Claude and Codex sessions pass the spec's release gates from released artifacts.
+- [ ] Remove `plugins/memory/engine/` and the launchers' fallback; host tests (`tests/plugin/`, eval harness tests) move to `plugins/memory/tests/` and run against a pinned released CLI (`uv run --with memory-cli==X.Y.Z`); `scripts/affected_tests.py`, `scripts/hooks/pre-push`, `validate.py`, `pyrightconfig.json`, Ruff config, `CLAUDE.md` commands and plugin docs follow.
+- [ ] Plugin CHANGELOG migration note (breaking: the CLI must be installed); README install steps; the owner's own cutover on this machine.
+- [ ] Rollback: the previous plugin release still bundles the engine, so pinning it restores a working install; notes stay readable (no store format change).
+- **Check:** a fresh clone passes `validate.py`, the host tests and the pre-push hook; installed Claude and Codex sessions start, index and capture through the installed CLI.
 
 ## Kill criteria
 
