@@ -4,6 +4,10 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 
 ## [Unreleased]
 
+### Fixed
+
+- The progress card ignores fenced Markdown examples and refreshes the remaining-work summary when tasks are renamed or reordered.
+
 ## [0.1.1] - 2026-11-19
 
 ### Changed
