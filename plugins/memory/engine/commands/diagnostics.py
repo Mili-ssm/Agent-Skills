@@ -57,6 +57,9 @@ def cmd_diagnostics(args: Any) -> int:
     if host not in {"codex", "claude"}:
         host = "unknown"
     manifest = PLUGIN / "hooks" / ("codex.json" if host == "codex" else "hooks.json")
+    plugin_present = any(
+        (PLUGIN / "hooks" / name).is_file() for name in ("codex.json", "hooks.json")
+    )
     configured: dict[str, bool] = {}
     if host != "unknown":
         try:
@@ -83,10 +86,10 @@ def cmd_diagnostics(args: Any) -> int:
     }
     root = config.resolve_store(args.root, env)
     result = {
-        "plugin_path": str(PLUGIN),
+        "plugin_path": str(PLUGIN) if plugin_present else None,
         "host": host,
         "hooks": {
-            "manifest": str(manifest) if host != "unknown" else None,
+            "manifest": str(manifest) if host != "unknown" and manifest.is_file() else None,
             "configured": configured,
             "trust": "unknown",
             "last_observed": _last_hook(common.data_dir(env), host),

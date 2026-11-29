@@ -4,6 +4,10 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 
 ## [Unreleased]
 
+### Changed
+
+- `mem diagnostics` reports `plugin_path` and `hooks.manifest` as `null` when the engine runs without the plugin's hook files, and `mem install-command` refuses (exit 2) to create launchers outside a plugin; `--remove` still cleans up old launchers. Preparation for the standalone `memory-cli` package (ADR 0043); no change inside an installed plugin.
+
 ## [0.23.0] - 2026-11-29
 
 ### Changed

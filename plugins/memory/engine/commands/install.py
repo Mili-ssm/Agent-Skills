@@ -129,6 +129,9 @@ def _warn_off_path(bin_dir: Path) -> None:
 
 
 def cmd_install_command(args: argparse.Namespace) -> int:
+    if not args.remove and not (plugin_root() / "bin").is_dir():
+        print("mem: install-command requires the plugin launchers", file=sys.stderr)
+        return 2
     bin_dir = Path(args.bin_dir).expanduser() if args.bin_dir else default_bin_dir()
     failed = sum(_one(bin_dir, name, args.remove) for name in LAUNCHERS)
     if not args.remove:
