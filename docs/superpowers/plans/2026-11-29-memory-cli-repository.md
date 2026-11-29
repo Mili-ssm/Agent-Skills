@@ -1,6 +1,6 @@
 # Independent Memory CLI repository and installation
 
-Status: accepted 2026-11-29 ([ADR 0043](../../adr/0043-the-memory-engine-ships-as-the-memory-cli-package.md)); tasks 1 and 2 done (2026-11-29; task 1 on branch `feat/memory-cli`, PR #267); next: task 3 (CI in the child).
+Status: accepted 2026-11-29 ([ADR 0043](../../adr/0043-the-memory-engine-ships-as-the-memory-cli-package.md)); tasks 1–3 done (2026-11-29; task 1 on branch `feat/memory-cli`, PR #267); next: task 4 (release pipeline; the owner has a PyPI account).
 
 **Goal.** One `mem` per user, installed with `uv tool install memory-cli` from PyPI, released from the public repository `Mili-ssm/memory-cli` independently of the Memory plugin. Claude and Codex resolve that installation through the protocol check of the [shared CLI spec](../specs/2026-11-29-shared-memory-cli.md); then the plugin drops its bundled engine.
 
@@ -25,9 +25,10 @@ Status: accepted 2026-11-29 ([ADR 0043](../../adr/0043-the-memory-engine-ships-a
 
 ### Task 3 — POSIX hardening and CI in the child
 
-- [ ] GitHub Actions matrix: Ubuntu and macOS × Python 3.12 and 3.14, running the suite and the installed-wheel test outside the checkout.
-- [ ] The wheel test runs each background job end to end (settle, corroborate, capture) with a deterministic fake runner and asserts its log or state file appears.
-- [ ] Contention test: concurrent CLI processes on one store never hold a lock together and lose no write; a guard test pins the lock primitive (`fcntl.flock`) and the lock file paths, so the plugin's frozen copy and the CLI keep excluding each other. The real old-engine-versus-CLI pairing runs in the task 5 rehearsal (the child's CI must not fetch Agent-Skills).
+- [x] GitHub Actions matrix: Ubuntu and macOS × Python 3.12 and 3.14, running the suite and the installed-wheel test outside the checkout.
+- [x] The wheel test runs each background job end to end (settle, corroborate, capture) with a deterministic fake runner and asserts its log or state file appears.
+- [x] Contention test: concurrent CLI processes on one store never hold a lock together and lose no write; a guard test pins the lock primitive (`fcntl.flock`) and the lock file paths, so the plugin's frozen copy and the CLI keep excluding each other. The real old-engine-versus-CLI pairing runs in the task 5 rehearsal (the child's CI must not fetch Agent-Skills).
+- **Done 2026-11-29:** [memory-cli#1](https://github.com/Mili-ssm/memory-cli/pull/1) (`bb502c2`): 7 jobs green (ubuntu and macOS × 3.12 and 3.14, lint, wheel per OS), 3,262 tests; lock and job tests 20 of 20 locally. Back-port candidate for the frozen plugin copy, not applied (critical fixes only, and unverified on a real macOS host): capture now resolves its work folder before building the session's permission rules (`/var` → `/private/var`).
 - **Check:** green matrix on a pushed branch; contention test passes 20 consecutive runs.
 
 ### Task 4 — Release pipeline and first publication
