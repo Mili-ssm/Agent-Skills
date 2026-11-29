@@ -45,12 +45,14 @@ Design (2026-11-29). Every hook already reaches the engine through `plugins/memo
 
 | Part | Decision |
 |---|---|
-| Resolution | Each `bin/` launcher looks for the installed console script of its own name: `$MEM_CLI_BIN` (a folder), then uv's tool bin folder (`$UV_TOOL_BIN_DIR`, else `$XDG_BIN_HOME`, else `~/.local/bin`), then `PATH`; it skips its own folder and any file carrying the `agent-memory launcher` marker (those launchers exec the plugin and would loop). No extra process, so the session-start cost stays flat |
+| Resolution | Each `bin/` launcher (one shared helper) looks for the installed console script of its own name: `$MEM_CLI_BIN` (a folder), then uv's tool bin folder (`$UV_TOOL_BIN_DIR`, else `$XDG_BIN_HOME`, else `~/.local/bin`), then `PATH`. It skips plugin `bin/` folders (a sibling `hooks/`), files carrying the `agent-memory launcher` marker (they exec the plugin and would loop) and scripts whose shebang interpreter is gone (a stale uv tool venv); `MEM_LAUNCHER_ACTIVE` guards against any remaining loop |
+| Verification | The first time a candidate is seen, or when it is newer than the cache, the launcher runs `<candidate> protocol` once and caches the verdict in `<state>/cli-check`; later starts cost only shell builtins. 0.1.0 (no `protocol` command) and foreign `mem` binaries are rejected |
 | Environment | The launcher execs the CLI with `MEM_PLUGIN_ROOT=<plugin folder>` (manifests, `skills/…/SKILL.md`, `--plugin-dir`) and `MEM_REQUIRE_PROTOCOL=1` |
-| Protocol | Revision 1 is the command surface of `memory-cli` 0.1.0, which ignores the variable and is revision 1 by definition. From 0.2.0, `mem protocol` prints `{"version", "protocols"}`, and any entry point started with `MEM_REQUIRE_PROTOCOL=N` outside its set prints one line (required, available, repair command) and exits 78 |
-| Missing CLI | Task 5: fall back to the bundled engine, and the session-start index prints one line recommending the install. Task 6: the launcher prints the repair line and exits 127; the session starts. Uncaptured sessions are read later by the session-start sweep, so no pending-capture marker is needed |
-| Old launchers | `mem install-command` stops creating launchers from 0.2.0 (`uv tool install memory-cli` replaces it); `--remove` stays. Cutover: `uvx --from memory-cli mem install-command --remove && uv tool install memory-cli` (foreign files are kept: `--remove` deletes only marker files) |
-| Dropped (YAGNI) | A recorded executable path and a `mem setup` command: the uv default folder covers GUI hosts. Revisit if a host cannot find a tool folder set only in a shell profile |
+| Protocol | Revision 1 starts with `memory-cli` 0.2.0: `mem protocol` prints `{"version", "protocols"}`, and any entry point started with `MEM_REQUIRE_PROTOCOL=N` outside its set prints one line (required, available, repair command) and exits 78. `plugin_root()` reads `MEM_PLUGIN_ROOT`, then the source tree, then the `<state>/plugin-root` record the session-start hook refreshes, so a bare `mem` run by an agent still finds the plugin |
+| Missing or rejected CLI | Hooks discard stderr, so the launcher writes one status line to `<state>/cli-status` and `session-index.sh` prints it in the session text. Task 5: then fall back to the bundled engine. Task 6: exit 127; the session still starts. Captures missed meanwhile are lost unless `auto_capture` is on (its sweep covers 7 days only) |
+| Old launchers | `mem install-command` stops creating launchers from 0.2.0 (`uv tool install memory-cli` replaces it); `--remove` deletes only marker files, reports foreign ones and exits 0. Cutover: `uvx --from memory-cli mem install-command --remove; uv tool install memory-cli` |
+| Dropped (YAGNI) | A recorded executable path and a `mem setup` command: the uv default folder covers GUI hosts, and `MEM_CLI_BIN` overrides. Revisit if a host cannot find a tool folder set only in a shell profile |
+| Pre-mortem 2026-11-29 | Amended above: stderr never reached the user, 0.1.0 passed as revision 1, the sweep claim was false, `--remove` stopped `&&` chains; loops through two plugin `bin/` folders and foreign `mem` binaries |
 
 - [ ] `memory-cli` 0.2.0: `MEM_PLUGIN_ROOT` honoured by `resources.plugin_root()`; `mem protocol` and the `MEM_REQUIRE_PROTOCOL` check; `install-command` without `--remove` refuses with the uv command; released through `release.yml`.
 - [ ] Plugin adapters: `bin/*` resolve and exec the installed CLI with fallback; `session-index.sh` prints the install line when it ran the fallback; tests cover resolution order, marker skip (no loop), foreign `mem` kept, `MEM_PLUGIN_ROOT` and protocol variables passed, protocol refusal surfaced.
@@ -58,9 +60,12 @@ Design (2026-11-29). Every hook already reaches the engine through `plugins/memo
 
 ### Task 6 — Retire the bundled engine
 
+Owner decision 2026-11-29: transition. Task 6 is prepared in a pull request and released 1–2 weeks after the task 5 plugin release, only if the hook log shows fallback or a missing CLI in under 20% of sessions.
+
+- [ ] Evals stop importing engine internals through `sys.path` and stop reading `engine/tests/fixtures/` (copy the fixtures they need); an eval-import smoke test joins the host tests.
 - [ ] Remove `plugins/memory/engine/` and the launchers' fallback; host tests (`tests/plugin/`, eval harness tests) move to `plugins/memory/tests/` and run against a pinned released CLI (`uv run --with memory-cli==X.Y.Z`); `scripts/affected_tests.py`, `scripts/hooks/pre-push`, `validate.py`, `pyrightconfig.json`, Ruff config, `CLAUDE.md` commands and plugin docs follow.
 - [ ] Plugin CHANGELOG migration note (breaking: the CLI must be installed); README install steps; the owner's own cutover on this machine.
-- [ ] Rollback: the previous plugin release still bundles the engine, so pinning it restores a working install; notes stay readable (no store format change).
+- [ ] Rollback: marketplace users follow `main`, so rollback is a revert release; the immediate fix for a user is `uv tool install memory-cli`. Notes stay readable (no store format change).
 - **Check:** a fresh clone passes `validate.py`, the host tests and the pre-push hook; installed Claude and Codex sessions start, index and capture through the installed CLI.
 
 ## Kill criteria
