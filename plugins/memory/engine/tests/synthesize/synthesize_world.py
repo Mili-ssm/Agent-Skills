@@ -1,11 +1,9 @@
-import io
-import subprocess
-import sys
 from types import SimpleNamespace
 
 import mem
 import pytest
 from support.fakes import claude as claude_fake
+from support.launch import run_entry
 from synthesize import backfill as sb
 from synthesize import pipeline as sp
 from synthesize import references as bf
@@ -34,14 +32,7 @@ def store(hub_root, tmp_path, monkeypatch):
     """The fixture store with a synthesis `attention` (parts Alpha, Beta, Gamma), and `sp.mem` run in process."""
 
     def fake_mem(root, env, *args, stdin=None):
-        out, err = io.StringIO(), io.StringIO()
-        old = sys.stdin, sys.stdout, sys.stderr
-        sys.stdin, sys.stdout, sys.stderr = io.StringIO(stdin or ""), out, err
-        try:
-            code = mem.main(["--root", str(root), *args])
-        finally:
-            sys.stdin, sys.stdout, sys.stderr = old
-        return subprocess.CompletedProcess(args, code, out.getvalue(), err.getvalue())
+        return run_entry(mem.main, ["--root", str(root), *args], stdin=stdin)
 
     monkeypatch.setattr(sp, "mem", fake_mem)
     assert (

@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING
 import mem
 import pytest
 from notes.note import split_frontmatter
+from support.launch import run_entry
 from syntheses import document, units
 
 if TYPE_CHECKING:
@@ -33,9 +34,8 @@ class Store:
     tmp: Path
 
     def mem(self, *argv: str) -> tuple[int, str, str]:
-        code = mem.main(["--root", str(self.root), *argv])
-        out = self.capsys.readouterr()
-        return code, out.out, out.err
+        done = run_entry(mem.main, ["--root", str(self.root), *argv])
+        return done.returncode, done.stdout, done.stderr
 
     def write(self, name: str, text: str) -> str:
         path = self.tmp / name

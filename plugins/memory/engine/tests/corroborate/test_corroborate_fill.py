@@ -49,6 +49,7 @@ from corroborate_world import (
     w,
 )
 from memories import records
+from support.launch import RUN_STAMP
 
 __all__ = ["w"]  # re-exported: pytest finds the fixture in this module by its name
 
@@ -863,7 +864,7 @@ def test_two_fill_runs_in_the_same_second_keep_separate_run_folders(w, monkeypat
     monkeypatch.setattr(
         corroborate_fill.time,
         "strftime",
-        lambda fmt, *a: "20260101-000000" if fmt == world.RUN_STAMP else real_strftime(fmt, *a),
+        lambda fmt, *a: "20260101-000000" if fmt == RUN_STAMP else real_strftime(fmt, *a),
     )
     answers(w, monkeypatch)
     assert auto(w)["written"] == 1

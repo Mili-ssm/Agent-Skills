@@ -1,17 +1,12 @@
 """`bin/mem-corroborate`: the pass that matches lessons by meaning, with a fake `claude` and invented lessons."""
 
-import contextlib
 import datetime
-import io
-import itertools
 import json
 import os
 import shutil
 import subprocess
 import sys
-import time
 from pathlib import Path
-from types import SimpleNamespace
 from typing import TypedDict, Unpack
 
 import pytest
@@ -20,7 +15,7 @@ from corroborate import decide as corroborate_decide
 from corroborate import reword as corroborate_reword
 from entry import corroborate
 from memories import records
-from support.launch import dispatch_mem
+from support.launch import dispatch_mem, run_entry, unique_run_folders
 from support.launch import mem_run as launch_mem_run
 from support.paths import PLUGIN
 
@@ -217,38 +212,11 @@ def run(w, *args, **options: Unpack[RunOptions]):
     return subprocess.run(argv, env=full, capture_output=True, text=True, timeout=300, check=False)
 
 
-RUN_STAMP = "%Y%m%d-%H%M%S"  # the run folder name in `corroborate.run`: second and process id
-
-
-def mem_run(*args, env=None, cwd=None, stdin=None):
-    """`bin/mem *args` in-process, with `env` (default: the test's environment) as the whole environment."""
-    return launch_mem_run(*args, env=env, cwd=cwd, stdin=stdin)
-
-
-_RUN_STAMPS = (
-    itertools.count()
-)  # one count for the whole process: a run folder name never repeats across tests
+mem_run = launch_mem_run  # a name of this module, so a test can spy on it
 
 
 def _mem_run_now(*args, **kw):  # looks `mem_run` up at call time, so a test can spy on it
     return mem_run(*args, **kw)
-
-
-def _unique_run_folders(patch):
-    """Runs of one process within a second would share a run folder (named by second and process id)."""
-    real_strftime = time.strftime
-    patch.setattr(
-        time,
-        "strftime",
-        lambda fmt, *a: (
-            real_strftime(fmt, *a) + (f"-{next(_RUN_STAMPS)}" if fmt == RUN_STAMP else "")
-        ),
-    )
-
-
-def _env_without_runner(argv):
-    """The environment to compare after a call; `--runner` pins `MEM_RUNNER` on purpose, so it is left out then."""
-    return {k: v for k, v in os.environ.items() if k != "MEM_RUNNER" or "--runner" not in argv}
 
 
 def run_main(w, *args, **options: Unpack[RunOptions]):
@@ -258,28 +226,15 @@ def run_main(w, *args, **options: Unpack[RunOptions]):
     assert options.get("corr") is None
     cmd = options.get("cmd", "run")
     argv = [cmd, *(["--claude", str(w.fake)] if options.get("claude", True) else []), *args]
-    out, err = io.StringIO(), io.StringIO()
+    env = {k: v for k, v in os.environ.items() if k != "MEM_PROJECT"}
+    env["FAKE_MODE"] = options.get("mode", "good")
+    env.update(options.get("env") or {})
     with pytest.MonkeyPatch.context() as patch:
-        current = os.environ.get("MEM_RUNNER")
-        patch.setenv("MEM_RUNNER", "")  # records the original state (absent or set) for the undo
-        if current is None:
-            patch.delenv("MEM_RUNNER")
-        else:
-            patch.setenv("MEM_RUNNER", current)
-        patch.delenv("MEM_PROJECT", raising=False)
-        patch.setenv("FAKE_MODE", options.get("mode", "good"))
-        for name, value in (options.get("env") or {}).items():
-            patch.setenv(name, value)
         patch.setattr(subprocess, "run", dispatch_mem(subprocess.run, _mem_run_now))
-        _unique_run_folders(patch)
-        before = _env_without_runner(argv)
-        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
-            try:
-                code = corroborate.main(argv)
-            except SystemExit as stop:  # argparse: the process would exit with this code
-                code = stop.code
-        assert _env_without_runner(argv) == before
-    return SimpleNamespace(returncode=code, stdout=out.getvalue(), stderr=err.getvalue())
+        unique_run_folders(patch)
+        return run_entry(
+            corroborate.main, argv, env=env, sets=("MEM_RUNNER",) if "--runner" in argv else ()
+        )
 
 
 def status(w):

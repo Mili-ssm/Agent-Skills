@@ -1,9 +1,6 @@
 """A settle store with a fake `claude`, and the calls both settle test files share: the run in-process through
 `settle.main` (the `mem` calls dispatched in-process too) or as a real `bin/mem-settle` process."""
 
-import contextlib
-import io
-import itertools
 import json
 import os
 import subprocess
@@ -17,7 +14,7 @@ import pytest
 from entry import settle
 from settle import state as settle_state
 from support.fakes import claude as claude_fake
-from support.launch import inprocess_mem
+from support.launch import inprocess_mem, run_entry, unique_run_folders
 from support.paths import PLUGIN
 from synthesize import pipeline
 
@@ -26,7 +23,6 @@ OLD, NEW = (
     "Use the build cache for every release build.",
     "Use the build cache for every release build today.",
 )
-RUN_STAMP = "%Y%m%d-%H%M%S"  # the run folder name in `entry/settle._open_job`
 
 
 def supersede_all(reason):
@@ -58,13 +54,7 @@ def put(folder, handle, claim, created):
 @pytest.fixture
 def world(tmp_path, monkeypatch):
     monkeypatch.setattr(pipeline, "mem", inprocess_mem)  # what `settle` looks up as `sp.mem`
-    # A run folder is named by second and process id: runs of one process within a second would share it.
-    real_strftime, runs = time.strftime, itertools.count()
-    monkeypatch.setattr(
-        settle.time,
-        "strftime",
-        lambda fmt, *a: real_strftime(fmt, *a) + (f"-{next(runs)}" if fmt == RUN_STAMP else ""),
-    )
+    unique_run_folders(monkeypatch)
     store = tmp_path / "store"
     assert mem.main(["init", str(store)]) == 0
     folder = store / "memories"
@@ -90,26 +80,8 @@ def seed(w, new=True):
 
 
 def settle_main(*argv):
-    """`settle.main(argv)` with its output captured; the process environment must come back unchanged. `--runner`
-    pins `MEM_RUNNER` on purpose: it is registered with a monkeypatch (and so restored) around the call, and the
-    environment is compared without it."""
-    out, err = io.StringIO(), io.StringIO()
-    with pytest.MonkeyPatch.context() as patch:
-        current = os.environ.get("MEM_RUNNER")
-        patch.setenv("MEM_RUNNER", "")  # records the original state (absent or set) for the undo
-        if current is None:
-            patch.delenv("MEM_RUNNER")
-        else:
-            patch.setenv("MEM_RUNNER", current)
-        before = dict(os.environ)
-        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
-            code = settle.main(list(argv))
-        if "--runner" not in argv:  # only the flag may change it
-            assert os.environ.get("MEM_RUNNER") == current
-        assert {k: v for k, v in os.environ.items() if k != "MEM_RUNNER"} == {
-            k: v for k, v in before.items() if k != "MEM_RUNNER"
-        }
-    return SimpleNamespace(returncode=code, stdout=out.getvalue(), stderr=err.getvalue())
+    """`settle.main(argv)` in-process; `--runner` pins `MEM_RUNNER` on purpose, so it may differ afterwards."""
+    return run_entry(settle.main, list(argv), sets=("MEM_RUNNER",) if "--runner" in argv else ())
 
 
 def settle_run(w, *args, mode="good", env=None):

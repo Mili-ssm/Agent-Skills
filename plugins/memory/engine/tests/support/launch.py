@@ -3,9 +3,11 @@
 
 import contextlib
 import io
+import itertools
 import os
 import subprocess
 import sys
+import time
 import traceback
 from collections.abc import Callable
 from pathlib import Path
@@ -14,19 +16,38 @@ import mem
 from support.paths import PLUGIN
 
 MEM = PLUGIN / "bin" / "mem"
+RUN_STAMP = "%Y%m%d-%H%M%S"  # the run folder name of the settle, corroborate and auto runs: second and process id
+_RUN_STAMPS = (
+    itertools.count()
+)  # one count for the whole process: a run folder name never repeats across tests
 
 
-def run_entry(
+def unique_run_folders(patch) -> None:
+    """Runs of one process within a second would share a run folder (named by second and process id): suffix each
+    stamp with a process-wide count. `patch` is the test's `MonkeyPatch`, which undoes it."""
+    real_strftime = time.strftime
+    patch.setattr(
+        time,
+        "strftime",
+        lambda fmt, *a: (
+            real_strftime(fmt, *a) + (f"-{next(_RUN_STAMPS)}" if fmt == RUN_STAMP else "")
+        ),
+    )
+
+
+def run_entry(  # ruff: ignore[too-many-arguments]  # the keywords mirror a process: env, cwd, stdin
     main: Callable[[list[str]], int | None],
     argv: list[str],
     *,
     env: dict | None = None,
     cwd: Path | None = None,
     stdin: str | None = None,
+    sets: tuple[str, ...] = (),
 ) -> subprocess.CompletedProcess[str]:
     """Run `main(argv)` as its process would: `env` (default: the current one) is the whole environment, `cwd` the
     working folder, `stdin` the standard input, and the output and the exit code come back. The environment and the
-    folder must be the same when `main` returns, and are restored after the call, also on an error."""
+    folder must be the same when `main` returns (but for the variables in `sets`, which the entry pins on purpose,
+    such as `MEM_RUNNER` for `--runner`), and are restored after the call, also on an error."""
     env = dict(os.environ if env is None else env)
     saved_env, saved_cwd, saved_stdin = dict(os.environ), Path.cwd(), sys.stdin
     folder = cwd or saved_cwd
@@ -48,7 +69,10 @@ def run_entry(
             except Exception:  # ruff: ignore[blind-except]  # a process prints the traceback to stderr and exits 1
                 traceback.print_exc()
                 code = 1
-        assert dict(os.environ) == env, "the entry changed the environment"
+        left = {k: v for k, v in os.environ.items() if k not in sets}
+        assert left == {k: v for k, v in env.items() if k not in sets}, (
+            "the entry changed the environment"
+        )
         assert Path.cwd() == folder.resolve(), "the entry changed the working folder"
     finally:
         sys.stdin = saved_stdin

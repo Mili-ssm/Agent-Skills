@@ -1,7 +1,6 @@
 """The automatic curation run: `bin/mem-auto`, its launch from the SessionEnd hook and the failure line."""
 
 import importlib
-import itertools
 import json
 import os
 import stat
@@ -16,7 +15,7 @@ import pytest
 from commands import hooks
 from core import auto_state, jobs
 from entry import auto as auto_entry
-from support.launch import dispatch_mem, mem_run, run_entry
+from support.launch import dispatch_mem, mem_run, run_entry, unique_run_folders
 from support.markers import needs_uv
 from support.paths import PLUGIN
 from synthesize import pipeline as sp
@@ -27,8 +26,6 @@ RETURN_LIMIT = 5  # seconds a hook may take to return: the run must be detached
 AUTO = [sys.executable, str(PLUGIN / "engine" / "run.py"), "--bin", "mem-auto"]
 SESSION_END = PLUGIN / "hooks" / "session-end.sh"
 
-RUN_STAMP = "%Y%m%d-%H%M%S"
-_RUN_STAMPS = itertools.count(1)
 
 FAKE = """#!/bin/sh
 echo call >> "$FAKE_CALLS"
@@ -42,15 +39,7 @@ fi
 
 @pytest.fixture(autouse=True)
 def _unique_run_folders(monkeypatch):
-    """Runs of one process within a second would share a run folder (named by second and process id)."""
-    real_strftime = time.strftime
-    monkeypatch.setattr(
-        time,
-        "strftime",
-        lambda fmt, *a: (
-            real_strftime(fmt, *a) + (f"-{next(_RUN_STAMPS)}" if fmt == RUN_STAMP else "")
-        ),
-    )
+    unique_run_folders(monkeypatch)
 
 
 @pytest.fixture
