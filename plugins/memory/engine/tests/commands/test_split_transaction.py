@@ -50,7 +50,7 @@ def test_interruption_and_recovery(tmp_path, monkeypatch):
     def fail(path, data, *args, **kwargs):
         nonlocal count
         count += 1
-        if count == 2:  # ruff: ignore[magic-value-comparison]
+        if count == 2:
             raise KeyboardInterrupt()
         return replace(path, data, *args, **kwargs)
 
@@ -86,7 +86,7 @@ def test_partial_rollback_is_retryable(tmp_path, monkeypatch):
     def interrupt(path, data, *args, **kwargs):
         nonlocal count
         count += 1
-        if count == 3:  # ruff: ignore[magic-value-comparison]
+        if count == 3:
             raise KeyboardInterrupt()
         return replace(path, data, *args, **kwargs)
 

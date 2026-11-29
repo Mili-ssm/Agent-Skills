@@ -83,7 +83,7 @@ def test_default_is_three_lines_with_forty_memories(proj):
     for i in range(40):
         write(proj, f"m{i:02d}", "y" * 300)
     lines = hooks.session_index(None, proj, None, TODAY).split("\n")
-    assert len(lines) == 3 and lines[0] == LINE1 + " This project: 40 memories."  # ruff: ignore[magic-value-comparison]
+    assert len(lines) == 3 and lines[0] == LINE1 + " This project: 40 memories."
 
 
 def test_order_observed_then_created_then_handle(proj):
@@ -105,19 +105,19 @@ def test_forty_memories_fit_and_count_the_rest(proj):
     for i in range(40):
         write(proj, f"m{i:02d}", "y" * 300, created="2026-11-01")
     text = hooks.session_index(None, proj, None, TODAY, limit=40)
-    assert len(text) <= 1500  # ruff: ignore[magic-value-comparison]
+    assert len(text) <= 1500
     lines = text.split("\n")
     assert lines[-1].startswith("  … and ")
     k = int(lines[-1].split()[2])
     listed = [ln for ln in lines if ln.startswith("  m:")]
-    assert k + len(listed) == 40 and k > 0  # ruff: ignore[magic-value-comparison]
+    assert k + len(listed) == 40 and k > 0
 
 
 def test_list_eight_of_twelve(proj):
     for i in range(12):
         write(proj, f"m{i:02d}", "short")
     lines = hooks.session_index(None, proj, None, TODAY, limit=8).split("\n")
-    assert len([ln for ln in lines if ln.startswith("  m:")]) == 8  # ruff: ignore[magic-value-comparison]
+    assert len([ln for ln in lines if ln.startswith("  m:")]) == 8
     assert lines[-1].startswith("  … and 4 more:")
 
 
@@ -152,7 +152,7 @@ def test_list_option_appends_the_listing(proj, capsys):
     write(proj, "a", "A.")
     assert mem.main(["session-index", "--list", "8"]) == 0
     lines = capsys.readouterr().out.rstrip("\n").split("\n")
-    assert len(lines) == 4 and lines[3].startswith("  m:a ")  # ruff: ignore[magic-value-comparison]
+    assert len(lines) == 4 and lines[3].startswith("  m:a ")
 
 
 def test_command_writes_nothing(hub_root, proj, monkeypatch, tmp_path):

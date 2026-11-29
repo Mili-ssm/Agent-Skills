@@ -26,7 +26,7 @@ def test_create_delete_empty_and_retry(tmp_path: Path, monkeypatch):
         def interrupt(path, data):
             nonlocal calls
             calls += 1
-            if calls == 2:  # ruff: ignore[magic-value-comparison]
+            if calls == 2:
                 raise OSError("interrupted")
             replace(path, data)
 

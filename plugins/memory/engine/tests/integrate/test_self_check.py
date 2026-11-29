@@ -69,7 +69,7 @@ def test_real_run_check_session_that_could_not_read_applies_nothing(world):
     assert record.groups == []
     assert record.failures == ["alpha: the session could not read its input file"]
     assert "alpha: the session could not read its input file" in out
-    assert len(world.sessions) == 2  # ruff: ignore[magic-value-comparison]  (place, then check)
+    assert len(world.sessions) == 2
     assert run_state.read_done(world.folder) == {}  # the notes are offered again
 
 
