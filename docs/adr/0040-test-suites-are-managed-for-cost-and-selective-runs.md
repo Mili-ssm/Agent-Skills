@@ -61,7 +61,7 @@ Tasks 1–22 of the [reorganization plan](../superpowers/plans/2026-11-28-test-r
 
 | Measure | Before (study, 2026-11-28) | After (2026-11-29) |
 |---|---|---|
-| Full suite | 3,692 collected, 73 s idle | 3,488 collected (3,482 passed, 6 skipped), 47–52 s |
+| Full suite | 3,692 collected, 73 s idle | 3,488 collected (3,482 passed, 6 skipped), 47–51 s (46.6–50.8 s measured) |
 | Fast tier (`-m "not slow"`) | none | 3,009 collected (3,004 passed, 5 skipped), 11.7–12.4 s; passes with `UV_OFFLINE=1` |
 | `slow` tests | not marked | 479 |
 | uv cache | the user's real cache, shared | one temp dir per pytest session, removed at its end |
@@ -69,5 +69,5 @@ Tasks 1–22 of the [reorganization plan](../superpowers/plans/2026-11-28-test-r
 
 - **Collected count**: 204 fewer tests: 228 ids of `test_mem_moved.py` left with the names it tested (ADR 0042), and later tasks added about 24; no other test was removed (pruning is Task 23).
 - **Per-session uv cache**: cold-cache full runs 47.8 and 47.2 s against 50.8 and 46.6 s with the real cache, so the cost is below measurement noise (the decision rule allowed 20 s). Two full runs at once from two worktrees both passed (75–79 s under load). The first measurement failed 37 "fast" tests offline because they launched `bin/mem`; they now run the entry in process, so the fast tier needs no uv.
-- **Ruling on `slow` (controller, Task 15; owner to confirm)**: the Decision says `slow` marks tests that "spawn an interpreter". Read literally, every test with a fake model process would be `slow` (about 40 corroborate tests alone). The suites apply this reading instead: `slow` = the test spawns the engine (`bin/*`, `uv`, `run.py`, a python process running engine code) or a plugin shell hook, or takes 1 s or more; a boundary fake process (`fake-claude`, the codex fake) alone does not. Cost if the owner rejects it: those tests get a mark and the fast tier shrinks.
+- **Ruling on `slow` (controller, Task 15; pending owner confirmation; the one home of this reading)**: the Decision says `slow` marks tests that "spawn an interpreter". Read literally, every test with a fake model process would be `slow` (about 40 corroborate tests alone). The suites apply this reading instead: `slow` = spawns the engine, or a plugin shell hook that reaches the engine, or takes 1 s or more; a boundary fake process alone (`fake-claude`, the codex fake), or a shell hook that exits before reaching the engine, is not slow. The `pytest.ini` marker text stays as is until the owner confirms. Cost if the owner rejects it: those tests get a mark and the fast tier shrinks.
 - **Codex fake**: `codex_fake.py` now lives at `tests/support/fakes/codex.py`, beside the shared claude fake (ADR 0041).

@@ -66,7 +66,7 @@ Measurable rows of the table above for the memory engine, after Tasks 1–22 on 
 | Practice | Before | After |
 |---|---|---|
 | Configuration | none | `tests/pytest.ini`: `strict = true`, `testpaths`, `-ra`, marker `slow`, `pythonpath`; the `uv` skip is one marker in `support/markers.py` |
-| Tiers and speed | 3,686 passed in 73 s idle; 96 tests ≥ 1 s; the 22.8 s harness test set the floor | 3,482 passed, 6 skipped in 47–52 s; fast tier 3,004 passed in 11.7–12.4 s; 479 tests `slow` |
+| Tiers and speed | 3,686 passed in 73 s idle; 96 tests ≥ 1 s; the 22.8 s harness test set the floor | full suite, fast tier and `slow` count: figures in ADR 0040 Review 2026-11-29 (measured there once) |
 | Isolation | user's real uv cache; raw `git` in tests could write to the pushed branch | per-session uv cache, fast tier passes offline; `GIT_*` and session variables dropped for every test |
 | Layout | 84 top-level test files beside package folders; test-to-test imports | none at the top level but `conftest.py`; one folder per package or launcher; import ban with an empty allowlist |
 | Duplication | 31 near-duplicate pairs | unchanged: pruning is Task 23, owner-gated (shared `world` and `run` helpers moved to `support/` or package-local modules) |
