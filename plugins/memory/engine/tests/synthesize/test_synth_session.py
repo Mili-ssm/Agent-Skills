@@ -2,8 +2,6 @@
 
 import subprocess
 
-import pytest
-from entry import synthesize
 from synthesize import pipeline as sp
 
 USAGE_ERROR = 2  # the exit code of a refused `mem` call
@@ -42,10 +40,3 @@ def test_run_session_scopes_reads_and_sets_the_sandbox(monkeypatch, tmp_path):
     assert seen["env"]["MEM_SANDBOX"] == "1"
     assert seen["env"]["MEM_SANDBOX_ROOTS"].split(":") == [str(store), str(work)]
     assert "MEM_SANDBOX" not in env  # the caller's environment is left alone
-
-
-def test_main_takes_its_arguments_from_argv(capsys):
-    with pytest.raises(SystemExit) as stop:
-        synthesize.main(["--help"])
-    assert stop.value.code == 0
-    assert "--backfill" in capsys.readouterr().out

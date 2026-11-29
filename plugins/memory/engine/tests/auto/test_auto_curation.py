@@ -169,6 +169,30 @@ def test_a_run_works_as_a_process_calling_the_real_mem(world):
     assert "records since the last run or pass: 0" in out
 
 
+@pytest.mark.slow
+@needs_uv
+def test_status_and_ack_work_as_a_process(world):
+    memories(world, 3)
+    store = str(world.store)
+    ran = auto_process(
+        world, "run", "--store", store, "--claude", str(world.fake), "--threshold", "3",
+        FAKE_FAIL="1",
+    )  # fmt: skip
+    assert ran.returncode == 0 and status(world)["state"] == "failed"
+    shown = auto_process(world, "status", "--store", store)
+    assert shown.returncode == 0 and shown.stdout.count("unacknowledged failure: yes") == 1
+    acked = auto_process(world, "ack", "--store", store)
+    assert acked.returncode == 0 and "acknowledged: the failure line is cleared" in acked.stdout
+    assert "unacknowledged failure: no" in auto_process(world, "status", "--store", store).stdout
+
+
+@pytest.mark.slow
+@needs_uv
+def test_the_self_check_passes_as_a_process(world):
+    done = auto_process(world, "--self-check")
+    assert done.returncode == 0 and "self-check passed" in done.stdout
+
+
 def test_under_the_threshold_nothing_runs_and_due_says_why(world):
     memories(world, 2)
     r = run(world)
@@ -543,8 +567,8 @@ def _auto_module():
 
 @pytest.fixture(autouse=True)
 def _split_off(monkeypatch):
-    """The split phase is on in the shipped module; tests about other phases run without it (`_with_split` turns it
-    back on)."""
+    """The split phase is on in the shipped module; the tests that call `cmd_run` or the phases directly run without
+    it. `auto()` (the shipped command) turns it back on."""
     monkeypatch.setattr(_auto_module(), "SPLIT_ENABLED", False)
 
 
