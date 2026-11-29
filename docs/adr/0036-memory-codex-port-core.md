@@ -1,6 +1,6 @@
 # 0036 The memory plugin reaches Codex from its own folder, core features only
 
-Status: accepted · Date: 2026-11-27 · Amends 0023
+Status: accepted · Date: 2026-11-27 · Amends 0023 · Amended by 0043
 
 ## Context
 

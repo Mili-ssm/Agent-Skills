@@ -18,6 +18,7 @@ Owner decisions of 2026-11-29:
 - First releases support Linux and macOS. Native Windows is a later plan; WSL counts as Linux.
 - During the extraction the plugin's engine is frozen: new features land in `memory-cli` only, and the plugin receives critical fixes only, applied to both copies.
 - Rename to one import package inside this repository before extracting, so the plugin and the wheel run the same source until the move (pre-mortem of 2026-11-29).
+- What this amends: ADR 0036's rejection of a packaged engine (its drift concern is answered by the protocol check) and ADR 0035's one environment per plugin version (the installed CLI has its own environment once hosts switch).
 - The plugin keeps its bundled engine until the hosts resolve the installed CLI through the protocol check; then one reviewed plugin release removes it. Until then ADR 0035's launchers stay as they are.
 
 ## Alternatives
