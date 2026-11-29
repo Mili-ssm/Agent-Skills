@@ -5,5 +5,5 @@ import sys
 from research import pipeline
 
 
-def main() -> int:
-    return pipeline.main(sys.argv[1:])
+def main(argv: list[str] | None = None) -> int:
+    return pipeline.main(sys.argv[1:] if argv is None else argv)

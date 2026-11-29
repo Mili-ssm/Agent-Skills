@@ -12,6 +12,7 @@ import time
 from pathlib import Path
 
 import pytest
+from entry import research
 from memories import records
 from notes import note as note_files
 from research import checks as rc
@@ -908,3 +909,10 @@ def test_apply_omitted_options_match_defaults(monkeypatch):
     )
     assert omitted == explicit and omitted["applied"]
     assert len(calls) == 2 * len(omitted["applied"]) and calls[0] == calls[1]
+
+
+def test_main_takes_its_arguments_from_argv(capsys):
+    with pytest.raises(SystemExit) as stop:
+        research.main(["--help"])
+    assert stop.value.code == 0
+    assert "mem-research" in capsys.readouterr().out
