@@ -34,7 +34,7 @@ Status: accepted 2026-11-29 ([ADR 0043](../../adr/0043-the-memory-engine-ships-a
 ### Task 4 — Release pipeline and first publication
 
 - [ ] Child owns version, tags (`v*`), `CHANGELOG.md` and a release workflow: build once, test that artifact on the matrix, publish it through Trusted Publishing from a protected `pypi` environment.
-- [ ] Owner action (PyPI account exists, 2026-11-29): pending publisher for `memory-cli` with owner `Mili-ssm`, repository `memory-cli`, workflow `release.yml`, environment `pypi`; the same on TestPyPI (a separate account) with environment `testpypi`. Rehearse on TestPyPI first.
+- [x] Owner action, done 2026-11-29 (PyPI and TestPyPI publishers configured): pending publisher for `memory-cli` with owner `Mili-ssm`, repository `memory-cli`, workflow `release.yml`, environment `pypi`; the same on TestPyPI (a separate account) with environment `testpypi`. Rehearse on TestPyPI first.
 - [ ] Install rehearsal on Linux and macOS under a fresh user profile: install, new-shell discovery, upgrade over the previous candidate, uninstall preserving user data. The installer refuses, with one repair line, when a marker launcher from `mem install-command` occupies the target.
 - **Check:** `uv tool install memory-cli==<candidate>` from TestPyPI passes the rehearsal; publish to PyPI only after the owner's go.
 
