@@ -7,6 +7,7 @@ while [ -L "$src" ]; do
   case "$src" in /*) ;; *) src="$d/$src" ;; esac
 done
 here="$(cd -P "$(dirname "$src")" && pwd)"
+. "$here/../hooks/cli.sh" 2>/dev/null && type cli_launch >/dev/null 2>&1 && cli_launch mem-auto "$here/.." "$@"   # the installed memory-cli, else the bundled engine below (ADR 0043)
 if ! command -v uv >/dev/null 2>&1; then
   echo "mem-auto: uv is not installed (https://docs.astral.sh/uv/)" >&2
   exit 127

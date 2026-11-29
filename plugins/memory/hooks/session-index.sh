@@ -32,6 +32,14 @@ if [ -n "$here" ]; then
     out="$("$here/../bin/mem" session-index --hook 2>/dev/null <<<"$input")" || out=""
   fi
 fi
+# The launchers leave one line here when they ran the bundled engine instead of the installed memory-cli (cli.sh).
+if [ -n "$here" ]; then
+  . "$here/cli.sh" 2>/dev/null
+  if type cli_state_dir >/dev/null 2>&1; then
+    status_file="$(cli_state_dir)/cli-status"
+    [ -f "$status_file" ] && { IFS= read -r status_line < "$status_file"; [ -n "$status_line" ] && printf '%s\n' "$status_line"; }
+  fi
+fi
 if [ -n "$out" ]; then
   printf '%s\n' "$out"
 else
@@ -43,10 +51,10 @@ memory: the mem command searches notes and memories (skill: memory).
 - Before you act on this project, change something or research a topic: mem search "<topic in English>". It returns decisions, constraints and pitfalls recorded earlier that the files do not show.
 - To remember: what a later session would need (a decision, constraint, pitfall or finding) -> mem remember, in English, with --global if it holds in any project and names no business; the project's current situation -> mem remember too.
 TXT
-    # No launcher on PATH (mem install-command not run): name the plugin's own mem, as the engine's hint does.
+    # No launcher on PATH (memory-cli not installed): name the plugin's own mem and the install command.
     if ! command -v mem >/dev/null 2>&1 && [ -n "$here" ]; then
       mem_path="$(cd "$here/.." 2>/dev/null && pwd)/bin/mem"
-      printf 'memory: mem is not installed as a command; run it as %s, or install it once: %s install-command\n' "$mem_path" "$mem_path"
+      printf 'memory: mem is not installed as a command; run it as %s, or install it once: uv tool install memory-cli\n' "$mem_path"
     fi
   else
     cat <<'TXT'

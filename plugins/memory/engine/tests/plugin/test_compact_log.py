@@ -90,8 +90,13 @@ def test_bad_input_is_silent(tmp_path, stdin):
     r = run_compact(tmp_path, None, stdin=stdin)
     assert r.returncode == 0 and not r.stdout and not r.stderr
     data = tmp_path / "d"
+    launcher_files = {
+        "hooks",
+        "cli-status",
+        "cli-check",
+    }  # the bin/ launcher's note on the missing memory-cli
     assert not data.exists() or all(
-        p.relative_to(data).parts[0] == "hooks" for p in data.rglob("*") if p.is_file()
+        p.relative_to(data).parts[0] in launcher_files for p in data.rglob("*") if p.is_file()
     )
 
 

@@ -12,6 +12,7 @@ from memory_cli.core import store_git
 from memory_cli.session import handoff
 from support.capture import FAKE, world
 from support.capture import hook as capture_hook
+from support.cli_launch import without_cli_status
 from support.markers import needs_uv
 from support.paths import ENGINE, PLUGIN
 from support.store import FULL_TAIL, NOTE
@@ -313,7 +314,7 @@ def test_session_index_hook_with_spaced_store_and_logs(hub_root, tmp_path):
         text=True,
         check=False,
     )
-    lines = r.stdout.split("\n")
+    lines = without_cli_status(r.stdout).split("\n")
     assert r.returncode == 0 and not r.stderr
     assert (
         lines[0].startswith("memory: the mem command")
@@ -506,7 +507,11 @@ def test_session_index_hook_finds_the_default_store(tmp_path):
         text=True,
         check=False,
     )
-    assert r.returncode == 0 and not r.stderr and " Store: 0 notes." in r.stdout.split("\n")[0]
+    assert (
+        r.returncode == 0
+        and not r.stderr
+        and " Store: 0 notes." in without_cli_status(r.stdout).split("\n")[0]
+    )
 
 
 @pytest.mark.slow
@@ -901,7 +906,8 @@ def test_session_index_text_is_the_same_with_capture_on_and_off(world):
     on = _session_index(world, "true")
     off = _session_index(world, None)
     assert on.returncode == 0 and off.returncode == 0 and not on.stderr and not off.stderr
-    assert on.stdout == off.stdout and on.stdout.startswith("memory: the mem command")
+    assert on.stdout == off.stdout
+    assert without_cli_status(on.stdout).startswith("memory: the mem command")
 
 
 @pytest.mark.slow
@@ -934,7 +940,8 @@ def test_session_index_exits_0_when_mem_capture_is_missing(world, tmp_path):
         timeout=30,
         check=False,
     )
-    assert done.returncode == 0 and done.stdout.startswith("memory: the mem command")
+    assert done.returncode == 0
+    assert without_cli_status(done.stdout).startswith("memory: the mem command")
 
 
 @pytest.mark.slow

@@ -41,6 +41,9 @@ def test_every_bin_file_is_a_bash_launcher_of_its_own_name():
         text = path.read_text(encoding="utf-8")
         assert text.startswith("#!/usr/bin/env bash\n"), path.name
         assert os.access(path, os.X_OK), path.name
+        assert f'cli_launch {path.name} "$here/.." "$@"' in text, (
+            path.name
+        )  # the installed memory-cli first
         if path.name == "mem":
             assert 'engine/run.py" "$@"' in text and "--bin" not in text
         else:
