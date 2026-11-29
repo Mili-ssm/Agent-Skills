@@ -8,12 +8,11 @@ import sys
 from pathlib import Path
 
 import pytest
+from entry import auto, settle, synthesize
+from support.launch import mem_run, run_entry
 from support.paths import PLUGIN
 
-pytestmark = pytest.mark.slow
-
 BIN = PLUGIN / "bin"
-MEM = PLUGIN / "engine" / "mem.py"
 A = "../knowledge/computing/attention-replaces-recurrence.md"
 B = "../literature/computing/2017-vaswani-attention.md"
 ALPHA = (
@@ -137,7 +136,17 @@ def _command(script: str) -> list[str]:
     return [sys.executable, str(BIN / script)]
 
 
+MAINS = {"mem-synthesize": synthesize.main, "mem-auto": auto.main, "mem-settle": settle.main}
+
+
 def _run(script: str, *args: str, env: dict[str, str] | None = None):
+    """The command in process (`run_entry` checks that it leaves the environment and the folder as it found them)."""
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(sys, "argv", [script])  # argparse's `prog`, as `engine/run.py` gives it
+        return run_entry(MAINS[script], list(args), env=env or _env())
+
+
+def _run_process(script: str, *args: str, env: dict[str, str] | None = None):
     return subprocess.run(
         [*_command(script), *args],
         capture_output=True,
@@ -167,14 +176,7 @@ def test_a_bad_argument_prints_usage_and_exits_2():
 
 
 def _mem(store: Path, *args: str, stdin: str = "") -> None:
-    done = subprocess.run(
-        [sys.executable, str(MEM), "--root", str(store), *args],
-        input=stdin,
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        check=False,
-    )
+    done = mem_run("--root", str(store), *args, stdin=stdin)
     assert done.returncode == 0, done.stderr
 
 
@@ -230,12 +232,13 @@ def stub_yaml(tmp_path: Path) -> Path:
         ("mem-settle", ["--help"]),
     ],
 )
+@pytest.mark.slow
 def test_a_broken_engine_exits_1_before_argparse_and_writes_no_state(
     script, args, stub_yaml, tmp_path
 ):
     data = tmp_path / "state"
     data.mkdir()
-    done = _run(script, *args, env=_env(PYTHONPATH=str(stub_yaml), MEM_DATA=str(data)))
+    done = _run_process(script, *args, env=_env(PYTHONPATH=str(stub_yaml), MEM_DATA=str(data)))
     assert (done.returncode, done.stdout) == (1, "")
     assert "stub: no yaml" in done.stderr  # the engine load failed, not something else
     assert list(data.iterdir()) == []
