@@ -1,4 +1,5 @@
 import mem
+import pytest
 from notes import check as check_rules
 from support.store import write_note
 
@@ -50,8 +51,20 @@ def test_requirements_file_absent_is_silent(hub_root, capsys):
     assert check_rules.check(hub_root) == []
 
 
-def test_valid_requirements_pass(hub_root):
-    requirements(hub_root, "| C-1 | Fine. | I-1, I-2 | x | y | 2027-01-01 |\n")
+@pytest.mark.parametrize(
+    "row",
+    [
+        pytest.param(
+            "| C-1 | Fine. | I-1, I-2 | x | y | 2027-01-01 |\n", id="test_valid_requirements_pass"
+        ),
+        pytest.param(
+            "| C-1 | Overdue. | I-1 | x | y | 2000-01-01 |\n",
+            id="test_review_dates_never_fail_check",
+        ),
+    ],
+)
+def test_requirements_that_pass(hub_root, row):
+    requirements(hub_root, row)
     assert check_rules.check(hub_root) == []
 
 
@@ -85,8 +98,3 @@ def test_rule_12_unknown_intent(hub_root):
         and "'I-9'" in problems[0].message
         and problems[0].line == REQUIREMENT_LINE
     )
-
-
-def test_review_dates_never_fail_check(hub_root):
-    requirements(hub_root, "| C-1 | Overdue. | I-1 | x | y | 2000-01-01 |\n")
-    assert check_rules.check(hub_root) == []
