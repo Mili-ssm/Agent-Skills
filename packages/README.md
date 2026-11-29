@@ -11,7 +11,7 @@ Optional checkouts of separate repositories, for developing them beside Agent-Sk
 | Need | Do |
 |---|---|
 | Develop the CLI | `git clone https://github.com/Mili-ssm/memory-cli.git packages/memory-cli`; it is its own Git repository (ignored here), so commit and push from inside it. VS Code lists it in Source Control through `git.repositoryScanMaxDepth` in `.vscode/settings.json` (reload the window after cloning) |
-| Install it as a user | `uv tool install memory-cli` once it is on PyPI; until then `uv tool install ./packages/memory-cli` |
+| Install it as a user | `uv tool install memory-cli` (on PyPI since 0.1.0, 2026-11-29) |
 | Try a candidate without touching your active install | `uv run --directory packages/memory-cli mem --help` (runs from the checkout's own environment) |
 
 Until the plugin switches to the installed CLI (plan task 5), `plugins/memory/engine/` keeps a frozen copy: new engine features land in `memory-cli`, and critical fixes go to both copies.
