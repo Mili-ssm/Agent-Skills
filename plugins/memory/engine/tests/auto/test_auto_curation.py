@@ -1,6 +1,7 @@
 """The automatic curation run: `bin/mem-auto`, its launch from the SessionEnd hook and the failure line."""
 
 import importlib
+import itertools
 import json
 import os
 import stat
@@ -14,6 +15,8 @@ import mem
 import pytest
 from commands import hooks
 from core import auto_state, jobs
+from entry import auto as auto_entry
+from support.launch import dispatch_mem, mem_run, run_entry
 from support.markers import needs_uv
 from support.paths import PLUGIN
 from synthesize import pipeline as sp
@@ -24,7 +27,8 @@ RETURN_LIMIT = 5  # seconds a hook may take to return: the run must be detached
 AUTO = [sys.executable, str(PLUGIN / "engine" / "run.py"), "--bin", "mem-auto"]
 SESSION_END = PLUGIN / "hooks" / "session-end.sh"
 
-pytestmark = [pytest.mark.slow, needs_uv]
+RUN_STAMP = "%Y%m%d-%H%M%S"
+_RUN_STAMPS = itertools.count(1)
 
 FAKE = """#!/bin/sh
 echo call >> "$FAKE_CALLS"
@@ -36,14 +40,26 @@ fi
 """
 
 
+@pytest.fixture(autouse=True)
+def _unique_run_folders(monkeypatch):
+    """Runs of one process within a second would share a run folder (named by second and process id)."""
+    real_strftime = time.strftime
+    monkeypatch.setattr(
+        time,
+        "strftime",
+        lambda fmt, *a: (
+            real_strftime(fmt, *a) + (f"-{next(_RUN_STAMPS)}" if fmt == RUN_STAMP else "")
+        ),
+    )
+
+
 @pytest.fixture
 def world(tmp_path, hub_root):
     """A temporary store with a few global memories, a fake claude, and the environment a hook would give."""
     store = tmp_path / "store"
-    subprocess.run(
-        [str(PLUGIN / "bin" / "mem"), "init", str(store)],
-        check=True,
-        capture_output=True,
+    done = mem_run(
+        "init",
+        str(store),
         env={
             **os.environ,
             "XDG_CONFIG_HOME": str(tmp_path / "mem-config"),
@@ -51,6 +67,7 @@ def world(tmp_path, hub_root):
             "MEM_DATA": str(tmp_path / "mem-data"),
         },
     )
+    assert done.returncode == 0, done.stderr
     (store / "memories").mkdir(exist_ok=True)
     fake = tmp_path / "fake-claude"
     fake.write_text(FAKE)
@@ -85,6 +102,15 @@ def memories(w, n):
 
 
 def auto(w, *args, **env):
+    """`mem-auto *args` in process, as the shipped command (the split phase on), with `w.env` as its environment;
+    its `bin/mem` calls run in process, the fake `claude` is spawned."""
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(auto_entry, "SPLIT_ENABLED", True)
+        patch.setattr(subprocess, "run", dispatch_mem(subprocess.run))
+        return run_entry(auto_entry.main, list(args), env={**w.env, **env})
+
+
+def auto_process(w, *args, **env):
     return subprocess.run(
         [*AUTO, *args], env={**w.env, **env}, capture_output=True, text=True, check=False
     )
@@ -121,24 +147,26 @@ def test_the_option_off_or_not_exactly_true_starts_nothing(world):
         env = {k: v for k, v in world.env.items() if k != "CLAUDE_PLUGIN_OPTION_AUTO_CURATION"}
         if value is not None:
             env["CLAUDE_PLUGIN_OPTION_AUTO_CURATION"] = value
-        done = subprocess.run(
-            [
-                *AUTO,
-                "run",
-                "--store",
-                str(world.store),
-                "--claude",
-                str(world.fake),
-                "--threshold",
-                "1",
-            ],
+        done = run_entry(
+            auto_entry.main,
+            ["run", "--store", str(world.store), "--claude", str(world.fake), "--threshold", "1"],
             env=env,
-            capture_output=True,
-            text=True,
-            check=False,
         )
         assert done.returncode == 0 and not done.stdout and not done.stderr
     assert calls(world) == 0 and not (world.state / "status.json").exists()
+
+
+@pytest.mark.slow
+@needs_uv
+def test_a_run_works_as_a_process_calling_the_real_mem(world):
+    memories(world, 3)
+    r = auto_process(
+        world, "run", "--store", str(world.store), "--claude", str(world.fake), "--threshold", "3"
+    )
+    assert r.returncode == 0 and not r.stdout and calls(world) == 1
+    assert status(world)["state"] == "ok"
+    out = auto_process(world, "due", "--store", str(world.store), "--threshold", "3").stdout
+    assert "records since the last run or pass: 0" in out
 
 
 def test_under_the_threshold_nothing_runs_and_due_says_why(world):
@@ -335,6 +363,8 @@ def wait_status(w, seconds=20):
     return False
 
 
+@pytest.mark.slow
+@needs_uv
 def test_session_end_hook_starts_the_run_detached_only_when_the_option_is_true(world):
     memories(world, 3)
     for value in ("false", ""):
@@ -350,6 +380,8 @@ def test_session_end_hook_starts_the_run_detached_only_when_the_option_is_true(w
     assert wait_status(world) and status(world)["state"] == "ok" and calls(world) == 1
 
 
+@pytest.mark.slow
+@needs_uv
 def test_session_end_hook_below_the_threshold_starts_no_model(world):
     memories(world, 1)
     hook(world)
@@ -365,6 +397,8 @@ def _session_end_done(w):
     return [r for r in recs if r.get("hook") == "session-end" and r.get("phase") == "done"]
 
 
+@pytest.mark.slow
+@needs_uv
 def test_session_end_commit_skips_while_a_run_holds_the_lock(world):
     env = {**world.env, "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_SYSTEM": os.devnull}
     init = subprocess.run(
