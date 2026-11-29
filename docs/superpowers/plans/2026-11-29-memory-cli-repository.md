@@ -61,7 +61,7 @@ Design (2026-11-29). Every hook already reaches the engine through `plugins/memo
 
 ### Task 6 — Retire the bundled engine
 
-Owner decision 2026-11-29: transition. Task 6 is prepared in a pull request and released 1–2 weeks after the task 5 plugin release, only if the hook log shows fallback or a missing CLI in under 20% of sessions.
+Owner decision 2026-11-29: transition. Superseded 2026-11-30 by the owner: the owner is the only user, so task 6 starts now, on a branch stacked on `feat/memory-cli`.
 
 - [ ] Evals stop importing engine internals through `sys.path` and stop reading `engine/tests/fixtures/` (copy the fixtures they need); an eval-import smoke test joins the host tests.
 - [ ] Remove `plugins/memory/engine/` and the launchers' fallback; host tests (`tests/plugin/`, eval harness tests) move to `plugins/memory/tests/` and run against a pinned released CLI (`uv run --with memory-cli==X.Y.Z`); `scripts/affected_tests.py`, `scripts/hooks/pre-push`, `validate.py`, `pyrightconfig.json`, Ruff config, `CLAUDE.md` commands and plugin docs follow.
