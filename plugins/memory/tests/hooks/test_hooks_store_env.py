@@ -306,7 +306,7 @@ def test_session_env_memories_file_follows_the_same_rules(tmp_path):
     assert (cfg / "memories").read_text() == "/by/hand\n"
 
 
-def _failing_mem_plugin(tmp_path, with_uv):
+def _failing_mem_plugin(tmp_path):
     """A hook copy whose `mem` does not answer, run with a PATH of symlinks to the few tools the hook uses."""
     root = tmp_path / "plug"
     shutil.copytree(HOOKS, root / "hooks")
@@ -320,19 +320,19 @@ def _failing_mem_plugin(tmp_path, with_uv):
         found = shutil.which(tool)
         assert found
         (shim / tool).symlink_to(found)
-    if with_uv:
-        (shim / "uv").symlink_to(shutil.which("true") or "/bin/true")
     return root, shim
 
 
-@pytest.mark.parametrize(("with_uv", "notice"), [(False, True), (True, False)])
-def test_the_session_text_names_a_missing_uv_only_when_mem_did_not_answer(
-    tmp_path, with_uv, notice
-):
-    root, shim = _failing_mem_plugin(tmp_path, with_uv)
+@pytest.mark.parametrize("status", [None, "memory: the memory CLI is not installed, so X is off."])
+def test_the_session_text_carries_the_cli_status_line_when_mem_did_not_answer(tmp_path, status):
+    root, shim = _failing_mem_plugin(tmp_path)
+    data = tmp_path / "data"
+    data.mkdir()
+    if status:
+        (data / "cli-status").write_text(status + "\n", encoding="utf-8")
     done = subprocess.run(
         ["/bin/bash", str(root / "hooks" / "session-index.sh")],
-        env={"PATH": str(shim), "HOME": str(tmp_path / "home")},
+        env={"PATH": str(shim), "HOME": str(tmp_path / "home"), "MEM_DATA": str(data)},
         input="{}",
         capture_output=True,
         text=True,
@@ -341,6 +341,7 @@ def test_the_session_text_names_a_missing_uv_only_when_mem_did_not_answer(
     )
     assert done.returncode == 0 and not done.stderr
     assert "memory: the mem command searches" in done.stdout  # the rules heredoc still prints
-    assert ("uv is not installed" in done.stdout) is notice
-    if notice:
-        assert "https://docs.astral.sh/uv/" in done.stdout
+    assert (
+        "uv is not installed" not in done.stdout
+    )  # no uv hint: the plugin no longer runs through uv
+    assert (status in done.stdout) if status else ("not installed" not in done.stdout)

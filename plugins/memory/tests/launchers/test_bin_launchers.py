@@ -1,20 +1,19 @@
-"""The `bin/` uv launchers: a bash file that starts `engine/run.py --bin NAME` with uv, or says that uv is missing."""
+"""The `bin/` launchers: a bash file that starts the installed memory-cli's console script of its own name, or says
+why it cannot and exits 127 (ADR 0043)."""
 
 import datetime
 import os
-import re
-import shutil
 import subprocess
+from importlib.metadata import distribution
 from pathlib import Path
 
 import pytest
 from memory_cli.core import resources
 from memory_cli.settle import state as settle_state
+from support.cli_launch import make_sandbox
 from support.paths import PACKAGE, PLUGIN
 
 BIN = PLUGIN / "bin"
-ENGINE = PLUGIN / "engine"  # the bundled fallback that task 6C deletes
-MAIN = PACKAGE / "__main__.py"
 LAUNCHERS = [
     "mem-auto",
     "mem-capture",
@@ -24,37 +23,29 @@ LAUNCHERS = [
     "mem-settle",
     "mem-synthesize",
 ]
-EXIT_UV_MISSING = 127
-
-
-def _run_py_names() -> set[str]:
-    """The `--bin` names `memory_cli/__main__.py` dispatches (`engine/run.py` runs it)."""
-    return set(re.findall(r'name == "([^"]+)"', MAIN.read_text(encoding="utf-8")))
+EXIT_NO_CLI = 127
 
 
 def _bin_files() -> list[Path]:
     return sorted(p for p in BIN.iterdir() if p.is_file())
 
 
-@pytest.mark.bundled_fallback
 def test_every_bin_file_is_a_bash_launcher_of_its_own_name():
     for path in _bin_files():
         text = path.read_text(encoding="utf-8")
         assert text.startswith("#!/usr/bin/env bash\n"), path.name
         assert os.access(path, os.X_OK), path.name
-        assert f'cli_launch {path.name} "$here/.." "$@"' in text, (
-            path.name
-        )  # the installed memory-cli first
-        if path.name == "mem":
-            assert 'engine/run.py" "$@"' in text and "--bin" not in text
-        else:
-            assert f'engine/run.py" --bin {path.name} "$@"' in text, path.name
+        assert f'cli_launch {path.name} "$here/.." "$@"' in text, path.name
+        assert "cli_unavailable" in text and "exit 127" in text, path.name
+        assert "engine" not in text and "uv run" not in text, path.name  # no bundled fallback
 
 
-@pytest.mark.bundled_fallback
-def test_every_bin_name_in_run_py_has_a_launcher_and_vice_versa():
-    launchers = {p.name for p in _bin_files()} - {"mem"}
-    assert _run_py_names() == launchers
+def test_the_bin_launchers_are_the_console_scripts_of_the_installed_package():
+    """A console script without a launcher is unreachable from the plugin; a launcher without one can never run."""
+    scripts = {
+        ep.name for ep in distribution("memory-cli").entry_points if ep.group == "console_scripts"
+    }
+    assert {p.name for p in _bin_files()} == scripts
 
 
 def test_the_settle_write_path_starts_the_installed_package_not_a_mem_on_path(
@@ -73,30 +64,25 @@ def test_the_settle_write_path_starts_the_installed_package_not_a_mem_on_path(
 
 
 @pytest.mark.slow
-@pytest.mark.bundled_fallback
-@pytest.mark.parametrize("name", LAUNCHERS)
-def test_launcher_without_uv_exits_127_with_a_message(name, tmp_path):
-    shim = tmp_path / "shim"
-    shim.mkdir()
-    dirname = shutil.which("dirname")
-    assert dirname
-    (shim / "dirname").symlink_to(dirname)
+@pytest.mark.parametrize("name", ["mem", *LAUNCHERS])
+def test_launcher_without_a_cli_exits_127_with_the_status_line(name, tmp_path):
+    box = make_sandbox(tmp_path)
     done = subprocess.run(
         ["/bin/bash", str(BIN / name), "--help"],
-        env={"PATH": str(shim)},
+        env=box.env(),
         capture_output=True,
         text=True,
         check=False,
+        timeout=60,
     )
-    assert (done.returncode, done.stdout) == (EXIT_UV_MISSING, "")
-    assert done.stderr.startswith(f"{name}: uv is not installed (https://docs.astral.sh/uv/)")
+    assert (done.returncode, done.stdout) == (EXIT_NO_CLI, "")
+    assert done.stderr.startswith("memory: the memory CLI is not installed, so memory commands")
+    assert "uv tool install memory-cli" in done.stderr
 
 
 @pytest.mark.slow
-@pytest.mark.bundled_fallback
-@pytest.mark.skipif(shutil.which("uv") is None, reason="uv is not installed")
 @pytest.mark.parametrize("name", LAUNCHERS)
-def test_launcher_runs_help_through_uv(name):
+def test_launcher_runs_help_through_the_installed_cli(name):
     done = subprocess.run(
         [str(BIN / name), "--help"],
         env=os.environ,
@@ -107,17 +93,3 @@ def test_launcher_runs_help_through_uv(name):
     )
     assert done.returncode == 0, done.stderr
     assert f"usage: {name}" in done.stdout
-
-
-@pytest.mark.slow
-@pytest.mark.bundled_fallback
-def test_run_rejects_an_unknown_bin_name():
-    run = BIN.parent / "engine" / "run.py"
-    done = subprocess.run(
-        [shutil.which("python3") or "python3", str(run), "--bin", "mem-nope"],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    assert (done.returncode, done.stdout) == (2, "")
-    assert "unknown --bin name" in done.stderr

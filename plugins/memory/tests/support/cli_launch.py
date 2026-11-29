@@ -1,8 +1,8 @@
 """A throwaway plugin copy (`bin/`, `hooks/`) and fake `memory-cli` candidates, to run the launchers in a real shell.
 
-The fallback is a fake `uv` that logs `FALLBACK <argv>`; a fake candidate logs what it was started with, so a test
-reads one file to see which executable ran and with which environment. `PATH` holds only the few tools the
-launchers use, so a `memory-cli` installed on the developer's machine never takes part."""
+A fake candidate logs what it was started with, so a test reads one file to see which executable ran and with which
+environment. `PATH` holds only the few tools the launchers use, so a `memory-cli` installed on the developer's
+machine never takes part."""
 
 import os
 import shutil
@@ -20,7 +20,7 @@ PROTOCOL_OK = '{"version": "0.2.0", "protocols": [1]}'
 @dataclass
 class Sandbox:
     root: Path  # the plugin copy
-    tools: Path  # the PATH folder with the system tools and the fake uv
+    tools: Path  # the PATH folder with the system tools
     state: Path  # MEM_DATA
     log: Path  # what the fakes append to
     home: Path
@@ -54,7 +54,6 @@ def make_sandbox(tmp: Path) -> Sandbox:
         assert found, name
         (tools / name).symlink_to(found)
     log = tmp / "log"
-    write_script(tools / "uv", f'echo "FALLBACK $*" >> "{log}"\necho FALLBACK-OUTPUT\n')
     home = tmp / "home"
     home.mkdir()
     return Sandbox(root, tools, tmp / "state", log, home)

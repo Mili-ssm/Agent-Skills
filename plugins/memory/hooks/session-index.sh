@@ -2,8 +2,8 @@
 # SessionStart hook: prints the memory index that opens the session. The hook's JSON on standard input
 # goes to `mem`, which finds the project from its `cwd`. Hook processes do not get the variables that
 # session-env.sh exports for shell commands, so the options are passed on here.
-# Always exit 0, also when uv or mem fail: a failing hook would disturb every session. When mem does not answer
-# and uv is missing, the session text carries one line naming uv; otherwise no error reaches the session.
+# Always exit 0, also when mem fails: a failing hook would disturb every session. When the memory CLI is missing or
+# refused, the session text carries the launcher's status line (cli.sh); otherwise no error reaches the session.
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" 2>/dev/null && pwd)" || here=""
 [ "${MEM_HOST:-}" = codex ] && [ -n "$here" ] && { . "$here/codex-options.sh" 2>/dev/null; type codex_options >/dev/null 2>&1 && codex_options; }   # Codex: options from config files (ADR 0038)
 . "$here/store-env.sh" 2>/dev/null; type export_store_env >/dev/null 2>&1 && export_store_env
@@ -32,7 +32,7 @@ if [ -n "$here" ]; then
     out="$("$here/../bin/mem" session-index --hook 2>/dev/null <<<"$input")" || out=""
   fi
 fi
-# The launchers leave one line here when they ran the bundled engine instead of the installed memory-cli (cli.sh).
+# The launchers leave one line here when the installed memory-cli is missing, refused or did not answer (cli.sh).
 if [ -n "$here" ]; then
   . "$here/cli.sh" 2>/dev/null
   if type cli_state_dir >/dev/null 2>&1; then
@@ -43,8 +43,7 @@ fi
 if [ -n "$out" ]; then
   printf '%s\n' "$out"
 else
-  # mem did not answer (no uv, a cold cache, a time-out): the rules still open the session, without the counts.
-  command -v uv >/dev/null 2>&1 || echo "memory: uv is not installed, so mem and the plugin's background passes cannot run (https://docs.astral.sh/uv/)."
+  # mem did not answer (no CLI, a cold cache, a time-out): the rules still open the session, without the counts.
   if [ "${MEM_HOST:-}" = "codex" ]; then   # Codex has no auto memory: the same rules without that clause
     cat <<'TXT'
 memory: the mem command searches notes and memories (skill: memory).

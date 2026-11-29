@@ -49,11 +49,11 @@ def isolated_env(monkeypatch, tmp_path):
         if name not in {"MEM_DATA", "MEM_PROJECT"}:
             monkeypatch.delenv(name, raising=False)
     # The bin/ launchers and hooks run the memory-cli of the test interpreter's environment (the published package
-    # the run installs with `--with memory-cli==...`), never one installed on this machine. MEM_LAUNCHER_ACTIVE stays
-    # unset: it forces the bundled engine, which the plugin is dropping (ADR 0043).
+    # the run installs with `--with "$MEM_CLI"`), never one installed on this machine. MEM_LAUNCHER_ACTIVE stays
+    # unset: set, the launchers stop with a loop line (ADR 0043).
     cli_bin = Path(sys.executable).parent
     assert (cli_bin / "mem").is_file(), (
-        f"no `mem` console script beside {sys.executable}: run with --with memory-cli"
+        f"no `mem` console script beside {sys.executable}: run with the pinned CLI (plugins/memory/docs/tests-and-evals.md)"
     )
     monkeypatch.setenv("MEM_CLI_BIN", str(cli_bin))
 

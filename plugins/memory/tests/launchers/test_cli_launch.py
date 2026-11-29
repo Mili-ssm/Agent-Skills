@@ -1,10 +1,9 @@
-"""The `bin/` launchers run the installed `memory-cli` when one is found and verified, else the bundled engine
-(ADR 0043): resolution order, loop guards, the verification cache and the status line the session text shows."""
+"""The `bin/` launchers run the installed `memory-cli` when one is found and verified, else print the status line and
+exit 127 (ADR 0043): resolution order, loop guards, the verification cache and the status line the session text shows."""
 
 import os
 import shutil
 import subprocess
-from pathlib import Path
 
 import pytest
 from support.cli_launch import (
@@ -15,10 +14,9 @@ from support.cli_launch import (
     run_launcher,
     write_script,
 )
-from support.paths import PLUGIN
 
 pytestmark = pytest.mark.slow
-FALLBACK = "FALLBACK-OUTPUT"
+EXIT_NO_CLI = 127
 NOT_INSTALLED = "the memory CLI is not installed"
 INCOMPATIBLE = "is not a compatible memory-cli"
 
@@ -31,7 +29,7 @@ def test_candidate_order_is_mem_cli_bin_then_uv_bin_then_path(tmp_path, name):
         fake_install(box, folder, tag, name)
     env = box.env(onpath, MEM_CLI_BIN=str(explicit))
     done = run_launcher(box, name, "a", "b", env=env)
-    assert done.returncode == 0 and FALLBACK not in done.stdout
+    assert done.returncode == 0
     assert box.lines() == [
         "PROTOCOL explicit active=1",
         "RUN explicit a b",
@@ -47,7 +45,6 @@ def test_candidate_order_is_mem_cli_bin_then_uv_bin_then_path(tmp_path, name):
     assert box.lines()[0] == "PROTOCOL path active=1"
 
 
-@pytest.mark.bundled_fallback
 def test_a_marker_launcher_is_skipped_and_never_loops(tmp_path):
     box = make_sandbox(tmp_path)
     marker = write_script(
@@ -56,9 +53,9 @@ def test_a_marker_launcher_is_skipped_and_never_loops(tmp_path):
         shebang="#!/usr/bin/env bash",
     )
     done = run_launcher(box, "mem", "x", env=box.env())
-    assert (done.returncode, done.stdout.strip()) == (0, FALLBACK) and marker.exists()
-    assert box.lines() == ["FALLBACK run --quiet --script " + f"{box.root}/bin/../engine/run.py x"]
-    assert NOT_INSTALLED in box.status()
+    assert (done.returncode, done.stdout) == (EXIT_NO_CLI, "") and marker.exists()
+    assert NOT_INSTALLED in done.stderr and NOT_INSTALLED in box.status()
+    assert box.lines() == []  # the marker launcher never ran
 
 
 def test_a_marker_launcher_does_not_hide_a_later_candidate(tmp_path):
@@ -71,23 +68,21 @@ def test_a_marker_launcher_does_not_hide_a_later_candidate(tmp_path):
     assert box.lines()[0] == "PROTOCOL path active=1"
 
 
-@pytest.mark.bundled_fallback
 def test_a_plugin_bin_folder_on_path_is_skipped(tmp_path):
     box = make_sandbox(tmp_path)
     other = tmp_path / "other"
     shutil.copytree(box.root, other)
     done = run_launcher(box, "mem", env=box.env(other / "bin", box.root / "bin"))
-    assert done.stdout.strip() == FALLBACK and NOT_INSTALLED in box.status()
+    assert done.returncode == EXIT_NO_CLI and NOT_INSTALLED in box.status()
 
 
-@pytest.mark.bundled_fallback
-def test_launcher_active_forces_the_fallback(tmp_path):
+def test_launcher_active_stops_with_a_loop_line_and_runs_nothing(tmp_path):
     box = make_sandbox(tmp_path)
     fake_cli(box, box.home / "uvbin" / "mem", "uv")
     done = run_launcher(box, "mem", env=box.env(MEM_LAUNCHER_ACTIVE="1"))
-    assert done.stdout.strip() == FALLBACK
-    assert box.lines() == [f"FALLBACK run --quiet --script {box.root}/bin/../engine/run.py"]
-    assert not box.status()
+    assert (done.returncode, done.stdout) == (EXIT_NO_CLI, "")
+    assert "started itself again" in done.stderr
+    assert box.lines() == [] and not box.status()
 
 
 def test_the_cache_skips_the_second_check_and_a_newer_candidate_is_checked_again(tmp_path):
@@ -114,13 +109,13 @@ def test_the_cache_skips_the_second_check_and_a_newer_candidate_is_checked_again
         ("not json", 0),
     ],
 )
-@pytest.mark.bundled_fallback
-def test_a_refused_candidate_gets_the_fallback_and_a_status_line(tmp_path, protocol, code):
+def test_a_refused_candidate_exits_127_with_a_status_line(tmp_path, protocol, code):
     box = make_sandbox(tmp_path)
     cand = fake_cli(box, box.home / "uvbin" / "mem", "uv", protocol, code)
     fake_cli(box, tmp_path / "onpath" / "mem", "path")
     done = run_launcher(box, "mem", env=box.env(tmp_path / "onpath"))
-    assert done.stdout.strip() == FALLBACK
+    assert (done.returncode, done.stdout) == (EXIT_NO_CLI, "")
+    assert f"memory: {cand} {INCOMPATIBLE}" in done.stderr
     assert not any(x.startswith("RUN") for x in box.lines())  # the search ended at the refused one
     assert f"memory: {cand} {INCOMPATIBLE}" in box.status()
     assert (box.state / "cli-check").read_text(encoding="utf-8") == f"{cand.parent}\tbad\n"
@@ -145,15 +140,14 @@ def test_a_candidate_listing_protocol_1_is_accepted(tmp_path, protocols):
     box = make_sandbox(tmp_path)
     fake_cli(box, box.home / "uvbin" / "mem", "uv", f'{{"protocols": {protocols}}}')
     done = run_launcher(box, "mem", env=box.env())
-    assert FALLBACK not in done.stdout and any(x.startswith("RUN uv") for x in box.lines())
+    assert done.returncode == 0 and any(x.startswith("RUN uv") for x in box.lines())
 
 
-@pytest.mark.bundled_fallback
 def test_a_missing_shebang_interpreter_is_refused_with_its_status(tmp_path):
     box = make_sandbox(tmp_path)
     cand = write_script(box.home / "uvbin" / "mem", "exit 0\n", shebang="#!/gone/python")
     done = run_launcher(box, "mem", env=box.env())
-    assert done.stdout.strip() == FALLBACK
+    assert done.returncode == EXIT_NO_CLI
     assert box.status().startswith(f"memory: {cand} points to a Python that no longer exists")
 
 
@@ -191,37 +185,3 @@ def test_the_status_line_is_written_once_and_the_session_text_shows_it(tmp_path)
     )
     assert done.stdout.splitlines()[0] == status.read_text(encoding="utf-8").strip()
     assert NOT_INSTALLED in done.stdout
-
-
-@pytest.mark.skipif(shutil.which("uv") is None, reason="uv is not installed")
-@pytest.mark.bundled_fallback
-def test_without_a_candidate_the_bundled_engine_runs(tmp_path):
-    uv = shutil.which("uv")
-    assert uv
-    only_uv = tmp_path / "only-uv"  # uv's own folder may hold a mem
-    only_uv.mkdir()
-    (only_uv / "uv").symlink_to(uv)
-    path = [str(only_uv), "/usr/bin", "/bin"]
-    if any(Path(d, name).exists() for d in path for name in ("mem", "memory-cli")):
-        pytest.skip("a mem is installed in a system folder")
-    env = {
-        "PATH": os.pathsep.join(path),
-        "HOME": os.environ[
-            "HOME"
-        ],  # uv finds its managed Pythons there; no candidate is looked up under it:
-        "UV_TOOL_BIN_DIR": str(tmp_path / "nobin"),
-        "MEM_DATA": str(tmp_path / "state"),
-        "UV_CACHE_DIR": os.environ.get("TEST_UV_CACHE_DIR", ""),
-    }
-    env = {k: v for k, v in env.items() if v}
-    done = subprocess.run(
-        [str(PLUGIN / "bin" / "mem"), "--help"],
-        env=env,
-        capture_output=True,
-        text=True,
-        check=False,
-        timeout=120,
-    )
-    assert done.returncode == 0, done.stderr
-    assert "usage: mem" in done.stdout
-    assert NOT_INSTALLED in (tmp_path / "state" / "cli-status").read_text(encoding="utf-8")

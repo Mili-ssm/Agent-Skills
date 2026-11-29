@@ -101,6 +101,7 @@ def _session_env(tmp_path, env, **options):
     return envfile.read_text().splitlines()
 
 
+@pytest.mark.slow
 def test_the_real_hook_script_with_only_mem_store(tmp_path):
     env, store, proj = _rule_store(tmp_path)
     handle = _global_rule(
@@ -130,6 +131,7 @@ def test_the_real_hook_script_with_only_mem_store(tmp_path):
     assert (store / "memories" / f"{handle}.md").is_file()
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("value, loads", [("false", False), ("true", True), (None, True)])
 def test_the_hook_exports_the_switch_only_for_false(tmp_path, value, loads):
     env, store, proj = _rule_store(tmp_path)
@@ -146,6 +148,7 @@ def test_plugin_json_has_the_layout_option():
     assert option["type"] == "string" and option["default"] == "flat"
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize(
     "value, grouped",
     [("grouped", True), ("digest", True), ("flat", False), (None, False), ("nonsense", False)],
@@ -159,6 +162,7 @@ def test_the_hook_passes_the_layout(tmp_path, value, grouped):
     assert ("other:\n- Global rule for the hook." in out) is grouped
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize(
     "layout, exported", [("grouped", True), ("flat", False), (None, False), ("nonsense", False)]
 )

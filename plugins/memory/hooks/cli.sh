@@ -1,10 +1,11 @@
 # shellcheck shell=bash
 # Sourced by every bin/ launcher (ADR 0043): cli_launch NAME PLUGIN_ROOT ARGS... execs the installed memory-cli
-# console script NAME when one is found and verified, and returns otherwise, so the launcher runs the bundled engine.
+# console script NAME when one is found and verified, and returns otherwise, with the reason in CLI_LAST_STATUS;
+# cli_unavailable then prints it to stderr and exits 127 (there is no bundled copy).
 # A refused or missing CLI leaves one line in <state>/cli-status, which session-index.sh prints (hooks discard stderr).
 # Candidates: $MEM_CLI_BIN/NAME, uv's tool bin folder, then PATH. The first usable file decides: a rejected one ends the
 # search. Shell builtins only on the warm path; `NAME protocol` runs once per candidate and cache entry (cli-check).
-CLI_STATUS_MISSING='memory: the memory CLI is not installed; the plugin runs its bundled copy for now. Install it: uvx --from memory-cli mem install-command --remove; uv tool install memory-cli'
+CLI_STATUS_MISSING='memory: the memory CLI is not installed, so memory commands and capture are off. Install it: uvx --from memory-cli mem install-command --remove; uv tool install memory-cli'
 CLI_PROTOCOL_RE='"protocols"[[:space:]]*:[[:space:]]*\[([^]]*[^0-9])?1([^0-9][^]]*)?\]'
 
 cli_state_dir() {
@@ -16,6 +17,7 @@ cli_state_dir() {
 
 # cli_status STATE LINE: overwrite cli-status only when its content changes.
 cli_status() {
+  CLI_LAST_STATUS="$2"
   local file="$1/cli-status" old=""
   [ -f "$file" ] && IFS= read -r old < "$file"
   [ "$old" = "$2" ] && return 0
@@ -86,13 +88,26 @@ cli_verified() {
   [ "$new" = ok ]
 }
 
+# cli_unavailable: the launcher's end when cli_launch returned.
+cli_unavailable() {
+  printf '%s\n' "${CLI_LAST_STATUS:-$CLI_STATUS_MISSING}" >&2
+  exit 127
+}
+
 cli_launch() {
   local name="$1" root="$2" state cand here
   shift 2
-  [ -n "${MEM_LAUNCHER_ACTIVE:-}" ] && return 0
+  CLI_LAST_STATUS=""
+  if [ -n "${MEM_LAUNCHER_ACTIVE:-}" ]; then   # a CLI that started a launcher again: stop, never loop
+    CLI_LAST_STATUS="memory: $name started itself again (MEM_LAUNCHER_ACTIVE is set), so the call stops here."
+    return 0
+  fi
   state="$(cli_state_dir)"
-  [ -n "$state" ] || return 0
-  here="$(cd -P "$root/bin" 2>/dev/null && pwd)" || return 0
+  if [ -z "$state" ]; then
+    CLI_LAST_STATUS="memory: neither MEM_DATA nor HOME is set, so the memory CLI cannot be checked; memory commands are off."
+    return 0
+  fi
+  here="$(cd -P "$root/bin" 2>/dev/null && pwd)" || { CLI_LAST_STATUS="memory: the plugin folder $root/bin is missing."; return 0; }
   if ! cand="$(cli_find "$name" "$here")"; then
     cli_status "$state" "$CLI_STATUS_MISSING"
     return 0
@@ -104,7 +119,7 @@ cli_launch() {
   cli_verified "$state" "${cand%/*}"
   case $? in
     0) ;;
-    2) cli_status "$state" "memory: ${cand%/*}/mem did not answer its protocol check in time; the plugin used its bundled copy this time."
+    2) cli_status "$state" "memory: ${cand%/*}/mem did not answer its protocol check in time, so memory commands are off this time."
        return 0 ;;
     *) cli_status "$state" "memory: $cand is not a compatible memory-cli (needs protocol 1, memory-cli 0.2.0 or later). Upgrade: uv tool install --upgrade memory-cli"
        return 0 ;;

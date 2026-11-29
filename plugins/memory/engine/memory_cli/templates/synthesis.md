@@ -1,6 +1,0 @@
----
-{frontmatter}---
-
-## Summary
-
-{summary}

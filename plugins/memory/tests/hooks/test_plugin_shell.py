@@ -88,9 +88,11 @@ def test_mem_without_store(tmp_path):
 
 
 @pytest.mark.skipif(
-    any(Path(d, "uv").exists() for d in ("/usr/bin", "/bin")), reason="uv is under /usr/bin or /bin"
+    any(Path(d, "mem").exists() for d in ("/usr/bin", "/bin")),
+    reason="a mem is under /usr/bin or /bin",
 )
-def test_mem_without_uv(tmp_path):
+@pytest.mark.slow
+def test_mem_without_a_cli_exits_127_with_the_status_line(tmp_path):
     r = subprocess.run(
         [str(MEM), "search", "x"],
         env={"PATH": "/usr/bin:/bin", "HOME": str(tmp_path)},
@@ -98,9 +100,8 @@ def test_mem_without_uv(tmp_path):
         text=True,
         check=False,
     )
-    assert (
-        r.returncode == EXIT_NOT_FOUND
-        and r.stderr.strip() == "mem: uv is not installed (https://docs.astral.sh/uv/)"
+    assert r.returncode == EXIT_NOT_FOUND and r.stderr.startswith(
+        "memory: the memory CLI is not installed, so memory commands and capture are off."
     )
 
 
@@ -332,28 +333,15 @@ def test_session_index_hook_with_spaced_store_and_logs(hub_root, tmp_path):
 
 
 @pytest.mark.skipif(
-    any(Path(d, "uv").exists() for d in ("/usr/bin", "/bin")), reason="uv is under /usr/bin or /bin"
+    any(Path(d, "mem").exists() for d in ("/usr/bin", "/bin")),
+    reason="a mem is under /usr/bin or /bin",
 )
-def test_session_index_hook_without_uv_is_silent(tmp_path):
-    r = subprocess.run(
-        [str(HOOKS / "session-index.sh")],
-        input="{}",
-        env={"PATH": "/usr/bin:/bin", "HOME": str(tmp_path)},
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    assert r.returncode == 0 and not r.stdout and not r.stderr
-
-
-@pytest.mark.skipif(
-    any(Path(d, "uv").exists() for d in ("/usr/bin", "/bin")), reason="uv is under /usr/bin or /bin"
-)
-def test_post_compact_hook_without_uv_is_silent(tmp_path):
+@pytest.mark.slow
+def test_post_compact_hook_without_a_cli_is_silent(tmp_path):
     summary = json.dumps({
         "compact_summary": "A summary with no block.",
         "cwd": str(tmp_path),
-    })  # prints when uv is present
+    })  # prints when the CLI is present
     r = subprocess.run(
         [str(HOOKS / "post-compact.sh")],
         input=summary,
@@ -436,9 +424,11 @@ def test_signal_hook_is_silent_without_a_match(tmp_path):
 
 
 @pytest.mark.skipif(
-    any(Path(d, "uv").exists() for d in ("/usr/bin", "/bin")), reason="uv is under /usr/bin or /bin"
+    any(Path(d, "mem").exists() for d in ("/usr/bin", "/bin")),
+    reason="a mem is under /usr/bin or /bin",
 )
-def test_signal_hook_without_uv_is_silent(tmp_path):
+@pytest.mark.slow
+def test_signal_hook_without_a_cli_is_silent(tmp_path):
     r = subprocess.run(
         [str(HOOKS / "signal.sh")],
         input=_agent_input("retries", tmp_path),
@@ -546,9 +536,12 @@ def test_clearing_the_store_option_removes_the_old_config_file_and_falls_back_to
     assert out == str(tmp_path / "share" / "agent-memory" / "store")
 
 
+@pytest.mark.skipif(
+    any(Path(d, "mem").exists() for d in ("/usr/bin", "/bin")),
+    reason="a mem is under /usr/bin or /bin",
+)
 @pytest.mark.slow
-def test_session_index_falls_back_to_the_fixed_rules_when_mem_cannot_run(tmp_path):
-    # No uv on the path: the hook must still open the session with the rules, and they must be the engine's own.
+def test_session_index_without_a_cli_prints_the_status_line_then_the_fixed_rules(tmp_path):
     r = subprocess.run(
         [str(HOOKS / "session-index.sh")],
         input="{}",
@@ -556,7 +549,6 @@ def test_session_index_falls_back_to_the_fixed_rules_when_mem_cannot_run(tmp_pat
         text=True,
         env={
             "PATH": "/usr/bin:/bin",
-            "MEM_CLI_BIN": os.environ["MEM_CLI_BIN"],
             "HOME": str(tmp_path),
             "XDG_DATA_HOME": str(tmp_path / "data"),
             "XDG_CONFIG_HOME": str(tmp_path / "cfg"),
@@ -564,10 +556,10 @@ def test_session_index_falls_back_to_the_fixed_rules_when_mem_cannot_run(tmp_pat
         },
         check=False,
     )
-    if shutil.which("uv", path="/usr/bin:/bin"):
-        pytest.skip("uv is in a system folder")
     assert r.returncode == 0 and not r.stderr
-    assert r.stdout.rstrip("\n") == hooks._INDEX_RULES
+    status, rules = r.stdout.split("\n", 1)
+    assert status.startswith("memory: the memory CLI is not installed, so memory commands")
+    assert rules.rstrip("\n") == hooks._INDEX_RULES
 
 
 def _session_end(tmp_path, store, fake_git=None):
@@ -959,9 +951,12 @@ def test_session_index_returns_fast_with_capture_on(world):
     )  # mem is bounded by 4 s; the sweep is not waited on
 
 
-def test_session_index_codex_fallback_has_no_auto_memory(tmp_path):
-    if shutil.which("uv", path="/usr/bin:/bin"):
-        pytest.skip("uv is in a system folder")
+@pytest.mark.skipif(
+    any(Path(d, "mem").exists() for d in ("/usr/bin", "/bin")),
+    reason="a mem is under /usr/bin or /bin",
+)
+@pytest.mark.slow
+def test_session_index_codex_without_a_cli_has_no_auto_memory(tmp_path):
     r = subprocess.run(
         [str(HOOKS / "session-index.sh")],
         input="{}",
@@ -969,7 +964,6 @@ def test_session_index_codex_fallback_has_no_auto_memory(tmp_path):
         text=True,
         env={
             "PATH": "/usr/bin:/bin",
-            "MEM_CLI_BIN": os.environ["MEM_CLI_BIN"],
             "HOME": str(tmp_path),
             "XDG_DATA_HOME": str(tmp_path / "data"),
             "XDG_CONFIG_HOME": str(tmp_path / "cfg"),

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Starts the engine entry of mem-settle with uv; engine/run.py carries the dependency header.
+# Starts the installed memory-cli's `mem-settle` (ADR 0043); without a usable CLI it prints why and exits 127.
 src="${BASH_SOURCE[0]}"
 while [ -L "$src" ]; do
   d="$(cd -P "$(dirname "$src")" && pwd)"
@@ -7,9 +7,6 @@ while [ -L "$src" ]; do
   case "$src" in /*) ;; *) src="$d/$src" ;; esac
 done
 here="$(cd -P "$(dirname "$src")" && pwd)"
-. "$here/../hooks/cli.sh" 2>/dev/null && type cli_launch >/dev/null 2>&1 && cli_launch mem-settle "$here/.." "$@"   # the installed memory-cli, else the bundled engine below (ADR 0043)
-if ! command -v uv >/dev/null 2>&1; then
-  echo "mem-settle: uv is not installed (https://docs.astral.sh/uv/)" >&2
-  exit 127
-fi
-exec uv run --quiet --script "$here/../engine/run.py" --bin mem-settle "$@"
+. "$here/../hooks/cli.sh" 2>/dev/null && type cli_launch >/dev/null 2>&1 && { cli_launch mem-settle "$here/.." "$@"; cli_unavailable; }   # cli_launch execs the CLI; it returns only when none is usable
+echo "memory: hooks/cli.sh is missing from the plugin; reinstall the plugin." >&2
+exit 127

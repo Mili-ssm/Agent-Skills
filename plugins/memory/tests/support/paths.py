@@ -9,4 +9,4 @@ PLUGIN = TESTS.parent
 PACKAGE = (
     Path(memory_cli.__file__).resolve().parent
 )  # the published package the run installs, not a plugin folder
-FIXTURE = TESTS / "fixtures" / "valid"
+FIXTURE = PLUGIN / "evals" / "fixtures" / "valid"  # shared with the evals

@@ -93,7 +93,7 @@ def test_bad_input_is_silent(tmp_path, stdin):
     data = tmp_path / "d"
     # `cli-check` is the launcher's verdict cache for the CLI it runs, not the command's output
     assert not data.exists() or all(
-        p.relative_to(data).parts[0] == "hooks" or p.name == "cli-check"
+        p.relative_to(data).parts[0] == "hooks" or p in {data / "cli-check", data / "cli-status"}
         for p in data.rglob("*")
         if p.is_file()
     )
