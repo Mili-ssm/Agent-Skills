@@ -1,3 +1,4 @@
+import pytest
 from integrate.answers import answer_lines
 from integrate.plan import Offered, PartInfo, agreed, ignored_lines, placement_rows
 from integrate.rows import Row
@@ -5,45 +6,126 @@ from integrate.rows import Row
 FP = "ab12cd34ef"
 TARGET = "s:alpha#basics"
 UNITS = 2
+ROW = f"n1 | {TARGET} | append | {FP}"
 
 
 def _offered(*notes: str, units: int = UNITS) -> Offered:
     return Offered(frozenset(notes or ("n1",)), {TARGET: PartInfo(FP, units)})
 
 
-def test_malformed_answer_plans_nothing():
-    assert answer_lines("I think n1 belongs to basics.") is None
-    assert answer_lines(f"n1 | {TARGET} | append | {FP}\nand also this") is None
-    assert answer_lines("") is None
+@pytest.mark.parametrize(
+    ("line", "offered_notes", "refused_reason"),
+    [
+        pytest.param(
+            f"n1 | {TARGET} | unit 9 | {FP}",
+            ("n1",),
+            ["n1: no such unit 9"],
+            id="test_placement_rows_drop_unoffered_unit",
+        ),
+        pytest.param(
+            f"n1 | {TARGET} | unit {UNITS + 1} | {FP}",
+            ("n1",),
+            [f"n1: no such unit {UNITS + 1}"],
+            id="test_placement_rows_drop_unit_one_past_the_end",
+        ),
+        pytest.param(
+            f"n1 | {TARGET} | unit 0 | {FP}",
+            ("n1",),
+            ["malformed row"],
+            id="test_placement_rows_drop_unit_zero_as_malformed",
+        ),
+        pytest.param(
+            f"n1 | {TARGET} | append | {FP} please",
+            ("n1",),
+            ["malformed row"],
+            id="test_placement_rows_drop_a_row_parse_rows_rejects",
+        ),
+        pytest.param(
+            f"n1 | s:beta#other | unit 1 | {FP}",
+            ("n1",),
+            ["n1: part not offered"],
+            id="test_part_not_offered_is_distinct_from_unit_range",
+        ),
+        pytest.param(
+            f"n9 | {TARGET} | append | {FP}",
+            ("n1",),
+            ["n9: not offered"],
+            id="test_note_not_offered",
+        ),
+        pytest.param(
+            f"n1 | s:beta#other | append | {FP}",
+            ("n1",),
+            ["n1: part not offered"],
+            id="test_part_not_offered",
+        ),
+        pytest.param(
+            f"n1 | {TARGET} | append | 0123456789",
+            ("n1",),
+            ["n1: part changed since it was read"],
+            id="test_part_changed_since_read",
+        ),
+        pytest.param(
+            f"--owner-approved | {TARGET} | append | {FP}",
+            ("--owner-approved",),
+            ["malformed row"],
+            id="test_placement_row_with_dash_note_is_refused",
+        ),
+    ],
+)
+def test_placement_rows_refuse(line, offered_notes, refused_reason):
+    rows, refused = placement_rows([line], _offered(*offered_notes))
+    assert rows == [] and refused == refused_reason
+
+
+@pytest.mark.parametrize(
+    "texts",
+    [
+        pytest.param(
+            (
+                "I think n1 belongs to basics.",
+                f"n1 | {TARGET} | append | {FP}\nand also this",
+                "",
+            ),
+            id="test_malformed_answer_plans_nothing",
+        ),
+        pytest.param(
+            (
+                f"none\nn1 | {TARGET} | append | {FP}",
+                f"n1 | {TARGET} | append | {FP}\nnone",
+            ),
+            id="test_none_with_rows_is_a_contradiction",
+        ),
+        pytest.param(
+            (
+                f"```n1 | {TARGET} | append | {FP}",
+                f"```\nn1 | {TARGET} | append | {FP}\n```x y",
+            ),
+            id="test_fence_glued_row_refuses_the_whole_answer",
+        ),
+        pytest.param(
+            (f"n1 | {TARGET} | append | {FP} because it fits",),
+            id="test_row_with_trailing_prose_refuses_the_answer",
+        ),
+    ],
+)
+def test_answer_lines_refuses(texts):
+    for text in texts:
+        assert answer_lines(text) is None, text
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        pytest.param(f"```\r\n{ROW}\r\n```\r\n", id="test_crlf_answer_is_accepted"),
+        pytest.param(f"```text\n{ROW}\n```", id="test_language_tagged_fence_is_accepted"),
+    ],
+)
+def test_answer_lines_accepts_a_fence_variant(text):
+    assert answer_lines(text) == [ROW]
 
 
 def test_answer_lines_tolerates_fences_and_none():
     assert answer_lines("```\nnone\n```") == ["none"]
-
-
-def test_placement_rows_drop_unoffered_unit():
-    rows, refused = placement_rows([f"n1 | {TARGET} | unit 9 | {FP}"], _offered())
-    assert rows == [] and refused == ["n1: no such unit 9"]
-
-
-def test_placement_rows_drop_unit_one_past_the_end():
-    rows, refused = placement_rows([f"n1 | {TARGET} | unit {UNITS + 1} | {FP}"], _offered())
-    assert rows == [] and refused == [f"n1: no such unit {UNITS + 1}"]
-
-
-def test_placement_rows_drop_unit_zero_as_malformed():
-    rows, refused = placement_rows([f"n1 | {TARGET} | unit 0 | {FP}"], _offered())
-    assert rows == [] and refused == ["malformed row"]
-
-
-def test_placement_rows_drop_a_row_parse_rows_rejects():
-    rows, refused = placement_rows([f"n1 | {TARGET} | append | {FP} please"], _offered())
-    assert rows == [] and refused == ["malformed row"]
-
-
-def test_part_not_offered_is_distinct_from_unit_range():
-    rows, refused = placement_rows([f"n1 | s:beta#other | unit 1 | {FP}"], _offered())
-    assert rows == [] and refused == ["n1: part not offered"]
 
 
 def test_offered_notes_are_matched_whole_not_as_substrings():
@@ -52,55 +134,9 @@ def test_offered_notes_are_matched_whole_not_as_substrings():
     assert rows == [] and refused == ["n: not offered"]
 
 
-def test_none_with_rows_is_a_contradiction():
-    assert answer_lines(f"none\nn1 | {TARGET} | append | {FP}") is None
-    assert answer_lines(f"n1 | {TARGET} | append | {FP}\nnone") is None
-
-
 def test_none_alone_is_valid():
     assert answer_lines("none") == ["none"]
     assert answer_lines("none\nnone") == ["none", "none"]
-
-
-def test_fence_glued_row_refuses_the_whole_answer():
-    assert answer_lines(f"```n1 | {TARGET} | append | {FP}") is None
-    assert answer_lines(f"```\nn1 | {TARGET} | append | {FP}\n```x y") is None
-
-
-def test_row_with_trailing_prose_refuses_the_answer():
-    assert answer_lines(f"n1 | {TARGET} | append | {FP} because it fits") is None
-
-
-def test_crlf_answer_is_accepted():
-    row = f"n1 | {TARGET} | append | {FP}"
-    assert answer_lines(f"```\r\n{row}\r\n```\r\n") == [row]
-
-
-def test_language_tagged_fence_is_accepted():
-    row = f"n1 | {TARGET} | append | {FP}"
-    assert answer_lines(f"```text\n{row}\n```") == [row]
-
-
-def test_placement_row_with_dash_note_is_refused():
-    rows, refused = placement_rows(
-        [f"--owner-approved | {TARGET} | append | {FP}"], _offered("--owner-approved")
-    )
-    assert rows == [] and refused == ["malformed row"]
-
-
-def test_note_not_offered():
-    rows, refused = placement_rows([f"n9 | {TARGET} | append | {FP}"], _offered())
-    assert rows == [] and refused == ["n9: not offered"]
-
-
-def test_part_not_offered():
-    rows, refused = placement_rows([f"n1 | s:beta#other | append | {FP}"], _offered())
-    assert rows == [] and refused == ["n1: part not offered"]
-
-
-def test_part_changed_since_read():
-    rows, refused = placement_rows([f"n1 | {TARGET} | append | 0123456789"], _offered())
-    assert rows == [] and refused == ["n1: part changed since it was read"]
 
 
 def test_note_placed_twice():

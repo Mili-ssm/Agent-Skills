@@ -13,9 +13,12 @@ import pytest
 from core import jobs
 from corroborate import decide as corroborate_decide
 from corroborate import reword as corroborate_reword
+from entry import corroborate
 from memories import records
+from support.launch import dispatch_mem, run_entry, unique_run_folders
+from support.launch import mem_run as launch_mem_run
+from support.paths import PLUGIN
 
-PLUGIN = Path(__file__).resolve().parents[3]
 CORR = PLUGIN / "bin" / "mem-corroborate"
 MEM = PLUGIN / "bin" / "mem"
 TODAY = datetime.date.today()
@@ -61,12 +64,14 @@ class World:
     cdir: Path
     pa: Path
     pb: Path
+    patch: pytest.MonkeyPatch  # the test's monkeypatch: every environment change goes through it
 
 
 @pytest.fixture
 def w(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> World:
     w = World()
     w.tmp = tmp_path
+    w.patch = monkeypatch
     w.fake = tmp_path / "fake-claude"
     w.fake.write_text(FAKE)
     w.fake.chmod(0o755)
@@ -89,6 +94,9 @@ def w(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> World:
     monkeypatch.setenv("FAKE_INPUTS", str(tmp_path / "asked"))
     monkeypatch.setenv("TMPDIR", str(tmp_path / "tmp"))
     monkeypatch.delenv(OPTION, raising=False)
+    monkeypatch.setattr(
+        subprocess, "run", dispatch_mem(subprocess.run, _mem_run_now)
+    )  # a direct call of the fill also runs `bin/mem` in process
     (tmp_path / "tmp").mkdir()
     return w
 
@@ -163,16 +171,16 @@ def model(w, groups, verdicts: str | list | None = "all"):
     (w.tmp / "groups.json").write_text(
         groups if isinstance(groups, str) else json.dumps({"groups": groups})
     )
-    os.environ["FAKE_GROUPS"] = str(w.tmp / "groups.json")
+    w.patch.setenv("FAKE_GROUPS", str(w.tmp / "groups.json"))
     if verdicts is None:
-        os.environ.pop("FAKE_VERDICTS", None)
+        w.patch.delenv("FAKE_VERDICTS", raising=False)
         return
     if verdicts == "all":
         verdicts = [verdict(n) for n in range(1, len(groups) + 1)]
     (w.tmp / "verdicts.json").write_text(
         verdicts if isinstance(verdicts, str) else json.dumps({"verdicts": verdicts})
     )
-    os.environ["FAKE_VERDICTS"] = str(w.tmp / "verdicts.json")
+    w.patch.setenv("FAKE_VERDICTS", str(w.tmp / "verdicts.json"))
 
 
 class RunOptions(TypedDict, total=False):
@@ -202,6 +210,31 @@ def run(w, *args, **options: Unpack[RunOptions]):
     ]
     argv = [*entry, cmd, *(["--claude", str(w.fake)] if claude else []), *args]
     return subprocess.run(argv, env=full, capture_output=True, text=True, timeout=300, check=False)
+
+
+mem_run = launch_mem_run  # a name of this module, so a test can spy on it
+
+
+def _mem_run_now(*args, **kw):  # looks `mem_run` up at call time, so a test can spy on it
+    return mem_run(*args, **kw)
+
+
+def run_main(w, *args, **options: Unpack[RunOptions]):
+    """The same call as `run`, in-process through `corroborate.main(argv)`, with the output captured and the `bin/mem`
+    calls of the pass dispatched in-process too (`corr`, a copy of the command, is not supported: use `run`). The
+    process environment must come back unchanged (`MEM_RUNNER` is registered with a monkeypatch around the call)."""
+    assert options.get("corr") is None
+    cmd = options.get("cmd", "run")
+    argv = [cmd, *(["--claude", str(w.fake)] if options.get("claude", True) else []), *args]
+    env = {k: v for k, v in os.environ.items() if k != "MEM_PROJECT"}
+    env["FAKE_MODE"] = options.get("mode", "good")
+    env.update(options.get("env") or {})
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(subprocess, "run", dispatch_mem(subprocess.run, _mem_run_now))
+        unique_run_folders(patch)
+        return run_entry(
+            corroborate.main, argv, env=env, sets=("MEM_RUNNER",) if "--runner" in argv else ()
+        )
 
 
 def status(w):
@@ -361,3 +394,87 @@ def reword(w, **kw):
 
 def reword_state(w):
     return json.loads((w.cdir / "reword-attempts.json").read_text())
+
+
+# ---- shared by the digest, fill and codex tests ----
+
+DG_TOPIC = "briefing"
+DG_LESSONS = [
+    (
+        "Give a subagent the check that tells it the task is done before it starts, as it may stop early otherwise.",
+        "When briefing a subagent, giving it the acceptance check first may help.",
+    ),
+    (
+        "Name the files a subagent may touch and the ones it must leave alone, as it may otherwise widen its scope.",
+        "When briefing a subagent, naming the files it may touch may keep its scope narrow.",
+    ),
+    (
+        "Ask a subagent for a report of a fixed length, as long reports may hide the one finding that matters.",
+        "When reading a subagent's report, a fixed length may keep the finding visible.",
+    ),
+]
+
+SAME = (
+    "Hand a subagent the acceptance check before it starts, as it may help it tell when it is done."
+)
+SHORT = "Give a subagent the acceptance check first, as it may help it know when it is done."
+
+SHORTS = {
+    SAME: SHORT,
+    GCLAIM: "Read the whole failing test output before changing code.",
+    NARROW: "Run the narrowest covering test before the whole suite, as it may save time.",
+}
+
+
+def answers(w, mp, writer: str = "ok", checker: bool | str = True, shorts=None):
+    """The fake's two answers. writer: "ok" (a short for every candidate), "none" (no file) or the file's text;
+    checker: True or False for every short, "none", or the file's text."""
+    shorts = {**SHORTS, **(shorts or {})}
+    mp.delenv("FAKE_FILL", raising=False)
+    mp.delenv("FAKE_VERDICTS", raising=False)
+    if writer == "ok":
+        items = [
+            {"id": i, "short": shorts[c], "topic": "process"}
+            for c, ids in candidate_ids(w).items()
+            for i in ids
+        ]
+        writer = json.dumps({"items": items})
+    if writer != "none":
+        (w.tmp / "fill-answer.json").write_text(writer)
+        mp.setenv("FAKE_FILL", str(w.tmp / "fill-answer.json"))
+    if checker in {True, False}:
+        every = [i for ids in candidate_ids(w).values() for i in ids]
+        checker = json.dumps({
+            "verdicts": [{"id": i, "reason": "r", "faithful": checker} for i in every]
+        })
+    if checker != "none":
+        (w.tmp / "verdicts.json").write_text(checker)
+        mp.setenv("FAKE_VERDICTS", str(w.tmp / "verdicts.json"))
+
+
+def one_lesson(w, claim=NARROW):
+    return lesson(w, w.pa, claim, ("s7", "s8"))
+
+
+def digest_world(w):
+    """Three ready global lessons of one topic, as the fill and the rewording leave them."""
+    made = []
+    for claim, short in DG_LESSONS:
+        m = records.write_memory(
+            w.gmem,
+            "global",
+            kind="lesson",
+            claim=claim,
+            body="b\n",
+            today=TODAY,
+            origin="transcript",
+            reach="general",
+            weight="light",
+            topic=DG_TOPIC,
+            sources=[
+                f"session s5 project {records.project_key(w.pa)}",
+                f"session s6 project {records.project_key(w.pb)}",
+            ],
+        )
+        made.append(records.update(m, TODAY, short=short, short_by="model", triage=None))
+    return made

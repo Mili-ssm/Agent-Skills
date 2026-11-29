@@ -290,9 +290,9 @@ def _check_args(parser: argparse.ArgumentParser, args: argparse.Namespace) -> No
         parser.error("--backfill takes synthesis handles (s:<handle>), not --self-check")
 
 
-def main(description: str) -> int:
+def main(description: str, argv: list[str] | None = None) -> int:
     parser = _parser(description)
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     _check_args(parser, args)
     if args.self_check:
         return self_check()

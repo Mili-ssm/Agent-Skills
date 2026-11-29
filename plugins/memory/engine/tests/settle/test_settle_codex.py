@@ -2,13 +2,13 @@
 
 from pathlib import Path
 
-import codex_fake
 import pytest
 from core import codex_pass
 from core import runner as runners
 from entry import settle
 from settle import state as settle_state
-from test_settle_run import on, remember, seed, settle_run, status, world
+from settle_world import on, remember, seed, settle_run, status, world
+from support.fakes import codex as codex_fake
 
 __all__ = ["on", "world"]  # re-exported: pytest finds the fixture in this module by its name
 

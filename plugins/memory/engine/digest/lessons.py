@@ -1,7 +1,7 @@
 """The digest of the loaded lessons: a derived file, `rules-digest.json`, in the plugin's data folder.
 
 It holds, per topic, a heading and one line per lesson. It never lives in a record. A caller finds the data folder
-with `mem.data_dir(os.environ)`; `read` and `write` take it as an argument.
+with `commands.common.data_dir(os.environ)`; `read` and `write` take it as an argument.
 
 Shape: {"topics": {topic: {"heading": str, "of": str, "lines": {handle: {"text": str, "of": str, "under": str}}}}}
 `of` fingerprints what the text was written from; `under` fingerprints the heading a line was written under.

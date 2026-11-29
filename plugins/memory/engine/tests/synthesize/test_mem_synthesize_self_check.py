@@ -2,9 +2,13 @@
 
 import subprocess
 import sys
-from pathlib import Path
 
-RUN = Path(__file__).resolve().parents[2] / "run.py"
+import pytest
+from support.paths import ENGINE
+
+pytestmark = pytest.mark.slow
+
+RUN = ENGINE / "run.py"
 
 
 def test_self_check_passes():

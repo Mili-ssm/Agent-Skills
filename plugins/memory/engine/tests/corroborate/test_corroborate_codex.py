@@ -4,25 +4,27 @@ file the brief names and prints a recorded stream."""
 import argparse
 from pathlib import Path
 
-import codex_fake
 import pytest
 from corroborate import digest as corroborate_digest
 from corroborate import fill as corroborate_fill
 from corroborate import reword as corroborate_reword
 from corroborate import run as corroborate_run
 from corroborate_world import (
+    answers,
+    digest_world,
     globals_,
     group,
     log_lines,
     model,
+    one_lesson,
     run,
+    run_main,
     status,
     two_projects,
     w,
     worse_one,
 )
-from test_corroborate_digest import digest_world
-from test_corroborate_fill import answers, one_lesson
+from support.fakes import codex as codex_fake
 
 __all__ = ["w"]  # re-exported: pytest finds the fixture in this module by its name
 
@@ -42,6 +44,7 @@ def codex(w, monkeypatch):
     return codex_fake.install(w.tmp, monkeypatch)
 
 
+@pytest.mark.slow  # the one codex run through the real launcher process
 def test_codex_run_applies_the_group_and_records_tokens_and_runner(w, codex):
     a, b = two_projects(w)
     model(w, [group(a, b)])
@@ -65,7 +68,7 @@ def test_codex_environment_has_home_in_the_run_folder_and_no_store(w, codex):
     a, b = two_projects(w)
     model(w, [group(a, b)])
     codex.plan(STEP, STEP)
-    run(w)
+    run_main(w)
     for call in codex.calls:
         assert Path(call["env"]["HOME"]).parent == Path(call["cwd"])
         assert "MEM_STORE" not in call["env"]
@@ -76,7 +79,7 @@ def test_a_codex_session_without_a_result_ends_the_run(w, codex, step):
     a, b = two_projects(w)
     model(w, [group(a, b)])
     codex.plan(step)
-    run(w)
+    run_main(w)
     assert log_lines(w)[-1]["failed"] == "session error" and len(codex.calls) == 1
     assert not globals_(w)
 
@@ -95,7 +98,7 @@ def test_the_codex_failure_reason_reaches_the_status_and_the_log(w, codex, step,
     a, b = two_projects(w)
     model(w, [group(a, b)])
     codex.plan(step)
-    run(w)
+    run_main(w)
     assert (
         status(w)["failure"]["reason"] == "session error"
     )  # the status keeps a fixed reason; the run log has the detail
@@ -107,13 +110,13 @@ def test_a_malformed_runner_setting_fails_the_run_naming_its_source(w, codex, mo
     monkeypatch.setenv("MEM_RUNNER", "gpt")
     a, b = two_projects(w)
     model(w, [group(a, b)])
-    run(w)
+    run_main(w)
     assert status(w)["failure"]["reason"] == "runner setting" and not codex.calls
     assert "MEM_RUNNER: runner 'gpt'" in (next((w.cdir / "runs").iterdir()) / "log.txt").read_text()
 
 
 def test_an_early_stop_still_logs_the_codex_runner(w, codex):
-    run(w)  # no lessons: the run is skipped before any session
+    run_main(w)  # no lessons: the run is skipped before any session
     line = log_lines(w)[-1]
     assert line["skipped"] and line["runner"] == "codex"
 
@@ -123,7 +126,7 @@ def test_the_token_cap_stops_the_second_session(w, codex, monkeypatch):
     a, b = two_projects(w)
     model(w, [group(a, b)])
     codex.plan(STEP, STEP)
-    run(w)
+    run_main(w)
     assert len(codex.calls) == 1 and log_lines(w)[-1]["failed"] == "token cap"
     assert not globals_(w)
 
@@ -165,7 +168,7 @@ def _staged_run(w, codex, *args, **env):
     a, b = two_projects(w)
     model(w, [group(a, b)])
     codex.plan(STEP, STEP)
-    return run(w, *args, env=env)
+    return run_main(w, *args, env=env)
 
 
 def test_the_flag_beats_mem_runner(w, codex):
@@ -185,7 +188,7 @@ def test_every_codex_prompt_ends_with_the_addendum_and_starts_with_the_brief(w, 
     a, b = two_projects(w)
     model(w, [group(a, b)])
     codex.plan(STEP, STEP)
-    run(w)
+    run_main(w)
     assert len(codex.calls) == TWO_SESSIONS
     for call, brief in zip(codex.calls, ("groups.json", "verdicts.json"), strict=True):
         assert call["prompt"].endswith(corroborate_run.CODEX_IO_ADDENDUM)
@@ -206,7 +209,7 @@ def test_a_codex_session_that_writes_no_output_file_fails_the_run(w, codex):
     a, b = two_projects(w)
     model(w, [group(a, b)])
     codex.plan({"answer": "done", "tokens": TOKENS})
-    run(w)
+    run_main(w)
     assert status(w)["failure"]["reason"] == "session error" and len(codex.calls) == 1
     logged = (next((w.cdir / "runs").iterdir()) / "log.txt").read_text()
     assert "ended without a result: it wrote no groups.json" in logged
@@ -262,6 +265,6 @@ def test_verifier_over_remaining_cap_does_not_apply_group(w, codex, monkeypatch)
     a, b = two_projects(w)
     model(w, [group(a, b)])
     codex.plan(STEP, STEP)
-    run(w)
+    run_main(w)
     assert len(codex.calls) == TWO_SESSIONS and not globals_(w)
     assert log_lines(w)[-1]["tokens"] == 2 * TOKENS

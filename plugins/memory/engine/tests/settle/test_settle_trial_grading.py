@@ -2,10 +2,11 @@
 
 import importlib.util
 import sys
-from pathlib import Path
 from typing import Any
 
-TRIAL = Path(__file__).resolve().parents[3] / "evals" / "settle" / "run_trial.py"
+from support.paths import PLUGIN
+
+TRIAL = PLUGIN / "evals" / "settle" / "run_trial.py"
 
 
 def _load() -> Any:

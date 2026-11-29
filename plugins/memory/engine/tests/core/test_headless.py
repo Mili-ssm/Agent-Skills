@@ -90,6 +90,7 @@ def fake(tmp_path: Path, body: str) -> list[str]:
     return [str(script)]
 
 
+@pytest.mark.slow
 def test_run_raw_returns_stdout(tmp_path: Path) -> None:
     raw = headless.run_raw(
         fake(tmp_path, "echo hello"), cwd=tmp_path, env={"PATH": "/usr/bin:/bin"}, timeout=10
@@ -97,6 +98,7 @@ def test_run_raw_returns_stdout(tmp_path: Path) -> None:
     assert raw == Raw("hello\n", False)
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("errors", [None, "replace"])
 def test_run_raw_timeout_keeps_partial_output(tmp_path: Path, errors: str | None) -> None:
     cmd = fake(tmp_path, "echo partial\nexec sleep 5")
@@ -107,6 +109,7 @@ def test_run_raw_timeout_keeps_partial_output(tmp_path: Path, errors: str | None
     assert raw.stdout == "partial\n"
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("errors", [None, "replace"])
 def test_run_raw_timeout_inside_a_multibyte_character_drops_only_the_fragment(
     tmp_path: Path, errors: str | None

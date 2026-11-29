@@ -6,7 +6,6 @@ from __future__ import annotations
 import json
 import subprocess
 import sys
-from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
@@ -18,11 +17,12 @@ from integrate_world import (  # ruff: ignore[unused-import]  (a fixture)
     store_with_part,
     world,
 )
+from support.paths import ENGINE
+
+pytestmark = pytest.mark.slow
 
 if TYPE_CHECKING:
     from integrate_world import World
-
-ENGINE = Path(__file__).resolve().parents[2]
 
 
 class Died(BaseException):
@@ -73,7 +73,7 @@ def test_exit_before_apply_offers_the_notes_again(world, monkeypatch):
     before = snapshot(world.store.root, LOGS)
     _first_run_dies(world, monkeypatch, _die_before_apply)
     intent = json.loads(_intent_file(world).read_text(encoding="utf-8"))
-    assert intent["synthesis"] == "alpha" and len(intent["group"]) == 32  # ruff: ignore[magic-value-comparison]
+    assert intent["synthesis"] == "alpha" and len(intent["group"]) == 32
     assert {n["handle"] for n in intent["notes"]} == {
         "n-new",
         "n-dup",
@@ -134,7 +134,7 @@ def test_pending_journal_is_recovered_before_candidates(world, monkeypatch):
                 env={**env, "MEM_STORE": str(store)},
                 capture_output=True, text=True, check=False, cwd=ENGINE,
             )  # fmt: skip
-            assert found.returncode == 77  # ruff: ignore[magic-value-comparison]
+            assert found.returncode == 77
             raise Died
         return real_replace(store, env, *args, **kw)
 
@@ -201,7 +201,7 @@ def test_intent_is_written_private_and_removed_after_a_normal_apply(world, monke
     row = world.row("n-new")
     world.answers(row, row)
     world.run()
-    assert seen["mode"] == 0o600  # ruff: ignore[magic-value-comparison]
+    assert seen["mode"] == 0o600
     assert "--group" in seen["argv"] and "--expect-notes" in seen["argv"]
     assert world.attached("n-new") and not _intent_file(world).exists()
     assert "n-new" in run_state.read_done(world.folder)
@@ -239,7 +239,7 @@ def test_failed_apply_with_failed_recovery_halts_the_run(world, monkeypatch):
     world.answers(row, row, "none")
     code, out = world.run()
     assert code == 0 and "apply broke" in out and "recover failed" in out
-    assert len(world.sessions) == 2  # alpha's place and check only: no session for beta  # ruff: ignore[magic-value-comparison]
+    assert len(world.sessions) == 2  # alpha's place and check only: no session for beta
     assert _intent_file(world).exists() and run_state.read_done(world.folder) == {}
     assert sum(_is_apply(a) for a in seen) == 1
 
@@ -253,7 +253,7 @@ def test_failed_apply_with_clean_recovery_settles_the_intent_and_goes_on(world, 
     world.answers(row, row, "none")
     world.run()
     assert not _intent_file(world).exists()
-    assert len(world.sessions) == 3  # ruff: ignore[magic-value-comparison]  (alpha place and check, beta place)
+    assert len(world.sessions) == 3
     assert run_state.read_done(world.folder).keys() == {"n-beta"}
 
 

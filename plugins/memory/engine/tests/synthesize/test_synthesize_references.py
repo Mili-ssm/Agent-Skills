@@ -8,8 +8,7 @@ import math
 import pytest
 from synthesize import backfill as sb
 from synthesize import pipeline as sp
-from test_backfill import B, answer, fake, ms, sessions
-from test_synth_pipeline_refs import ALPHA, BETA, store
+from synthesize_world import ALPHA, BETA, B, answer, fail_session, fake, ms, sessions, store
 
 # re-exported: pytest finds the fixture in this module by its name
 __all__ = ["fake", "ms", "store"]
@@ -107,6 +106,7 @@ def text(store):
 REFS = f"alpha | 2 | {B}\nbeta | 1 | {B}\nalpha | 3 | none\n"
 
 
+@pytest.mark.slow
 @pytest.mark.usefixtures("pipeline")
 def test_a_successful_topic_gets_references_and_the_table_shows_them(ms, fake, store, tmp_path):
     answer(tmp_path, REFS)
@@ -138,15 +138,16 @@ def test_no_references_skips_the_step(ms, fake, store, tmp_path):
 
 
 @pytest.fixture
-def failing_session(request, monkeypatch):
-    """Make the fake reference session fail as the test parameter says (`error` or `silent`)."""
-    monkeypatch.setenv("FAKE_MODE", request.param)
+def failing_session(request, tmp_path, fake):
+    """Make the fake reference session fail as the test parameter says (`error` or `silent`); after `fake` installs it."""
+    fail_session(tmp_path, request.param)
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("failing_session", ["error", "silent"], indirect=True)
 @pytest.mark.usefixtures("pipeline", "failing_session")
 def test_a_failed_reference_step_keeps_the_synthesis_and_a_later_backfill_sends_it(
-    ms, fake, store, tmp_path, monkeypatch
+    ms, fake, store, tmp_path
 ):
     code, _, (row,) = synthesize(ms, fake, store, tmp_path)
     assert code == 0 and row["status"].startswith("ok, references not added: "), (
@@ -155,7 +156,6 @@ def test_a_failed_reference_step_keeps_the_synthesis_and_a_later_backfill_sends_
     assert (row["refs"], row["refs_refused"], row["refs_none"]) == (0, 0, 0)
     after_loop = text(store)
     assert "](" not in after_loop.split("## Beta")[1].split("Sources:")[0]  # no reference was added
-    monkeypatch.setenv("FAKE_MODE", "answer")
     answer(tmp_path, REFS)
     lines, rows = [], []
     assert (
@@ -214,6 +214,7 @@ def test_no_reference_session_starts_below_its_usual_cost(ms, fake, store, tmp_p
     assert not sessions(tmp_path)
 
 
+@pytest.mark.slow
 @pytest.mark.usefixtures("pipeline")
 def test_a_failing_mem_check_after_the_references_fails_the_topic(
     ms, fake, store, tmp_path, monkeypatch
@@ -230,17 +231,19 @@ def test_a_failing_mem_check_after_the_references_fails_the_topic(
     assert f"mem restore s:{TOPIC}" in row["status"] and row["refs"] == APPLIED
 
 
+@pytest.mark.slow
 @pytest.mark.usefixtures("pipeline")
 def test_a_failing_mem_check_with_no_reference_written_is_not_blamed_on_the_step(
     ms, fake, store, tmp_path, monkeypatch
 ):
-    monkeypatch.setenv("FAKE_MODE", "error")
+    fail_session(tmp_path, "error")
     real = sb.backfill_one
     monkeypatch.setattr(sb, "backfill_one", lambda *a, **kw: {**real(*a, **kw), "mem_check": 1})
     code, _, (row,) = synthesize(ms, fake, store, tmp_path)
     assert code == 0 and row["status"].startswith("ok, references not added: "), row
 
 
+@pytest.mark.slow
 @pytest.mark.usefixtures("pipeline")
 def test_a_successful_step_is_marked_done_like_backfill_does(ms, fake, store, tmp_path):
     answer(tmp_path, REFS)
@@ -276,6 +279,7 @@ def test_a_failed_topic_gets_no_reference_session(ms, fake, store, tmp_path):
     assert code == 1 and row["status"].startswith("failed") and not sessions(tmp_path)
 
 
+@pytest.mark.slow
 @pytest.mark.usefixtures("pipeline")
 def test_the_reference_session_has_only_read(ms, fake, store, tmp_path):
     answer(tmp_path, REFS)
@@ -287,6 +291,7 @@ def test_the_reference_session_has_only_read(ms, fake, store, tmp_path):
     assert argv[argv.index("--model") + 1] == "haiku" and "--max-budget-usd" in argv
 
 
+@pytest.mark.slow
 @pytest.mark.usefixtures("pipeline")
 def test_restore_undoes_the_references_and_the_next_one_the_step_before(ms, fake, store, tmp_path):
     answer(tmp_path, REFS)

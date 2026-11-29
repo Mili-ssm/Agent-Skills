@@ -617,7 +617,7 @@ def _dispatch(args: argparse.Namespace, store: Path) -> int:
     }[args.command]()
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=(__doc__ or "mem-auto").splitlines()[0])
     parser.add_argument("command", nargs="?", choices=["run", "status", "ack", "due"])
     parser.add_argument(
@@ -640,7 +640,7 @@ def main() -> int:
         action="store_true",
         help="no model: prove the lock, the folder mode and the gates",
     )
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     if args.self_check:
         return self_check()
     if not args.command:

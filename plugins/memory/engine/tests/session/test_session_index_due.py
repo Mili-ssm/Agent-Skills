@@ -2,7 +2,7 @@ import datetime
 import json
 from pathlib import Path
 
-import mem
+from commands import hooks
 from memories import records
 from notes import due
 from session import notices as session_notices
@@ -20,7 +20,7 @@ def web_note(store: Path, name: str, added: datetime.date) -> None:
 
 
 def index(store: Path, today=TODAY) -> str:
-    return mem.session_index(store, None, None, today)
+    return hooks.session_index(store, None, None, today)
 
 
 def hold(store: Path, *paths: str) -> None:
@@ -71,10 +71,10 @@ def test_index_with_both_lines_stays_in_the_budget(hub_root, tmp_path):
             body="",
             today=TODAY,
         )
-    text = mem.session_index(hub_root, project, None, TODAY, limit=50)
+    text = hooks.session_index(hub_root, project, None, TODAY, limit=50)
     assert "  m:" in text and "more: mem search" in text
     assert HELD in text and REREAD in text
-    assert len(text) <= mem._INDEX_LIMIT
+    assert len(text) <= hooks._INDEX_LIMIT
 
 
 def test_due_counts_are_cached_per_day_and_store(hub_root, tmp_path):

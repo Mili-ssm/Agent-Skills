@@ -103,9 +103,16 @@ def test_body_with_a_heading_or_a_stamp_is_refused(git_project, mem_dir, body):
         write(mem_dir, git_project, body=body)
 
 
-def test_heading_without_letters_or_digits_is_refused(git_project, mem_dir):
+@pytest.mark.parametrize(
+    "heading",
+    [
+        pytest.param("¿?", id="test_heading_without_letters_or_digits_is_refused"),
+        pytest.param("## X", id="test_heading_starting_with_a_hash_is_refused"),
+    ],
+)
+def test_a_refused_heading_raises(git_project, mem_dir, heading):
     with pytest.raises(ps.ProjectSynthesisError):
-        write(mem_dir, git_project, heading="¿?")
+        write(mem_dir, git_project, heading=heading)
 
 
 def test_fresh_then_changed_by_a_commit_then_fresh_after_confirm(git_project, mem_dir):
@@ -318,11 +325,6 @@ def test_confirming_a_part_whose_path_was_deleted_raises(git_project, mem_dir):
     (git_project / "docs" / "p.md").unlink()
     with pytest.raises(ps.ProjectSynthesisError, match="write the part again"):
         ps.confirm_part(mem_dir, git_project, "organization", "where-the-engine-lives", TODAY)
-
-
-def test_heading_starting_with_a_hash_is_refused(git_project, mem_dir):
-    with pytest.raises(ps.ProjectSynthesisError):
-        write(mem_dir, git_project, heading="## X")
 
 
 def test_covers_uncommitted_sees_only_covered_changes_and_needs_git(tmp_path, git_project):

@@ -452,6 +452,7 @@ def test_preallocated_group_and_duplicate_rejected(store_with_part):
     assert store.mem("synthesis", "integrate", path, "--group", "INVALID")[0] == USAGE_EXIT
 
 
+@pytest.mark.slow
 def test_crash_recovery_and_committed_group_before_output(store_with_part):
     store = store_with_part
     group = "b" * 32
@@ -483,7 +484,7 @@ mem.main(sys.argv[1:])
         "--group",
         group,
     ]
-    assert subprocess.run(cmd, check=False, cwd=ENGINE).returncode == 77  # ruff: ignore[magic-value-comparison]
+    assert subprocess.run(cmd, check=False, cwd=ENGINE).returncode == 77
     assert store.mem("synthesis", "integrate", path, "--group", group)[0] == USAGE_EXIT
     assert store.mem("synthesis", "integrate", "--recover")[:2] == (0, "recovered\n")
     assert all(p.read_bytes() == data for p, data in before.items())
@@ -498,7 +499,7 @@ integrate._write = crash
 mem.main(sys.argv[1:])
 """
     cmd[2] = script
-    assert subprocess.run(cmd, check=False, cwd=ENGINE).returncode == 78  # ruff: ignore[magic-value-comparison]
+    assert subprocess.run(cmd, check=False, cwd=ENGINE).returncode == 78
     assert any(x.get("group") == group for x in store.log_lines())
     assert store.mem("synthesis", "integrate", "--recover")[:2] == (0, "nothing to recover\n")
     assert store.mem("synthesis", "integrate", path, "--group", group)[0] == USAGE_EXIT
