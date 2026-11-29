@@ -95,11 +95,18 @@ def test_bad_input_is_silent(tmp_path, stdin):
     )
 
 
-def test_an_unsafe_session_id_is_logged_as_null(tmp_path):
+@pytest.mark.parametrize(
+    "session_id",
+    [
+        pytest.param("../x", id="test_an_unsafe_session_id_is_logged_as_null"),
+        pytest.param("abc\n", id="test_a_session_id_with_a_trailing_newline_is_logged_as_null"),
+    ],
+)
+def test_an_unsafe_session_id_is_logged_as_null(tmp_path, session_id):
     run_compact(
         tmp_path,
         {
-            "session_id": "../x",
+            "session_id": session_id,
             "trigger": "manual",
             "cwd": str(project(tmp_path)),
             "compact_summary": BLOCK,
@@ -130,19 +137,6 @@ def test_free_text_in_the_trigger_is_not_logged(tmp_path):
     )
     raw, entry = last_log(tmp_path)
     assert entry["trigger"] is None and "sk-EXAMPLE" not in raw
-
-
-def test_a_session_id_with_a_trailing_newline_is_logged_as_null(tmp_path):
-    run_compact(
-        tmp_path,
-        {
-            "session_id": "abc\n",
-            "trigger": "manual",
-            "cwd": str(project(tmp_path)),
-            "compact_summary": BLOCK,
-        },
-    )
-    assert last_log(tmp_path)[1]["session"] is None
 
 
 def test_a_summary_without_a_block_prints_the_request(tmp_path):
