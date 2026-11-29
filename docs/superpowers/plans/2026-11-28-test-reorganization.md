@@ -243,6 +243,8 @@ Outcome: `support/fakes/claude.py` (plan-based, on `codex_fake.py`'s plan/count/
 
 ### Task 22: Remaining launchers, hermetic uv cache, full push gate
 
+- [x] Done: commits de06465..bf573d3, reviewed.
+
 Outcome: `entry/auto.py`, `entry/research.py`, `entry/synthesize.py` take `argv` and are lowered. `UV_CACHE_DIR` points at a per-session temp dir (ADR 0040): measure the full suite with the real cache against a cold per-session cache first; if the cold cache costs more than 20 s or needs network in the fast tier, stop and report the numbers, because any other choice changes ADR 0040's Isolation row and needs the owner. Then pre-push gates on the full engine suite. Check: two full runs from two worktrees at once both pass (`m:intermittent-failures-in-test-capture-auto-test-capture`); `ALLOWED` empty.
 
 ### Task 23: Prune with proof (owner-gated)
