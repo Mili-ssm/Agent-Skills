@@ -374,20 +374,43 @@ def test_new_literature_author_list_and_repeated_slug(hub_root):
     )
 
 
-def test_new_literature_refuses_slug_starting_with_year(hub_root):
-    with pytest.raises(common.NewNoteError, match="repeats the year"):
+@pytest.mark.parametrize(
+    ("fields", "match"),
+    [
+        pytest.param(
+            {
+                "slug": "2004-zaragoza-trec",
+                "author": "Zaragoza",
+                "year": 2004,
+                "kind": "paper",
+                "level": "advanced",
+            },
+            "repeats the year",
+            id="test_new_literature_refuses_slug_starting_with_year",
+        ),
+        pytest.param(
+            {
+                "slug": "ethereum-org-merge",
+                "author": "ethereumorg",
+                "year": 2026,
+                "kind": "web",
+                "level": "beginner",
+            },
+            "repeats the first author",
+            id="test_new_refuses_author_split_across_slug_words",
+        ),
+    ],
+)
+def test_new_literature_refuses_a_slug_that_repeats_metadata(hub_root, fields, match):
+    with pytest.raises(common.NewNoteError, match=match):
         edit_commands.new_note(
             hub_root,
             "literature",
-            slug="2004-zaragoza-trec",
             topics=["llm"],
             today=TODAY,
             title="T",
-            author="Zaragoza",
-            year=2004,
-            kind="paper",
-            level="advanced",
             url="https://x.org",
+            **fields,
         )
 
 
@@ -571,23 +594,6 @@ def test_new_research_suggests_its_branch(hub_root, capsys):
         and captured.err.split("git switch -c ")[1].startswith("research/")
         and "-branchy" in captured.err.split("git switch -c ")[1].split()[0]
     )
-
-
-def test_new_refuses_author_split_across_slug_words(hub_root):
-    with pytest.raises(common.NewNoteError, match="repeats the first author"):
-        edit_commands.new_note(
-            hub_root,
-            "literature",
-            slug="ethereum-org-merge",
-            topics=["llm"],
-            today=TODAY,
-            title="T",
-            author="ethereumorg",
-            year=2026,
-            kind="web",
-            level="beginner",
-            url="https://x.org",
-        )
 
 
 def test_cli_find_detail_levels(hub_root, capsys):
