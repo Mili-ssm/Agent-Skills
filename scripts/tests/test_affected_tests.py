@@ -69,14 +69,16 @@ def test_commands_maps_each_rule(engine_tree, path: str, expected: list[str]) ->
 
 @pytest.mark.parametrize(
     "path",
-    [f"{ENGINE}/newpkg/x.py", f"{ENGINE}/entry/nofolder.py", f"{ENGINE}/tests/test_top.py"],
+    [
+        f"{ENGINE}/newpkg/x.py",
+        f"{ENGINE}/entry/nofolder.py",
+        f"{ENGINE}/tests/test_top.py",
+        # formerly test_folder_without_test_files_falls_back_to_whole_suite
+        pytest.param(f"{ENGINE}/notes/x.py", id="folder_without_test_files-notes-x"),
+        pytest.param(f"{ENGINE}/tests/notes/test_x.py", id="folder_without_test_files-tests-notes"),
+    ],
 )
 def test_unmapped_paths_fall_back_to_whole_suite(engine_tree, path: str) -> None:
-    assert affected_tests.commands([path]) == [WHOLE_ENGINE]
-
-
-@pytest.mark.parametrize("path", [f"{ENGINE}/notes/x.py", f"{ENGINE}/tests/notes/test_x.py"])
-def test_folder_without_test_files_falls_back_to_whole_suite(engine_tree, path: str) -> None:
     assert affected_tests.commands([path]) == [WHOLE_ENGINE]
 
 
