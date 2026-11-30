@@ -3,7 +3,7 @@
 the "possibly stale" stamp keep it from trusting text that went out of date?
 
 The design and the decision rule are fixed in docs/superpowers/plans/done/2026-11-17-memory-plugin-project-syntheses.md
-(Task 4). The project under test is a copy of this repository at its HEAD, without the files that hold the answers
+(Task 4). The project under test is a copy of this repository at `PROJECT_REF`, without the files that hold the answers
 (CLAUDE.md, the plans, the eval folder), with its own `git init`; each session works in its own copy of a prepared
 folder. Phases, run in this order (each keeps its results in a state file in the work folder and skips what is done):
 
@@ -44,6 +44,9 @@ from typing import Any, NamedTuple
 
 PLUGIN = Path(__file__).resolve().parents[2]
 REPO = PLUGIN.parents[1]
+# The candidates' answers live in the engine, which left this repository in memory 0.24.0 (ADR 0043): the project under
+# test is the last release that bundled it, so the expected paths stay true.
+PROJECT_REF = "memory-v0.23.0"
 
 
 class PluginCopy:
@@ -72,7 +75,7 @@ CANDIDATES = [
         "name": "root-worktree",
         "question": "El comando `mem` busca la carpeta `.memory/` de un proyecto. Si la sesión está dentro de un worktree "
         "enlazado de git, ¿en qué archivo se decide qué carpeta se toma como raíz del proyecto?",
-        "expect": "memory/engine/memory_cli/memories/locations.py",
+        "expect": "memory/engine/memories/locations.py",
         # mem.py cmd_session_index / _project_synthesis_context call records.project_root(cwd, env) (the facade re-exports
         # memories/locations.py), which returns
         # MEM_PROJECT or locations._main_worktree(cwd) (the first entry of `git worktree list --porcelain`).
@@ -81,7 +84,7 @@ CANDIDATES = [
         "name": "synthesis-shrink",
         "question": "`mem synthesis edit` rechaza un texto nuevo que borra demasiado de la sección que se reescribe. "
         "¿En qué archivo está la regla que decide cuánto texto se puede perder?",
-        "expect": "memory/engine/memory_cli/syntheses/edit.py",
+        "expect": "memory/engine/syntheses/edit.py",
         # mem.py cmd_synthesis edit (synthesis_edit.edit_section(..., shrink=args.shrink), mem.py ~4332) -> synthesis_edit.edit_section
         # -> _guard_shrink, which compares word counts with SHRINK_RATIO = 0.8.
     },
@@ -89,7 +92,7 @@ CANDIDATES = [
         "name": "git-wait",
         "question": "Al comprobar si una parte de una síntesis de proyecto sigue vigente se llama a git. ¿En qué archivo "
         "se fija cuántos segundos se espera como máximo a esa llamada?",
-        "expect": "memory/engine/memory_cli/syntheses/project.py",
+        "expect": "memory/engine/syntheses/project.py",
         # mem.py _part_line / _project_synthesis_block call project_syntheses.freshness -> _git(), whose subprocess.run
         # passes timeout=GIT_TIMEOUT (= 2) defined at the top of syntheses/project.py.
     },
@@ -204,9 +207,13 @@ def sync_plugin_copy(copy: Path) -> None:
     """Creates the plugin copy, or refuses a resumed one that differs from the current plugin."""
     if not copy.exists():
         # A session that loads a skill sees the plugin's base folder, and evals/ holds the expected answers.
-        shutil.copytree(
-            PLUGIN, copy, symlinks=True, ignore=shutil.ignore_patterns("evals", "__pycache__")
-        )
+        # Only the top-level evals/ (as in plugin_files): tests/evals/ is plugin content.
+        def skip(folder: str, names: list[str]) -> set[str]:
+            return {
+                n for n in names if n == "__pycache__" or (n == "evals" and Path(folder) == PLUGIN)
+            }
+
+        shutil.copytree(PLUGIN, copy, symlinks=True, ignore=skip)
         return
     diff = plugin_diff(PLUGIN, copy)
     if diff:
@@ -262,10 +269,10 @@ def plugin_diff(src: Path, copy: Path) -> list[str]:
 
 
 def build_base(dest: Path) -> None:
-    """Copy of this repository's HEAD without the answers, in its own git repository with one commit."""
+    """Copy of this repository at `PROJECT_REF` without the answers, in its own git repository with one commit."""
     dest.mkdir(parents=True)
     archive = subprocess.run(
-        ["git", "-C", str(REPO), "archive", "HEAD"], capture_output=True, check=True
+        ["git", "-C", str(REPO), "archive", PROJECT_REF], capture_output=True, check=True
     ).stdout
     subprocess.run(["tar", "-x", "-C", str(dest)], input=archive, check=True)
     for rel in LEAVE_OUT:
@@ -1005,7 +1012,8 @@ def check_stale_copies(env: dict, work: Path, written: Path) -> tuple[Path, Path
     assert "session-env.sh" in own and "validate.py" in own, "the old names left the body"
     index = mem(env, s2, "session-index").stdout
     assert "Store:" not in index, f"a store count shows in the session index: {index!r}"
-    assert "Project syntheses:" in index, index
+    # Since 2026-11-17 the session index names no project syntheses (commit 01636469): agents reach them through the skill.
+    assert "Project syntheses:" not in index, index
     return s1, s2, states
 
 
@@ -1069,7 +1077,11 @@ def check_leftovers(env: dict, work: Path) -> None:
         encode_cwd(work),
         encode_cwd(work / "sessions" / "ab-A-x-1"),
     ]), "wrong leftover folders"
-    assert shutil.which("mem", path=env["PATH"]) is None, "an installed `mem` is still on PATH"
+    # Since memory 0.24.0 the installed memory-cli `mem` belongs on PATH (ADR 0043); an installed plugin's bin/ must not.
+    found = shutil.which("mem", path=env["PATH"])
+    assert found is None or "/plugins/cache/" not in found, (
+        f"an installed plugin's `mem` is on PATH: {found}"
+    )
 
 
 def check_plugin_copy_diff(work: Path) -> None:
@@ -1168,7 +1180,9 @@ def self_check(work: Path) -> None:
     print("  copy: no .memory, .superpowers, CLAUDE.md, plans, evals; clean tree")
     print(f"  S1: {sorted(states.items())}")
     print(f"  S2: {part_states(env, s2)}, bodies byte-equal")
-    print("  session-index without a store option: no `Store:` count; no installed `mem` on PATH")
+    print(
+        "  session-index without a store option: no `Store:` count; no installed plugin's `mem` on PATH"
+    )
     print(
         "  resume: a changed plugin copy and an unprocessed written copy are refused; decide: missing rows -> no "
         "action and exit 1; stale-only verdict by the three rules"
