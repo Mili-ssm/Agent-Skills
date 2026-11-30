@@ -31,18 +31,18 @@ def test_candidate_order_is_mem_cli_bin_then_uv_bin_then_path(tmp_path, name):
     done = run_launcher(box, name, "a", "b", env=env)
     assert done.returncode == 0
     assert box.lines() == [
-        "PROTOCOL explicit active=1",
+        "PROTOCOL explicit active=check",
         "RUN explicit a b",
-        f"ENV root={box.root} require=1 active=1",
+        f"ENV root={box.root} require=1 active=pid",
     ]
     shutil.rmtree(explicit)
     box.log.unlink()
     run_launcher(box, name, env=env)
-    assert box.lines()[0] == "PROTOCOL uv active=1"
+    assert box.lines()[0] == "PROTOCOL uv active=check"
     shutil.rmtree(uvbin)
     box.log.unlink()
     run_launcher(box, name, env=env)
-    assert box.lines()[0] == "PROTOCOL path active=1"
+    assert box.lines()[0] == "PROTOCOL path active=check"
 
 
 def test_a_marker_launcher_is_skipped_and_never_loops(tmp_path):
@@ -65,7 +65,7 @@ def test_a_marker_launcher_does_not_hide_a_later_candidate(tmp_path):
     )
     fake_cli(box, tmp_path / "onpath" / "mem", "path")
     run_launcher(box, "mem", env=box.env(tmp_path / "onpath"))
-    assert box.lines()[0] == "PROTOCOL path active=1"
+    assert box.lines()[0] == "PROTOCOL path active=check"
 
 
 def test_a_plugin_bin_folder_on_path_is_skipped(tmp_path):
@@ -76,13 +76,37 @@ def test_a_plugin_bin_folder_on_path_is_skipped(tmp_path):
     assert done.returncode == EXIT_NO_CLI and NOT_INSTALLED in box.status()
 
 
-def test_launcher_active_stops_with_a_loop_line_and_runs_nothing(tmp_path):
+def test_an_exec_loop_through_the_cli_is_detected_and_stops(tmp_path):
+    box = make_sandbox(tmp_path)
+    fake_cli(box, box.home / "uvbin" / "mem", "uv", on_run=f'exec "{box.root}/bin/mem" again')
+    done = run_launcher(box, "mem", env=box.env())
+    assert (done.returncode, done.stdout) == (EXIT_NO_CLI, "")
+    assert "exec loop" in done.stderr
+    assert [x for x in box.lines() if x.startswith("RUN")] == [
+        "RUN uv "
+    ]  # the CLI ran once, not again
+
+
+def test_a_launcher_started_during_a_protocol_check_refuses_without_resolving(tmp_path):
     box = make_sandbox(tmp_path)
     fake_cli(box, box.home / "uvbin" / "mem", "uv")
-    done = run_launcher(box, "mem", env=box.env(MEM_LAUNCHER_ACTIVE="1"))
+    done = run_launcher(box, "mem", env=box.env(MEM_LAUNCHER_ACTIVE="check"))
     assert (done.returncode, done.stdout) == (EXIT_NO_CLI, "")
-    assert "started itself again" in done.stderr
+    assert "protocol check" in done.stderr
     assert box.lines() == [] and not box.status()
+
+
+def test_a_child_process_with_an_inherited_value_resolves_and_runs_the_cli(tmp_path):
+    """The CLI's background sessions run bin/* from their own shells: another PID is no loop."""
+    box = make_sandbox(tmp_path)
+    child = f'[ "$1" = child ] || "{box.root}/bin/mem" child'
+    fake_cli(box, box.home / "uvbin" / "mem", "uv", on_run=child)
+    done = run_launcher(box, "mem", env=box.env(MEM_LAUNCHER_ACTIVE="12345"))
+    assert done.returncode == 0, done.stderr
+    assert [x for x in box.lines() if x.startswith("RUN")] == ["RUN uv ", "RUN uv child"]
+    # both launches exec'd the CLI with their own PID: the stranger's value is replaced, not kept
+    assert box.lines().count(f"ENV root={box.root} require=1 active=pid") == 2
+    assert not box.status()
 
 
 def test_the_cache_skips_the_second_check_and_a_newer_candidate_is_checked_again(tmp_path):
@@ -90,13 +114,13 @@ def test_the_cache_skips_the_second_check_and_a_newer_candidate_is_checked_again
     cand = fake_cli(box, box.home / "uvbin" / "mem", "uv")
     run_launcher(box, "mem", env=box.env())
     run_launcher(box, "mem", env=box.env())
-    assert [x for x in box.lines() if x.startswith("PROTOCOL")] == ["PROTOCOL uv active=1"]
+    assert [x for x in box.lines() if x.startswith("PROTOCOL")] == ["PROTOCOL uv active=check"]
     cache = box.state / "cli-check"
     assert cache.read_text(encoding="utf-8") == f"{cand.parent}\tok\n"
     later = cache.stat().st_mtime + 100
     os.utime(cand, (later, later))
     run_launcher(box, "mem", env=box.env())
-    assert [x for x in box.lines() if x.startswith("PROTOCOL")] == ["PROTOCOL uv active=1"] * 2
+    assert [x for x in box.lines() if x.startswith("PROTOCOL")] == ["PROTOCOL uv active=check"] * 2
 
 
 @pytest.mark.parametrize(
@@ -128,11 +152,11 @@ def test_a_refused_candidate_is_not_checked_again_until_it_changes(tmp_path):
     )  # 0.1.0: no `protocol` command
     run_launcher(box, "mem", env=box.env())
     run_launcher(box, "mem", env=box.env())
-    assert [x for x in box.lines() if x.startswith("PROTOCOL")] == ["PROTOCOL uv active=1"]
+    assert [x for x in box.lines() if x.startswith("PROTOCOL")] == ["PROTOCOL uv active=check"]
     later = (box.state / "cli-check").stat().st_mtime + 100
     os.utime(cand, (later, later))  # an upgrade rewrites the console script
     run_launcher(box, "mem", env=box.env())
-    assert [x for x in box.lines() if x.startswith("PROTOCOL")] == ["PROTOCOL uv active=1"] * 2
+    assert [x for x in box.lines() if x.startswith("PROTOCOL")] == ["PROTOCOL uv active=check"] * 2
 
 
 @pytest.mark.parametrize("protocols", ["[1]", "[1, 2]", "[0,1]", "[ 1 ]"])
@@ -160,9 +184,9 @@ def test_an_accepted_candidate_gets_the_plugin_root_the_protocol_variable_and_th
         box, "mem-capture", "sweep", "--claude", "x y", env=box.env(MEM_REQUIRE_PROTOCOL="9")
     )
     assert box.lines() == [
-        "PROTOCOL uv active=1",  # the check runs without the caller's MEM_REQUIRE_PROTOCOL
+        "PROTOCOL uv active=check",  # the check runs without the caller's MEM_REQUIRE_PROTOCOL
         "RUN uv sweep --claude x y",
-        f"ENV root={box.root} require=1 active=1",
+        f"ENV root={box.root} require=1 active=pid",
     ]
     assert not (box.state / "cli-status").exists()
 

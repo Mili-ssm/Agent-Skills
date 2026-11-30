@@ -974,7 +974,8 @@ def test_session_index_codex_without_a_cli_has_no_auto_memory(tmp_path):
     )
     assert r.returncode == 0 and not r.stderr
     assert "auto memory" not in r.stdout and "mem remember" in r.stdout
-    assert f"run it as {HOOKS.parent.resolve()}/bin/mem, or install it once" in r.stdout
+    assert "run it as" not in r.stdout  # the status line already names the fix
+    assert r.stdout.startswith("memory: the memory CLI is not installed")
 
 
 def test_codex_manifest_and_hooks_match_the_claude_plugin():

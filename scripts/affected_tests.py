@@ -6,7 +6,8 @@
 No paths: the files changed since `--base` (default `origin/dev`) plus the working tree. Rules, first match wins:
 any `plugins/memory/` path runs the host suite (the plugin layer against the published memory-cli, pinned in
 `plugins/memory/tests/cli-version`; the engine lives in the memory-cli repository); `scripts/`, `shared/`,
-`plugins/agent-skills/` and `user-config/` run the scripts suite; `docs/studies/scripts/` the studies suite;
+`plugins/agent-skills/` and `user-config/` run the scripts suite (`shared/models.toml`, `scripts/promptkit/` and
+`scripts/port.py` also the host suite: it checks memory-cli's Codex model table); `docs/studies/scripts/` the studies suite;
 `plugins/tool-fold/` and `plugins/plan-progress/` their `claude plugin test`. Host runs use `-n auto` and skip
 `slow` tests unless `--slow`. Standard library only, like `scripts/validate.py`.
 """
@@ -47,6 +48,8 @@ HOST_CMD = [
 ]
 SCRIPTS_CMD = ["uv", "run", "--with", "pytest", "pytest", "scripts/tests", "-q"]
 STUDIES_CMD = ["uv", "run", "--with", "pytest", "pytest", "docs/studies/scripts/tests", "-q"]
+# the derivation behind the Codex model table that plugins/memory/tests/models compares with memory-cli's copy
+HOST_ALSO = ("shared/models.toml", "scripts/promptkit/", "scripts/port.py")
 SCRIPTS_PREFIXES = ("scripts/", "shared/", "plugins/agent-skills/", "user-config/")
 MODS = ("tool-fold", "plan-progress")
 KINDS = ("host", "scripts", "studies", "mods")
@@ -56,16 +59,17 @@ class GitError(RuntimeError):
     """A git query failed; the message is git's own."""
 
 
-def _kind(path: str) -> str | None:
-    if path.startswith("plugins/memory/"):
-        return "host"
+def _kinds(path: str) -> list[str]:
+    kinds = []
+    if path.startswith("plugins/memory/") or path.startswith(HOST_ALSO):
+        kinds.append("host")
     if path.startswith(SCRIPTS_PREFIXES):
-        return "scripts"
-    if path.startswith("docs/studies/scripts/"):
-        return "studies"
-    if any(path.startswith(f"plugins/{mod}/") for mod in MODS):
-        return "mods"
-    return None
+        kinds.append("scripts")
+    elif path.startswith("docs/studies/scripts/"):
+        kinds.append("studies")
+    elif any(path.startswith(f"plugins/{mod}/") for mod in MODS):
+        kinds.append("mods")
+    return kinds
 
 
 def _command(path: str, kind: str, slow: bool) -> list[str]:
@@ -89,7 +93,7 @@ def _normalize(path: str) -> str | None:
 
 def _tagged(paths: list[str], slow: bool) -> list[tuple[str, list[str]]]:
     rels = [rel for rel in map(_normalize, paths) if rel]
-    found = [(kind, _command(path, kind, slow)) for path in rels if (kind := _kind(path))]
+    found = [(kind, _command(path, kind, slow)) for path in rels for kind in _kinds(path)]
     unique: list[tuple[str, list[str]]] = []
     for item in found:
         if item not in unique:

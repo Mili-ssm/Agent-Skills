@@ -22,7 +22,6 @@ HOST = [
     ("path", "expected"),
     [
         ("scripts/validate.py", SCRIPTS),
-        ("shared/models.toml", SCRIPTS),
         ("plugins/agent-skills/agents/fixer.md", SCRIPTS),
         ("user-config/routing.md", SCRIPTS),
         ("docs/studies/scripts/tests/test_x.py", STUDIES),
@@ -64,6 +63,13 @@ def test_dedupes_and_keeps_order() -> None:
         "plugins/memory/hooks/cli.sh",
     ]
     assert affected_tests.commands(paths) == [SCRIPTS, [*HOST, "-m", "not slow"]]
+
+
+@pytest.mark.parametrize(
+    "path", ["shared/models.toml", "scripts/promptkit/models.py", "scripts/port.py"]
+)
+def test_model_table_sources_also_run_the_host_suite_that_compares_the_codex_table(path) -> None:
+    assert affected_tests.commands([path]) == [[*HOST, "-m", "not slow"], SCRIPTS]
 
 
 def test_the_pin_is_read_from_the_one_file() -> None:

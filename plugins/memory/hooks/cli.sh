@@ -78,9 +78,9 @@ cli_verified() {
   fi
   [ -f "$mem" ] && [ -x "$mem" ] || return 1
   if command -v timeout >/dev/null 2>&1; then
-    out="$(unset MEM_REQUIRE_PROTOCOL; MEM_LAUNCHER_ACTIVE=1 timeout 3 "$mem" protocol 2>/dev/null </dev/null)" || code=$?
+    out="$(unset MEM_REQUIRE_PROTOCOL; MEM_LAUNCHER_ACTIVE=check timeout 3 "$mem" protocol 2>/dev/null </dev/null)" || code=$?
   else
-    out="$(unset MEM_REQUIRE_PROTOCOL; MEM_LAUNCHER_ACTIVE=1 "$mem" protocol 2>/dev/null </dev/null)" || code=$?
+    out="$(unset MEM_REQUIRE_PROTOCOL; MEM_LAUNCHER_ACTIVE=check "$mem" protocol 2>/dev/null </dev/null)" || code=$?
   fi
   [ "$code" -eq 124 ] && return 2
   [ "$code" -eq 0 ] && [[ $out =~ $CLI_PROTOCOL_RE ]] && new=ok
@@ -98,10 +98,13 @@ cli_launch() {
   local name="$1" root="$2" state cand here
   shift 2
   CLI_LAST_STATUS=""
-  if [ -n "${MEM_LAUNCHER_ACTIVE:-}" ]; then   # a CLI that started a launcher again: stop, never loop
-    CLI_LAST_STATUS="memory: $name started itself again (MEM_LAUNCHER_ACTIVE is set), so the call stops here."
-    return 0
-  fi
+  # Loop guard: the CLI is exec'd with MEM_LAUNCHER_ACTIVE=<this PID> (exec keeps it), so a launcher reached again
+  # through an exec chain sees its own PID and stops. A child process has another PID: an inherited value is no loop
+  # (the CLI's background sessions run bin/* from their own shells). `check` marks the protocol check: never resolve.
+  case "${MEM_LAUNCHER_ACTIVE:-}" in
+    check) CLI_LAST_STATUS="memory: $name was started during a protocol check, so the call stops here."; return 0 ;;
+    "$$") CLI_LAST_STATUS="memory: $name started itself again (an exec loop through the CLI), so the call stops here."; return 0 ;;
+  esac
   state="$(cli_state_dir)"
   if [ -z "$state" ]; then
     CLI_LAST_STATUS="memory: neither MEM_DATA nor HOME is set, so the memory CLI cannot be checked; memory commands are off."
@@ -125,5 +128,5 @@ cli_launch() {
        return 0 ;;
   esac
   [ -f "$state/cli-status" ] && rm -f "$state/cli-status"
-  MEM_PLUGIN_ROOT="$(cd -P "$root" && pwd)" MEM_REQUIRE_PROTOCOL=1 MEM_LAUNCHER_ACTIVE=1 exec "$cand" "$@"
+  MEM_PLUGIN_ROOT="$(cd -P "$root" && pwd)" MEM_REQUIRE_PROTOCOL=1 MEM_LAUNCHER_ACTIVE=$$ exec "$cand" "$@"
 }

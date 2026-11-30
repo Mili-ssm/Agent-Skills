@@ -13,7 +13,7 @@ from pathlib import Path
 
 from support.paths import PLUGIN
 
-TOOLS = ("dirname", "mkdir", "readlink", "rm", "timeout", "cat", "env")
+TOOLS = ("bash", "dirname", "mkdir", "readlink", "rm", "timeout", "cat", "env")
 PROTOCOL_OK = '{"version": "0.2.0", "protocols": [1]}'
 
 
@@ -66,11 +66,18 @@ def write_script(path: Path, body: str, shebang: str = "#!/bin/bash") -> Path:
     return path
 
 
-def fake_cli(
-    box: Sandbox, path: Path, tag: str, protocol: str = PROTOCOL_OK, protocol_exit: int = 0
+def fake_cli(  # ruff: ignore[too-many-arguments]
+    box: Sandbox,
+    path: Path,
+    tag: str,
+    protocol: str = PROTOCOL_OK,
+    protocol_exit: int = 0,
+    *,
+    on_run: str = "",
 ) -> Path:
     """A candidate. As in the real CLI only `mem` has the `protocol` subcommand (it logs `PROTOCOL tag active=…`);
-    every other name exits 2 on it. Any other call logs its argv and env."""
+    every other name exits 2 on it. Any other call logs its argv and env, then runs the shell snippet `on_run`.
+    The ENV line says `active=pid` when `MEM_LAUNCHER_ACTIVE` equals this process's PID (the launcher exec'd it)."""
     answer = (
         f"echo '{protocol}'\nexit {protocol_exit}"
         if path.name == "mem"
@@ -83,7 +90,9 @@ def fake_cli(
   {answer}
 fi
 echo "RUN {tag} $*" >> "{box.log}"
-echo "ENV root=$MEM_PLUGIN_ROOT require=$MEM_REQUIRE_PROTOCOL active=$MEM_LAUNCHER_ACTIVE" >> "{box.log}"
+if [ "$MEM_LAUNCHER_ACTIVE" = "$$" ]; then active=pid; else active="$MEM_LAUNCHER_ACTIVE"; fi
+echo "ENV root=$MEM_PLUGIN_ROOT require=$MEM_REQUIRE_PROTOCOL active=$active" >> "{box.log}"
+{on_run}
 """,
     )
 

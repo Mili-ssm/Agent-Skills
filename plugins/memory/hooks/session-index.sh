@@ -50,11 +50,6 @@ memory: the mem command searches notes and memories (skill: memory).
 - Before you act on this project, change something or research a topic: mem search "<topic in English>". It returns decisions, constraints and pitfalls recorded earlier that the files do not show.
 - To remember: what a later session would need (a decision, constraint, pitfall or finding) -> mem remember, in English, with --global if it holds in any project and names no business; the project's current situation -> mem remember too.
 TXT
-    # No launcher on PATH (memory-cli not installed): name the plugin's own mem and the install command.
-    if ! command -v mem >/dev/null 2>&1 && [ -n "$here" ]; then
-      mem_path="$(cd "$here/.." 2>/dev/null && pwd)/bin/mem"
-      printf 'memory: mem is not installed as a command; run it as %s, or install it once: uv tool install memory-cli\n' "$mem_path"
-    fi
   else
     cat <<'TXT'
 memory: the mem command searches notes and memories (skill: memory).
