@@ -4,6 +4,10 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 
 ## [Unreleased]
 
+### Changed
+
+- Codex setup: `~/.cache/uv` no longer needs to be a sandbox writable root (README, Codex step 3); the installed `memory-cli` never calls `uv`. You may remove it from `[sandbox_workspace_write]` in `~/.codex/config.toml`.
+
 ## [0.24.0] - 2026-11-30
 
 ### Breaking

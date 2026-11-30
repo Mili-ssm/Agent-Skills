@@ -56,6 +56,7 @@ MAX_UNBACKED = 1
 COST_FACTOR = 2
 GIT_DIR = ".git"
 CURATION_LOG = ".curation-log"
+RECOVERY_LOCK = ".integrate-recovery/run.lock"
 SNAPSHOT_GLOBS = ("knowledge/*/*.md", "syntheses/*.md")
 
 # Cost estimate. `shared/models.toml` holds only relative costs (no prices), so the Haiku price is a named
@@ -128,11 +129,14 @@ def snapshot(store: Path) -> dict[str, str]:
 
 
 def _is_log(rel: Path) -> bool:
-    return GIT_DIR in rel.parts or rel.name == CURATION_LOG
+    # The journal's flock file outlives every run on purpose (unlinking a lock file races with the next taker), so it is
+    # engine bookkeeping, not store content.
+    return GIT_DIR in rel.parts or rel.name == CURATION_LOG or rel.as_posix() == RECOVERY_LOCK
 
 
 def file_bytes(store: Path) -> dict[str, bytes]:
-    """Every file of the store by relative path, minus the `.git` folder and the curation log files (`.gitignore`
+    """Every file of the store by relative path, minus the `.git` folder, the curation log files and the integrate
+    journal's lock file (`.gitignore`
     and every other dotfile are compared)."""
     return {
         p.relative_to(store).as_posix(): p.read_bytes()
