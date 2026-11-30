@@ -145,7 +145,7 @@ def session(  # ruff: ignore[complex-structure, too-many-arguments, too-many-pos
 
 
 def main() -> int:  # ruff: ignore[complex-structure, too-many-locals]  argument parsing plus the trial loop
-    parser = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0] if __doc__ else None)
     parser.add_argument("--claude")
     parser.add_argument(
         "--self-check", action="store_true", help="no model: prove the env stays under target/"
