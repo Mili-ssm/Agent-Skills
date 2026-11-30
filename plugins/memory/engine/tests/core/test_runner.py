@@ -6,7 +6,7 @@ import time
 from pathlib import Path
 
 import pytest
-from core import headless, runner
+from memory_cli.core import headless, runner
 
 
 def codex_file(path: Path) -> Path:

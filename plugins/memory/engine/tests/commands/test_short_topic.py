@@ -1,7 +1,7 @@
-import mem
 import pytest
-from core import safe_io
-from memories import records
+from memory_cli import mem
+from memory_cli.core import safe_io
+from memory_cli.memories import records
 
 CLAIM = "Always run the project's checks before reporting that a change works."
 SHORT = "Run the checks before reporting a change."

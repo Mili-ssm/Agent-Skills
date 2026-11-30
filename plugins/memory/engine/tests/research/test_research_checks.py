@@ -6,17 +6,15 @@ import http.server
 import os
 import socket
 import ssl
-import sys
 import threading
 import time
-from pathlib import Path
 
 import pytest
-from memories import records
-from notes import note as note_files
-from research import checks as rc
+from memory_cli.core import resources
+from memory_cli.memories import records
+from memory_cli.notes import note as note_files
+from memory_cli.research import checks as rc
 
-ENGINE = Path(__file__).resolve().parents[2]
 HANDLE = "attention-replaces-recurrence"
 LONG = "The invented gadget survives ten thousand folding cycles"
 DRIP_BUDGET = 2.5  # seconds: far below the 100 s the drip would take
@@ -780,7 +778,7 @@ def test_a_finding_may_not_state_the_opposite_of_its_quote():
 @pytest.fixture
 def mem_env(hub_root, tmp_path, monkeypatch):
     monkeypatch.setenv("MEM_MEMORIES", str(tmp_path / "gmem"))
-    return {"mem_cmd": [sys.executable, str(ENGINE / "mem.py")], "root": hub_root}
+    return {"mem_cmd": resources.mem_command(), "root": hub_root}
 
 
 @pytest.mark.slow
@@ -857,7 +855,7 @@ def test_apply_runs_mem_with_the_pinned_environment(mem_env, monkeypatch, tmp_pa
         env=env,
         **mem_env,
     )
-    assert seen[0]["env"] == env
+    assert seen[0]["env"] == resources.child_env(env)  # the pinned environment plus PYTHONPATH
 
 
 def test_apply_runs_without_a_shell(mem_env, monkeypatch, tmp_path):

@@ -5,10 +5,6 @@ import argparse
 from pathlib import Path
 
 import pytest
-from corroborate import digest as corroborate_digest
-from corroborate import fill as corroborate_fill
-from corroborate import reword as corroborate_reword
-from corroborate import run as corroborate_run
 from corroborate_world import (
     answers,
     digest_world,
@@ -24,6 +20,10 @@ from corroborate_world import (
     w,
     worse_one,
 )
+from memory_cli.corroborate import digest as corroborate_digest
+from memory_cli.corroborate import fill as corroborate_fill
+from memory_cli.corroborate import reword as corroborate_reword
+from memory_cli.corroborate import run as corroborate_run
 from support.fakes import codex as codex_fake
 
 __all__ = ["w"]  # re-exported: pytest finds the fixture in this module by its name

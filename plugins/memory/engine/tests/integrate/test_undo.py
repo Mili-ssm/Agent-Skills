@@ -7,16 +7,16 @@ import json
 from subprocess import CompletedProcess
 
 import pytest
-from entry import integrate as entry
-from integrate import state as run_state
-from integrate import undo as run_undo
-from integrate.undo import newest_is_group
 from integrate_world import (  # ruff: ignore[unused-import]  (a fixture)
     LOGS,
     snapshot,
     store_with_part,
     world,
 )
+from memory_cli.entry import integrate as entry
+from memory_cli.integrate import state as run_state
+from memory_cli.integrate import undo as run_undo
+from memory_cli.integrate.undo import newest_is_group
 
 pytestmark = pytest.mark.slow
 

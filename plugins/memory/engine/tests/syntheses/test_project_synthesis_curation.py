@@ -1,10 +1,10 @@
 import datetime
 import subprocess
 
-import mem
 import pytest
-from commands import hooks
-from syntheses import project as ps
+from memory_cli import mem
+from memory_cli.commands import hooks
+from memory_cli.syntheses import project as ps
 
 TODAY = datetime.date(2026, 11, 17)
 STALE_HEAD = "-- project syntheses: possibly stale --"

@@ -1,7 +1,7 @@
 import datetime
 from typing import TypedDict, Unpack
 
-from memories import records
+from memory_cli.memories import records
 from support.store import TODAY, put
 
 OBSERVED_AFTER_UPDATE = 4  # the `observed` count the update test writes

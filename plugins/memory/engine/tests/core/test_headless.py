@@ -5,8 +5,8 @@ import subprocess
 from pathlib import Path
 
 import pytest
-from core import headless
-from core.headless import Raw, Session
+from memory_cli.core import headless
+from memory_cli.core.headless import Raw, Session
 
 BANNED = ("override", "batched", "TypeAliasType")
 

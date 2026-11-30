@@ -9,8 +9,8 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-from entry import capture as capture_entry
-from memories import records
+from memory_cli.entry import capture as capture_entry
+from memory_cli.memories import records
 from support.capture import FAKE, GOOD, OWNER, entry
 from support.launch import dispatch_mem, mem_run, run_entry
 from support.markers import needs_uv
@@ -862,7 +862,7 @@ def test_global_transcript_records_are_listed_by_their_lapse_and_state(mem_world
 def apply_direct(mem_world, monkeypatch, handle, mem=None):
     mod = _load_module(monkeypatch)
     if mem is not None:
-        monkeypatch.setattr(mod, "MEM", mem)
+        monkeypatch.setattr(mod, "MEM", [str(mem)])
     monkeypatch.setenv("MEM_COUNT_TEMP_PROJECTS", "1")
     item = {**GOOD, "same_as": f"g:{handle}"}
     return mod.apply_one(item, "session abc", {**os.environ, "MEM_PROJECT": str(mem_world.project)})

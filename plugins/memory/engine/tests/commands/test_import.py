@@ -5,10 +5,10 @@ import subprocess
 import sys
 from pathlib import Path
 
-import mem
 import pytest
-from commands import sources
-from notes.note import load_topics
+from memory_cli import mem
+from memory_cli.commands import sources
+from memory_cli.notes.note import load_topics
 from support.paths import FIXTURE
 from support.store import usage_log_path
 
@@ -325,7 +325,8 @@ def test_interrupted_overwrite_is_recoverable_in_another_process(source, dest, c
     assert run(dest, source, capsys, "--overwrite")[0] == EXIT_FAILURE
     assert attempted[0].read_bytes() != originals[attempted[0]]
     done = subprocess.run(
-        [sys.executable, mem.__file__, "--root", str(dest), "import-recover"],
+        [sys.executable, "-m", "memory_cli", "--root", str(dest), "import-recover"],
+        cwd=Path(mem.__file__).parent.parent,
         capture_output=True,
         text=True,
         check=False,
@@ -348,8 +349,8 @@ def test_import_recovery_after_process_exits_before_index(source, dest, capsys):
     script = """
 import os
 import sys
-import mem
-from commands import sources
+from memory_cli import mem
+from memory_cli.commands import sources
 
 def stop(_root):
     os._exit(37)
@@ -359,7 +360,7 @@ raise SystemExit(mem.main(sys.argv[1:]))
 """
     done = subprocess.run(
         [sys.executable, "-c", script, "--root", str(dest), "import", str(source), "--overwrite"],
-        cwd=Path(mem.__file__).parent,
+        cwd=Path(mem.__file__).parent.parent,
         capture_output=True,
         text=True,
         check=False,

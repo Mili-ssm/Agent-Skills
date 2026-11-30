@@ -3,7 +3,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
-from syntheses import project as ps
+from memory_cli.syntheses import project as ps
 
 TODAY = datetime.date(2026, 11, 17)
 GIT_TIMEOUT = 2

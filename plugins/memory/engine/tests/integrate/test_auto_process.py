@@ -11,14 +11,14 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
-from core import auto_state, jobs
-from integrate import state as run_state
 from integrate_world import (  # ruff: ignore[unused-import]  (a fixture)
     LOGS,
     snapshot,
     store_with_part,
     world,
 )
+from memory_cli.core import auto_state, jobs
+from memory_cli.integrate import state as run_state
 from support.paths import ENGINE
 
 pytestmark = pytest.mark.slow

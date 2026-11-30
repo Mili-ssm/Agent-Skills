@@ -2,10 +2,10 @@ import datetime
 import re
 import time
 
-import mem
 import pytest
-from support.paths import ENGINE
-from syntheses import document
+from memory_cli import mem
+from memory_cli.syntheses import document
+from support.paths import PACKAGE
 
 NOTE = "../knowledge/computing/attention-replaces-recurrence.md"
 SRC = f"Sources: [attention]({NOTE})"
@@ -386,8 +386,12 @@ def test_syntheses_and_records_import_nothing_from_mem():
         ("syntheses", "edit.py"),
         ("memories", "records.py"),
     ):
-        src = (ENGINE / folder / name).read_text(encoding="utf-8")
-        assert not re.search(r"^\s*(import|from) mem\b", src, re.MULTILINE)
+        src = (PACKAGE / folder / name).read_text(encoding="utf-8")
+        assert not re.search(
+            r"^\s*(import|from) (memory_cli\.mem\b|memory_cli import mem\b|mem\b)",
+            src,
+            re.MULTILINE,
+        )
 
 
 def test_load_never_raises(tmp_path):

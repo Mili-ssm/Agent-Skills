@@ -4,6 +4,12 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 
 ## [Unreleased]
 
+### Changed
+
+- The plugin runs the installed `memory-cli` when there is one: every `bin/` launcher looks for the console script of its name (`$MEM_CLI_BIN`, uv's tool bin folder, `PATH`), checks it once with `mem protocol` and starts it. Without a compatible one (none installed, `memory-cli` 0.1.0, a foreign `mem`) the bundled engine runs as before and the session start text names the fix. Install it with `uv tool install memory-cli`; if you used `mem install-command`, first run `uvx --from memory-cli mem install-command --remove`.
+- No change for plugin users: the `bin/` launchers, commands and hooks behave as before. Internally the engine became the `memory_cli` package, which also builds as the standalone `memory-cli` CLI (not yet published), and background jobs start their children from the running installation.
+- `mem diagnostics` reports `plugin_path` and `hooks.manifest` as `null`, and `mem install-command` refuses with exit 2, when the engine runs outside the plugin; `install-command --remove` still removes old launchers.
+
 ## [0.23.0] - 2026-11-29
 
 ### Changed

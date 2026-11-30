@@ -1,7 +1,7 @@
 import ast
 
 import pytest
-from memories import records
+from memory_cli.memories import records
 from support.paths import PLUGIN
 
 MEMORY = PLUGIN

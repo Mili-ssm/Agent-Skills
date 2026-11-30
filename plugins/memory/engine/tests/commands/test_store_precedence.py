@@ -9,12 +9,12 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
-import mem
 import pytest
-from commands import common
-from memories import records
-from research import pipeline as research_pipeline
-from synthesize import run as sr
+from memory_cli import mem
+from memory_cli.commands import common
+from memory_cli.memories import records
+from memory_cli.research import pipeline as research_pipeline
+from memory_cli.synthesize import run as sr
 
 GLOBAL = records.GLOBAL_DIR
 SHARE = "share/agent-memory/store"  # XDG_DATA_HOME=share

@@ -6,8 +6,8 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from corroborate import decide as corroborate_decide
-from memories import records
+from memory_cli.corroborate import decide as corroborate_decide
+from memory_cli.memories import records
 
 TODAY = datetime.date(2026, 11, 22)
 PAIR = 2

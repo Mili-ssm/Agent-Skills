@@ -3,10 +3,10 @@
 from pathlib import Path
 
 import pytest
-from core import codex_pass
-from core import runner as runners
-from entry import settle
-from settle import state as settle_state
+from memory_cli.core import codex_pass
+from memory_cli.core import runner as runners
+from memory_cli.entry import settle
+from memory_cli.settle import state as settle_state
 from settle_world import on, remember, seed, settle_run, status, world
 from support.fakes import codex as codex_fake
 

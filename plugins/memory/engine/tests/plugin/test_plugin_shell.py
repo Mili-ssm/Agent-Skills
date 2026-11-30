@@ -5,11 +5,11 @@ import subprocess
 import time
 from pathlib import Path
 
-import mem
 import pytest
-from commands import hooks
-from core import store_git
-from session import handoff
+from memory_cli import mem
+from memory_cli.commands import hooks
+from memory_cli.core import store_git
+from memory_cli.session import handoff
 from support.capture import FAKE, world
 from support.capture import hook as capture_hook
 from support.markers import needs_uv
@@ -34,7 +34,12 @@ def run(
     }
     return subprocess.run(
         cmd,
-        env={"PATH": os.environ["PATH"], "HOME": os.environ["HOME"], **env},
+        env={
+            "PATH": os.environ["PATH"],
+            "HOME": os.environ["HOME"],
+            "MEM_LAUNCHER_ACTIVE": "1",
+            **env,
+        },
         capture_output=True,
         text=True,
         check=False,
@@ -302,6 +307,7 @@ def test_session_index_hook_with_spaced_store_and_logs(hub_root, tmp_path):
         input=json.dumps({"cwd": str(proj), "source": "startup"}),
         env={
             "PATH": os.environ["PATH"],
+            "MEM_LAUNCHER_ACTIVE": "1",  # the bundled engine, whatever memory-cli this machine has
             "HOME": os.environ["HOME"],
             "CLAUDE_PLUGIN_OPTION_STORE": str(spaced),
             "MEM_DATA": str(tmp_path / "d"),
@@ -369,6 +375,7 @@ def _signal_env(tmp_path, **extra):
     )
     return {
         "PATH": os.environ["PATH"],
+        "MEM_LAUNCHER_ACTIVE": "1",  # the bundled engine, whatever memory-cli this machine has
         "HOME": os.environ["HOME"],
         "MEM_DATA": str(tmp_path / "d"),
         "XDG_CONFIG_HOME": str(tmp_path / "c"),
@@ -457,7 +464,7 @@ def test_subagent_start_is_silent_for_the_plugins_own_agents(agent):
     r = subprocess.run(
         [str(HOOKS / "subagent-start.sh")],
         input=json.dumps({"agent_type": agent, "agent_id": "a1"}),
-        env={"PATH": os.environ["PATH"]},
+        env={"PATH": os.environ["PATH"], "MEM_LAUNCHER_ACTIVE": "1"},
         capture_output=True,
         text=True,
         check=False,
@@ -470,7 +477,7 @@ def test_subagent_start_still_speaks_to_other_agents():
     r = subprocess.run(
         [str(HOOKS / "subagent-start.sh")],
         input=json.dumps({"agent_type": "Explore", "agent_id": "a1"}),
-        env={"PATH": os.environ["PATH"]},
+        env={"PATH": os.environ["PATH"], "MEM_LAUNCHER_ACTIVE": "1"},
         capture_output=True,
         text=True,
         check=False,
@@ -486,6 +493,7 @@ def test_session_index_hook_finds_the_default_store(tmp_path):
     proj.mkdir()
     env = {
         "PATH": os.environ["PATH"],
+        "MEM_LAUNCHER_ACTIVE": "1",  # the bundled engine, whatever memory-cli this machine has
         "HOME": os.environ["HOME"],
         "MEM_DATA": str(tmp_path / "d"),
         "XDG_CONFIG_HOME": str(tmp_path / "c"),
@@ -547,6 +555,7 @@ def test_session_index_falls_back_to_the_fixed_rules_when_mem_cannot_run(tmp_pat
         text=True,
         env={
             "PATH": "/usr/bin:/bin",
+            "MEM_LAUNCHER_ACTIVE": "1",  # the bundled engine, whatever memory-cli this machine has
             "HOME": str(tmp_path),
             "XDG_DATA_HOME": str(tmp_path / "data"),
             "XDG_CONFIG_HOME": str(tmp_path / "cfg"),
@@ -563,6 +572,7 @@ def test_session_index_falls_back_to_the_fixed_rules_when_mem_cannot_run(tmp_pat
 def _session_end(tmp_path, store, fake_git=None):
     env = {
         "PATH": os.environ["PATH"],
+        "MEM_LAUNCHER_ACTIVE": "1",  # the bundled engine, whatever memory-cli this machine has
         "HOME": str(tmp_path / "home"),
         "CLAUDE_PLUGIN_OPTION_STORE": str(store),
         "MEM_DATA": str(tmp_path / "d"),
@@ -599,7 +609,7 @@ def test_session_end_hook_commits_the_store(hub_root, tmp_path):
             "python3",
             "-c",
             (
-                f"import sys; sys.path.insert(0, {sys_path!r}); from core import store_git; import pathlib; "
+                f"import sys; sys.path.insert(0, {sys_path!r}); from memory_cli.core import store_git; import pathlib; "
                 f"store_git.init(pathlib.Path({str(hub_root)!r}))"
             ),
         ],
@@ -696,6 +706,7 @@ def _stub_plugin(tmp_path, commit_sleep):
         (root / "bin" / name).chmod(0o755)
     env = {
         "PATH": os.environ["PATH"],
+        "MEM_LAUNCHER_ACTIVE": "1",  # the bundled engine, whatever memory-cli this machine has
         "HOME": str(tmp_path),
         "CLAUDE_PLUGIN_OPTION_STORE": str(tmp_path),
         "CLAUDE_PLUGIN_OPTION_AUTO_CURATION": "true",
@@ -958,6 +969,7 @@ def test_session_index_codex_fallback_has_no_auto_memory(tmp_path):
         text=True,
         env={
             "PATH": "/usr/bin:/bin",
+            "MEM_LAUNCHER_ACTIVE": "1",  # the bundled engine, whatever memory-cli this machine has
             "HOME": str(tmp_path),
             "XDG_DATA_HOME": str(tmp_path / "data"),
             "XDG_CONFIG_HOME": str(tmp_path / "cfg"),

@@ -8,7 +8,6 @@ import time
 from pathlib import Path
 
 import pytest
-from capture import state as capture_state
 from capture_world import (
     CAPTURE,
     DAY,
@@ -18,7 +17,8 @@ from capture_world import (
     status,
     swept,
 )
-from core import jobs
+from memory_cli.capture import state as capture_state
+from memory_cli.core import jobs
 from support.capture import SPEC, entry, lines_for
 
 SHORT_LOCK_WAIT = 0.1

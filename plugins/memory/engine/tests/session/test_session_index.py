@@ -2,8 +2,8 @@ import json
 import os
 from pathlib import Path
 
-import mem
-from commands import hooks
+from memory_cli import mem
+from memory_cli.commands import hooks
 from session_world import TODAY, hook_run, proj, write
 
 LINE1 = "memory: the mem command searches notes and memories (skill: memory)."

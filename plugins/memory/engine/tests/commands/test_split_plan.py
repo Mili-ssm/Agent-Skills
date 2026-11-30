@@ -2,10 +2,10 @@ from dataclasses import replace
 from datetime import date
 
 import pytest
-from commands.split_plan import SplitProposal, candidate_input, prepare_split
-from notes.note import split_frontmatter
+from memory_cli.commands.split_plan import SplitProposal, candidate_input, prepare_split
+from memory_cli.notes.note import split_frontmatter
+from memory_cli.syntheses import units
 from split_world import FIVE, world
-from syntheses import units
 
 __all__ = ["world"]  # re-exported: pytest finds the fixture in this module by its name
 

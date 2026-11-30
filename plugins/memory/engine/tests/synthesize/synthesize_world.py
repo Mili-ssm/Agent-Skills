@@ -1,14 +1,14 @@
 from types import SimpleNamespace
 
-import mem
 import pytest
+from memory_cli import mem
+from memory_cli.synthesize import backfill as sb
+from memory_cli.synthesize import pipeline as sp
+from memory_cli.synthesize import references as bf
+from memory_cli.synthesize import run as sr
+from memory_cli.synthesize import topics
 from support.fakes import claude as claude_fake
 from support.launch import run_entry
-from synthesize import backfill as sb
-from synthesize import pipeline as sp
-from synthesize import references as bf
-from synthesize import run as sr
-from synthesize import topics
 
 A = "../knowledge/computing/attention-replaces-recurrence.md"
 B = "../literature/computing/2017-vaswani-attention.md"

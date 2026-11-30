@@ -6,10 +6,10 @@ import threading
 import time
 from pathlib import Path
 
-import mem
 import pytest
-from core import auto_state, jobs, store_git
-from notes import check as check_rules
+from memory_cli import mem
+from memory_cli.core import auto_state, jobs, store_git
+from memory_cli.notes import check as check_rules
 from support.store import FULL_TAIL, NOTE
 
 REAL_RUN = subprocess.run

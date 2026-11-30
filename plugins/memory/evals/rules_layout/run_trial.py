@@ -30,7 +30,7 @@ from typing import NamedTuple
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "engine"))
 import trial_env
-from memories import records
+from memory_cli.memories import records
 
 PLUGIN = trial_env.PLUGIN
 REPO = trial_env.REPO

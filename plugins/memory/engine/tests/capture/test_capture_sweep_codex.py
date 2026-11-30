@@ -6,7 +6,6 @@ import os
 import subprocess
 import time
 
-from capture import state as capture_state
 from capture_world import (
     DAY,
     load_capture,
@@ -14,6 +13,7 @@ from capture_world import (
     start,
     swept,
 )
+from memory_cli.capture import state as capture_state
 
 
 def test_sweep_on_codex_day_folder_picks_codex_sessions_only(world, mod, here, monkeypatch):

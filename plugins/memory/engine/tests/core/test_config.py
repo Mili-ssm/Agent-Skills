@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from core import config
+from memory_cli.core import config
 
 
 def _marked(folder: Path) -> Path:

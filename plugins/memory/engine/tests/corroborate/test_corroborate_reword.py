@@ -3,12 +3,10 @@
 import datetime
 import json
 import os
+import shlex
 import subprocess
 
 import pytest
-from core import jobs
-from corroborate import reword as corroborate_reword
-from corroborate import run as corroborate_run
 from corroborate_world import (
     GCLAIM,
     MEM,
@@ -29,7 +27,10 @@ from corroborate_world import (
     w,
     worse_one,
 )
-from memories import records
+from memory_cli.core import jobs
+from memory_cli.corroborate import reword as corroborate_reword
+from memory_cli.corroborate import run as corroborate_run
+from memory_cli.memories import records
 
 __all__ = ["w"]  # re-exported: pytest finds the fixture in this module by its name
 
@@ -54,7 +55,7 @@ def reword_runs(w):
 def mem_curate(w):
     env = {**os.environ, "MEM_PROJECT": str(w.pa)}
     return subprocess.run(
-        [str(MEM), "curate"],
+        [*MEM, "curate"],
         env=env,
         capture_output=True,
         text=True,
@@ -386,11 +387,11 @@ def fake_mem(w, mp, shell):
     script = w.tmp / "mem-fake"
     script.write_text(
         "#!/bin/sh\n"
-        + shell.replace("REAL", str(corroborate_run.MEM))
-        + f'\nexec {corroborate_run.MEM} "$@"\n'
+        + shell.replace("REAL", shlex.join(corroborate_run.MEM))
+        + f'\nexec {shlex.join(corroborate_run.MEM)} "$@"\n'
     )
     script.chmod(0o755)
-    mp.setattr(corroborate_run, "MEM", script)
+    mp.setattr(corroborate_run, "MEM", [str(script)])
 
 
 EDIT_EXITS = (

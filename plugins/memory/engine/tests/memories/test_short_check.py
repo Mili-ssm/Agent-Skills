@@ -1,5 +1,5 @@
 import pytest
-from memories import model
+from memory_cli.memories import model
 
 HEDGED = "the claim is hedged and the short form is not"
 

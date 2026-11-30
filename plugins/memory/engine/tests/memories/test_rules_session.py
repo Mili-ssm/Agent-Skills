@@ -7,10 +7,10 @@ import sys
 from pathlib import Path
 from typing import Any
 
-import mem
 import pytest
-from commands import hooks
-from memories import records, rules
+from memory_cli import mem
+from memory_cli.commands import hooks
+from memory_cli.memories import records, rules
 from support.lessons import FIT, K1, K2, pad, write
 from support.paths import PLUGIN
 from support.store import gfolder
@@ -216,6 +216,7 @@ def test_the_real_hook_script_with_only_mem_store(tmp_path):
     env = {
         "HOME": str(home),
         "PATH": os.environ["PATH"],
+        "MEM_LAUNCHER_ACTIVE": "1",  # the bundled engine, whatever memory-cli this machine has
         "MEM_STORE": str(store),
         "MEM_DATA": str(tmp_path / "data"),
     }
@@ -314,6 +315,7 @@ def test_the_hook_exports_the_switch_only_for_false(tmp_path, value, loads):
     env = {
         "HOME": str(home),
         "PATH": os.environ["PATH"],
+        "MEM_LAUNCHER_ACTIVE": "1",  # the bundled engine, whatever memory-cli this machine has
         "MEM_STORE": str(store),
         "MEM_DATA": str(tmp_path / "data"),
     }
@@ -423,6 +425,7 @@ def test_the_hook_passes_the_layout(tmp_path, value, grouped):
     env = {
         "HOME": str(home),
         "PATH": os.environ["PATH"],
+        "MEM_LAUNCHER_ACTIVE": "1",  # the bundled engine, whatever memory-cli this machine has
         "MEM_STORE": str(store),
         "MEM_DATA": str(tmp_path / "data"),
     }
@@ -484,6 +487,7 @@ def test_session_env_exports_the_layout(tmp_path, layout, exported):
     envfile.write_text("")
     env = {
         "PATH": os.environ["PATH"],
+        "MEM_LAUNCHER_ACTIVE": "1",  # the bundled engine, whatever memory-cli this machine has
         "HOME": str(tmp_path),
         "XDG_CONFIG_HOME": str(tmp_path / "c"),
         "XDG_DATA_HOME": str(tmp_path / "d"),

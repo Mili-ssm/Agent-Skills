@@ -2,9 +2,9 @@
 
 from pathlib import Path
 
-import mem
 import pytest
-from syntheses import document, units
+from memory_cli import mem
+from memory_cli.syntheses import document, units
 
 A = "../knowledge/computing/attention-replaces-recurrence.md"
 B = "../literature/computing/2017-vaswani-attention.md"

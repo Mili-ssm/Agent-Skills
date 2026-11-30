@@ -2,10 +2,10 @@ import datetime
 import json
 from pathlib import Path
 
-from commands import hooks
-from memories import records
-from notes import due
-from session import notices as session_notices
+from memory_cli.commands import hooks
+from memory_cli.memories import records
+from memory_cli.notes import due
+from memory_cli.session import notices as session_notices
 
 TODAY = datetime.date(2026, 11, 23)
 HELD = "History: 1 changed note held back from the last commit: run mem check."

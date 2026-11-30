@@ -10,8 +10,8 @@ import os
 import shutil
 from pathlib import Path
 
-import mem
 import pytest
+from memory_cli import mem
 from support.paths import FIXTURE, TESTS
 
 GOLDEN = TESTS / "golden" / "mem_cli.json"

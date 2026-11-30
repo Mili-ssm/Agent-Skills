@@ -19,6 +19,7 @@ BLOCK = "Earlier text\nnot yet recorded: the cache key ignores the locale\nHANDO
 def run_compact(tmp_path, data, stdin=None):
     env = {
         "PATH": os.environ["PATH"],
+        "MEM_LAUNCHER_ACTIVE": "1",  # the bundled engine, whatever memory-cli this machine has
         "HOME": os.environ["HOME"],
         "MEM_DATA": str(tmp_path / "d"),
         "XDG_CONFIG_HOME": str(tmp_path / "c"),

@@ -8,13 +8,13 @@ import subprocess
 import sys
 from pathlib import Path
 
-import mem
 import pytest
-from commands import integrate as integrate_command
 from integrate_store import store_with_part  # ruff: ignore[unused-import]  (a fixture)
-from syntheses import units
+from memory_cli import mem
+from memory_cli.commands import integrate as integrate_command
+from memory_cli.syntheses import units
 
-ENGINE = Path(mem.__file__).resolve().parent
+ENGINE = Path(mem.__file__).resolve().parent.parent
 
 EXISTING_TARGET = "../knowledge/computing/existing-note.md"
 NEW_TARGET = "../knowledge/computing/n-new.md"
@@ -459,8 +459,8 @@ def test_crash_recovery_and_committed_group_before_output(store_with_part):
     path = store.write("rows-crash.txt", row("n-new", store) + "\n")
     before = {p: p.read_bytes() for p in store.root.rglob("*") if p.is_file()}
     script = """import os, sys
-import mem
-from core import safe_io
+from memory_cli import mem
+from memory_cli.core import safe_io
 original = safe_io.replace_file
 count = 0
 def crash(path, *args, **kwargs):
@@ -489,8 +489,8 @@ mem.main(sys.argv[1:])
     assert store.mem("synthesis", "integrate", "--recover")[:2] == (0, "recovered\n")
     assert all(p.read_bytes() == data for p, data in before.items())
     script = """import os, sys
-import mem
-from commands import integrate
+from memory_cli import mem
+from memory_cli.commands import integrate
 original = integrate._write
 def crash(*args, **kwargs):
     original(*args, **kwargs)

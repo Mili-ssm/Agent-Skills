@@ -8,11 +8,11 @@ import re
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-import mem
 import pytest
-from notes.note import split_frontmatter
+from memory_cli import mem
+from memory_cli.notes.note import split_frontmatter
+from memory_cli.syntheses import document, units
 from support.launch import run_entry
-from syntheses import document, units
 
 if TYPE_CHECKING:
     from pathlib import Path

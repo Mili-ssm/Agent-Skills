@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from synthesize import pipeline as sp
+from memory_cli.synthesize import pipeline as sp
 from synthesize_world import A, B, store, synthesis_text
 
 __all__ = ["store"]  # re-exported: pytest finds the fixture in this module by its name

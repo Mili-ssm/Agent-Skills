@@ -11,8 +11,8 @@ from collections import Counter
 from typing import TYPE_CHECKING, Any
 
 import pytest
-from entry import integrate as engine
-from integrate.rows import row_line
+from memory_cli.entry import integrate as engine
+from memory_cli.integrate.rows import row_line
 from support.paths import PLUGIN
 
 if TYPE_CHECKING:

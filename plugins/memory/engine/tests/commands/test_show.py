@@ -1,6 +1,6 @@
-import mem
 import pytest
 from commands_world import NOTE, REL
+from memory_cli import mem
 from support.store import write_note
 
 EXIT_USAGE = 2  # argparse's exit code for a usage error

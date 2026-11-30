@@ -1,7 +1,7 @@
 import json
 
-import mem
-from commands import read
+from memory_cli import mem
+from memory_cli.commands import read
 from support.store import usage_log_path
 
 

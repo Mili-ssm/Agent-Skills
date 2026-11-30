@@ -4,5 +4,6 @@ from pathlib import Path
 
 TESTS = Path(__file__).resolve().parent.parent
 ENGINE = TESTS.parent
+PACKAGE = ENGINE / "memory_cli"
 PLUGIN = ENGINE.parent
 FIXTURE = TESTS / "fixtures" / "valid"

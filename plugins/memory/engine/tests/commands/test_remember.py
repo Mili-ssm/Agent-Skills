@@ -3,10 +3,10 @@ import json
 import subprocess
 from pathlib import Path
 
-import mem
 import pytest
-from commands import common
-from memories import records
+from memory_cli import mem
+from memory_cli.commands import common
+from memory_cli.memories import records
 
 EXIT_USAGE = 2
 EXIT_DUPLICATE = 3

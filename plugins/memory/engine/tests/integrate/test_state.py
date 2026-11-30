@@ -6,8 +6,13 @@ import hashlib
 import json
 import stat
 
-import mem
-from integrate.state import (
+from integrate_store import (  # ruff: ignore[unused-import]  (fixtures)
+    LONG_AGO,
+    store_after_integrate,
+    store_with_part,
+)
+from memory_cli import mem
+from memory_cli.integrate.state import (
     GroupRecord,
     RunRecord,
     is_done,
@@ -16,11 +21,6 @@ from integrate.state import (
     read_record,
     write_done,
     write_record,
-)
-from integrate_store import (  # ruff: ignore[unused-import]  (fixtures)
-    LONG_AGO,
-    store_after_integrate,
-    store_with_part,
 )
 
 CUTOFF = LONG_AGO + 1000

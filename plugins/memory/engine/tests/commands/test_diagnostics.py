@@ -2,7 +2,8 @@ import json
 import os
 from pathlib import Path
 
-import mem
+from memory_cli import mem
+from memory_cli.commands import diagnostics
 
 
 def test_diagnostics_reports_missing_roles_and_unknown_delivery(tmp_path, monkeypatch, capsys):
@@ -13,6 +14,8 @@ def test_diagnostics_reports_missing_roles_and_unknown_delivery(tmp_path, monkey
     assert mem.main(["diagnostics"]) == 0
     report = json.loads(capsys.readouterr().out)
     assert report["host"] == "codex"
+    assert Path(report["plugin_path"]).is_dir()
+    assert Path(report["hooks"]["manifest"]).is_file()
     assert report["hooks"]["configured"]["SessionStart"] is True
     assert report["hooks"]["last_observed"] is None
     assert report["roles"]["installed"]["memory-researcher"] is False
@@ -51,3 +54,14 @@ def test_diagnostics_reads_store_and_sanitizes_hook_log(tmp_path, monkeypatch, c
         "time": "2026-01-01T00:00:00",
     }
     assert "do not output" not in out
+
+
+def test_diagnostics_reports_no_plugin_or_manifest_for_standalone(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(diagnostics, "PLUGIN", tmp_path / "standalone")
+    monkeypatch.setenv("MEM_HOST", "codex")
+    assert mem.main(["diagnostics"]) == 0
+    report = json.loads(capsys.readouterr().out)
+    assert report["host"] == "codex"
+    assert report["plugin_path"] is None
+    assert report["hooks"]["manifest"] is None
+    assert report["hooks"]["configured"] == {}

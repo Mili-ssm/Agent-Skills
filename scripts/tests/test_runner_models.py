@@ -8,7 +8,7 @@ from pathlib import Path
 import port
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "plugins" / "memory" / "engine"))
-from core import runner
+from memory_cli.core import runner
 
 
 def test_engine_table_equals_port_derivation() -> None:

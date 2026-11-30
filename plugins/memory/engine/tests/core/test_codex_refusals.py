@@ -4,11 +4,11 @@ import contextlib
 import sys
 
 import pytest
-from core import codex_pass
-from entry import auto, capture
-from entry import integrate as integrate_entry
-from research import pipeline as research
-from synthesize import cli as synthesize
+from memory_cli.core import codex_pass
+from memory_cli.entry import auto, capture
+from memory_cli.entry import integrate as integrate_entry
+from memory_cli.research import pipeline as research
+from memory_cli.synthesize import cli as synthesize
 
 MESSAGE = (
     ": runs on Claude only (ADR 0037: Codex cannot remove the shell from this step); "

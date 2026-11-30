@@ -2,7 +2,7 @@
 
 import subprocess
 
-from synthesize import pipeline as sp
+from memory_cli.synthesize import pipeline as sp
 
 USAGE_ERROR = 2  # the exit code of a refused `mem` call
 

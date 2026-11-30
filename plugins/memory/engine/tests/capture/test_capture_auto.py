@@ -8,8 +8,6 @@ import time
 from pathlib import Path
 
 import pytest
-from capture import extract as capture_extract
-from capture import state as capture_state
 from capture_world import (
     CAPTURE,
     auto,
@@ -25,7 +23,9 @@ from capture_world import (
     status,
     window,
 )
-from core import jobs
+from memory_cli.capture import extract as capture_extract
+from memory_cli.capture import state as capture_state
+from memory_cli.core import jobs
 from support.capture import GOOD, SPEC, entry, hook, lines_for, mem
 from support.markers import needs_uv
 from support.paths import PLUGIN
@@ -230,19 +230,6 @@ def mem_without_uv(*args, env=None, cwd=None, stdin=None):
 
 def test_mem_failure_is_a_failed_window(world):
     done = auto(world, run_mem=mem_without_uv)
-    assert done.returncode == 0
-    assert offset_of(world) == 0 and capture_state.read_session(world.data, "abc")["attempts"] == 1
-    assert failure(world).startswith("Automatic capture failed on")
-
-
-@needs_uv
-@pytest.mark.slow
-def test_mem_without_uv_is_a_failed_window_as_a_process(world):
-    shims = world.tmp / "shims"  # everything the run needs except uv, so `bin/mem` exits 127
-    shims.mkdir()
-    for tool in ("bash", "env", "python3", "git", "dirname", "readlink"):
-        (shims / tool).symlink_to(shutil.which(tool))
-    done = auto_process(world, extra={"PATH": str(shims)})
     assert done.returncode == 0
     assert offset_of(world) == 0 and capture_state.read_session(world.data, "abc")["attempts"] == 1
     assert failure(world).startswith("Automatic capture failed on")
@@ -509,7 +496,7 @@ def test_a_failed_capture_does_not_start_it(world, monkeypatch):
 
 def test_a_pass_that_cannot_start_leaves_the_capture_result_alone(world, monkeypatch):
     module = load_capture(monkeypatch, world, world.tmp / "started", detached=True)
-    monkeypatch.setattr(module, "CORROBORATE", world.tmp / "does-not-exist")
+    monkeypatch.setattr(module, "CORROBORATE", [str(world.tmp / "does-not-exist")])
     module.auto_run("session-end", world.transcript, world.project, str(world.fake))
     assert (
         status(world)["state"] == "ok"

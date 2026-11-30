@@ -8,11 +8,13 @@ import subprocess
 from pathlib import Path
 
 import pytest
-from settle import state as settle_state
-from support.paths import ENGINE
+from memory_cli.core import resources
+from memory_cli.settle import state as settle_state
+from support.paths import ENGINE, PACKAGE
 
 BIN = ENGINE.parent / "bin"
 RUN = ENGINE / "run.py"
+MAIN = PACKAGE / "__main__.py"
 LAUNCHERS = [
     "mem-auto",
     "mem-capture",
@@ -26,8 +28,8 @@ EXIT_UV_MISSING = 127
 
 
 def _run_py_names() -> set[str]:
-    """The `--bin` names `engine/run.py` dispatches."""
-    return set(re.findall(r'name == "([^"]+)"', RUN.read_text(encoding="utf-8")))
+    """The `--bin` names `memory_cli/__main__.py` dispatches (`engine/run.py` runs it)."""
+    return set(re.findall(r'name == "([^"]+)"', MAIN.read_text(encoding="utf-8")))
 
 
 def _bin_files() -> list[Path]:
@@ -39,6 +41,9 @@ def test_every_bin_file_is_a_bash_launcher_of_its_own_name():
         text = path.read_text(encoding="utf-8")
         assert text.startswith("#!/usr/bin/env bash\n"), path.name
         assert os.access(path, os.X_OK), path.name
+        assert f'cli_launch {path.name} "$here/.." "$@"' in text, (
+            path.name
+        )  # the installed memory-cli first
         if path.name == "mem":
             assert 'engine/run.py" "$@"' in text and "--bin" not in text
         else:
@@ -50,14 +55,19 @@ def test_every_bin_name_in_run_py_has_a_launcher_and_vice_versa():
     assert _run_py_names() == launchers
 
 
-def test_the_settle_write_path_starts_the_launcher_without_an_interpreter(monkeypatch, tmp_path):
+def test_the_settle_write_path_starts_the_installed_package_not_a_mem_on_path(
+    monkeypatch, tmp_path
+):
     started = []
-    monkeypatch.setattr(settle_state.subprocess, "Popen", lambda cmd, **_: started.append(cmd))
+    monkeypatch.setattr(
+        settle_state.subprocess, "Popen", lambda cmd, **kw: started.append((cmd, kw["env"]))
+    )
     monkeypatch.setattr(settle_state.settle_verdicts, "due", lambda *_: object())
-    environ = {settle_state.ENV_FLAG: "1"}
+    environ = {settle_state.ENV_FLAG: "1", "PYTHONPATH": "/elsewhere"}
     assert settle_state.maybe_start(tmp_path, None, environ, 0.0, datetime.date(2026, 1, 1))
-    assert started[0][0] == str(BIN / "mem-settle")
-    assert os.access(started[0][0], os.X_OK)
+    [(cmd, env)] = started
+    assert cmd[: len(resources.mem_command("mem-settle"))] == resources.mem_command("mem-settle")
+    assert env["PYTHONPATH"].split(os.pathsep) == [str(PACKAGE.parent), "/elsewhere"]
 
 
 @pytest.mark.slow
@@ -70,7 +80,7 @@ def test_launcher_without_uv_exits_127_with_a_message(name, tmp_path):
     (shim / "dirname").symlink_to(dirname)
     done = subprocess.run(
         ["/bin/bash", str(BIN / name), "--help"],
-        env={"PATH": str(shim)},
+        env={"PATH": str(shim), "MEM_LAUNCHER_ACTIVE": "1"},
         capture_output=True,
         text=True,
         check=False,
@@ -118,4 +128,4 @@ def _requires_python(path: Path) -> str:
 
 def test_run_and_mem_declare_the_same_python_range() -> None:
     """`run.py` is the header every launcher runs and `mem.py` keeps its own for a direct run: one range for both."""
-    assert _requires_python(ENGINE / "run.py") == _requires_python(ENGINE / "mem.py")
+    assert _requires_python(ENGINE / "run.py") == _requires_python(PACKAGE / "mem.py")

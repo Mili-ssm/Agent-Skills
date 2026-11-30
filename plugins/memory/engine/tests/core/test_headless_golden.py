@@ -13,13 +13,13 @@ from types import ModuleType, SimpleNamespace
 from typing import Any
 
 import pytest
-from core import headless
-from corroborate import run as corroborate_run
-from research import pipeline as research_pipeline
+from memory_cli.core import headless
+from memory_cli.corroborate import run as corroborate_run
+from memory_cli.research import pipeline as research_pipeline
+from memory_cli.synthesize import pipeline as synth_pipeline
+from memory_cli.synthesize import references as backfill
+from memory_cli.synthesize import run as sr
 from support.paths import PLUGIN
-from synthesize import pipeline as synth_pipeline
-from synthesize import references as backfill
-from synthesize import run as sr
 
 BUDGET = 0.25
 PROMPT = "the prompt"
@@ -61,8 +61,8 @@ def flag_map(argv: list[str]) -> dict[str, tuple[str, ...]]:
 
 
 ENTRIES = {
-    "mem-capture": "entry.capture",
-    "mem-settle": "entry.settle",
+    "mem-capture": "memory_cli.entry.capture",
+    "mem-settle": "memory_cli.entry.settle",
 }  # launchers: the module they run lives in `engine/entry`
 
 

@@ -15,7 +15,7 @@ from capture_world import (
     start,
     swept,
 )
-from core import jobs
+from memory_cli.core import jobs
 from support.capture import hook
 
 

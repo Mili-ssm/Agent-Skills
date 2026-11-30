@@ -3,6 +3,7 @@
 import datetime
 import json
 import os
+import shlex
 import shutil
 import subprocess
 import sys
@@ -10,17 +11,17 @@ from pathlib import Path
 from typing import TypedDict, Unpack
 
 import pytest
-from core import jobs
-from corroborate import decide as corroborate_decide
-from corroborate import reword as corroborate_reword
-from entry import corroborate
-from memories import records
+from memory_cli.core import jobs, resources
+from memory_cli.corroborate import decide as corroborate_decide
+from memory_cli.corroborate import reword as corroborate_reword
+from memory_cli.entry import corroborate
+from memory_cli.memories import records
 from support.launch import dispatch_mem, run_entry, unique_run_folders
 from support.launch import mem_run as launch_mem_run
-from support.paths import PLUGIN
+from support.paths import PACKAGE, PLUGIN
 
 CORR = PLUGIN / "bin" / "mem-corroborate"
-MEM = PLUGIN / "bin" / "mem"
+MEM = resources.mem_command()
 TODAY = datetime.date.today()
 OPTION = "CLAUDE_PLUGIN_OPTION_AUTO_CAPTURE"
 
@@ -277,20 +278,27 @@ def two_projects(w):
 
 
 def fake_plugin(w, shell):
-    """A copy of the command beside a `mem` wrapper: `shell` runs first, then the real `mem` (REAL is its path)."""
+    """A copy of the command whose `mem` calls go through a wrapper: `shell` runs first, then the real `mem` (REAL is
+    its command). The copy holds its own `memory_cli` package with `corroborate.run.MEM` pointed at the wrapper."""
     plug = w.tmp / "plug"
     (plug / "bin").mkdir(parents=True)
     shutil.copy(CORR, plug / "bin" / "mem-corroborate")
-    # `run.py` is a real copy and the rest links to the engine, so the modules find the `mem` wrapper at plug/bin/mem
     (plug / "engine").mkdir()
     shutil.copy(PLUGIN / "engine" / "run.py", plug / "engine" / "run.py")
-    for child in (PLUGIN / "engine").iterdir():
-        if child.is_dir() and (child / "__init__.py").is_file():
-            (plug / "engine" / child.name).symlink_to(child)
-    mem = plug / "bin" / "mem"
-    mem.write_text("#!/bin/sh\n" + shell.replace("REAL", str(MEM)) + f'\nexec {MEM} "$@"\n')
-    for f in (mem, plug / "bin" / "mem-corroborate"):
-        f.chmod(0o755)
+    package = plug / "engine" / "memory_cli"
+    shutil.copytree(PACKAGE, package, ignore=shutil.ignore_patterns("__pycache__"))
+    real = shlex.join(MEM)
+    wrapper = plug / "bin" / "mem"
+    wrapper.write_text("#!/bin/sh\n" + shell.replace("REAL", real) + f'\nexec {real} "$@"\n')
+    wrapper.chmod(0o755)
+    target = package / "corroborate" / "run.py"
+    text = target.read_text(encoding="utf-8")
+    assert text.count("\nMEM = resources.mem_command()\n") == 1
+    target.write_text(
+        text.replace("\nMEM = resources.mem_command()\n", f"\nMEM = [{str(wrapper)!r}]\n"),
+        encoding="utf-8",
+    )
+    (plug / "bin" / "mem-corroborate").chmod(0o755)
     return plug / "bin" / "mem-corroborate"
 
 

@@ -1,7 +1,7 @@
 from pathlib import Path
 
 import pytest
-from commands import import_recovery as recovery
+from memory_cli.commands import import_recovery as recovery
 
 
 def test_rollback_after_interruption_and_retry(tmp_path: Path):

@@ -1,0 +1,29 @@
+# Shared Memory CLI for the terminal, Claude and Codex
+
+Status: accepted in [ADR 0043](../../adr/0043-the-memory-engine-ships-as-the-memory-cli-package.md) (2026-11-29): distribution `memory-cli` on PyPI, Linux and macOS first. Host migration pending.
+
+Install one CLI per user. Terminal commands, hooks, roles and background jobs should reach that installation even when the hosts start in a different order. The [repository extraction plan](../plans/2026-11-29-memory-cli-repository.md) proposes independent repositories and releases, with an optional nested checkout for development. This revisits the version drift concern in [ADR 0036](../../adr/0036-memory-codex-port-core.md).
+
+## Installation and compatibility contract
+
+| Situation | Proposed behavior |
+|---|---|
+| First install | Provide one documented, repeatable user command using the existing uv prerequisite. Test installation from a built wheel before choosing a distribution channel. A second host reuses the installation. Keep the command names used by roles, including `mem-research` and `mem-synthesize`. |
+| CLI or plugin update | Give the CLI its own package version and tag. Declare one required hook protocol revision in the shared plugin. Both adapters accept the CLI exactly when its reported set contains that revision. An absent or malformed report fails the check. Have the CLI report its package version and supported protocol revisions through a cheap, machine-readable command. Release numbers can differ. Change the protocol only for incompatible changes to commands, arguments, output or exit behavior that adapters rely on. |
+| Different host environments | Resolve the same user-installed executable even when GUI hosts have a different PATH. Record the absolute executable selected during explicit setup in user configuration. Each adapter passes its own plugin root when an operation needs its manifests or agents. Child jobs use entry points from the running CLI installation. |
+| CLI missing, moved or incompatible | Allow the host session to start. Report the resolved path, required and available protocol where known, and one repair command. Skip dependent hooks and writes until compatible. An explicit repair refreshes the path. Hook startup must work offline and must never install, upgrade or downgrade the CLI. |
+| Existing installation | Migrate only launchers identified by the existing ownership marker. Preserve unrelated executables and report collisions. Retire the last-session plugin-root selector for executable lookup. Detect old plugin versions still invoking their bundled engines and identify the affected host in the migration instructions. |
+| Shared data | Preserve store and project discovery, environment precedence, state paths and locks. Exercise both hosts on the same disposable pre-upgrade store. Treat any future persisted format change as a separate compatibility decision with an explicit downgrade policy. |
+
+## First implementation slice and release gates
+
+1. Build the wheel in isolation. Install into a clean user environment and run outside the checkout with both plugins absent. Verify help, init, remember, search and the public entry points. Inventory templates and briefs as package data. Exercise a job that spawns another entry point and an operation requiring a host agent with an explicit plugin root.
+2. Add the shared CLI resolver and protocol check to both host adapters. For a plugin requiring revision 2, accept a CLI reporting [1, 2] or [2] and reject [1], [3] or a malformed report. Test a compatible pair with different product versions, a missing executable, an old launcher, a foreign executable and an incompatible pair. Alternate Claude → Codex → Claude with different PATHs. Verify the terminal, hooks and a child job report the same executable and use the expected store.
+3. Separate release scopes in the validator and affected-test router. A CLI fix can ship alone. A plugin-only edit can ship alone. For a protocol transition, publish a CLI that supports old and new adapters first, then update the plugin. Test the oldest supported pairing and the proposed release from installed artifacts.
+4. Before switching existing users, rehearse migration and rollback with both host versions. Verify one explicit setup works twice, a failed update preserves the last working installation, and existing notes remain readable after restoring the previous pair. Check hook startup in installed Claude and Codex and compare timing against the existing session-start budget.
+
+## Preparation evidence
+
+The [launcher and installation tests](../../../plugins/memory/engine/tests/plugin/test_install_command.py) and [diagnostics tests](../../../plugins/memory/engine/tests/commands/test_diagnostics.py) passed together on Python 3.13 (21 tests). A disposable copy of the engine without the plugin could run `--help` through its current uv script. In that layout `diagnostics --host codex` exited successfully and reported the temporary parent as the plugin path with an empty hook configuration. Packaging needs an explicit distinction between a CLI-only install and a discovered host installation.
+
+The first slice starts from the [current launchers](../../../plugins/memory/bin), [installer](../../../plugins/memory/engine/memory_cli/commands/install.py), [diagnostics](../../../plugins/memory/engine/memory_cli/commands/diagnostics.py) and [synthesis host dependency](../../../plugins/memory/engine/memory_cli/synthesize/pipeline.py). Build the development wheel from the repository root with `uv build plugins/memory/engine`. The [wheel smoke test](../../../plugins/memory/engine/tests/packaging/test_wheel.py) installs it into a disposable environment. Engine sources still ship inside the plugin for existing users. Child job routing, explicit host resources, the compatibility protocol and live multi-host checks remain pending.

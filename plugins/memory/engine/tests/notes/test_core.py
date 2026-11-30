@@ -1,7 +1,7 @@
 import pytest
 import yaml
-from notes import check as check_rules
-from notes import note as note_files
+from memory_cli.notes import check as check_rules
+from memory_cli.notes import note as note_files
 from notes_world import edit, know
 
 LINE_AFTER_BOM_FRONTMATTER = 4

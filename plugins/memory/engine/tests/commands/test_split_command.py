@@ -4,9 +4,9 @@ import subprocess
 import sys
 from pathlib import Path
 
-import mem
 import pytest
-from core import safe_io
+from memory_cli import mem
+from memory_cli.core import safe_io
 from split_world import world  # ruff: ignore[unused-import]
 
 TWO = 2
@@ -112,8 +112,8 @@ def test_interrupted_write_and_recovery(world, tmp_path, capsys, monkeypatch, op
         monkeypatch.setattr(safe_io, "replace_file", original)
         assert not json.loads(run(root, capsys, "--status")[1])["pending"]
     else:
-        code = """import os, sys\nfrom core import safe_io\nimport mem\nold = safe_io.replace_file\nn = 0\ndef replace(*a, **kw):\n global n\n n += 1\n if n == 3: os._exit(77)\n return old(*a, **kw)\nsafe_io.replace_file = replace\nsys.exit(mem.main(sys.argv[1:]))\n"""
-        env = {**os.environ, "PYTHONPATH": str(Path(mem.__file__).parent)}
+        code = """import os, sys\nfrom memory_cli.core import safe_io\nfrom memory_cli import mem\nold = safe_io.replace_file\nn = 0\ndef replace(*a, **kw):\n global n\n n += 1\n if n == 3: os._exit(77)\n return old(*a, **kw)\nsafe_io.replace_file = replace\nsys.exit(mem.main(sys.argv[1:]))\n"""
+        env = {**os.environ, "PYTHONPATH": str(Path(mem.__file__).parent.parent)}
         result = subprocess.run(
             [sys.executable, "-c", code, "--root", str(root), "synthesis", "split", *args],
             env=env,

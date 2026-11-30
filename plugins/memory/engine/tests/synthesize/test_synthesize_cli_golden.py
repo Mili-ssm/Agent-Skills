@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 
 import pytest
-from entry import auto, settle, synthesize
+from memory_cli.entry import auto, settle, synthesize
 from support.launch import mem_run, run_entry
 from support.paths import PLUGIN
 

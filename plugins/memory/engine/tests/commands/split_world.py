@@ -1,5 +1,5 @@
 import pytest
-from syntheses import units
+from memory_cli.syntheses import units
 
 FIVE = 5
 SIX = 6

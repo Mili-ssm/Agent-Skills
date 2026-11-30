@@ -6,9 +6,9 @@ literal and stays unchanged across the moves."""
 import json
 from pathlib import Path
 
-import mem
-from settle import state as settle_state
-from settle import verdicts as settle_verdicts
+from memory_cli import mem
+from memory_cli.settle import state as settle_state
+from memory_cli.settle import verdicts as settle_verdicts
 
 FAILED_AT = 1_700_049_600  # 2023-11-15 12:00 UTC: the same date in every time zone
 

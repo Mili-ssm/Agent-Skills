@@ -1,9 +1,9 @@
 import json
 from typing import TypedDict, Unpack
 
-import mem
 import pytest
-from memories import records
+from memory_cli import mem
+from memory_cli.memories import records
 from support.store import usage_log_path
 
 PER_SCOPE_LIMIT = 3

@@ -25,6 +25,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 ENGINE = "plugins/memory/engine"
+PACKAGE = "memory_cli"  # the import package under the engine folder
 ENGINE_CMD = [
     "uv",
     "run",
@@ -117,6 +118,8 @@ def _engine_folders(rest: list[str], root: Path) -> list[str] | None:
         name = tail[0] if len(tail) > 1 and tail[0] not in HELPER_FOLDERS else None
         folder = _folder(name) if name else None
         return [folder] if folder else None
+    inner = rest[1:] if head == PACKAGE else rest  # the sources sit in the `memory_cli` package
+    head, tail = inner[0], inner[1:]
     if not tail or not rest[-1].endswith(".py"):
         return None  # an engine root file (`mem.py`) or a non-Python file has no folder
     own = _folder(Path(tail[0]).stem if head == "entry" and len(tail) == 1 else head)

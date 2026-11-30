@@ -1,4 +1,4 @@
-import mem
+from memory_cli import mem
 
 BODY = {
     "knowledge": "## Claim\n\nIt holds.\n\n## Evidence\n\n- Experience (anonymized): seen.\n\n## Applies when\n\nAlways.\n\n## Does not apply when\n\nNever.\n",

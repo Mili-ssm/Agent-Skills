@@ -3,7 +3,7 @@
 import json
 
 import pytest
-from synthesize import pipeline
+from memory_cli.synthesize import pipeline
 
 
 @pytest.mark.parametrize(

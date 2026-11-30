@@ -9,14 +9,14 @@ import time
 from pathlib import Path
 from types import SimpleNamespace
 
-import mem
 import pytest
-from entry import settle
-from settle import state as settle_state
+from memory_cli import mem
+from memory_cli.entry import settle
+from memory_cli.settle import state as settle_state
+from memory_cli.synthesize import pipeline
 from support.fakes import claude as claude_fake
 from support.launch import inprocess_mem, run_entry, unique_run_folders
 from support.paths import PLUGIN
-from synthesize import pipeline
 
 SETTLE = [sys.executable, str(PLUGIN / "engine" / "run.py"), "--bin", "mem-settle"]
 OLD, NEW = (

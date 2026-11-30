@@ -3,14 +3,14 @@
 import os
 from pathlib import Path
 
-import mem
 import pytest
+from memory_cli import mem
+from memory_cli.synthesize.pipeline import (
+    mem as process_mem,
+)  # bound at import, before `world` swaps the module attribute
 from settle_world import seed, world
 from support.launch import inprocess_mem
 from support.markers import needs_uv
-from synthesize.pipeline import (
-    mem as process_mem,
-)  # bound at import, before `world` swaps the module attribute
 
 # `process_mem` is bound at import, before `world` swaps the module attribute
 USAGE_ERROR = 2

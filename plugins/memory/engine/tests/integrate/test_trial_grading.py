@@ -12,8 +12,8 @@ import sys
 from typing import Any
 
 import pytest
+from memory_cli.syntheses import units
 from support.paths import PLUGIN
-from syntheses import units
 
 TRIAL = PLUGIN / "evals" / "integrate" / "run_trial.py"
 LINK = "../knowledge/indexing/{}.md"

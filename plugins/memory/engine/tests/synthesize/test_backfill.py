@@ -5,11 +5,11 @@ import sys
 from pathlib import Path
 
 import pytest
-from syntheses import document, units
-from synthesize import cli
-from synthesize import pipeline as sp
-from synthesize import references as bf
-from synthesize import run as sr
+from memory_cli.syntheses import document, units
+from memory_cli.synthesize import cli
+from memory_cli.synthesize import pipeline as sp
+from memory_cli.synthesize import references as bf
+from memory_cli.synthesize import run as sr
 from synthesize_world import (
     A,
     B,

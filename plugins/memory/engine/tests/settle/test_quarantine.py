@@ -1,12 +1,12 @@
 import datetime
 import io
 
-import mem
 import pytest
-from commands import hooks
-from memories import matching, records
-from settle import state as settle_state
-from settle import verdicts as settle_verdicts
+from memory_cli import mem
+from memory_cli.commands import hooks
+from memory_cli.memories import matching, records
+from memory_cli.settle import state as settle_state
+from memory_cli.settle import verdicts as settle_verdicts
 
 TODAY = datetime.date.today()
 K1, K2 = "0123456789ab", "ba9876543210"

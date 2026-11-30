@@ -1,6 +1,6 @@
-import mem
 import pytest
-from notes import check as check_rules
+from memory_cli import mem
+from memory_cli.notes import check as check_rules
 from support.store import write_note
 
 TWICE = 2

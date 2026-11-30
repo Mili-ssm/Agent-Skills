@@ -3,9 +3,9 @@
 import json
 from pathlib import Path
 
-from capture import event_lines
-from capture import extract as capture_extract
-from entry import capture as capture_entry
+from memory_cli.capture import event_lines
+from memory_cli.capture import extract as capture_extract
+from memory_cli.entry import capture as capture_entry
 
 FIXTURE = Path(__file__).parent / "fixtures" / "codex-rollout.jsonl"
 STAMP = "2026-01-01T00:00:00.000Z"

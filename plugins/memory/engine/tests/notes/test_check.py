@@ -1,8 +1,8 @@
 import re
 
-import mem
 import pytest
-from notes import check as check_rules
+from memory_cli import mem
+from memory_cli.notes import check as check_rules
 from notes_world import edit, has, know, lit
 
 TWO = 2  # entries a case below expects to be reported

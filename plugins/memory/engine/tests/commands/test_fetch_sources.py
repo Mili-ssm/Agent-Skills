@@ -1,11 +1,11 @@
 from collections import UserList
 from types import SimpleNamespace
 
-import mem
 import pytest
-from commands import read, sources
-from notes import note as notes_mod
-from research import checks as research_checks
+from memory_cli import mem
+from memory_cli.commands import read, sources
+from memory_cli.notes import note as notes_mod
+from memory_cli.research import checks as research_checks
 from support.store import write_note
 
 A = "literature/computing/2017-vaswani-attention.md"

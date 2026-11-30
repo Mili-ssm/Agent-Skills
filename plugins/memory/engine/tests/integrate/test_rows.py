@@ -1,4 +1,4 @@
-from integrate.rows import Row, check_claim, parse_rows, row_of
+from memory_cli.integrate.rows import Row, check_claim, parse_rows, row_of
 
 MALFORMED = 3
 

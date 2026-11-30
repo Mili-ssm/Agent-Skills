@@ -9,9 +9,9 @@ import threading
 from pathlib import Path
 
 import pytest
-from entry import research
-from memories import records
-from research import pipeline as rp
+from memory_cli.entry import research
+from memory_cli.memories import records
+from memory_cli.research import pipeline as rp
 from support.launch import dispatch_mem, run_entry
 from support.markers import needs_uv
 from support.paths import PLUGIN
