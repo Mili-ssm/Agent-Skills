@@ -60,7 +60,6 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Required, TypedDict, Unpack
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "engine"))
 import trial_env
 from memory_cli.syntheses import document, edit
 from memory_cli.syntheses import units as synthesis_units

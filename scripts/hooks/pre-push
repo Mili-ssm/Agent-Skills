@@ -39,8 +39,11 @@ run() {
 run "validate.py" python3 scripts/validate.py
 run "test suite" uv run --with pytest pytest scripts/tests -q
 run "studies suite" uv run --with pytest pytest docs/studies/scripts/tests -q
-# The full suite, slow tests included: the engine tests use a uv cache of their own per session (ADR 0040)
-run "engine tests" uv run --with pytest --with pyyaml --with pytest-xdist pytest plugins/memory/engine/tests -q -n auto
+# The plugin's host layer (bin, hooks, agents, skills) against the published memory-cli pinned in plugins/memory/tests/cli-version
+# (ADR 0043), slow tests included: each pytest session uses a uv cache of its own (ADR 0040)
+cli_pin=""
+{ read -r cli_pin < plugins/memory/tests/cli-version; } 2>/dev/null   # a shell builtin: the hook runs with few tools
+run "host tests" uv run -q --with "memory-cli==$cli_pin" --with pytest --with pyyaml --with pytest-xdist pytest plugins/memory/tests -q -n auto -p no:cacheprovider
 run "mod tests" python3 scripts/affected_tests.py --only mods --run
 run "claude plugin validate" claude plugin validate .
 exit $status

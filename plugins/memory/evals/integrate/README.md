@@ -59,12 +59,12 @@ nothing; else `kill: <criteria>` when one failed, `pending: <criteria>` when non
 
 | Command | What it does | Cost |
 |---|---|---|
-| `python3 plugins/memory/evals/integrate/run_trial.py --self-check` | the whole flow against a fake `claude` whose answers come from the labels (grading must come out clean), then once per wrong answer (a forbidden label attached; `append` where the label names a sentence; another sentence than the label's; a row for another part): the verdict must kill each | none |
-| `python3 plugins/memory/evals/integrate/run_trial.py --dry-run` | builds the seeded store, runs `mem-integrate run --dry-run`, prints syntheses, sessions, input size and the cost estimate in two parts with their sum (Haiku price constants in `run_trial.py`, dated; `shared/models.toml` holds only relative costs) | none |
-| `python3 plugins/memory/evals/integrate/run_trial.py --budget USD --claude PATH [--out DIR]` | the paid run: Haiku sessions through `mem-integrate run`, grade, undo and compare; writes the results JSON and the audit prompt under `target/mem-trials/integrate-results/`; if the run raises after sessions spent money, it saves the run record (cost, failures, output, exception text) as `integrate-failed-*.json` there and exits 1; removes its work folder and the session folders under the user's Claude projects folder | needs the owner's cap |
-| `python3 plugins/memory/evals/integrate/run_trial.py verdict RESULT_JSON --audit-reply FILE [--audit-cost USD]` | the table and the final verdict of a saved result with the audit session's reply (strict parse, see criterion 3) | none |
+| `uv run --with "$MEM_CLI" python plugins/memory/evals/integrate/run_trial.py --self-check` | the whole flow against a fake `claude` whose answers come from the labels (grading must come out clean), then once per wrong answer (a forbidden label attached; `append` where the label names a sentence; another sentence than the label's; a row for another part): the verdict must kill each | none |
+| `uv run --with "$MEM_CLI" python plugins/memory/evals/integrate/run_trial.py --dry-run` | builds the seeded store, runs `mem-integrate run --dry-run`, prints syntheses, sessions, input size and the cost estimate in two parts with their sum (Haiku price constants in `run_trial.py`, dated; `shared/models.toml` holds only relative costs) | none |
+| `uv run --with "$MEM_CLI" python plugins/memory/evals/integrate/run_trial.py --budget USD --claude PATH [--out DIR]` | the paid run: Haiku sessions through `mem-integrate run`, grade, undo and compare; writes the results JSON and the audit prompt under `target/mem-trials/integrate-results/`; if the run raises after sessions spent money, it saves the run record (cost, failures, output, exception text) as `integrate-failed-*.json` there and exits 1; removes its work folder and the session folders under the user's Claude projects folder | needs the owner's cap |
+| `uv run --with "$MEM_CLI" python plugins/memory/evals/integrate/run_trial.py verdict RESULT_JSON --audit-reply FILE [--audit-cost USD]` | the table and the final verdict of a saved result with the audit session's reply (strict parse, see criterion 3) | none |
 
-Unit tests of the grading: `plugins/memory/engine/tests/integrate/test_trial_grading.py`.
+Unit tests of the grading: `plugins/memory/tests/evals/test_trial_grading.py`.
 
 ## What the self-check covers
 
@@ -74,7 +74,7 @@ The `append` floor: the seed holds 17 `append` notes; the kill criterion needs a
 
 ## Check probe
 
-`check_probe.py` measures only the **check** session of `mem-integrate` on fixed right and wrong rows, so a change to `plugins/memory/engine/integrate/briefs/check-brief.md` can be judged without a full trial (plan `docs/superpowers/plans/done/2026-11-27-memory-integrate-check-append.md`). It builds the seeded store, takes the candidate with the engine's `candidates`, builds the input with `check_input` and runs the session through `ask_readable`, as production does, so the shipped brief, settings and session command are what is measured. A run counts only when the session returned a parsable answer (rows or `none`): a failed, unreadable or malformed run is `void`, shown as such, excluded from every total and counted (`void runs: N`). The result JSON keeps each run's raw answer, the brief's path and sha256 and the row table's sha256, so a baseline and a post-fix file can be told apart. The row table is fixed in code before any paid run: do not tune it afterwards.
+`check_probe.py` measures only the **check** session of `mem-integrate` on fixed right and wrong rows, so a change to the integrate check brief (`integrate/briefs/check-brief.md` of the `memory_cli` package) can be judged without a full trial (plan `docs/superpowers/plans/done/2026-11-27-memory-integrate-check-append.md`). It builds the seeded store, takes the candidate with the engine's `candidates`, builds the input with `check_input` and runs the session through `ask_readable`, as production does, so the shipped brief, settings and session command are what is measured. A run counts only when the session returned a parsable answer (rows or `none`): a failed, unreadable or malformed run is `void`, shown as such, excluded from every total and counted (`void runs: N`). The result JSON keeps each run's raw answer, the brief's path and sha256 and the row table's sha256, so a baseline and a post-fix file can be told apart. The row table is fixed in code before any paid run: do not tune it afterwards.
 
 | Group | Rows | Right answer |
 |---|---|---|
@@ -88,9 +88,9 @@ The `append` floor: the seed holds 17 `append` notes; the kill criterion needs a
 
 | Command | What it does | Cost |
 |---|---|---|
-| `python3 plugins/memory/evals/integrate/check_probe.py --self-check` | a fake `claude` that accepts the right rows (the grade must be clean), then once also one wrong row (it must be reported) | none |
-| `python3 plugins/memory/evals/integrate/check_probe.py --budget USD [--claude PATH] [--runs N] [--brief PATH] [--out DIR]` | the paid run: `--runs` check sessions (default 2) over all 46 rows, one session per run; `--brief` uses another check brief for the run without touching the shipped one; prints accepted/total per group and each wrong row accepted; writes the JSON under `target/mem-trials/check-probe/`; stops when `--budget` is spent | about 0.01 USD a run |
+| `uv run --with "$MEM_CLI" python plugins/memory/evals/integrate/check_probe.py --self-check` | a fake `claude` that accepts the right rows (the grade must be clean), then once also one wrong row (it must be reported) | none |
+| `uv run --with "$MEM_CLI" python plugins/memory/evals/integrate/check_probe.py --budget USD [--claude PATH] [--runs N] [--brief PATH] [--out DIR]` | the paid run: `--runs` check sessions (default 2) over all 46 rows, one session per run; `--brief` uses another check brief for the run without touching the shipped one; prints accepted/total per group and each wrong row accepted; writes the JSON under `target/mem-trials/check-probe/`; stops when `--budget` is spent | about 0.01 USD a run |
 
-Unit tests: `plugins/memory/engine/tests/integrate/test_check_probe.py`.
+Unit tests: `plugins/memory/tests/evals/test_check_probe.py`.
 
 What it cannot show: one seeded synthesis of three parts; place is not run (it proposed every right row in the trial); and 2 runs over about 21 wrong rows bound a false-accept rate only below about 8%. The held-out run on a copy of the real store is the check that matters for production.

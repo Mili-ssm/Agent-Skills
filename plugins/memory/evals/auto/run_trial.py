@@ -36,8 +36,6 @@ if TYPE_CHECKING:
 
 HERE = Path(__file__).resolve().parent
 EVALS = HERE.parent
-ENGINE = EVALS.parent / "engine"
-sys.path.insert(0, str(ENGINE))
 sys.path.insert(0, str(EVALS))
 import trial_env
 from memory_cli.core import auto_state, jobs
@@ -210,7 +208,6 @@ def run_auto(setup: Setup, budget: float, retry: list[str], **kwargs) -> Ran:
     """A whole run in a child; its status and log. A child that does not exit cleanly is an error."""
     found = subprocess.run(
         child_cmd(setup, budget, retry, **kwargs),
-        cwd=ENGINE,
         env=child_env(setup),
         capture_output=True,
         text=True,
@@ -382,7 +379,6 @@ def interrupt_scenario(setup: Setup, budget: float) -> tuple[dict, float]:
     intent = Path(setup.env["MEM_DATA"]) / "split" / split_auto_id(setup.store) / "intent.json"
     proc = subprocess.Popen(
         child_cmd(setup, budget, ["split"], split=True, hold=HOLD_APPLY_SECONDS),
-        cwd=ENGINE,
         env=child_env(setup),
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,

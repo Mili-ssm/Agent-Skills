@@ -4,11 +4,15 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 
 ## [Unreleased]
 
+## [0.24.0] - 2026-11-30
+
+### Breaking
+
+- The plugin no longer bundles the engine: install `memory-cli` once, `uv tool install memory-cli` (if you used `mem install-command`, first `uvx --from memory-cli mem install-command --remove`). Without a compatible `memory-cli` (none installed, 0.1.0, a foreign `mem`) every `bin/` launcher prints one status line and exits 127, the session still starts with that line in its text, and memory commands and capture are off. Every `bin/` launcher looks for the console script of its name (`$MEM_CLI_BIN`, uv's tool bin folder, `PATH`) and checks it once with `mem protocol`. The engine is now the standalone [`memory-cli`](https://pypi.org/project/memory-cli/) package (0.2.0 or later), and its background jobs start their children from the running installation. Rollback: the fix for a broken setup is `uv tool install memory-cli` (or `uv tool install --upgrade memory-cli`). Going back to a plugin that bundles the engine means installing release 0.23.0 or earlier, which the marketplace does not offer (it follows `main`): from a clone, check out the tag `memory-v0.23.0` and load it with `claude --plugin-dir plugins/memory`; that copy ignores `memory-cli`.
+
 ### Changed
 
-- The plugin runs the installed `memory-cli` when there is one: every `bin/` launcher looks for the console script of its name (`$MEM_CLI_BIN`, uv's tool bin folder, `PATH`), checks it once with `mem protocol` and starts it. Without a compatible one (none installed, `memory-cli` 0.1.0, a foreign `mem`) the bundled engine runs as before and the session start text names the fix. Install it with `uv tool install memory-cli`; if you used `mem install-command`, first run `uvx --from memory-cli mem install-command --remove`.
-- No change for plugin users: the `bin/` launchers, commands and hooks behave as before. Internally the engine became the `memory_cli` package, which also builds as the standalone `memory-cli` CLI (not yet published), and background jobs start their children from the running installation.
-- `mem diagnostics` reports `plugin_path` and `hooks.manifest` as `null`, and `mem install-command` refuses with exit 2, when the engine runs outside the plugin; `install-command --remove` still removes old launchers.
+- `mem install-command` no longer creates launchers (`uv tool install memory-cli` puts `mem` on `PATH`); `mem install-command --remove` still removes the old ones and keeps foreign files. `mem diagnostics` reports `plugin_path` and `hooks.manifest` as `null` when the CLI runs without a plugin.
 
 ## [0.23.0] - 2026-11-29
 

@@ -9,8 +9,6 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 PLUGIN = HERE.parents[1]
-ENGINE = PLUGIN / "engine"
-sys.path.insert(0, str(ENGINE))
 sys.path.insert(0, str(HERE.parent))
 import trial_env
 from memory_cli.notes.note import split_frontmatter
@@ -49,8 +47,8 @@ def build_store(work, existing, body=None, claims=None):
     `body` replaces the parent part's text and `claims` the six notes' claims (the unattended trial passes a part
     with a generic sentence that stays and specific ones that move)."""
     root = work / ("existing" if existing else "new")
-    shutil.copytree(ENGINE / "tests/fixtures/valid", root)
-    shutil.copytree(ENGINE / "memory_cli" / "templates", root / "templates")
+    shutil.copytree(trial_env.FIXTURE, root)
+    shutil.copytree(trial_env.TEMPLATES, root / "templates")
     (root / "mem-store.yaml").write_text("format: 1\n")
     folder = root / "knowledge/computing"
     folder.mkdir(parents=True, exist_ok=True)
