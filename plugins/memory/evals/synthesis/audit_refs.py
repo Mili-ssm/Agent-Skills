@@ -37,9 +37,9 @@ from typing import NamedTuple
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import run_trials as rt
 import trial_env
-from syntheses import document
-from syntheses import units as synthesis_units
-from synthesize import pipeline as sp
+from memory_cli.syntheses import document
+from memory_cli.syntheses import units as synthesis_units
+from memory_cli.synthesize import pipeline as sp
 
 logger = logging.getLogger(__name__)
 

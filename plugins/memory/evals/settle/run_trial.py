@@ -42,11 +42,11 @@ from pathlib import Path
 from typing import NamedTuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "engine"))
 import trial_env
-from memories import records
-from settle import state as settle_state
-from synthesize import pipeline as sp
+from memory_cli.core import resources
+from memory_cli.memories import records
+from memory_cli.settle import state as settle_state
+from memory_cli.synthesize import pipeline as sp
 
 PLUGIN = trial_env.PLUGIN
 MEM_SETTLE = PLUGIN / "bin" / "mem-settle"
@@ -87,7 +87,11 @@ def load_derived(path: Path, base_handles: set[str]) -> list[dict]:
 def build_store(work: Path, env: dict, base: Path) -> tuple[Path, Path]:
     store = work / "store"
     done = subprocess.run(
-        [str(sp.MEM), "init", str(store)], env=env, capture_output=True, text=True, check=False
+        [*sp.MEM, "init", str(store)],
+        env=resources.child_env(env),
+        capture_output=True,
+        text=True,
+        check=False,
     )
     assert done.returncode == 0, done.stderr
     folder = records.memories_root(env, store)

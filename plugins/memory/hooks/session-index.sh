@@ -2,8 +2,8 @@
 # SessionStart hook: prints the memory index that opens the session. The hook's JSON on standard input
 # goes to `mem`, which finds the project from its `cwd`. Hook processes do not get the variables that
 # session-env.sh exports for shell commands, so the options are passed on here.
-# Always exit 0, also when uv or mem fail: a failing hook would disturb every session. When mem does not answer
-# and uv is missing, the session text carries one line naming uv; otherwise no error reaches the session.
+# Always exit 0, also when mem fails: a failing hook would disturb every session. When the memory CLI is missing or
+# refused, the session text carries the launcher's status line (cli.sh); otherwise no error reaches the session.
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" 2>/dev/null && pwd)" || here=""
 [ "${MEM_HOST:-}" = codex ] && [ -n "$here" ] && { . "$here/codex-options.sh" 2>/dev/null; type codex_options >/dev/null 2>&1 && codex_options; }   # Codex: options from config files (ADR 0038)
 . "$here/store-env.sh" 2>/dev/null; type export_store_env >/dev/null 2>&1 && export_store_env
@@ -32,22 +32,24 @@ if [ -n "$here" ]; then
     out="$("$here/../bin/mem" session-index --hook 2>/dev/null <<<"$input")" || out=""
   fi
 fi
+# The launchers leave one line here when the installed memory-cli is missing, refused or did not answer (cli.sh).
+if [ -n "$here" ]; then
+  . "$here/cli.sh" 2>/dev/null
+  if type cli_state_dir >/dev/null 2>&1; then
+    status_file="$(cli_state_dir)/cli-status"
+    [ -f "$status_file" ] && { IFS= read -r status_line < "$status_file"; [ -n "$status_line" ] && printf '%s\n' "$status_line"; }
+  fi
+fi
 if [ -n "$out" ]; then
   printf '%s\n' "$out"
 else
-  # mem did not answer (no uv, a cold cache, a time-out): the rules still open the session, without the counts.
-  command -v uv >/dev/null 2>&1 || echo "memory: uv is not installed, so mem and the plugin's background passes cannot run (https://docs.astral.sh/uv/)."
+  # mem did not answer (no CLI, a cold cache, a time-out): the rules still open the session, without the counts.
   if [ "${MEM_HOST:-}" = "codex" ]; then   # Codex has no auto memory: the same rules without that clause
     cat <<'TXT'
 memory: the mem command searches notes and memories (skill: memory).
 - Before you act on this project, change something or research a topic: mem search "<topic in English>". It returns decisions, constraints and pitfalls recorded earlier that the files do not show.
 - To remember: what a later session would need (a decision, constraint, pitfall or finding) -> mem remember, in English, with --global if it holds in any project and names no business; the project's current situation -> mem remember too.
 TXT
-    # No launcher on PATH (mem install-command not run): name the plugin's own mem, as the engine's hint does.
-    if ! command -v mem >/dev/null 2>&1 && [ -n "$here" ]; then
-      mem_path="$(cd "$here/.." 2>/dev/null && pwd)/bin/mem"
-      printf 'memory: mem is not installed as a command; run it as %s, or install it once: %s install-command\n' "$mem_path" "$mem_path"
-    fi
   else
     cat <<'TXT'
 memory: the mem command searches notes and memories (skill: memory).

@@ -60,13 +60,12 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Required, TypedDict, Unpack
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "engine"))
 import trial_env
-from syntheses import document, edit
-from syntheses import units as synthesis_units
-from synthesize import pipeline as sp
-from synthesize import topics as synthesize_topics
-from synthesize.pipeline import (
+from memory_cli.syntheses import document, edit
+from memory_cli.syntheses import units as synthesis_units
+from memory_cli.synthesize import pipeline as sp
+from memory_cli.synthesize import topics as synthesize_topics
+from memory_cli.synthesize.pipeline import (
     CHEAP,
     DELETE_ONLY,
     NOT_GIVEN,
@@ -79,7 +78,7 @@ from synthesize.pipeline import (
     split_parts,
     summary,
 )
-from synthesize.pipeline import (
+from memory_cli.synthesize.pipeline import (
     brief as _brief,
 )
 

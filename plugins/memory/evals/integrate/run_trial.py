@@ -34,11 +34,11 @@ from pathlib import Path
 from typing import NamedTuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "engine"))
 import trial_env
-from notes.note import FrontmatterError, split_frontmatter
-from syntheses import document, units
-from synthesize import pipeline as sp
+from memory_cli.core import resources
+from memory_cli.notes.note import FrontmatterError, split_frontmatter
+from memory_cli.syntheses import document, units
+from memory_cli.synthesize import pipeline as sp
 
 MEM_INTEGRATE = trial_env.PLUGIN / "bin" / "mem-integrate"
 SEED = Path(__file__).resolve().parent / "seed.json"
@@ -627,8 +627,8 @@ def build_store(work: Path, env: dict, seed: dict) -> Path:
     """The seeded store: the synthesis with its members first, then the loose notes, all in a git history."""
     store = work / "store"
     found = subprocess.run(
-        [str(sp.MEM), "init", str(store)],
-        env=env,
+        [*sp.MEM, "init", str(store)],
+        env=resources.child_env(env),
         cwd=work,
         capture_output=True,
         text=True,

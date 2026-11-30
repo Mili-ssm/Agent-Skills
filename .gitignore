@@ -15,3 +15,6 @@ plugins/*/tsconfig.json
 
 # Owner-only working data (personal usage studies, metrics); never published
 /.local/
+
+# Optional development checkout of the standalone memory CLI (its own repository; see packages/README.md)
+/packages/memory-cli/

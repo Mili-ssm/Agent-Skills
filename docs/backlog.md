@@ -1,6 +1,6 @@
 # Backlog: open work by area and priority
 
-Updated: 2026-11-29 · Expires: 2026-12-13
+Updated: 2026-11-30 · Expires: 2026-12-14
 
 **Expiry rule (owner, 2026-11-25):** every edit sets `Updated` to the edit date and `Expires` to 14 days later, so the list cannot sit unmaintained. Past `Expires`, the list is stale: re-check it against its sources before acting on it, then refresh it or delete it.
 
@@ -66,6 +66,17 @@ Done 2026-11-25 (branch `feat/repo-tooling`, ADR 0029): Q1, Q2, Q3, A9, A10, B9�
 | low | — | Prompt review 2026-11-26, left open ([plan](superpowers/plans/done/2026-11-26-prompt-review-fixes.md)): `hooks/subagent-start.sh` wording; about 25 low findings | A count of `mem search` calls by a trivial subagent for the hook text |
 
 ## Plugin `memory`
+
+[Shared CLI](superpowers/specs/2026-11-29-shared-memory-cli.md): ADR 0043 publishes the engine as [`memory-cli`](https://pypi.org/project/memory-cli/) (0.2.0 on PyPI). [Plan](superpowers/plans/2026-11-29-memory-cli-repository.md): tasks 1–6 done 2026-11-30 (adapters in PR #267, engine removal stacked on it; owner: no transition, the owner is the only user); `memory-cli` start-up work: session-index p50 264 to 198 ms, search 303 to 255 ms (release 0.2.1). Next: merge into `dev`, release the memory plugin. Follow-ups: the `project_syntheses` eval expects `engine/` paths (redesign); `integrate/run_trial.py --self-check` fails on its recovery lock (pre-existing); `evals/recall/run_trials.py:72` basedpyright error (pre-existing); the README's Codex `uv` writable root may be unneeded; `memory-cli` tests that compare dates (e.g. `tests/corroborate/test_reword.py:45`) fail when a run crosses midnight UTC (seen in CI 2026-11-30 00:02): freeze or inject the clock.
+
+**Performance triggers (owner, 2026-11-30).** Prefer flexibility, maintainability, security and correctness while performance is good; reconsider only on these signals, with measurements:
+
+| Option | Reconsider when |
+|---|---|
+| Lazy imports, parse cache or on-disk index, `--compile-bytecode` | Now (in progress); afterwards whenever the session-start p95 exceeds 400 ms on the real store |
+| Cython or mypyc for one hot module | A measured command stays slow after caching and its profile points at a pure-Python loop |
+| JIT (PyPy, CPython JIT, Numba) | Only for a long-lived, compute-heavy process (e.g. a resident search server); none exists |
+| Rust for the hot path (parsing, search, index, check) behind the same CLI | A hook stays over its budget after the Python levers and a cache, or the record schema goes a month without a new field, or a Python-free install is required (native Windows, single binary); see the [Rust study](studies/2026-11-23-memory-rust-port.md) |
 
 Owner order: refactor → effect measurement (2026-11-26) → seamless stage 3 (done in the reduced scope, with stages 4 and 5) → kill read → Codex port (core released in 0.17.0 on 2026-11-27, ADR 0036, [plan](superpowers/plans/2026-11-27-memory-codex-port.md); left: an extension session after trusting the hooks; background passes choose a runner: settle and corroborate on Codex, experimental built 2026-11-27 (ADR 0037 Review, [plan](superpowers/plans/done/2026-11-27-memory-runner.md)); released in 0.18.0; parity (capture, options, agents, corroborate fix) built 2026-11-27 (ADR 0038, [plan](superpowers/plans/2026-11-27-memory-codex-parity.md)), released in 0.19.0; then the owner's VS Code check), stage 7 remote, stage 9, stage 8.
 

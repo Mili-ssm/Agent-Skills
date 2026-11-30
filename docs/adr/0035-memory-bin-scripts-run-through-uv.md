@@ -1,6 +1,6 @@
 # 0035 The memory plugin's `bin/` scripts run through uv
 
-Status: accepted · Date: 2026-11-26 · Supersedes 0033
+Status: accepted · Date: 2026-11-26 · Supersedes 0033 · Amended by 0043
 
 ## Context
 

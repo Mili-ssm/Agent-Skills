@@ -28,14 +28,13 @@ from typing import TYPE_CHECKING, NamedTuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "engine"))
 import run_trial
 import trial_env
-from core import jobs
-from entry import integrate as engine
-from integrate import plan
-from integrate import state as run_state
-from integrate.rows import Row, row_line
+from memory_cli.core import jobs
+from memory_cli.entry import integrate as engine
+from memory_cli.integrate import plan
+from memory_cli.integrate import state as run_state
+from memory_cli.integrate.rows import Row, row_line
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
