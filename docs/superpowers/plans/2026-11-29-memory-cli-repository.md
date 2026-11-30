@@ -1,6 +1,6 @@
 # Independent Memory CLI repository and installation
 
-Status: accepted 2026-11-29 ([ADR 0043](../../adr/0043-the-memory-engine-ships-as-the-memory-cli-package.md)); tasks 1–5 done, `memory-cli` 0.2.0 on PyPI (2026-11-30; plugin side on branch `feat/memory-cli`, PR #267); next: the memory plugin release, then task 6 after the transition.
+Status: accepted 2026-11-29 ([ADR 0043](../../adr/0043-the-memory-engine-ships-as-the-memory-cli-package.md)); tasks 1–6 done (2026-11-30): `memory-cli` on PyPI, plugin adapters in PR #267, bundled engine removed on `feat/memory-retire-engine`; next: merge both into `dev` and release the memory plugin.
 
 **Goal.** One `mem` per user, installed with `uv tool install memory-cli` from PyPI, released from the public repository `Mili-ssm/memory-cli` independently of the Memory plugin. Claude and Codex resolve that installation through the protocol check of the [shared CLI spec](../specs/2026-11-29-shared-memory-cli.md); then the plugin drops its bundled engine.
 
@@ -65,8 +65,9 @@ Owner decision 2026-11-29: transition. Superseded 2026-11-30 by the owner: the o
 
 - [x] Evals stop importing engine internals through `sys.path` and stop reading `engine/tests/fixtures/` (copy the fixtures they need); an eval-import smoke test joins the host tests.
 - [x] Remove `plugins/memory/engine/` and the launchers' fallback; host tests (`tests/plugin/`, eval harness tests) move to `plugins/memory/tests/` and run against a pinned released CLI (`uv run --with memory-cli==X.Y.Z`); `scripts/affected_tests.py`, `scripts/hooks/pre-push`, `validate.py`, `pyrightconfig.json`, Ruff config, `CLAUDE.md` commands and plugin docs follow.
-- [ ] Plugin CHANGELOG migration note (breaking: the CLI must be installed); README install steps; the owner's own cutover on this machine.
-- [ ] Rollback: marketplace users follow `main`, so rollback is a revert release; the immediate fix for a user is `uv tool install memory-cli`. Notes stay readable (no store format change).
+- [x] Plugin CHANGELOG migration note (breaking: the CLI must be installed); README install steps; the owner's own cutover on this machine.
+- [x] Rollback: marketplace users follow `main`, so rollback is a revert release; the immediate fix for a user is `uv tool install memory-cli`. Notes stay readable (no store format change).
+- **Done 2026-11-30** (branch `feat/memory-retire-engine`, stacked on `feat/memory-cli`): host tests in `plugins/memory/tests/` (285 passed on Python 3.12, 3.14 and default) against the CLI pinned in `plugins/memory/tests/cli-version`; evals import the published package and set `MEM_PLUGIN_ROOT`; `plugins/memory/engine/` deleted; launchers exit 127 with the status line when no CLI is usable; loop guard by PID. Left for later (backlog): the `project_syntheses` eval expects engine paths; `integrate/run_trial.py --self-check` fails on its recovery lock (pre-existing).
 - **Check:** a fresh clone passes `validate.py`, the host tests and the pre-push hook; installed Claude and Codex sessions start, index and capture through the installed CLI.
 
 ## Kill criteria

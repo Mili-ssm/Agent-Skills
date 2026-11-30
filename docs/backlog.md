@@ -67,7 +67,7 @@ Done 2026-11-25 (branch `feat/repo-tooling`, ADR 0029): Q1, Q2, Q3, A9, A10, B9�
 
 ## Plugin `memory`
 
-[Shared CLI](superpowers/specs/2026-11-29-shared-memory-cli.md): ADR 0043 publishes the engine as [`memory-cli`](https://pypi.org/project/memory-cli/) (0.2.0 on PyPI). [Plan](superpowers/plans/2026-11-29-memory-cli-repository.md): tasks 1–5 done (plugin adapters in PR #267); task 6 (retire the bundled engine) started 2026-11-30 without the transition (owner: the owner is the only user); start-up improvements in `memory-cli` in progress.
+[Shared CLI](superpowers/specs/2026-11-29-shared-memory-cli.md): ADR 0043 publishes the engine as [`memory-cli`](https://pypi.org/project/memory-cli/) (0.2.0 on PyPI). [Plan](superpowers/plans/2026-11-29-memory-cli-repository.md): tasks 1–6 done 2026-11-30 (adapters in PR #267, engine removal stacked on it; owner: no transition, the owner is the only user); `memory-cli` start-up work: session-index p50 264 to 198 ms, search 303 to 255 ms (release 0.2.1). Next: merge into `dev`, release the memory plugin. Follow-ups: the `project_syntheses` eval expects `engine/` paths (redesign); `integrate/run_trial.py --self-check` fails on its recovery lock (pre-existing); `evals/recall/run_trials.py:72` basedpyright error (pre-existing); the README's Codex `uv` writable root may be unneeded.
 
 **Performance triggers (owner, 2026-11-30).** Prefer flexibility, maintainability, security and correctness while performance is good; reconsider only on these signals, with measurements:
 
