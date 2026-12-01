@@ -106,7 +106,7 @@ Loaded = tuple[Check, dict, str, str]  # (check, frontmatter fields, body, whole
 class Target:
     """One tool the plugin is ported to: its data and the functions that build its files."""
 
-    key: str  # "copilot" | "codex"
+    key: str  # short name; the target module is `portkit.<key>`
     label: str
     dir: str  # plugin folder, relative to the repo root
     root: str  # where the tool installs the plugin
@@ -218,7 +218,7 @@ class FileKind(TypedDict, total=False):
     skill: str | None  # the skill folder name, for ${CLAUDE_SKILL_DIR}
     command: bool
     agent: bool
-    rewrites: str  # key into CODEX_REWRITES: the source file the text comes from
+    rewrites: str  # key into Target.rewrites: the source file the text comes from
 
 
 def rewrite(text: str, target: Target, key: str | None) -> str:

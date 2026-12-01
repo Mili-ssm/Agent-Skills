@@ -19,7 +19,6 @@ from portkit.core import (
     catalog_plugins,
     frontmatter,
     q,
-    rewrite,
     stale_token,
     vendor_table,
 )
@@ -179,11 +178,6 @@ CODEX_REWRITES: dict[str, tuple[tuple[str, str], ...]] = {
         ),
     ),
 }
-
-
-def codex_rewrite(text: str, key: str | None) -> str:
-    """`rewrite` for Codex."""
-    return rewrite(text, CODEX, key)
 
 
 def toml_multiline(text: str) -> str:

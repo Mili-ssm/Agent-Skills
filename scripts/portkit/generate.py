@@ -76,7 +76,7 @@ def load_docs(
             errors.append(f"{rel}: {exc}")
             continue
         errors.extend(
-            f"{rel}: frontmatter field '{key}' has no mapping; extend scripts/port.py first"
+            f"{rel}: frontmatter field '{key}' has no mapping; extend AGENT_FIELDS in scripts/portkit/core.py first"
             for key in sorted(set(fm) - allowed)
         )
         errors.extend(f"{rel}: missing '{key}'" for key in required if not fm.get(key))

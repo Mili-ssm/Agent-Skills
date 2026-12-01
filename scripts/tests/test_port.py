@@ -1,4 +1,4 @@
-"""Table tests for the pure text and tool transforms of scripts/port.py."""
+"""Table tests for the pure text and tool transforms in scripts/portkit/."""
 
 from __future__ import annotations
 
@@ -350,7 +350,7 @@ def _source_text(src, key):
 @pytest.mark.parametrize("key", sorted(codex.CODEX_REWRITES))
 def test_codex_rewrites_apply_to_the_real_sources(sources, key):
     text = _source_text(sources, key)
-    out = codex.codex_rewrite(text, key)
+    out = core.rewrite(text, codex.CODEX, key)
     for old, new in codex.CODEX_REWRITES[key]:
         assert old in text
         assert old not in out
@@ -360,7 +360,7 @@ def test_codex_rewrites_apply_to_the_real_sources(sources, key):
 @pytest.mark.parametrize("key", sorted(codex.CODEX_REWRITES))
 def test_codex_rewrites_fail_when_the_source_text_is_gone(key):
     with pytest.raises(core.PortError, match="source text not found"):
-        codex.codex_rewrite("a source that no longer says it", key)
+        core.rewrite("a source that no longer says it", codex.CODEX, key)
 
 
 def test_codex_rewrites_leave_copilot_and_unkeyed_text_alone(sources):
