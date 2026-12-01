@@ -1,8 +1,13 @@
 """Characterization of `scripts/port.py --check`: each tamper of a generated or source file must be rejected.
 
 The suite runs the script by path on a tmp copy of the repository, so it never imports `port` and never writes
-into the real tree. A case passes only when the verifier prints its own line for the rule; the drift lines (they
-end with `; run python3 scripts/port.py`) fire on any edited generated file and would mask a deleted verifier check.
+into the real tree. Two kinds of case:
+- `CASES` assert the line of the check that owns the rule: the `Verifier` for a generated file, the source
+  check (`load_sources`, which stops `--check` before the `Verifier` runs) for a bad source agent. They never
+  accept a drift line: drift lines (they end with `; run python3 scripts/port.py`) fire on any edited generated
+  file and would mask a deleted check.
+- `DRIFT_CASES` tamper what only `drift()` can see (a deleted or extra generated file, a flipped executable
+  bit) and assert the drift line itself.
 Set `PORT_TAMPER_DUMP=<dir>` to also write each case's full `--check` output there.
 """
 
@@ -43,6 +48,10 @@ COPILOT_FIXER = f"{COPILOT}/com.github.copilot/agents/fixer.agent.md"
 CODEX_FIXER = f"{CODEX}/agents/fixer.toml"
 CODEX_ARCHITECT = f"{CODEX}/agents/architect.toml"
 CODEX_SECURITY = f"{CODEX}/agents/security-reviewer.toml"
+COPILOT_ARCHITECT = f"{COPILOT}/com.github.copilot/agents/architect.agent.md"
+COPILOT_BRIEF = f"{COPILOT}/skills/brief/SKILL.md"
+CODEX_BRIEF = f"{CODEX}/skills/brief/SKILL.md"
+OUTLINE = f"{CODEX}/skills/prompt-engineering/scripts/outline.py"
 
 
 def sub(rel: str, old: str, new: str) -> Callable[[Path], None]:
@@ -71,6 +80,40 @@ def edit_json(rel: str, change: Callable[[dict], None]) -> Callable[[Path], None
         data = json.loads(path.read_text(encoding="utf-8"))
         change(data)
         path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+
+    return tamper
+
+
+def swap_sections(rel: str, first: str, second: str, end: str | None) -> Callable[[Path], None]:
+    """Swap the `## Preloaded skill:` sections of `first` and `second`; the second one ends at `end` (or the file end)."""
+
+    def tamper(root: Path) -> None:
+        path = root / rel
+        text = path.read_text(encoding="utf-8")
+        start_a = text.index(f"## Preloaded skill: {first}\n")
+        start_b = text.index(f"## Preloaded skill: {second}\n")
+        stop = text.index(end, start_b) if end else len(text)
+        block_a, block_b = text[start_a:start_b], text[start_b:stop]
+        body_a, body_b = block_a.rstrip("\n"), block_b.rstrip("\n")
+        path.write_text(
+            text[:start_a] + body_b + "\n\n" + body_a + block_b[len(body_b) :] + text[stop:],
+            encoding="utf-8",
+        )
+
+    return tamper
+
+
+def delete(rel: str) -> Callable[[Path], None]:
+    def tamper(root: Path) -> None:
+        (root / rel).unlink()
+
+    return tamper
+
+
+def toggle_exec(rel: str) -> Callable[[Path], None]:
+    def tamper(root: Path) -> None:
+        path = root / rel
+        path.chmod(path.stat().st_mode ^ 0o111)
 
     return tamper
 
@@ -115,7 +158,7 @@ CASES: list[tuple[str, Callable[[Path], None], str]] = [
     (
         "copilot-model",
         sub(COPILOT_FIXER, 'model: "claude-sonnet-5.5"', 'model: "bogus"'),
-        "model is 'bogus', expected",
+        f"{COPILOT_FIXER}: model is 'bogus', expected",
     ),
     (
         "copilot-reasoning-effort",
@@ -163,14 +206,29 @@ CASES: list[tuple[str, Callable[[Path], None], str]] = [
         "read-only rule is missing",
     ),
     (
-        "codex-preloaded-skill",
+        "codex-preloaded-skill-missing",
         sub(CODEX_ARCHITECT, "## Preloaded skill: decision-records", "## Preloaded skill: x"),
-        "preloaded skill 'decision-records' is missing or out of order",
+        f"{CODEX_ARCHITECT}: preloaded skill 'decision-records' is missing or out of order",
+    ),
+    (
+        "codex-preloaded-skill-order",
+        swap_sections(
+            CODEX_ARCHITECT,
+            "architecture-principles",
+            "decision-records",
+            "\nUse only these tools:",
+        ),
+        f"{CODEX_ARCHITECT}: preloaded skill 'decision-records' is missing or out of order",
+    ),
+    (
+        "copilot-preloaded-skill-order",
+        swap_sections(COPILOT_ARCHITECT, "architecture-principles", "decision-records", None),
+        f"{COPILOT_ARCHITECT}: preloaded skill 'decision-records' is missing or out of order",
     ),
     (
         "copilot-command-keys",
-        sub(f"{COPILOT}/skills/brief/SKILL.md", "disable-model-invocation: true\n", ""),
-        "frontmatter keys is",
+        sub(COPILOT_BRIEF, "disable-model-invocation: true\n", ""),
+        f"{COPILOT_BRIEF}: frontmatter keys is",
     ),
     (
         "copilot-command-argument-hint",
@@ -183,13 +241,13 @@ CASES: list[tuple[str, Callable[[Path], None], str]] = [
     ),
     (
         "codex-command-hint-line",
-        sub(f"{CODEX}/skills/brief/SKILL.md", "Arguments hint:", "Hint:"),
-        "first body line is",
+        sub(CODEX_BRIEF, "Arguments hint:", "Hint:"),
+        f"{CODEX_BRIEF}: first body line is 'Hint:",
     ),
     (
         "codex-openai-yaml",
         create(f"{CODEX}/skills/brief/agents/openai.yaml", "policy:\n  other: true\n"),
-        "content is",
+        f"{CODEX}/skills/brief/agents/openai.yaml: content is 'policy:\\n  other: true",
     ),
     (
         "copilot-manifest-version",
@@ -214,7 +272,7 @@ CASES: list[tuple[str, Callable[[Path], None], str]] = [
     (
         "copilot-policy-banner",
         sub("user-config/offload-policy.copilot.md", "<!-- Generated by", "<!-- Made by"),
-        "first line is",
+        "user-config/offload-policy.copilot.md: first line is '<!-- Made by",
     ),
     (
         "codex-policy-explore",
@@ -243,12 +301,31 @@ CASES: list[tuple[str, Callable[[Path], None], str]] = [
             "tools: Read, Grep, Glob, Bash, Edit",
             "tools: Read, Grep, Glob, Bash, Edit, Bogus",
         ),
-        "tool 'Bogus' is not in TOOL_MAP",
+        "plugins/agent-skills/agents/fixer.md: tool 'Bogus' is not in TOOL_MAP and TOOL_CAPABILITY",
     ),
     (
         "memory-agent-unmapped-model",
         sub("plugins/memory/agents/memory-curator.md", "model: haiku", "model: mystery"),
-        "model 'mystery' is not in MODEL_MAP",
+        "plugins/memory/agents/memory-curator.md: model 'mystery' is not in MODEL_MAP",
+    ),
+]
+
+# Only `drift()` sees these: the verifier reads the tree back through the same files it compares.
+DRIFT_CASES: list[tuple[str, Callable[[Path], None], str]] = [
+    (
+        "drift-deleted-generated-file",
+        delete(f"{CODEX}/skills/api-design/SKILL.md"),
+        f"{CODEX}/skills/api-design/SKILL.md: missing",
+    ),
+    (
+        "drift-extra-generated-file",
+        create(f"{CODEX}/skills/api-design/stray.md", "x\n"),
+        f"{CODEX}/skills/api-design/stray.md: extra file, not generated",
+    ),
+    (
+        "drift-executable-bit",
+        toggle_exec(OUTLINE),
+        f"{OUTLINE}: executable bit differs",
     ),
 ]
 
@@ -322,4 +399,21 @@ def test_check_rejects_tamper(
     own = [ln for ln in result.stdout.splitlines() if not ln.endswith(DRIFT_SUFFIX)]
     assert any(fragment in ln for ln in own), (
         f"no verifier line with {fragment!r}:\n{result.stdout}"
+    )
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize(
+    ("name", "tamper", "fragment"), DRIFT_CASES, ids=[c[0] for c in DRIFT_CASES]
+)
+def test_check_reports_drift(
+    name: str, tamper: Callable[[Path], None], fragment: str, repo_copy: Path
+) -> None:
+    tamper(repo_copy)
+    result = _run_check(repo_copy)
+    _dump(name, result)
+    assert result.returncode == 1, result.stdout + result.stderr
+    drift_lines = [ln for ln in result.stdout.splitlines() if ln.endswith(DRIFT_SUFFIX)]
+    assert any(fragment in ln for ln in drift_lines), (
+        f"no drift line with {fragment!r}:\n{result.stdout}"
     )
