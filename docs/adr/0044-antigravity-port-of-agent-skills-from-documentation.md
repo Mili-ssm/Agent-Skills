@@ -1,6 +1,6 @@
 # 0044 Antigravity port of agent-skills, built from documentation
 
-Status: proposed · Date: 2026-12-01 · Amends 0015, 0029
+Status: proposed (amended after a pre-mortem, 2026-12-01) · Date: 2026-12-01 · Amends 0015, 0029
 
 ## Context
 
@@ -15,12 +15,12 @@ Status: proposed · Date: 2026-12-01 · Amends 0015, 0029
 
 ## Decision
 
-1. Generate `ports/antigravity/agent-skills/` with `scripts/portkit/antigravity.py`, one `TARGETS` line, and no catalog file. Install: clone, then `agy plugin install ./ports/antigravity/agent-skills`; IDE: copy that folder to one of the two plugin paths.
+1. Generate `ports/antigravity/agent-skills/` with `scripts/portkit/antigravity.py`, one `TARGETS` line, and no catalog file. Install: clone, then `agy plugin install ./ports/antigravity/agent-skills`; IDE: copy that folder to one of the two plugin paths. Script paths in skills and agents resolve against the documented global plugin path `~/.gemini/config/plugins/agent-skills`, the one install location that is the same for every project.
 2. `plugin.json` at the plugin root with `name`, `description`, `version`, `author`, `repository`, `license` only.
-3. Skills copy as for the other ports (`name`, `description`). The 14 commands become skills with `disable-model-invocation: true`, and each description opens with the rule that only the user's slash invocation runs it, because one page omits the field.
-4. Agents carry `name`, `description`, `model`, and `tools` only from the four documented ids: Read, Grep, Glob, Bash → `read_file`, `run_command`; Edit → `edit_file`; Write → `write_file`. An agent that needs a capability with no documented id (web search or fetch: `researcher`) omits `tools`, so Antigravity's default applies. Read-only agents get `read_file` and `run_command` plus the read-only rule already used for Codex (moved to `core`). Preloaded skills are inlined into the body, as for Codex, instead of the undocumented-semantics `skills` field. No `commandExecutionPolicy` (default `sandbox`).
-5. Model tiers: a per-Claude-model `antigravity` field in `shared/models.toml`, like `copilot`: `haiku` → `flash`; `sonnet`, `opus`, `fable` → `pro`. Losses: no effort, no turn limit, two tiers.
-6. The offload policy and the routing text ship as `rules/offload-policy.md` and `rules/routing.md` with `trigger: always_on` (about 1.2k and 2.4k tokens of the 20k budget), so Antigravity users need no paste.
+3. Skills copy as for the other ports (`name`, `description`). The 14 commands become skills with `disable-model-invocation: true`, and each description opens with the rule that only the user's slash invocation runs it, because one page omits the field. `agent-skills:` prefixes of agents and skills and `/agent-skills:` invocations are rewritten to bare names.
+4. Agents carry `name`, `description`, `model`, and `tools` only from the four documented ids: Read, Grep, Glob, Bash → `read_file`, `run_command`; Edit → `edit_file`; Write → `write_file`. An agent that needs a capability with no documented id (web search or fetch: `researcher`) omits `tools`, so Antigravity's default applies. Read-only agents get `read_file` and `run_command` plus an Antigravity read-only rule (Edit and Write are not granted, and `run_command` must not change files); an agent that is both read-only and a web agent omits `tools` and keeps that rule. Claude tool names and model labels in agent prose are rewritten as for Codex. Preloaded skills are inlined into the body, as for Codex, instead of the undocumented-semantics `skills` field. No `commandExecutionPolicy` (default `sandbox`).
+5. Model tiers: a per-Claude-model `antigravity` field in `shared/models.toml`, like `copilot`: `haiku` → `flash`; `sonnet` → `inherit`; `opus`, `fable` → `pro`. `inherit` keeps the Sonnet workers no dearer than the main conversation, which the offload policy assumes. Losses: no effort, no turn limit, two tiers.
+6. The offload policy and the routing text ship as opt-in files, like the other ports: generated `user-config/offload-policy.antigravity.md` and `user-config/routing.antigravity.md`, each opening with `trigger: always_on` frontmatter so a user who wants them copies them to `~/.gemini/config/rules/`. Nothing loads them by default, because the routing text names Claude Code mechanisms (the plan loop, subagent model parameters, CLAUDE.md) that would mislead every Antigravity session.
 7. README and `docs/ports.md` label the port "built from documentation, not run", list the unverified cells, and ask Antigravity users to report.
 
 ## Alternatives
@@ -31,18 +31,20 @@ Status: proposed · Date: 2026-12-01 · Amends 0015, 0029
 | A `/tree/` subfolder URL in the install text | One practitioner report only; not documented, not testable here |
 | `model: inherit` for every agent | Drops the cost intent of the cheap workers; tiers are documented |
 | Emit `tools` for web agents with guessed ids | A wrong id may hang the subagent |
-| `rules/AGENTS.md` without frontmatter | Documented on one page only; named files with frontmatter are documented on both |
+| Plugin `rules/` with `trigger: always_on` (this ADR's first draft) | Forces Claude-specific routing into every session; a pre-mortem found the plan-loop and dispatch text survives the transform |
+| `rules/AGENTS.md` without frontmatter | Documented on one page only, and always on for the same reason |
+| `sonnet` → `pro` | Ten of seventeen agents would run on the top tier, dearer than a `flash` main conversation |
 | Wait for a tester before building | No tester is in sight (D6); stage 4 was approved without one |
 
 ## Consequences
 
-- Antigravity users get skills, user-only commands, agents and the offload and routing rules from one folder; `memory` stays out (D2).
+- Antigravity users get skills, user-only commands and agents from one folder, and the offload and routing text as opt-in rule files; `memory` stays out (D2).
 - Every Antigravity cell is unverified until a tester runs it: command skills may fire on their own, rules may not reach subagents, `researcher` may lack web tools, `flash`/`pro` may not exist on a given install.
 - `port.py --check` verifies that generated files hold only the fields listed here.
 
 ## Revisit if
 
-- A tester reports a command skill firing on its own: ship skills and agents without the 14 commands (parity plan stage 4 stop rule).
+- A tester reports a command skill firing on its own: ship skills and agents without the 14 commands (parity plan stage 4 stop rule). No tester exists (D6), so the owner also re-reads Google's skills pages at each `agent-skills` release: if neither documents `disable-model-invocation`, drop the commands.
 - A tester reports a hang, a discarded rule or a rejected field: fix that cell and record a Review.
 - Google documents subfolder installs, a catalog format, web tool ids or Claude model ids.
 - Antigravity users ask for a one-URL install: reconsider the separate repository.

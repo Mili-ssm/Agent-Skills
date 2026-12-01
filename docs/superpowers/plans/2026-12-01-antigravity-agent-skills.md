@@ -2,31 +2,32 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-Status: proposed · Date: 2026-12-01 · Branch: `feat/antigravity-agent-skills` (stacked on `feat/antigravity-port`, PR #280) · Base: `dev` once #280 merges
+Status: proposed, amended after a pre-mortem (2026-12-01: A1–A12) · Date: 2026-12-01 · Branch: `feat/antigravity-agent-skills` (stacked on `feat/antigravity-port`, PR #280) · Base: `dev` once #280 merges
 
-**Goal:** generate `ports/antigravity/agent-skills/`, a plugin the Antigravity IDE and CLI load, with skills, user-only command skills, agents and the offload and routing rules, holding only documented fields, verified by `port.py --check`.
+**Goal:** generate `ports/antigravity/agent-skills/`, a plugin the Antigravity IDE and CLI load, with skills, user-only command skills and agents holding only documented fields, plus opt-in `user-config/{offload-policy,routing}.antigravity.md` rule files, all verified by `port.py --check`.
 
-**Architecture:** one new target module `scripts/portkit/antigravity.py` and one `TARGETS` line, after a prerequisite task that makes the record accept a target with no catalog and no pasted user-config files, adds a generation hook for extra files, and makes shared report prose target-neutral.
+**Architecture:** one new target module `scripts/portkit/antigravity.py` and one `TARGETS` line, after a prerequisite task that adds the record fields a third target needs (optional catalog, a command-description prefix, a policy preamble) and makes shared report prose target-neutral.
 
 **Tech Stack:** Python 3.11+ standard library, pytest, Ruff, basedpyright.
 
-**Spec:** [ADR 0044](../../adr/0044-antigravity-port-of-agent-skills-from-documentation.md) (every decision and field list), [parity plan § Stage 4](2026-11-28-google-copilot-parity.md#stage-4-antigravity-port-of-agent-skills-m), [ADR 0015 Review 2026-12-01](../../adr/0015-ports-for-copilot-and-codex.md) (the record and the stage-4 edit list).
+**Spec:** [ADR 0044](../../adr/0044-antigravity-port-of-agent-skills-from-documentation.md) (every decision and field list), [parity plan § Stage 4](2026-11-28-google-copilot-parity.md#stage-4-antigravity-port-of-agent-skills-m), [ADR 0015 Review 2026-12-01](../../adr/0015-ports-for-copilot-and-codex.md) (the record).
 
 ## Global Constraints
 
-- Copilot and Codex output stays byte-identical (`ports/copilot/**`, `ports/codex/**`, catalogs, `user-config/*.{copilot,codex}.md`, README and `docs/ports.md` blocks), except the report and `--help` prose that Task 1 makes target-neutral; the tamper suite (`scripts/tests/test_port_tamper.py`) passes on every commit.
-- Antigravity files hold only fields ADR 0044 lists: `plugin.json` keys `name`, `description`, `version`, `author`, `repository`, `license`; `SKILL.md` keys `name`, `description` (+ `disable-model-invocation: true` on command skills); agent keys `name`, `description`, `model`, `tools`; agent `tools` values only `read_file`, `edit_file`, `write_file`, `run_command`; `model` values only `flash`, `pro`; rule files start with frontmatter `trigger: always_on` and stay under 24,000 bytes.
-- Shared modules name no target (`scripts/tests/test_portkit_boundaries.py`); `antigravity.py` imports no other target module; text shared by two or more targets moves to `core`.
+- Copilot and Codex output stays byte-identical (`ports/copilot/**`, `ports/codex/**`, catalogs, `user-config/*.{copilot,codex}.md`, their parts of the README and `docs/ports.md` blocks), except the report and `--help` prose that Task 1 makes target-neutral.
+- Baselines: `~/.cache/agent-skills-tmp/port-baselines/1c7383ff/` (still valid at a2acd7f4; ignore `codex-preloaded-skill.txt` and `*.pre-split.txt`). Compare Copilot/Codex output after Task 2a with the commands in Task 2a Step 3.
+- Antigravity files hold only fields ADR 0044 lists: `plugin.json` keys `name`, `description`, `version`, `author`, `repository`, `license`; `SKILL.md` keys `name`, `description` (+ `disable-model-invocation: true` on command skills); agent keys `name`, `description`, `model`, `tools`; `tools` values only `read_file`, `edit_file`, `write_file`, `run_command`; `model` values only `flash`, `inherit`, `pro`. No `rules/` in the plugin.
+- Shared modules name no target (`scripts/tests/test_portkit_boundaries.py`); `antigravity.py` imports no other target module; Codex's `READ_ONLY_RULE` text stays in `codex.py` unchanged.
 - Python floor 3.11 (no `type` statements, no `TypeAlias`); Ruff and basedpyright clean on every touched file (ADR 0031).
-- No network and no Antigravity binary in any test or check: everything is verified against the documented field lists.
+- No network and no Antigravity binary in any test or check.
 
 ## Review Focus
 
-1. A command skill without `disable-model-invocation: true`, or whose description does not open with the user-only rule: the verifier rejects both.
-2. An agent `tools` value outside the four documented ids (a wrong id may hang the subagent): the verifier rejects it, and `researcher` (web tools) omits `tools`.
-3. A rule file without the `always_on` frontmatter (silently discarded by Antigravity) or over 24,000 bytes (truncated): the verifier rejects both.
-4. Claude-only tokens left in Antigravity text (`/agent-skills:` invocations, `agent-skills:` agent prefixes, Claude tool names in prose that a model would try to call): `stale_token` covers them for this target.
-5. `prune` or `drift` touching `ports/antigravity/` files it did not generate, or missing them: the drift tamper cases run for the new target too.
+1. A command skill without `disable-model-invocation: true`, or whose description does not open with the user-only rule.
+2. An agent `tools` value outside the four ids; `researcher` (web and read-only) with a `tools` list.
+3. Claude-only text left in Antigravity output: `/agent-skills:` or `agent-skills:` prefixes, Claude tool names a model would try to call (`Monitor`, Bash `timeout`), model labels "(Haiku)", "(Sonnet)", "(Opus)", `${CLAUDE_PLUGIN_ROOT}`, `${CLAUDE_SKILL_DIR}`, `~/.claude/plugins`.
+4. The opt-in rule files without their `trigger: always_on` frontmatter, or over 24,000 bytes.
+5. Drift and prune on files under `ports/antigravity/`.
 
 ---
 
@@ -34,47 +35,46 @@ Status: proposed · Date: 2026-12-01 · Branch: `feat/antigravity-agent-skills` 
 
 **Files:**
 - Modify: `scripts/portkit/core.py`, `generate.py`, `verify.py`, `copilot.py`, `codex.py`, `scripts/port.py`, `shared/models.toml`, `scripts/promptkit/models.py`
-- Test: `scripts/tests/test_port.py` or `test_models.py` (the `antigravity` model field), existing suites unchanged
+- Test: one unit test for the `antigravity` model field (in `scripts/tests/test_models.py`); existing tests unchanged
 
 **Interfaces:**
-- Produces: `Target.catalog`, `Target.policy`, `Target.routing` typed `str | None` (None = the target has no catalog / no pasted user-config file; shared steps skip it); new function field `extra_files: Callable[[Sources], list[tuple[str, str]]]` (published path relative to `dir`, text), Copilot and Codex return `[]`; `core.READ_ONLY_RULE` (moved from `codex`); `Model.antigravity: str | None` loaded from an `antigravity` key on Claude models in `shared/models.toml` (`haiku` = "flash", `sonnet`/`opus`/`fable` = "pro").
+- Produces: `Target.catalog: str | None` (None = no catalog; `Generator.catalogs`, `Verifier.catalog` and `catalog_plugins` skip it); `Target.command_prefix: str` (prepended to every command description before quoting, in `Generator.commands` and in the verifier's expected description; Copilot and Codex `""`); `Target.policy_preamble: str` (written before the generated policy and routing text in `user-config/*.<key>.md` and expected by the verifier; Copilot and Codex `""`); `Model.antigravity: str | None` from an `antigravity` key on Claude models in `shared/models.toml` (`haiku` = "flash", `sonnet` = "inherit", `opus` and `fable` = "pro").
 
-- [ ] **Step 1:** Make the three fields optional and add `extra_files`, wired into `Generator` after agents and into `drift`/`prune` through the normal `put` path; `Target.__post_init__` keeps the A7 guard.
-- [ ] **Step 2:** The report's shared rows and the `--help` description stop naming Copilot and Codex: cells come from each target's `report_cells` and the column header from `column`; any wording that compared the two tools moves into the targets' cells. Record the old and new `--report`/`--help` text in the task report.
-- [ ] **Step 3:** `antigravity` key in `shared/models.toml` and `promptkit.models`; a unit test reads it for each Claude alias.
-- [ ] **Step 4: Verify:** `uv run --with pytest pytest scripts/tests -q`; tamper dumps equal the baselines of the port-package plan (regenerate them first on this branch's base into `${XDG_CACHE_HOME:-$HOME/.cache}/agent-skills-tmp/port-baselines/<base-sha>/`); `python3 scripts/port.py` writes 0 files; `validate.py`; the memory host suite (`shared/models.toml` changed, CLAUDE.md § Where a change goes); pre-commit clean.
-- [ ] **Step 5: Commit** `refactor(portkit): optional catalog and user-config, extra files hook, neutral report prose`.
+- [ ] **Step 1:** Add the three fields and wire them; `Generator.prompts()` keeps looping over every target (a third target gets its README `<details>` block like the others).
+- [ ] **Step 2:** The report's shared rows and the `--help` description stop naming Copilot and Codex: cells come from each target's `report_cells`, the header from `column`; wording that compared the two tools moves into their cells. Record old and new `--report`/`--help` text in the task report.
+- [ ] **Step 3:** `antigravity` key in `shared/models.toml` and `promptkit.models`; the unit test reads it for each Claude alias.
+- [ ] **Step 4: Verify:** `uv run --with pytest pytest scripts/tests -q`; tamper dumps (`PORT_TAMPER_DUMP`) and `--check` equal the baselines (`diff -r`); `python3 scripts/port.py` writes 0 files; `validate.py`; the memory host suite (CLAUDE.md § Where a change goes, model facts row); pre-commit clean.
+- [ ] **Step 5: Commit** `refactor(portkit): fields for a third target, neutral report prose`.
 
-### Task 2: Antigravity target: manifest, skills, command skills, agents
+### Task 2a: Antigravity target: generation
 
 **Files:**
 - Create: `scripts/portkit/antigravity.py`
-- Modify: `scripts/portkit/targets.py` (one line), generated `ports/antigravity/agent-skills/**`
+- Modify: `scripts/portkit/targets.py` (one line); generated `ports/antigravity/agent-skills/**`, `user-config/offload-policy.antigravity.md`, `user-config/routing.antigravity.md`, README and `docs/ports.md` generated blocks; `.gitattributes` (the two new `user-config` files as generated, like the Copilot and Codex lines)
 
 **Interfaces:**
-- Consumes: Task 1's record.
-- Produces: `ANTIGRAVITY = Target(key="antigravity", column="Antigravity", dir="ports/antigravity/agent-skills", catalog=None, policy=None, routing=None, source_plugins=(), roles_dir="", agents_dir="agents", agent_suffix=".md", invocation_swaps=(("/agent-skills:", "/"),), ...)` with every function field; `extra_files` returns `[]` until Task 3.
+- Consumes: Task 1's fields.
+- Produces: `ANTIGRAVITY = Target(key="antigravity", label="Antigravity", column="Antigravity", dir="ports/antigravity/agent-skills", root="~/.gemini/config/plugins/agent-skills", base=<same convention as the other targets' base>, catalog=None, policy="user-config/offload-policy.antigravity.md", routing="user-config/routing.antigravity.md", source_plugins=(), roles_dir="", agents_dir="agents", agent_suffix=".md", command_prefix="Runs only when the user types its slash command; never invoke it on your own. ", policy_preamble="---\ntrigger: always_on\n---\n\n", invocation_swaps=(("/agent-skills:", "/"), ("agent-skills:", "")), ...)` with every function field. Verifier fields may be minimal in this task (they become strict in 2b) but must not reject the generated output.
 
-- [ ] **Step 1:** Generation per ADR 0044 §§ 2–5: `plugin.json`; skills copied like the other ports; each command as `skills/<name>/SKILL.md` with `disable-model-invocation: true` and a description opening "Runs only when the user types `/<name>`; never invoke it on your own." followed by the command's description; agents as `agents/<name>.md` with `name`, `description`, `model` from `Model.antigravity`, `tools` mapped (Read/Grep/Glob/Bash → `read_file`, `run_command`; Edit → `edit_file`; Write → `write_file`; omit `tools` when the source agent lists `WebSearch` or `WebFetch`; drop `Skill`, `Monitor`, `NotebookEdit` and `mcp__*`), read-only agents (`disallowedTools` has Edit or Write) get `read_file`, `run_command` and `core.READ_ONLY_RULE`, preloaded skills inlined as for Codex. `explore` and `delegation` substitution strings: use Antigravity's documented terms (subagents); where the docs name none, generic wording ("a read-only subagent"); list each choice in the task report.
-- [ ] **Step 2:** Verifier fields: `check_manifest` (key set ⊆ the six keys, `name` equals the plugin name, version equals the Claude plugin's), `check_command` (`disable-model-invocation: true`, the user-only opening), `check_agent` (keys ⊆ four, `tools` ⊆ four ids, `model` ∈ {flash, pro} and equal to the source model's mapping, read-only rule present for read-only agents, preload order), `agent_errors` (a source agent with a model lacking an `antigravity` mapping), `stale_tokens` covering `/agent-skills:` and `agent-skills:` prefixes, `report_cells`, `models_tables` (a tier table for `docs/ports.md`), `catalog_data` unused (catalog None), `check_repo` no-op until Task 3.
-- [ ] **Step 3:** Tamper cases for the new target in `scripts/tests/test_port_tamper.py`: an undocumented agent key, an undocumented tool id, a wrong model tier, a command skill without `disable-model-invocation`, an extra `plugin.json` key, plus the three drift cases on a file under `ports/antigravity/`.
-- [ ] **Step 4: Verify:** suites pass (boundary test now covers `antigravity`); Copilot/Codex tamper dumps equal their Task 1 baselines; `python3 scripts/port.py --check`; `validate.py`; pre-commit clean.
-- [ ] **Step 5: Commit** `feat(portkit): Antigravity target for agent-skills` (generated files in the same commit).
+- [ ] **Step 1:** Generation per ADR 0044 §§ 2–5: `plugin.json`; skills as for the other ports; commands as `skills/<name>/SKILL.md` with `disable-model-invocation: true`; agents as `agents/<name>.md` with `name`, `description`, `model` from `Model.antigravity`, `tools` by this precedence: (1) the source lists `WebSearch` or `WebFetch` → omit `tools`; (2) else read-only (`disallowedTools` has Edit or Write) → `read_file`, `run_command`; (3) else map Read/Grep/Glob/Bash → `read_file`, `run_command`, Edit → `edit_file`, Write → `write_file`, dropping `Skill`, `Monitor`, `NotebookEdit`, `mcp__*`; read-only agents (cases 1 and 2) get `ANTIGRAVITY_READ_ONLY_RULE`, written in `antigravity.py`, naming `edit_file`/`write_file` as not granted and `run_command` as unable to change files. Preloads inlined as for Codex. Rewrites and label swaps: start from Codex's agent rewrites (check-runner, implementer, ui-verifier: `Monitor`, Bash `timeout`) and model labels ("(Haiku)" → "(Flash)", "(Sonnet)" → "(main model)", "(Opus)" → "(Pro)"), adapted to Antigravity terms; `explore` and `delegation` substitution strings use documented Antigravity terms (subagents), else generic wording; list every choice in the task report.
+- [ ] **Step 2:** `stale_tokens` for this target: `/agent-skills:`, `agent-skills:`, `${CLAUDE_PLUGIN_ROOT}`, `${CLAUDE_SKILL_DIR}`, `~/.claude/plugins`, `Monitor`, "(Haiku)", "(Sonnet)", "(Opus)". Generation fails (PortError) on any survivor, so every survivor gets a rewrite.
+- [ ] **Step 3: Verify:** `uv run --with pytest pytest scripts/tests -q` (the boundary test now covers `antigravity`); `python3 scripts/port.py --check`; Copilot/Codex unchanged: `git diff --stat HEAD -- ports/copilot ports/codex .github .agents user-config/*.copilot.md user-config/*.codex.md` is empty, and each tamper dump equals its baseline after `grep -v -e 'ports/antigravity/' -e 'antigravity'` on both sides and with the OK line's target list normalized; `validate.py`; pre-commit clean.
+- [ ] **Step 4: Commit** `feat(portkit): Antigravity target for agent-skills` (generated files in the same commit).
 
-### Task 3: Antigravity rules
-
-**Files:**
-- Modify: `scripts/portkit/antigravity.py`, `scripts/tests/test_port_tamper.py`, generated `ports/antigravity/agent-skills/rules/*.md`
-
-- [ ] **Step 1:** `extra_files` emits `rules/offload-policy.md` and `rules/routing.md`: frontmatter `trigger: always_on`, then the text of `user-config/offload-policy.md` and `user-config/routing.md` through `transform` for this target, with the same banner convention the other ports use for generated policy text.
-- [ ] **Step 2:** `check_repo` verifies both files exist, start with exactly that frontmatter, equal the expected transformed text, carry no stale token, and are under 24,000 bytes; tamper cases for a missing frontmatter, a changed trigger and an oversized file.
-- [ ] **Step 3: Verify and commit** as Task 2; commit `feat(portkit): Antigravity rules carry the offload and routing text`.
-
-### Task 4: Docs and release notes
+### Task 2b: Antigravity target: verifier and tamper cases
 
 **Files:**
-- Modify: `README.md` (install block and the ports table), `docs/ports.md` (mapping column, model tiers, limits), `plugins/agent-skills/CHANGELOG.md` (`[Unreleased]`), `docs/platform-parity.md` (Antigravity cells this port settles, marked unverified), `docs/superpowers/plans/2026-11-28-google-copilot-parity.md` (stage 4 boxes), `docs/backlog.md`, `docs/adr/0044-*.md` (Status accepted once the owner approves the branch), `docs/adr/0015-*.md` and `0029-*.md` (Status lines: "Amended by 0044")
+- Modify: `scripts/portkit/antigravity.py`, `scripts/tests/test_port_tamper.py`
 
-- [ ] **Step 1:** README: Antigravity install (clone, `agy plugin install ./ports/antigravity/agent-skills`; IDE: copy the folder to `.agents/plugins/agent-skills/` or `~/.gemini/config/plugins/agent-skills/`), labeled "built from documentation, not run", with a request to report; `docs/ports.md`: the mapping and the unverified cells of ADR 0044 § Consequences; CHANGELOG line for users (new port, how to install, limits).
-- [ ] **Step 2: Verify:** `validate.py` (README anchors and catalog rows), `claude plugin validate .`, `python3 scripts/port.py --check`, links resolve.
+- [ ] **Step 1:** Strict verifier fields: `check_manifest` (keys ⊆ the six, `name` equals the plugin name, version equals the Claude plugin's), `check_command` (`disable-model-invocation: true`; description equals `command_prefix` + the transformed source), `check_agent` (keys ⊆ four; `tools` ⊆ four ids and equal to the precedence of Task 2a for that source agent; `model` equals the mapping; the read-only rule present exactly for read-only agents; preload order), `agent_errors` (a source agent whose model has no `antigravity` mapping), `report_cells`, `models_tables` (a tier table for `docs/ports.md`), `check_repo` (no `rules/` folder in the plugin).
+- [ ] **Step 2:** Tamper cases: an undocumented agent key; an undocumented tool id; `tools` added to `researcher`; a wrong model tier; a command skill without `disable-model-invocation`; a command description without the prefix; an extra `plugin.json` key; a missing preamble in `user-config/routing.antigravity.md`; a stale token in an agent body; the three drift cases on a file under `ports/antigravity/`.
+- [ ] **Step 3: Verify and commit** as Task 2a Step 3; commit `test(portkit): strict Antigravity verifier and tamper cases`.
+
+### Task 3: Docs and release notes
+
+**Files:**
+- Modify: `README.md` (install block, ports table), `docs/ports.md` (mapping, model tiers, limits, intro), `scripts/validate.py` (`PUBLIC_PATHS` gains the port path and the two `user-config/*.antigravity.md` files; the module docstring's ports line), `plugins/agent-skills/CHANGELOG.md` (`[Unreleased]`), `docs/platform-parity.md` (cells this port settles, marked unverified), `docs/superpowers/plans/2026-11-28-google-copilot-parity.md` (stage 4 boxes), `docs/backlog.md`, `docs/adr/0044-*.md` (Status accepted once the owner approves the branch), `docs/adr/0015-*.md` and `0029-*.md` (Status lines gain "Amended by 0044")
+
+- [ ] **Step 1:** README: Antigravity install (clone; `agy plugin install ./ports/antigravity/agent-skills`; IDE: copy the folder to `~/.gemini/config/plugins/agent-skills/`, the path script references assume, or to `.agents/plugins/agent-skills/`), the opt-in rule files (copy to `~/.gemini/config/rules/`), the label "built from documentation, not run" and a request to report; `docs/ports.md`: the mapping and ADR 0044 § Consequences' unverified cells; CHANGELOG line for users (new port, install, limits).
+- [ ] **Step 2: Verify:** `validate.py`, `claude plugin validate .`, `python3 scripts/port.py --check`, links resolve.
 - [ ] **Step 3: Commit** `docs: Antigravity port of agent-skills`.
