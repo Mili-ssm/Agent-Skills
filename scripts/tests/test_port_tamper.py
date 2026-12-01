@@ -301,7 +301,7 @@ CASES: list[tuple[str, Callable[[Path], None], str]] = [
             "tools: Read, Grep, Glob, Bash, Edit",
             "tools: Read, Grep, Glob, Bash, Edit, Bogus",
         ),
-        "plugins/agent-skills/agents/fixer.md: tool 'Bogus' is not in TOOL_MAP and TOOL_CAPABILITY",
+        "plugins/agent-skills/agents/fixer.md: tool 'Bogus' is not in TOOL_MAP",
     ),
     (
         "memory-agent-unmapped-model",
