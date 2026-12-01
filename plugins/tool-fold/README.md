@@ -11,6 +11,7 @@ Opt-in mod of the [`mili-ssm` marketplace](../../README.md), installed apart fro
 - A subagent's report handed back to the main conversation drops the engine's framing paragraph:
   - Terminal: the engine keeps its row (ctrl+o reads it).
   - Desktop, VS Code and mobile (they draw every row expanded): one folded line (`▸ ↩ skeptical-reviewer · reported back`) whose arrow unfolds the report drawn as Markdown (tables, headings).
+  - A background agent's task notification (`✓ "Review task 2" · completed · 81s`) merges into that line once both are in: `▸ ↩ skeptical-reviewer · Review task 2 · 1m 21s` (`· failed` or the other status when it did not complete), and the notification row draws nothing. Both rows stay as the engine draws them when the report cannot be paired with one agent (two agents with the same report, a notification that never arrived). `/agents-debug` lists each recorded report and whether it merged. The terminal keeps both rows.
 - Another agent's message (a teammate, another session) folds the same way off the terminal, as `▸ ↩ <name> · message`.
 
 ### Where agent cards draw
