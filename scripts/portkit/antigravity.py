@@ -190,6 +190,10 @@ ANTIGRAVITY_REWRITES: dict[str, tuple[tuple[str, str], ...]] = {
             ),
             "To wait for a slow command, poll by rerunning a short check on its output instead of one long `sleep`.",
         ),
+        (
+            "because Claude Code refuses shell commands that reach outside the worktree.",
+            "because a shell command that reaches outside the worktree may be refused or may change the wrong checkout.",
+        ),
     ),
     "commands/offload.md": (
         (

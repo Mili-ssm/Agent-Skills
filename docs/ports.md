@@ -74,5 +74,6 @@ Copilot runs the same Claude models: model and effort pass through, and the Copi
   - rules may not reach subagents;
   - `researcher` may lack page fetching (only `search_web` is documented);
   - `flash` and `pro` may not exist on a given install, or may resolve to an older Gemini than the picker's.
+- Antigravity keeps the Claude-specific guidance of the `prompt-engineering` skill and the `prompt-engineer` agent unchanged: both are about prompting Claude, which is useful when Claude is the model picked in Antigravity.
 - Antigravity losses: no per-agent Claude model or effort, no turn limit, two cost tiers; `memory` is not ported. Report what worked or broke through a GitHub issue.
 - Verified from Copilot's docs source and Codex's source code on 2026-10-30, not by running either tool.
