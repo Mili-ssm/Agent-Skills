@@ -4,6 +4,10 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 
 ## [Unreleased]
 
+### Changed
+
+- `user-config/routing.md` is about 6% shorter with the same rules: the round limit is stated once (§ Reviews and proof of done, new **Rounds** paragraph), and the specialist row no longer repeats which agents edit only when asked (their descriptions say it). Re-paste it if you keep it in your CLAUDE.md or AGENTS.md.
+
 ## [1.7.0] - 2026-12-01
 
 ### Added
