@@ -40,11 +40,11 @@ Status: proposed, amended after a pre-mortem (2026-12-01: A1–A12) · Date: 202
 **Interfaces:**
 - Produces: `Target.catalog: str | None` (None = no catalog; `Generator.catalogs`, `Verifier.catalog` and `catalog_plugins` skip it); `Target.command_prefix: str` (prepended to every command description before quoting, in `Generator.commands` and in the verifier's expected description; Copilot and Codex `""`); `Target.policy_preamble: str` (written before the generated policy and routing text in `user-config/*.<key>.md` and expected by the verifier; Copilot and Codex `""`); `Model.antigravity: str | None` from an `antigravity` key on Claude models in `shared/models.toml` (`haiku` = "flash", `sonnet` = "inherit", `opus` and `fable` = "pro").
 
-- [ ] **Step 1:** Add the three fields and wire them; `Generator.prompts()` keeps looping over every target (a third target gets its README `<details>` block like the others).
-- [ ] **Step 2:** The report's shared rows and the `--help` description stop naming Copilot and Codex: cells come from each target's `report_cells`, the header from `column`; wording that compared the two tools moves into their cells. Record old and new `--report`/`--help` text in the task report.
-- [ ] **Step 3:** `antigravity` key in `shared/models.toml` and `promptkit.models`; the unit test reads it for each Claude alias.
-- [ ] **Step 4: Verify:** `uv run --with pytest pytest scripts/tests -q`; tamper dumps (`PORT_TAMPER_DUMP`) and `--check` equal the baselines (`diff -r`); `python3 scripts/port.py` writes 0 files; `validate.py`; the memory host suite (CLAUDE.md § Where a change goes, model facts row); pre-commit clean.
-- [ ] **Step 5: Commit** `refactor(portkit): fields for a third target, neutral report prose`.
+- [x] **Step 1:** Add the three fields and wire them; `Generator.prompts()` keeps looping over every target (a third target gets its README `<details>` block like the others).
+- [x] **Step 2:** The report's shared rows and the `--help` description stop naming Copilot and Codex: cells come from each target's `report_cells`, the header from `column`; wording that compared the two tools moves into their cells. Record old and new `--report`/`--help` text in the task report.
+- [x] **Step 3:** `antigravity` key in `shared/models.toml` and `promptkit.models`; the unit test reads it for each Claude alias.
+- [x] **Step 4: Verify:** `uv run --with pytest pytest scripts/tests -q`; tamper dumps (`PORT_TAMPER_DUMP`) and `--check` equal the baselines (`diff -r`); `python3 scripts/port.py` writes 0 files; `validate.py`; the memory host suite (CLAUDE.md § Where a change goes, model facts row); pre-commit clean.
+- [x] **Step 5: Commit** `refactor(portkit): fields for a third target, neutral report prose`.
 
 ### Task 2a: Antigravity target: generation
 
