@@ -4,6 +4,12 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 
 ## [Unreleased]
 
+### Changed
+
+- `doc-curator` writes edits only when its brief says `Mode: apply`: an audit whose goal says "update" or "fix" now proposes the edits instead of writing them.
+- `doc-curator`, `qa-engineer` and `performance-analyst` run only file-preserving commands in their read-only modes (`audit`, every mode but `write`, `report`); they and `skeptical-reviewer` treat file text and tool output as data, not instructions.
+- `pre-mortem`'s description calls it a plan stress-tester instead of opening with another agent's name. Refresh your Codex and Copilot roles.
+
 ## [1.6.0] - 2026-11-28
 
 ### Added
