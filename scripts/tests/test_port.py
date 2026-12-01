@@ -11,6 +11,9 @@ from typing import cast
 
 import port
 import pytest
+from portkit import codex, copilot, core, generate, verify
+from portkit.targets import TARGETS
+from validate import as_list
 
 AGENTS = {"implementer", "fixer", "check-runner"}
 
@@ -34,7 +37,7 @@ AGENTS = {"implementer", "fixer", "check-runner"}
     ],
 )
 def test_rename_agents(text, want):
-    assert port.rename_agents(text, AGENTS) == want
+    assert core.rename_agents(text, AGENTS) == want
 
 
 @pytest.mark.parametrize(
@@ -52,8 +55,8 @@ def test_rename_agents(text, want):
     ],
 )
 def test_toml_multiline(text, want):
-    assert port.toml_multiline(text) == want
-    assert tomllib.loads("v = " + port.toml_multiline(text))["v"] == text
+    assert codex.toml_multiline(text) == want
+    assert tomllib.loads("v = " + codex.toml_multiline(text))["v"] == text
 
 
 @pytest.mark.parametrize(
@@ -69,8 +72,8 @@ def test_toml_multiline(text, want):
     ],
 )
 def test_q(value, want):
-    assert port.q(value) == want
-    assert json.loads(port.q(value)) == value
+    assert core.q(value) == want
+    assert json.loads(core.q(value)) == value
 
 
 @pytest.mark.parametrize(
@@ -92,7 +95,7 @@ def test_copilot_tools(tools, disallowed, want):
     fm = {"tools": tools}
     if disallowed is not None:
         fm["disallowedTools"] = disallowed
-    assert port.copilot_tools(fm) == want
+    assert copilot.copilot_tools(fm) == want
 
 
 @pytest.mark.parametrize(
@@ -113,7 +116,7 @@ def test_copilot_tools(tools, disallowed, want):
     ],
 )
 def test_codex_capabilities(fm, want):
-    assert port.codex_capabilities(fm) == want
+    assert codex.codex_capabilities(fm) == want
 
 
 READ_ONLY_LINE = "- `Explore` runs on Haiku only with the user-scope override (see the README)."
@@ -123,83 +126,88 @@ READ_ONLY_LINE = "- `Explore` runs on Haiku only with the user-scope override (s
     ("target", "text", "kwargs", "want"),
     [
         # command-only transforms
-        (port.COPILOT, f"keep\n{READ_ONLY_LINE}\nafter\n", {"command": True}, "keep\nafter\n"),
-        (port.CODEX, f"keep\n{READ_ONLY_LINE}", {"command": True}, "keep\n"),
+        (copilot.COPILOT, f"keep\n{READ_ONLY_LINE}\nafter\n", {"command": True}, "keep\nafter\n"),
+        (codex.CODEX, f"keep\n{READ_ONLY_LINE}", {"command": True}, "keep\n"),
         # outside a command the line stays; only the built-in name is rewritten
         (
-            port.COPILOT,
+            copilot.COPILOT,
             f"keep\n{READ_ONLY_LINE}\n",
             {},
             "keep\n- `explore` (built-in agent) runs on Haiku only with the user-scope override (see the README).\n",
         ),
-        (port.CODEX, "Do $ARGUMENTS", {"command": True}, f"Do {port.ARGUMENTS_TEXT}"),
-        (port.CODEX, "Do $ARGUMENTS", {}, "Do $ARGUMENTS"),
+        (codex.CODEX, "Do $ARGUMENTS", {"command": True}, f"Do {core.ARGUMENTS_TEXT}"),
+        (codex.CODEX, "Do $ARGUMENTS", {}, "Do $ARGUMENTS"),
         # slash invocations: bare name on Copilot only
-        (port.COPILOT, "run /agent-skills:review now", {}, "run /review now"),
-        (port.CODEX, "run /agent-skills:review now", {}, "run /agent-skills:review now"),
+        (copilot.COPILOT, "run /agent-skills:review now", {}, "run /review now"),
+        (codex.CODEX, "run /agent-skills:review now", {}, "run /agent-skills:review now"),
         # agent references lose the namespace on both
-        (port.COPILOT, "ask agent-skills:fixer", {}, "ask fixer"),
-        (port.CODEX, "ask agent-skills:fixer", {}, "ask fixer"),
+        (copilot.COPILOT, "ask agent-skills:fixer", {}, "ask fixer"),
+        (codex.CODEX, "ask agent-skills:fixer", {}, "ask fixer"),
         # model labels: Codex only
-        (port.CODEX, "Haiku (Haiku) reads", {}, "Haiku (gpt-6-luna) reads"),
-        (port.CODEX, "(Sonnet) and (Opus)", {}, "(gpt-6.1-terra) and (gpt-6.2-sol)"),
-        (port.COPILOT, "(Haiku) and (Sonnet)", {}, "(Haiku) and (Sonnet)"),
+        (codex.CODEX, "Haiku (Haiku) reads", {}, "Haiku (gpt-6-luna) reads"),
+        (codex.CODEX, "(Sonnet) and (Opus)", {}, "(gpt-6.1-terra) and (gpt-6.2-sol)"),
+        (copilot.COPILOT, "(Haiku) and (Sonnet)", {}, "(Haiku) and (Sonnet)"),
         # paths and built-ins
-        (port.COPILOT, "${CLAUDE_PLUGIN_ROOT}/x", {}, f"{port.COPILOT_ROOT}/x"),
-        (port.CODEX, "${CLAUDE_PLUGIN_ROOT}/x", {}, f"{port.CODEX_ROOT}/x"),
-        (port.CODEX, "~/.claude/plugins/p", {}, f"{port.CODEX_BASE}/p"),
-        (port.COPILOT, "~/.claude/plugins/p", {}, f"{port.COPILOT_BASE}/p"),
+        (copilot.COPILOT, "${CLAUDE_PLUGIN_ROOT}/x", {}, f"{copilot.COPILOT_ROOT}/x"),
+        (codex.CODEX, "${CLAUDE_PLUGIN_ROOT}/x", {}, f"{codex.CODEX_ROOT}/x"),
+        (codex.CODEX, "~/.claude/plugins/p", {}, f"{codex.CODEX_BASE}/p"),
+        (copilot.COPILOT, "~/.claude/plugins/p", {}, f"{copilot.COPILOT_BASE}/p"),
         (
-            port.COPILOT,
+            copilot.COPILOT,
             "${CLAUDE_SKILL_DIR}/a.md",
             {"skill": "s"},
-            f"{port.COPILOT_ROOT}/skills/s/a.md",
+            f"{copilot.COPILOT_ROOT}/skills/s/a.md",
         ),
-        (port.CODEX, "use `Explore`", {}, "use `explorer` (built-in role)"),
-        (port.COPILOT, "use `Explore`", {}, "use `explore` (built-in agent)"),
-        (port.CODEX, "`AskUserQuestion`", {}, port.ASK_USER_TEXT),
+        (codex.CODEX, "use `Explore`", {}, "use `explorer` (built-in role)"),
+        (copilot.COPILOT, "use `Explore`", {}, "use `explore` (built-in agent)"),
+        (codex.CODEX, "`AskUserQuestion`", {}, core.ASK_USER_TEXT),
         # delegation rule: agents only
-        (port.CODEX, "Delegation rules in CLAUDE.md", {"agent": True}, port.CODEX.delegation),
-        (port.COPILOT, "Delegation rules in CLAUDE.md", {"agent": True}, port.COPILOT.delegation),
-        (port.CODEX, "Delegation rules in CLAUDE.md", {}, "Delegation rules in CLAUDE.md"),
+        (codex.CODEX, "Delegation rules in CLAUDE.md", {"agent": True}, codex.CODEX.delegation),
+        (
+            copilot.COPILOT,
+            "Delegation rules in CLAUDE.md",
+            {"agent": True},
+            copilot.COPILOT.delegation,
+        ),
+        (codex.CODEX, "Delegation rules in CLAUDE.md", {}, "Delegation rules in CLAUDE.md"),
     ],
 )
 def test_transform(target, text, kwargs, want):
-    assert port.transform(text, target, AGENTS, **kwargs) == want
+    assert core.transform(text, target, AGENTS, **kwargs) == want
 
 
 def test_transform_skill_dir_outside_a_skill_stops():
-    with pytest.raises(port.PortError):
-        port.transform("${CLAUDE_SKILL_DIR}/a", port.CODEX, AGENTS)
+    with pytest.raises(core.PortError):
+        core.transform("${CLAUDE_SKILL_DIR}/a", codex.CODEX, AGENTS)
 
 
 @pytest.mark.parametrize(
     ("target", "text", "want"),
     [
-        (port.COPILOT, "clean text", None),
-        (port.CODEX, "clean text", None),
-        (port.COPILOT, "run /agent-skills:review", "/agent-skills:"),
-        (port.CODEX, "run /agent-skills:review", None),  # only Copilot rewrites it
-        (port.CODEX, "Haiku (Haiku)", "(Haiku)"),
-        (port.CODEX, "(Opus)", "(Opus)"),
-        (port.COPILOT, "(Sonnet)", None),  # Copilot keeps model labels
-        (port.COPILOT, "${CLAUDE_PLUGIN_ROOT}", "${CLAUDE_"),
-        (port.CODEX, "see ~/.claude/plugins", "~/.claude/"),
-        (port.CODEX, "use `AskUserQuestion`", "`AskUserQuestion`"),
-        (port.COPILOT, "use `Explore`", "`Explore`"),
+        (copilot.COPILOT, "clean text", None),
+        (codex.CODEX, "clean text", None),
+        (copilot.COPILOT, "run /agent-skills:review", "/agent-skills:"),
+        (codex.CODEX, "run /agent-skills:review", None),  # only Copilot rewrites it
+        (codex.CODEX, "Haiku (Haiku)", "(Haiku)"),
+        (codex.CODEX, "(Opus)", "(Opus)"),
+        (copilot.COPILOT, "(Sonnet)", None),  # Copilot keeps model labels
+        (copilot.COPILOT, "${CLAUDE_PLUGIN_ROOT}", "${CLAUDE_"),
+        (codex.CODEX, "see ~/.claude/plugins", "~/.claude/"),
+        (codex.CODEX, "use `AskUserQuestion`", "`AskUserQuestion`"),
+        (copilot.COPILOT, "use `Explore`", "`Explore`"),
     ],
 )
 def test_stale_token(target, text, want):
-    assert port.stale_token(text, target) == want
+    assert core.stale_token(text, target) == want
 
 
-@pytest.mark.parametrize("target", port.TARGETS)
+@pytest.mark.parametrize("target", TARGETS)
 def test_transformed_text_has_no_stale_token(target):
     text = (
         "${CLAUDE_PLUGIN_ROOT}/a ~/.claude/plugins/b `Explore` `AskUserQuestion` "
         "/agent-skills:review (Haiku) (Sonnet) (Opus) agent-skills:fixer"
     )
-    assert port.stale_token(port.transform(text, target, AGENTS), target) is None
+    assert core.stale_token(core.transform(text, target, AGENTS), target) is None
 
 
 def test_check_passes_with_block(tmp_path, monkeypatch, capsys):
@@ -213,24 +221,24 @@ def test_check_passes_with_block(tmp_path, monkeypatch, capsys):
         ".github",
         ".agents",
     ):
-        shutil.copytree(port.ROOT / name, tmp_path / name)
-    shutil.copy(port.ROOT / "README.md", tmp_path / "README.md")
+        shutil.copytree(core.ROOT / name, tmp_path / name)
+    shutil.copy(core.ROOT / "README.md", tmp_path / "README.md")
     (tmp_path / "docs").mkdir()
-    shutil.copy(port.ROOT / "docs" / "ports.md", tmp_path / "docs" / "ports.md")
-    monkeypatch.setattr(port, "ROOT", tmp_path)
-    monkeypatch.setattr(port, "PLUGIN", tmp_path / "plugins" / "agent-skills")
+    shutil.copy(core.ROOT / "docs" / "ports.md", tmp_path / "docs" / "ports.md")
+    monkeypatch.setattr(core, "ROOT", tmp_path)
+    monkeypatch.setattr(core, "PLUGIN", tmp_path / "plugins" / "agent-skills")
     monkeypatch.setattr(
-        port, "CLAUDE_MARKETPLACE", tmp_path / ".claude-plugin" / "marketplace.json"
+        core, "CLAUDE_MARKETPLACE", tmp_path / ".claude-plugin" / "marketplace.json"
     )
-    monkeypatch.setattr(port, "POLICY", tmp_path / "user-config" / "offload-policy.md")
-    monkeypatch.setattr(port, "ROUTING", tmp_path / "user-config" / "routing.md")
-    monkeypatch.setattr(port, "README", tmp_path / "README.md")
-    monkeypatch.setattr(port, "PORTS_DOC", tmp_path / "docs" / "ports.md")
+    monkeypatch.setattr(core, "POLICY", tmp_path / "user-config" / "offload-policy.md")
+    monkeypatch.setattr(core, "ROUTING", tmp_path / "user-config" / "routing.md")
+    monkeypatch.setattr(core, "README", tmp_path / "README.md")
+    monkeypatch.setattr(core, "PORTS_DOC", tmp_path / "docs" / "ports.md")
 
     reference = (
-        port.PLUGIN / "skills" / "prompt-engineering" / "references" / "skills-and-agents.md"
+        core.PLUGIN / "skills" / "prompt-engineering" / "references" / "skills-and-agents.md"
     )
-    agent = port.PLUGIN / "agents" / "fixer.md"
+    agent = core.PLUGIN / "agents" / "fixer.md"
     for path, line in (
         (reference, "## Skills"),
         (agent, "## Rules"),
@@ -246,49 +254,49 @@ def test_check_passes_with_block(tmp_path, monkeypatch, capsys):
 
 
 def test_models_block_is_regenerated_and_requires_markers():
-    doc = f"intro\n{port.MODELS_BEGIN}\nstale\n{port.MODELS_END}\noutro\n"
-    out = port.models_block(doc, port.CATALOG_DATA)
+    doc = f"intro\n{core.MODELS_BEGIN}\nstale\n{core.MODELS_END}\noutro\n"
+    out = generate.models_block(doc, core.CATALOG_DATA)
     assert out is not None
-    assert out.startswith(f"intro\n{port.MODELS_BEGIN}\n\n") and out.endswith(
-        f"{port.MODELS_END}\noutro\n"
+    assert out.startswith(f"intro\n{core.MODELS_BEGIN}\n\n") and out.endswith(
+        f"{core.MODELS_END}\noutro\n"
     )
     assert "stale" not in out
     assert "| `fable` | `gpt-6.2-astra` low |" in out
-    assert port.models_block("no markers", port.CATALOG_DATA) is None
+    assert generate.models_block("no markers", core.CATALOG_DATA) is None
 
 
 def test_ports_doc_block_is_current():
-    doc = port.PORTS_DOC.read_text(encoding="utf-8")
-    assert port.models_block(doc, port.CATALOG_DATA) == doc, "run python3 scripts/port.py"
+    doc = core.PORTS_DOC.read_text(encoding="utf-8")
+    assert generate.models_block(doc, core.CATALOG_DATA) == doc, "run python3 scripts/port.py"
 
 
 def test_unused_max_cells_follow_the_effort_policy():
-    assert port.CODEX_PAIRS["haiku", "max"] == ("gpt-6.1-terra", "low")
-    assert port.CODEX_PAIRS["sonnet", "max"] == ("gpt-6.2-sol", "low")
-    assert port.CODEX_PAIRS["opus", "max"] == ("gpt-6.2-astra", "low")
-    assert port.CODEX_PAIRS["fable", "max"] == ("gpt-6.2-astra", "xhigh")
-    assert port.COPILOT_MODELS["fable"] == "claude-fable-5.2"
+    assert codex.CODEX_PAIRS["haiku", "max"] == ("gpt-6.1-terra", "low")
+    assert codex.CODEX_PAIRS["sonnet", "max"] == ("gpt-6.2-sol", "low")
+    assert codex.CODEX_PAIRS["opus", "max"] == ("gpt-6.2-astra", "low")
+    assert codex.CODEX_PAIRS["fable", "max"] == ("gpt-6.2-astra", "xhigh")
+    assert copilot.COPILOT_MODELS["fable"] == "claude-fable-5.2"
 
 
 def codex_catalog(plugins: list[tuple[str, str]]) -> str:
     entries = [{"name": n, "source": {"source": "local", "path": f"./{f}"}} for n, f in plugins]
-    return json.dumps({"name": port.MARKETPLACE, "plugins": entries})
+    return json.dumps({"name": core.MARKETPLACE, "plugins": entries})
 
 
 def test_catalog_plugins_add_memory_to_codex_only():
-    assert port.catalog_plugins(port.CODEX) == [
-        ("agent-skills", port.CODEX.dir),
+    assert core.catalog_plugins(codex.CODEX) == [
+        ("agent-skills", codex.CODEX.dir),
         ("memory", "plugins/memory"),
     ]
-    assert port.catalog_plugins(port.COPILOT) == [("agent-skills", port.COPILOT.dir)]
+    assert core.catalog_plugins(copilot.COPILOT) == [("agent-skills", copilot.COPILOT.dir)]
 
 
 def test_generated_catalogs_list_memory_for_codex_only():
-    codex = json.loads((port.ROOT / port.CODEX.catalog).read_text(encoding="utf-8"))
-    copilot = json.loads((port.ROOT / port.COPILOT.catalog).read_text(encoding="utf-8"))
-    assert [p["name"] for p in codex["plugins"]] == ["agent-skills", "memory"]
-    assert codex["plugins"][1]["source"] == {"source": "local", "path": "./plugins/memory"}
-    assert [p["name"] for p in copilot["plugins"]] == ["agent-skills"]
+    codex_data = json.loads((core.ROOT / codex.CODEX.catalog).read_text(encoding="utf-8"))
+    copilot_data = json.loads((core.ROOT / copilot.COPILOT.catalog).read_text(encoding="utf-8"))
+    assert [p["name"] for p in codex_data["plugins"]] == ["agent-skills", "memory"]
+    assert codex_data["plugins"][1]["source"] == {"source": "local", "path": "./plugins/memory"}
+    assert [p["name"] for p in copilot_data["plugins"]] == ["agent-skills"]
 
 
 @pytest.mark.parametrize(
@@ -308,12 +316,12 @@ def test_checker_rejects_a_missing_or_mispathed_memory_entry(
     (tmp_path / "plugins" / "memory").mkdir(parents=True)
     (tmp_path / "ports" / "codex" / "agent-skills").mkdir(parents=True)
     (tmp_path / ".agents" / "plugins").mkdir(parents=True)
-    (tmp_path / port.CODEX.catalog).write_text(codex_catalog(plugins), encoding="utf-8")
-    monkeypatch.setattr(port, "ROOT", tmp_path)
-    verifier = port.Verifier.__new__(port.Verifier)
+    (tmp_path / codex.CODEX.catalog).write_text(codex_catalog(plugins), encoding="utf-8")
+    monkeypatch.setattr(core, "ROOT", tmp_path)
+    verifier = verify.Verifier.__new__(verify.Verifier)
     verifier.errors = []
-    verifier.src = cast("port.Sources", SimpleNamespace(marketplace={"name": port.MARKETPLACE}))
-    verifier.catalog(port.CODEX)
+    verifier.src = cast("core.Sources", SimpleNamespace(marketplace={"name": core.MARKETPLACE}))
+    verifier.catalog(codex.CODEX)
     assert any(fragment in e for e in verifier.errors), verifier.errors
 
 
@@ -322,7 +330,7 @@ def test_checker_rejects_a_missing_or_mispathed_memory_entry(
 
 @pytest.fixture(scope="module")
 def sources():
-    src, errors = port.load_sources()
+    src, errors = generate.load_sources()
     assert errors == []
     return src
 
@@ -339,36 +347,36 @@ def _source_text(src, key):
     return doc.fm["description"] if part else doc.body
 
 
-@pytest.mark.parametrize("key", sorted(port.CODEX_REWRITES))
+@pytest.mark.parametrize("key", sorted(codex.CODEX_REWRITES))
 def test_codex_rewrites_apply_to_the_real_sources(sources, key):
     text = _source_text(sources, key)
-    out = port.codex_rewrite(text, key)
-    for old, new in port.CODEX_REWRITES[key]:
+    out = codex.codex_rewrite(text, key)
+    for old, new in codex.CODEX_REWRITES[key]:
         assert old in text
         assert old not in out
         assert new in out
 
 
-@pytest.mark.parametrize("key", sorted(port.CODEX_REWRITES))
+@pytest.mark.parametrize("key", sorted(codex.CODEX_REWRITES))
 def test_codex_rewrites_fail_when_the_source_text_is_gone(key):
-    with pytest.raises(port.PortError, match="source text not found"):
-        port.codex_rewrite("a source that no longer says it", key)
+    with pytest.raises(core.PortError, match="source text not found"):
+        codex.codex_rewrite("a source that no longer says it", key)
 
 
 def test_codex_rewrites_leave_copilot_and_unkeyed_text_alone(sources):
     key = "user-config/routing.md"
     text = _source_text(sources, key)
-    assert "slash commands in Claude Code" in port.transform(
-        text, port.COPILOT, AGENTS, rewrites=key
+    assert "slash commands in Claude Code" in core.transform(
+        text, copilot.COPILOT, AGENTS, rewrites=key
     )
-    assert port.transform("plain", port.CODEX, AGENTS) == "plain"
+    assert core.transform("plain", codex.CODEX, AGENTS) == "plain"
 
 
 # --- memory agents as Codex roles (ADR 0038) ----------------------------------------------------
 
-MEMORY_ROLES = port.ROOT / "plugins" / "memory" / "codex-agents"
+MEMORY_ROLES = core.ROOT / "plugins" / "memory" / "codex-agents"
 MEMORY_AGENT_COUNT = 5
-MEMORY_AGENT_FILES = sorted((port.ROOT / "plugins" / "memory" / "agents").glob("*.md"))
+MEMORY_AGENT_FILES = sorted((core.ROOT / "plugins" / "memory" / "agents").glob("*.md"))
 
 
 def test_memory_agents_exist():
@@ -383,23 +391,23 @@ def test_memory_agent_becomes_a_codex_role(sources, source):
     doc = sources.source_agents["memory"][source.stem]
     text = (MEMORY_ROLES / f"{doc.name}.toml").read_text(encoding="utf-8")
     role = tomllib.loads(text)
-    model, effort = port.CODEX_PAIRS[doc.fm["model"], doc.fm["effort"]]
+    model, effort = codex.CODEX_PAIRS[doc.fm["model"], doc.fm["effort"]]
     assert role["name"] == doc.name
     assert role["description"]
     assert role["model"] == model
     assert role["model_reasoning_effort"] == effort
     assert role["developer_instructions"].startswith(
-        port.transform(doc.body, port.CODEX, set(), agent=True, rewrites=f"agents/{doc.name}.md")
+        core.transform(doc.body, codex.CODEX, set(), agent=True, rewrites=f"agents/{doc.name}.md")
     )
     assert "~/.claude" not in text
-    assert port.stale_token(text, port.CODEX) is None
-    read_only = bool(port.WRITE_TOOLS & set(port.as_list(doc.fm.get("disallowedTools"))))
-    assert (port.READ_ONLY_RULE in role["developer_instructions"]) == read_only
+    assert core.stale_token(text, codex.CODEX) is None
+    read_only = bool(codex.WRITE_TOOLS & set(as_list(doc.fm.get("disallowedTools"))))
+    assert (codex.READ_ONLY_RULE in role["developer_instructions"]) == read_only
 
 
 def test_synthesizer_skill_lookup_searches_the_codex_cache():
     role = tomllib.loads((MEMORY_ROLES / "memory-synthesizer.toml").read_text(encoding="utf-8"))
-    assert f"find {port.CODEX.base} -path" in role["developer_instructions"]
+    assert f"find {codex.CODEX.base} -path" in role["developer_instructions"]
 
 
 def _fake_repo(tmp_path, monkeypatch):
@@ -412,19 +420,19 @@ def _fake_repo(tmp_path, monkeypatch):
         ".github",
         ".agents",
     ):
-        shutil.copytree(port.ROOT / name, tmp_path / name)
-    shutil.copy(port.ROOT / "README.md", tmp_path / "README.md")
+        shutil.copytree(core.ROOT / name, tmp_path / name)
+    shutil.copy(core.ROOT / "README.md", tmp_path / "README.md")
     (tmp_path / "docs").mkdir()
-    shutil.copy(port.ROOT / "docs" / "ports.md", tmp_path / "docs" / "ports.md")
-    monkeypatch.setattr(port, "ROOT", tmp_path)
-    monkeypatch.setattr(port, "PLUGIN", tmp_path / "plugins" / "agent-skills")
+    shutil.copy(core.ROOT / "docs" / "ports.md", tmp_path / "docs" / "ports.md")
+    monkeypatch.setattr(core, "ROOT", tmp_path)
+    monkeypatch.setattr(core, "PLUGIN", tmp_path / "plugins" / "agent-skills")
     monkeypatch.setattr(
-        port, "CLAUDE_MARKETPLACE", tmp_path / ".claude-plugin" / "marketplace.json"
+        core, "CLAUDE_MARKETPLACE", tmp_path / ".claude-plugin" / "marketplace.json"
     )
-    monkeypatch.setattr(port, "POLICY", tmp_path / "user-config" / "offload-policy.md")
-    monkeypatch.setattr(port, "ROUTING", tmp_path / "user-config" / "routing.md")
-    monkeypatch.setattr(port, "README", tmp_path / "README.md")
-    monkeypatch.setattr(port, "PORTS_DOC", tmp_path / "docs" / "ports.md")
+    monkeypatch.setattr(core, "POLICY", tmp_path / "user-config" / "offload-policy.md")
+    monkeypatch.setattr(core, "ROUTING", tmp_path / "user-config" / "routing.md")
+    monkeypatch.setattr(core, "README", tmp_path / "README.md")
+    monkeypatch.setattr(core, "PORTS_DOC", tmp_path / "docs" / "ports.md")
 
 
 @pytest.mark.parametrize("change", ["stale", "missing", "model"])
