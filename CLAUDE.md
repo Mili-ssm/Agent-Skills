@@ -53,7 +53,7 @@ Marketplace `mili-ssm`: the `agent-skills` plugin, the `memory` plugin, two UI m
 
 Run only the cases a change can move, because a full two-sided suite costs about 6× more runs than this:
 
-| What changed | Cases (`--case` matches the case's `name:` only, never its directory: offload cases are named `offload-<dir>`) |
+| What changed | Cases (`--case` matches the case name: `name:` in its `case.yaml` (offload cases: `offload-<dir>`), else its directory name (`trigger/`, `neg-*`); a path such as `offload/<dir>` never matches) |
 |---|---|
 | A skill `description` | that skill's `trigger/` case, plus every `neg-*` |
 | An agent `description` | trigger cases whose grader names it, its `offload-*` cases, plus every `neg-*` |
