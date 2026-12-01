@@ -4,6 +4,12 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 
 ## [Unreleased]
 
+## [0.24.2] - 2026-12-01
+
+### Changed
+
+- No user-facing change: a host test reads the Codex model table from the port generator's new package (`scripts/portkit/`). Released because the release check counts any change under `plugins/memory`.
+
 ## [0.24.1] - 2026-12-01
 
 ### Changed
