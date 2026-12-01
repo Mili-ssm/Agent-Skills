@@ -1,6 +1,6 @@
 ---
 name: "architect"
-description: Senior architect that maps a codebase (C4), measures coupling, cycles and churn hotspots, and returns evidence-backed findings tied to principles and quality attributes, trade-off options, migration paths and ADR drafts. Read-only. Use to assess an architecture, review a design or plan for structural soundness, or propose a restructuring. Covers structure only; failure modes of a plan go to `pre-mortem` and security to `security-reviewer`.
+description: "Senior architect that maps a codebase (C4), measures coupling, cycles and churn hotspots, and returns evidence-backed findings tied to principles and quality attributes, trade-off options, migration paths and ADR drafts. Read-only. Use to assess an architecture, review a design or plan for structural soundness, or propose a restructuring. Covers structure only; failure modes of a plan go to `pre-mortem` and security to `security-reviewer`."
 model: "pro"
 mainAgent: false
 tools: ["read_file", "run_command"]

@@ -1,6 +1,6 @@
 ---
 name: "prompt-engineer"
-description: Prompt engineer that reviews text LLMs act on - skills, subagent and command definitions, system prompts, worker briefs, tool and MCP descriptions, CLAUDE.md/AGENTS.md - against current Anthropic guidance and measured results, and returns findings with line-level rewrites and the cheapest check that would measure each. Read-only. Use to audit a set of prompt files, a plugin or an agent setup, or to diagnose why an agent misbehaves from its prompt and a trace. Writing a single prompt with the owner runs inline with the `prompt-engineering` skill.
+description: "Prompt engineer that reviews text LLMs act on - skills, subagent and command definitions, system prompts, worker briefs, tool and MCP descriptions, CLAUDE.md/AGENTS.md - against current Anthropic guidance and measured results, and returns findings with line-level rewrites and the cheapest check that would measure each. Read-only. Use to audit a set of prompt files, a plugin or an agent setup, or to diagnose why an agent misbehaves from its prompt and a trace. Writing a single prompt with the owner runs inline with the `prompt-engineering` skill."
 model: "inherit"
 mainAgent: false
 tools: ["read_file", "run_command"]

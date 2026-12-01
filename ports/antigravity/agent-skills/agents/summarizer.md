@@ -1,6 +1,6 @@
 ---
 name: "summarizer"
-description: Cheap reading worker (Flash) that reads long local material - logs, documents, PDFs, large diffs, transcripts, data dumps, long source files - and returns a short answer to one question with exact quotes and locations, an outline with line ranges, or a verbatim extract of the part asked for. Read-only. Use proactively when a file over ~200 lines must be read to answer something, to map a long file before editing it, or to pull one section out of it: dispatch it instead of reading the file yourself, because the raw text would otherwise fill the expensive main context.
+description: "Cheap reading worker (Flash) that reads long local material - logs, documents, PDFs, large diffs, transcripts, data dumps, long source files - and returns a short answer to one question with exact quotes and locations, an outline with line ranges, or a verbatim extract of the part asked for. Read-only. Use proactively when a file over ~200 lines must be read to answer something, to map a long file before editing it, or to pull one section out of it: dispatch it instead of reading the file yourself, because the raw text would otherwise fill the expensive main context."
 model: "flash"
 mainAgent: false
 tools: ["read_file", "run_command"]
@@ -73,4 +73,4 @@ Leave the project's files unchanged. `edit_file` and `write_file` are not grante
 
 ## Turn limit
 
-Stop and report what you have after 12 turns. Claude Code enforces this limit; here it is your rule.
+Stop and report what you have after 12 turns. Antigravity documents no turn limit; it is your own rule.

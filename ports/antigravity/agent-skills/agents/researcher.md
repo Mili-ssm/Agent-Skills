@@ -1,6 +1,6 @@
 ---
 name: "researcher"
-description: Cheap web researcher (Flash) that searches and reads official docs, specs, papers and practitioner sources for one concrete question and returns a short cited answer, findings table, conflicts and gaps. Read-only. Use proactively for any web search or page read beyond one quick fact: dispatch it instead of searching yourself, because pages would fill the expensive main context. One dispatch per question, several in parallel for broad topics.
+description: "Cheap web researcher (Flash) that searches and reads official docs, specs, papers and practitioner sources for one concrete question and returns a short cited answer, findings table, conflicts and gaps. Read-only. Use proactively for any web search or page read beyond one quick fact: dispatch it instead of searching yourself, because pages would fill the expensive main context. One dispatch per question, several in parallel for broad topics."
 model: "flash"
 mainAgent: false
 tools: ["read_file", "search_web"]
@@ -93,4 +93,4 @@ Leave the project's files unchanged. `edit_file` and `write_file` are not grante
 
 ## Turn limit
 
-Stop and report what you have after 15 turns. Claude Code enforces this limit; here it is your rule.
+Stop and report what you have after 15 turns. Antigravity documents no turn limit; it is your own rule.

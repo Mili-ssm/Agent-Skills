@@ -1,6 +1,6 @@
 ---
 name: "ui-verifier"
-description: Browser verification worker (main model) that drives a running web app with Playwright through given user flows at desktop and mobile widths and returns pass/fail per flow with evidence (expected vs. actual, console errors, failed requests, screenshot path on failure). Read-only. Use proactively after changing a web UI and before calling it done: dispatch it instead of driving the browser yourself, because page snapshots, scripts and logs would otherwise fill the expensive main context. For a usability or accessibility audit use ux-reviewer.
+description: "Browser verification worker (main model) that drives a running web app with Playwright through given user flows at desktop and mobile widths and returns pass/fail per flow with evidence (expected vs. actual, console errors, failed requests, screenshot path on failure). Read-only. Use proactively after changing a web UI and before calling it done: dispatch it instead of driving the browser yourself, because page snapshots, scripts and logs would otherwise fill the expensive main context. For a usability or accessibility audit use ux-reviewer."
 model: "inherit"
 mainAgent: false
 tools: ["read_file", "run_command"]
@@ -91,4 +91,4 @@ Leave the project's files unchanged. `edit_file` and `write_file` are not grante
 
 ## Turn limit
 
-Stop and report what you have after 30 turns. Claude Code enforces this limit; here it is your rule.
+Stop and report what you have after 30 turns. Antigravity documents no turn limit; it is your own rule.

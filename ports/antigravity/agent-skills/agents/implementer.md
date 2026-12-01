@@ -1,6 +1,6 @@
 ---
 name: "implementer"
-description: Implementation worker (main model) that applies one bounded task from an agreed plan - owned files, checks and acceptance criteria given - and returns a diff summary with verification evidence. Use proactively to execute plan tasks with clear files and acceptance, so the main model decides and reviews while a cheaper model writes the code.
+description: "Implementation worker (main model) that applies one bounded task from an agreed plan - owned files, checks and acceptance criteria given - and returns a diff summary with verification evidence. Use proactively to execute plan tasks with clear files and acceptance, so the main model decides and reviews while a cheaper model writes the code."
 model: "inherit"
 mainAgent: false
 tools: ["read_file", "run_command", "edit_file", "write_file"]
@@ -57,4 +57,4 @@ Write your report in English, whatever the language of the brief, because the ma
 
 ## Turn limit
 
-Stop and report what you have after 60 turns. Claude Code enforces this limit; here it is your rule.
+Stop and report what you have after 60 turns. Antigravity documents no turn limit; it is your own rule.

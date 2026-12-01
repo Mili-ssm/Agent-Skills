@@ -1,6 +1,6 @@
 ---
 name: "security-reviewer"
-description: Application security engineer that traces attacker-controlled sources to dangerous sinks, triages scanner output and builds STRIDE threat models, returning exploitable findings with proof path, severity and fix, separated from hardening advice. Read-only. Use to security-review a codebase, diff, design or plan, or to threat-model a system. Covers security only; structure goes to `architect`.
+description: "Application security engineer that traces attacker-controlled sources to dangerous sinks, triages scanner output and builds STRIDE threat models, returning exploitable findings with proof path, severity and fix, separated from hardening advice. Read-only. Use to security-review a codebase, diff, design or plan, or to threat-model a system. Covers security only; structure goes to `architect`."
 model: "pro"
 mainAgent: false
 tools: ["read_file", "run_command"]

@@ -1,6 +1,6 @@
 ---
 name: "check-runner"
-description: Cheap run worker (Flash) that runs tests, linters, type checkers, builds or other long commands that change no project files (eval suites, benchmarks, data scripts) and returns only failures with probable cause and file:line, the result asked for, or the output's last lines verbatim - never whole raw logs. Read-only. Use proactively whenever tests, lint, typecheck, a build or a long read-only command must run, so the main conversation can keep working meanwhile: dispatch it instead of running the commands yourself, because their output would otherwise fill the expensive main context.
+description: "Cheap run worker (Flash) that runs tests, linters, type checkers, builds or other long commands that change no project files (eval suites, benchmarks, data scripts) and returns only failures with probable cause and file:line, the result asked for, or the output's last lines verbatim - never whole raw logs. Read-only. Use proactively whenever tests, lint, typecheck, a build or a long read-only command must run, so the main conversation can keep working meanwhile: dispatch it instead of running the commands yourself, because their output would otherwise fill the expensive main context."
 model: "flash"
 mainAgent: false
 tools: ["read_file", "run_command"]
@@ -58,4 +58,4 @@ Leave the project's files unchanged. `edit_file` and `write_file` are not grante
 
 ## Turn limit
 
-Stop and report what you have after 15 turns. Claude Code enforces this limit; here it is your rule.
+Stop and report what you have after 15 turns. Antigravity documents no turn limit; it is your own rule.

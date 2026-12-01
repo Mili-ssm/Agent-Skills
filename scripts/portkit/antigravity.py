@@ -63,6 +63,9 @@ ANTIGRAVITY_TOOL_IDS = {"read_file", "edit_file", "write_file", "run_command", "
 # Claude model names written as "(Haiku)"; the text names the tier instead (Antigravity runs other models).
 MODEL_LABELS = {"haiku": "Haiku", "sonnet": "Sonnet", "opus": "Opus"}
 LABEL_SWAPS = (("(Haiku)", "(Flash)"), ("(Sonnet)", "(main model)"), ("(Opus)", "(Pro)"))
+# The shared turn-limit sentence claims Claude Code enforces it; Antigravity documents no turn limit.
+CLAUDE_TURN_LIMIT = "Claude Code enforces this limit; here it is your rule."
+TURN_LIMIT = "Antigravity documents no turn limit; it is your own rule."
 ANTIGRAVITY_READ_ONLY_RULE = (
     "## Read-only\n\nLeave the project's files unchanged. `edit_file` and `write_file` are not "
     "granted to you, and `run_command` must not change files either: run only commands that do "
@@ -247,12 +250,12 @@ def _antigravity_agent_rules(fm: dict) -> list[str]:
 def _antigravity_agent_text(doc: Doc, description: str, instructions: str) -> str:
     pairs = [
         ("name", q(doc.name)),
-        ("description", description),
+        ("description", q(description)),
         ("model", q(ANTIGRAVITY_MODELS[doc.fm["model"]])),
         ("mainAgent", "false"),
         ("tools", json.dumps(antigravity_tools(doc.fm))),
     ]
-    return f"{frontmatter(pairs)}\n{instructions}"
+    return f"{frontmatter(pairs)}\n{instructions.replace(CLAUDE_TURN_LIMIT, TURN_LIMIT)}"
 
 
 def _antigravity_catalog(_plugin: dict, _owner: str) -> dict:
@@ -283,6 +286,11 @@ def _check_antigravity_agent(v: Verifier, doc: Doc, folder: str) -> None:
     check.eq("model", got.get("model"), ANTIGRAVITY_MODELS[doc.fm["model"]])
     check.eq("mainAgent", got.get("mainAgent"), False)
     check.eq("tools", got.get("tools"), antigravity_tools(doc.fm))
+    ids = set(got["tools"]) if isinstance(got.get("tools"), list) else set()
+    check.ok(
+        ids <= ANTIGRAVITY_TOOL_IDS,
+        f"tools {sorted(ids - ANTIGRAVITY_TOOL_IDS)} are not documented ids",
+    )
     v.common(check, doc, ANTIGRAVITY, body)
     check.ok(
         (ANTIGRAVITY_READ_ONLY_RULE in body) == is_read_only(doc.fm),
