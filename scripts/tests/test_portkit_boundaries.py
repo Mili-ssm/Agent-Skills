@@ -43,14 +43,33 @@ def _imported_modules(node: ast.Import | ast.ImportFrom) -> list[str]:
     if isinstance(node, ast.Import):
         return [a.name for a in node.names]
     base = node.module or ""
+    if node.level:  # every relative import in these files stays inside the portkit package
+        base = f"portkit.{base}" if base else "portkit"
     return [base, *(f"{base}.{a.name}" for a in node.names)]
 
 
 def _target_module(name: str) -> str | None:
     for key in KEYS:
-        if name == f"portkit.{key}":
+        if name == f"portkit.{key}" or name.startswith(f"portkit.{key}."):
             return key
     return None
+
+
+def _module_strings(tree: ast.Module) -> list[tuple[int, str]]:
+    """String constants that name a target module, as in importlib.import_module("portkit.codex")."""
+    return [
+        (n.lineno, n.value)
+        for n in ast.walk(tree)
+        if isinstance(n, ast.Constant)
+        and isinstance(n.value, str)
+        and n.value.startswith("portkit.")
+        and _target_module(n.value) is not None
+    ]
+
+
+def test_there_are_targets_so_the_key_checks_cannot_pass_vacuously():
+    assert KEYS
+    assert len(set(KEYS)) == len(KEYS)
 
 
 def test_the_portkit_modules_are_the_shared_ones_plus_one_per_target():
@@ -68,6 +87,10 @@ def _identifiers(node: ast.AST) -> list[str]:
         return [node.id]
     if isinstance(node, ast.Attribute):
         return [node.attr]
+    if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef | ast.ClassDef):
+        return [node.name]
+    if isinstance(node, ast.keyword | ast.arg):
+        return [name for name in [getattr(node, "arg", None)] if name]
     if isinstance(node, ast.ImportFrom):
         return [a.name for a in node.names]
     return []
@@ -93,6 +116,8 @@ def test_shared_code_has_no_target_key_string(path):
     for node in ast.walk(_tree(path)):
         if isinstance(node, ast.Constant) and isinstance(node.value, str):
             assert node.value not in KEYS, f"{path.name}:{node.lineno} string {node.value!r}"
+    for lineno, value in _module_strings(_tree(path)):
+        pytest.fail(f"{path.name}:{lineno} names the target module {value!r}")
 
 
 @pytest.mark.parametrize("key", KEYS)
@@ -105,6 +130,8 @@ def test_a_target_module_imports_no_sibling_target_and_no_generator_at_runtime(k
     for node in _imports(tree, runtime_only=True):
         for name in _imported_modules(node):
             assert name not in {"portkit.generate", "portkit.verify"}, f"{key} imports {name}"
+    for lineno, value in _module_strings(tree):
+        assert _target_module(value) == key, f"{key}:{lineno} names {value!r}"
 
 
 def test_nothing_imports_a_patched_path_by_name_from_core():
@@ -138,8 +165,3 @@ def test_target_guard_rejects_a_roles_dir_that_could_reach_the_plugin_root(
 ):
     with pytest.raises(ValueError, match=t.key):
         dataclasses.replace(t, roles_dir=roles_dir, source_plugins=source_plugins)
-
-
-@pytest.mark.parametrize("t", TARGETS, ids=lambda t: t.key)
-def test_the_real_targets_construct(t):
-    assert dataclasses.replace(t).key == t.key

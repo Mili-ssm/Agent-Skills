@@ -6,7 +6,7 @@ effort_step = 0.25          # grade = level + effort_step * index(effort)
 never = ["max"]             # never chosen as a target effort
 xhigh_only_on_top = true    # the next model at low beats the previous at xhigh (owner, 2026-11-25)
 
-# alias = the agent frontmatter value; copilot = the Copilot CLI id (port.COPILOT_MODELS).
+# alias = the agent frontmatter value; copilot = the Copilot CLI id (portkit.copilot.COPILOT_MODELS).
 [[vendors.claude.models]]
 alias = "haiku"
 level = 1
