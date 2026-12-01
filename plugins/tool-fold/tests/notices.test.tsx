@@ -56,6 +56,9 @@ const test = (name: string, body: TestBody) =>
   })
 
 const WORDS = { type: 'Text' } as const
+const reportedBack = '↩ reviewer · reported back'
+const mergedText = async (row: { find: (q: object) => Promise<{ text?: string } | undefined> }) => (await row.find({ type: 'Text', text: /↩/ }))?.text
+
 
 test('the report key is the same for the stored and the drawn text, and tells reports apart', () => {
   const key = reportKey(stored('a1', REPORT))
@@ -89,15 +92,15 @@ test('hand-back first, then its notification: one line, and the notification row
   await row.unmount()
 })
 
-test('notification first: its line shows until the hand-back is recorded, then the notification row empties', async ($, _on) => {
+test('notification first: it pairs with no hand-back, so both rows stay', async ($, _on) => {
   await submitNotice($, notification('a1', 'Review task 2'))
   const note = await $.ui.mount(noticeRow('n1', { id: 'a1', status: 'completed', durationMs: 81_087 }))
   expect((await note.find(WORDS))?.text).toBe('✓ "Review task 2" · completed · 81s')
 
   await submitHandBack($, 'a1')
-  expect(await note.find(WORDS)).toBeUndefined()
+  expect((await note.find(WORDS))?.text).toBe('✓ "Review task 2" · completed · 81s')
   const row = await $.ui.mount(handBackRow('m1', REPORT))
-  expect((await row.find({ type: 'Text', text: /↩/ }))?.text).toBe('↩ reviewer · Review task 2 · 1m 21s')
+  expect(await mergedText(row)).toBe(reportedBack)
   await row.unmount()
   await note.unmount()
 })
@@ -168,6 +171,51 @@ test('an agent that hands back twice pairs each hand-back with its own notificat
   }
 })
 
+test('a killed run without a hand-back does not shift the pairs of the resumed run', async ($, _on) => {
+  const second = `${REPORT}\nSecond round.`
+  await submitNotice($, notification('a1', 'Review task 2', 'killed', 5_000))
+  await submitHandBack($, 'a1', second)
+  await submitNotice($, notification('a1', 'Review task 2', 'completed', 20_000))
+  const row = await $.ui.mount(handBackRow('m2', second))
+  expect(await mergedText(row)).toBe('↩ reviewer · Review task 2 · 20s')
+  const killed = await $.ui.mount(noticeRow('n1', { id: 'a1', status: 'killed', durationMs: 5_000 }))
+  expect((await killed.find(WORDS))?.text).toMatch(/^✓ |killed/)
+  const done = await $.ui.mount(noticeRow('n2', { id: 'a1', status: 'completed', durationMs: 20_000 }))
+  expect(await done.find(WORDS)).toBeUndefined()
+  for (const ui of [row, killed, done]) {
+    await ui.unmount()
+  }
+})
+
+test('a hand-back without a notification stays unpaired when the agent runs again', async ($, _on) => {
+  const second = `${REPORT}\nSecond round.`
+  await submitHandBack($, 'a1')
+  await submitHandBack($, 'a1', second)
+  await submitNotice($, notification('a1', 'Review task 2', 'completed', 20_000))
+  const orphan = await $.ui.mount(handBackRow('m1', REPORT))
+  const paired = await $.ui.mount(handBackRow('m2', second))
+  expect(await mergedText(orphan)).toBe(reportedBack)
+  expect(await mergedText(paired)).toBe('↩ reviewer · Review task 2 · 20s')
+  expect(((await $.command.run({ command: 'agents-debug' } as never)).text as string)).toMatch(/unpaired/)
+  await orphan.unmount()
+  await paired.unmount()
+})
+
+test('a notification with no summary and no stored run still clears the pending hand-back', async ($, _on) => {
+  const second = `${REPORT}\nSecond round.`
+  await submitHandBack($, 'a1')
+  await submitNotice($, notification('a1', '', 'completed', 10_000).replace(/<summary>.*<\/summary>\n/, ''))
+  await submitNotice($, notification('a1', 'Review task 2', 'completed', 20_000))
+  const first = await $.ui.mount(handBackRow('m1', REPORT))
+  expect(await mergedText(first)).toBe('↩ reviewer · 10s')
+  await submitHandBack($, 'a1', second)
+  await submitNotice($, notification('a1', 'Review task 2', 'completed', 30_000))
+  const next = await $.ui.mount(handBackRow('m2', second))
+  expect(await mergedText(next)).toBe('↩ reviewer · Review task 2 · 30s')
+  await first.unmount()
+  await next.unmount()
+})
+
 test('the terminal keeps its rows: the notification line draws even when collapsed, the hand-back keeps the engine row', async ($, on) => {
   on('ui.render', ($, e) => $.ui.resolve(e).Text({ children: `engine: ${(e.props as { text: string }).text.slice(0, 20)}` }))
   await submitHandBack($, 'a1')
@@ -188,8 +236,8 @@ test('records last with the conversation and hold hashes and short fields, never
   })
   await submitHandBack($, 'a1')
   await submitNotice($, notification('a1', 'Review task 2'))
-  const kept = written.filter(item => ['handBackKeys', 'handBackAgents', 'finishedAgents', 'handBackIndex'].includes(item.key))
-  expect(new Set(kept.map(item => item.key))).toEqual(new Set(['handBackKeys', 'handBackAgents', 'finishedAgents', 'handBackIndex']))
+  const kept = written.filter(item => ['handBackAgents', 'pendingHandBack', 'pairedHandBack', 'finishedAgents', 'handBackIndex'].includes(item.key))
+  expect(new Set(kept.map(item => item.key))).toEqual(new Set(['handBackAgents', 'pendingHandBack', 'pairedHandBack', 'finishedAgents', 'handBackIndex']))
   expect(kept.every(item => item.lasts === 'transcript')).toBe(true)
   expect(JSON.stringify(kept.map(item => item.value))).not.toContain('Findings')
 })
