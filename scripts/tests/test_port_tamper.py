@@ -133,8 +133,8 @@ def _copilot_catalog(data: dict) -> None:
     data["plugins"] = []
 
 
-# (id, tamper, fragment the verifier's own line must contain)
-CASES: list[tuple[str, Callable[[Path], None], str]] = [
+# (id, tamper, fragment(s) the verifier's own lines must contain: one line per fragment)
+CASES: list[tuple[str, Callable[[Path], None], str | tuple[str, ...]]] = [
     (
         "skill-support-file-edited",
         append(f"{CODEX}/skills/architecture-principles/references/laws.md", "\nextra\n"),
@@ -301,7 +301,10 @@ CASES: list[tuple[str, Callable[[Path], None], str]] = [
             "tools: Read, Grep, Glob, Bash, Edit",
             "tools: Read, Grep, Glob, Bash, Edit, Bogus",
         ),
-        "plugins/agent-skills/agents/fixer.md: tool 'Bogus' is not in TOOL_MAP",
+        (
+            "plugins/agent-skills/agents/fixer.md: tool 'Bogus' is not in TOOL_MAP",
+            "plugins/agent-skills/agents/fixer.md: tool 'Bogus' is not in TOOL_CAPABILITY",
+        ),
     ),
     (
         "memory-agent-unmapped-model",
@@ -390,16 +393,15 @@ def test_check_passes_untampered(repo_copy: Path) -> None:
 @pytest.mark.slow
 @pytest.mark.parametrize(("name", "tamper", "fragment"), CASES, ids=[c[0] for c in CASES])
 def test_check_rejects_tamper(
-    name: str, tamper: Callable[[Path], None], fragment: str, repo_copy: Path
+    name: str, tamper: Callable[[Path], None], fragment: str | tuple[str, ...], repo_copy: Path
 ) -> None:
     tamper(repo_copy)
     result = _run_check(repo_copy)
     _dump(name, result)
     assert result.returncode == 1, result.stdout + result.stderr
     own = [ln for ln in result.stdout.splitlines() if not ln.endswith(DRIFT_SUFFIX)]
-    assert any(fragment in ln for ln in own), (
-        f"no verifier line with {fragment!r}:\n{result.stdout}"
-    )
+    for part in (fragment,) if isinstance(fragment, str) else fragment:
+        assert any(part in ln for ln in own), f"no verifier line with {part!r}:\n{result.stdout}"
 
 
 @pytest.mark.slow

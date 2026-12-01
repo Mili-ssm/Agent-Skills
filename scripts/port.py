@@ -322,7 +322,7 @@ class Target:
     command_extras: tuple[tuple[str, str], ...]  # (path inside the command skill folder, content)
     agent_errors: Callable[
         [dict, object], list[str]
-    ]  # (frontmatter, file) -> model values it cannot map
+    ]  # (frontmatter, file) -> source-agent errors for this tool (models, tools, pairs)
     manifest: Callable[
         [dict], tuple[str, dict]
     ]  # plugin.json -> (path inside the plugin folder, data)
@@ -380,7 +380,8 @@ class Sources:
     skills: dict[str, Doc]
     agents: dict[str, Doc]
     commands: dict[str, Doc]
-    # Agents of the targets' source plugins, keyed by plugin name: only Codex roles are generated from them.
+    # Agents of the targets' source plugins, keyed by plugin name: each target with
+    # `source_plugins` generates its roles from them.
     source_agents: dict[str, dict[str, Doc]] = field(default_factory=dict)
 
 
@@ -991,7 +992,7 @@ def _check_codex_manifest(v: Verifier, plugin: dict) -> None:
 
 
 def _check_codex_repo(_v: Verifier) -> None:
-    """Codex has no file at its lookup paths that shadows its catalog."""
+    """Check nothing for Codex: no file shadows its catalog. Every target sets `check_repo`, so this is its no-op."""
 
 
 def _codex_report_cells(src: Sources) -> tuple[str, ...]:
@@ -1686,6 +1687,11 @@ def report(src: Sources) -> str:
         ("Mods, evals", "Not ported (Claude-only)"),
     ]
     columns = [t.report_cells(src) for t in TARGETS]
+    for t, cells in zip(TARGETS, columns, strict=True):
+        if len(cells) != len(rows):
+            raise PortError(
+                f"{t.key}: report_cells returned {len(cells)} cells for {len(rows)} rows"
+            )
     header = ["Artifact", *(t.column for t in TARGETS), "Not mapped"]
     lines = [f"| {' | '.join(header)} |", "|---" * len(header) + "|"]
     for i, (label, not_mapped) in enumerate(rows):
@@ -1737,7 +1743,7 @@ def main(argv: list[str] | None = None) -> int:
             return _fail(errors)
         print(
             f"OK: {len(src.agents)} agents, {len(src.skills)} skills, {len(src.commands)} commands "
-            f"ported to copilot and codex ({len(files)} files current and equivalent)"
+            f"ported to {' and '.join(t.key for t in TARGETS)} ({len(files)} files current and equivalent)"
         )
         return 0
     written, removed = sync(files, ROOT)
