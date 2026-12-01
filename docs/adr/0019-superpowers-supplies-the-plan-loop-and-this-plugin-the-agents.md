@@ -62,3 +62,16 @@ Proposed with this record; the owner has not set them.
 A `plan-loop` skill carries § Plan loop and the review brief, rounds and PASS paragraphs of `user-config/routing.md`, copied word for word, so users who do not paste the routing text still get the loop (owner, 2026-12-01). `validate.py` (`check_plan_loop_copy`) fails when the copies differ; edit both.
 
 The routing text does not name the skill, on purpose: a later trace or eval shows whether the skill loads on its own when a plan runs. If it does, § Plan loop leaves `routing.md` (about 2.9 KB loaded every session, backlog P5); if it rarely loads, the skill is removed instead. Its description change is measured by the `trigger/plan-loop` case plus every `neg-*` (N6) before merging to `dev`.
+
+## Measurement 2026-12-01
+
+`plan-loop` description (N6), Sonnet main model, `--ablation none`:
+
+| Case | Flags | Runs | Fired | Note |
+|---|---|---|---|---|
+| `trigger/plan-loop`, first prompt (named no file, no plan in the sandbox) | | 2, then 6 | 1/2, 2/6 | The main searched for the plan, found none and stopped before any dispatch, where the description says to load the skill |
+| `trigger/plan-loop`, current prompt (names `docs/plan.md`), scaffold not run | no `--scaffold` | 6 | 5/6 | The plan file was missing in every run; 5 loaded the skill anyway |
+| `trigger/plan-loop`, current prompt with the scaffolded plan | `--scaffold` | 6 | 6/6 | Every run read the plan, loaded the skill, then dispatched `implementer` |
+| `neg-*` (5 cases) | | 2 each | 0/10 (silent, pass) | |
+
+The case needs `--scaffold` (repo CLAUDE.md, Commands). Cost: $2.33 in total. No `main` side: the skill is new.
