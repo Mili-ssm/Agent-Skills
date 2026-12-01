@@ -6,8 +6,8 @@
 No paths: the files changed since `--base` (default `origin/dev`) plus the working tree. Rules, first match wins:
 any `plugins/memory/` path runs the host suite (the plugin layer against the published memory-cli, pinned in
 `plugins/memory/tests/cli-version`; the engine lives in the memory-cli repository); `scripts/`, `shared/`,
-`plugins/agent-skills/` and `user-config/` run the scripts suite (`shared/models.toml`, `scripts/promptkit/` and
-`scripts/port.py` also the host suite: it checks memory-cli's Codex model table); `docs/studies/scripts/` the studies suite;
+`plugins/agent-skills/` and `user-config/` run the scripts suite (`shared/models.toml`, `scripts/promptkit/`,
+`scripts/port.py` and `scripts/portkit/` also the host suite: it checks memory-cli's Codex model table); `docs/studies/scripts/` the studies suite;
 `plugins/tool-fold/` and `plugins/plan-progress/` their `claude plugin test`. Host runs use `-n auto` and skip
 `slow` tests unless `--slow`. Standard library only, like `scripts/validate.py`.
 """
@@ -49,7 +49,7 @@ HOST_CMD = [
 SCRIPTS_CMD = ["uv", "run", "--with", "pytest", "pytest", "scripts/tests", "-q"]
 STUDIES_CMD = ["uv", "run", "--with", "pytest", "pytest", "docs/studies/scripts/tests", "-q"]
 # the derivation behind the Codex model table that plugins/memory/tests/models compares with memory-cli's copy
-HOST_ALSO = ("shared/models.toml", "scripts/promptkit/", "scripts/port.py")
+HOST_ALSO = ("shared/models.toml", "scripts/promptkit/", "scripts/port.py", "scripts/portkit/")
 SCRIPTS_PREFIXES = ("scripts/", "shared/", "plugins/agent-skills/", "user-config/")
 MODS = ("tool-fold", "plan-progress")
 KINDS = ("host", "scripts", "studies", "mods")
