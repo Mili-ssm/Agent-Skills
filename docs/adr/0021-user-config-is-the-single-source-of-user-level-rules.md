@@ -41,3 +41,9 @@ Proposed with this record; the owner has not set them.
 |---|---|
 | A push or a pull request with no `skeptical-reviewer` dispatch before it, in 2 traces | Restore that row's wording from the owner's earlier file |
 | More than one review with the same focus on the same change | Tighten the row (ADR 0017 Review 2026-11-15) |
+
+## Review 2026-12-01
+
+Three rules move from the owner's personal `~/.claude/CLAUDE.md` into `user-config/routing.md`, so every user of the routing text gets them (owner, 2026-12-01): a route check in the intro (check the session's skill and agent lists; say when a route is missing), § Plans that survive the context (a plan file before work of more than ~3 tasks, ticks after each check, resume from the plan; `### Task N` headings kept in English for the plan loop's `task-brief` script), and § Worker reports and models (reports are evidence, not fact; a worker cannot ask the owner; model by role for subagents with no model of their own). The owner's copies leave the personal sections at the next paste, so the text loads once.
+
+Unmeasured (no eval embeds `routing.md`, N6); cost: about 470 more tokens in every session that loads the routing text. Kill criteria: a trace where the main conversation writes a plan file for work of three tasks or fewer, or verifies a worker claim that its report already quoted from the source, twice → cut that rule; backlog P5 (routing restates descriptions, loads every turn) now weighs these additions too.

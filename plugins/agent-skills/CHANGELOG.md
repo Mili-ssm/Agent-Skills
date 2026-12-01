@@ -4,6 +4,11 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 
 ## [Unreleased]
 
+### Changed
+
+- The routing text (`user-config/routing.md` and its Copilot and Codex variants) gains three rules: check the session's skill and agent lists and say when a route is missing; keep plans of more than ~3 tasks in a file, tick each task after its check and resume from it after a compaction; treat worker reports as evidence to verify, and pick a model by role for subagents that have none. Re-paste the routing block into your `CLAUDE.md`, `AGENTS.md` or Copilot instructions.
+- README: a section on the optional `fff` and `ast-grep` search tools, which agents use them and how to install them for Claude Code.
+
 ## [1.6.0] - 2026-11-28
 
 ### Added
