@@ -117,9 +117,9 @@ Allowed output change: the combined source error "tool 'X' is not in TOOL_MAP an
 - Consumes: Task 2's record.
 - Produces: `check_agent`, `check_command`, `check_manifest`, `check_repo`, `report_cells` filled for both targets; `Verifier.copilot_agent`/`codex_agent` become the targets' `check_agent`; `Check` defined before `Target`.
 
-- [ ] **Step 1:** Move the per-target verifier bodies into the target sections as the record's functions; `Verifier.run` iterates `TARGETS` in today's order; `forbidden_files`' root `marketplace.json` rule becomes Copilot's `check_repo`; `report` fills one column per target from `report_cells` and prints the OK line as `" and ".join(t.key for t in TARGETS)` (same text). Split `run` into helpers if the complexity limits demand it.
-- [ ] **Step 2: Verify:** as Task 2, plus every tamper case's full output equals its baseline (except the allowed message split, if taken) and `--report` equals its baseline.
-- [ ] **Step 3: Commit** `refactor(port): target record drives verification and report`.
+- [x] **Step 1:** Move the per-target verifier bodies into the target sections as the record's functions; `Verifier.run` iterates `TARGETS` in today's order; `forbidden_files`' root `marketplace.json` rule becomes Copilot's `check_repo`; `report` fills one column per target from `report_cells` and prints the OK line as `" and ".join(t.key for t in TARGETS)` (same text). Split `run` into helpers if the complexity limits demand it.
+- [x] **Step 2: Verify:** as Task 2, plus every tamper case's full output equals its baseline (except the allowed message split, if taken) and `--report` equals its baseline.
+- [x] **Step 3: Commit** `refactor(port): target record drives verification and report`.
 
 ### Task 4: Package split
 
