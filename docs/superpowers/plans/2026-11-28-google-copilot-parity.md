@@ -1,6 +1,6 @@
 # Parity plan: `agent-skills` and `memory` on Copilot and Antigravity
 
-Status: proposed, not started; owner rulings of 2026-11-28 on D1, D2, D5 and D6, with D3 and D4 open; amended once after a pre-mortem (2026-11-28) · Date: 2026-11-28 · Evidence: [parity audit](../../studies/2026-11-28-google-copilot-parity-audit.md)
+Status: in progress (stage 3) since 2026-12-01; owner rulings of 2026-11-28 on D1, D2, D5 and D6, of 2026-12-01 on D4 and D1 (Antigravity IDE added); D3 open; amended once after a pre-mortem (2026-11-28) · Date: 2026-11-28 · Evidence: [parity audit](../../studies/2026-11-28-google-copilot-parity-audit.md)
 
 Goal: a user of GitHub Copilot CLI or Google Antigravity CLI installs `agent-skills` and `memory` from this marketplace and gets every feature the audit rates 1:1 or adaptable, with each loss stated in the README. Features rated not adaptable (compaction handoff, compaction log, mods) are out of scope.
 
@@ -10,10 +10,10 @@ Each stage ends with something usable and has its own stop condition, so the wor
 
 | # | Decision | Ruling (owner, 2026-11-28) or recommendation | Reason |
 |---|---|---|---|
-| D1 | Google target | **Ruled: Antigravity CLI only** | Google's migration guide sends Gemini CLI users there, and `agy plugin import gemini` does not mention hooks. Gemini CLI only if an enterprise user asks |
+| D1 | Google target | **Ruled: Antigravity CLI only. Amended (owner, 2026-12-01): Antigravity IDE and CLI.** Google's plugin pages (read 2026-12-01) say the standalone IDE loads the same plugin folders as `agy` (project `.agents/plugins/`, global `~/.gemini/config/plugins/`), so one generated port serves both; no documented install from a repository subfolder, and the rules page and the build-plugins page disagree on whether plugin rules need frontmatter: stage 4 settles both | Google's migration guide sends Gemini CLI users there, and `agy plugin import gemini` does not mention hooks. Gemini CLI only if an enterprise user asks |
 | D2 | Order | **Ruled: `agent-skills` on both tools first (stages 1, 2 and 4); `memory` (stages 5 to 7) is decided after them** | Skills and agents need no hooks, so they carry the least risk; `memory` is the costly part. The ruling sets the order; it does not rule on the refactors (D4) |
 | D3 | Background model passes on these hosts | Open. Recommendation: keep the Codex rule: capture's pass stays on `claude -p` and capture skips without the binary (ADR 0038); no new runner | A `copilot -p` pass costs a premium request per prompt and neither tool documents how to run a headless prompt with hooks off. Decide with stage 6 |
-| D4 | Refactors before the third target (stages 3 and 5) | Open. Recommendation: do both; without stage 3, stage 4 adds a third set of branches to `port.py` instead | ADR 0029 names a third vendor as its revisit trigger; without them each port adds branches in about ten generator functions and in five hook scripts |
+| D4 | Refactors before the third target (stages 3 and 5) | **Ruled (owner, 2026-12-01): stage 3 before stage 4**; stage 5 waits with the `memory` stages (D2). Recommendation was: do both; without stage 3, stage 4 adds a third set of branches to `port.py` instead | ADR 0029 names a third vendor as its revisit trigger; without them each port adds branches in about ten generator functions and in five hook scripts |
 | D5 | Access for the probes of stage 1 | **Answered: Copilot through VS Code; no Antigravity** | The Copilot probes run in the owner's VS Code Copilot (its agent writes the session files the audit read); `copilot` on the development machine is VS Code's shim (`/usr/share/code/bin/copilot-shim/copilot`) and printed "GitHub Copilot CLI was not found" on 2026-11-28. No Antigravity probe can run |
 | D6 | Who uses the ports | **Answered: the owner will not use Antigravity; the port is for other people** | So the Antigravity port has no local tester: it ships from documentation with that limit stated, as the Copilot and Codex ports did (ADR 0015), and its `memory` stage waits for a tester. Who uses `memory` on Copilot is asked again before stage 5 |
 
