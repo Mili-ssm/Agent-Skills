@@ -86,6 +86,9 @@ Hypotheses still open for the missing agent band, to check with `/agents-debug`:
 | Hooks of the same event nest by tier (`prepend`, `user`, `append`, `builtin`, `core`); same-tier order is not documented | documented |
 | Reading an atom while drawing subscribes the instance: a later write redraws it | documented |
 | Background work: `tool.call` answers `backgroundTaskId` (Bash) or `taskId` (Monitor); its end is a `prompt.submit` with `origin.kind` `task-notification` whose task id and status are typed only at render (`UserMessageTask`), so tool-fold's main-agent wait card reads `<task-id>`/`<status>` from the text; an unreadable one clears every wait | unverified live |
+| A `UserMessage` row drawn as an empty `Box` leaves nothing on VS Code, not even the "From the … plugin" frame (spike, 2026-12-01) | observed |
+| A subagent's hand-back reaches `prompt.submit` as `origin.kind` `peer` with its text wrapped in `<agent-message from="<agentId>">` (report lines indented two spaces); the row's `props.from` carries only `name`. Its task notification (`props.task.id` = agentId) follows it and may repeat when the agent is resumed | observed (session transcript, 2026-12-01) |
+| The host scan accepts `{ lasts: 'transcript' }` only as a literal in each `update` call, not through a shared constant | observed (`claude plugin validate`, 2026-12-01) |
 
 ## Test kit gaps
 
