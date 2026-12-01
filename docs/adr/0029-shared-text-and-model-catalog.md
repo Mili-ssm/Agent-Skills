@@ -51,3 +51,7 @@ ADR 0028 is reserved for the memory plugin split ([refactor plan](../superpowers
 ## Review 2026-11-25
 
 Extended by ADR 0031: pre-commit installs the commit and push hooks; `git config core.hooksPath scripts/hooks` stays the push-only fallback.
+
+## Review 2026-12-01
+
+This review answers the revisit trigger "a third vendor is ported": the generator was prepared for it before Antigravity lands. `scripts/port.py` stays the command and its code lives in `scripts/portkit/`, with the catalog-derived `CODEX_PAIRS` and `COPILOT_MODELS` inside the Codex and Copilot modules; a third vendor is mainly one module plus one `TARGETS` line. Layout, the `Target` record, the `roles_dir` guard, the output changes and the remaining stage-4 edits: [ADR 0015 Review 2026-12-01](0015-ports-for-copilot-and-codex.md). The Decision stands.

@@ -66,7 +66,13 @@ def test_dedupes_and_keeps_order() -> None:
 
 
 @pytest.mark.parametrize(
-    "path", ["shared/models.toml", "scripts/promptkit/models.py", "scripts/port.py"]
+    "path",
+    [
+        "shared/models.toml",
+        "scripts/promptkit/models.py",
+        "scripts/port.py",
+        "scripts/portkit/codex.py",
+    ],
 )
 def test_model_table_sources_also_run_the_host_suite_that_compares_the_codex_table(path) -> None:
     assert affected_tests.commands([path]) == [[*HOST, "-m", "not slow"], SCRIPTS]
