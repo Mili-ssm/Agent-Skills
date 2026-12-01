@@ -116,8 +116,7 @@ Owner order: refactor → effect measurement (2026-11-26) → seamless stage 3 (
 | medium | Q6 | Done, released in tool-fold 0.1.2 (2026-11-28): concurrent commands share a description request and retry. [Mod test evidence](superpowers/plans/2026-11-27-project-review-followup.md#performance-measurements-and-module-boundaries) |
 | medium | A8 | Done 2026-12-01, released in tool-fold 0.2.0: `agents.tsx` split into `format.ts`, `runs.ts`, `agent-progress.ts`, `cards.tsx`, `command-descriptions.ts` ([plan](superpowers/plans/2026-12-01-tool-fold-handback-and-split.md)) |
 | medium | — | Mod API drift (`$.model.complete` may answer with no `text`; 151 type warnings): done 2026-12-01, released in tool-fold 0.2.0 ([plan § Follow-ups](superpowers/plans/2026-12-01-tool-fold-handback-and-split.md#follow-ups)) |
-| medium | — | One row per finished subagent; sibling-plan pruning tested; import cycles accepted ([plan](superpowers/plans/2026-12-01-tool-fold-one-row-and-debt.md)) (in progress) |
-| low | — | Per-tick slowdown in tests (~0.6 ms per tick, cause open; [plan § Follow-ups](superpowers/plans/2026-12-01-tool-fold-handback-and-split.md#follow-ups)) |
+| medium | — | One row per finished subagent; sibling-plan pruning tested; import cycles accepted; per-tick slowdown measured, negligible in production ([plan](superpowers/plans/2026-12-01-tool-fold-one-row-and-debt.md)) (in progress) |
 | low | Q8, D9 | Done 2026-12-01, released in tool-fold 0.2.0: `plan.test.tsx` and `waiting.test.tsx` split into 7 files by behavior; README restructured ([plan](superpowers/plans/2026-12-01-tool-fold-handback-and-split.md)) |
 
 ## Mod `plan-progress`
