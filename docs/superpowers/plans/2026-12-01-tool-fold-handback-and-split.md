@@ -27,7 +27,7 @@ Owner chose ideas (a) sibling plan reuse and (f) cheap lexical upgrades, plus re
 
 ## Not in scope
 
-The band seeming to cover the chat end: not a defect (owner, 2026-12-01: the screenshot was scrolled up). Q8 test-file split; D9 README rewrite.
+The band seeming to cover the chat end: not a defect (owner, 2026-12-01: the screenshot was scrolled up). Q8 and D9, first out of scope, joined as tasks 7 and 10.
 
 ## Follow-ups
 

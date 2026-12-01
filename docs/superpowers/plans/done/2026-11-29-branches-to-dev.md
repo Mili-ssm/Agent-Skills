@@ -1,6 +1,6 @@
 # Branches to dev and small fixes before the next release
 
-Status: done 2026-11-29 (pull requests #262, #263, #264 wait for the owner's merge) · Date: 2026-11-29
+Status: done 2026-11-29 (pull requests #262, #263, #264 merged to `dev` on 2026-11-29) · Date: 2026-11-29
 
 Owner rulings (2026-11-29): push the branches and open pull requests against `dev`; the owner merges them. Keep `stash/reword-grouping` and `idea/memory-reminders`. Review and include the uncommitted plan-progress fix in `.claude/worktrees/plan-progress-replay`. Small fixes chosen: `memory-status-checker` wording, D9 orphan spec, pre-push on branch deletes, `playwright` in the basedpyright hook. Left out: shortening `tool-fold/README.md` (bullets up to ~5,600 characters: a docs rewrite, not a small fix).
 

@@ -2,7 +2,7 @@
 
 > Snapshot of commit `fcc3fb38` (2026-11-28): every `file:line` refers to that commit (`git show fcc3fb38:<path>`), not to the current tree. Scripts and coverage data named "scratch" were not kept.
 
-Scope: `plugins/memory/engine/tests` against `plugins/memory/engine/`; briefly `scripts/tests`, `plugins/tool-fold/tests`, `plugins/plan-progress/tests`. Read-only. Feeds task 4 of `docs/superpowers/plans/2026-11-28-test-practices.md`.
+Scope: `plugins/memory/engine/tests` against `plugins/memory/engine/`; briefly `scripts/tests`, `plugins/tool-fold/tests`, `plugins/plan-progress/tests`. Read-only. Feeds task 4 of `docs/superpowers/plans/done/2026-11-28-test-practices.md`.
 Management facts (config, tiers, 73 s wall, 237 `monkeypatch.setattr`, 31 near-duplicate pairs, uv cache) are cited from the study `docs/studies/2026-11-28-test-practices.md` § "This repository against the practice" and not re-measured.
 Method: AST scans (scripts in this folder: `scan.py`, `agg.py`, `levels.py`, `levels2.py`, `mapping.py`), grep, `git log`, one `pytest --collect-only -q`. Labels: **E** = evidenced (file:line or command output), **I** = inferred.
 

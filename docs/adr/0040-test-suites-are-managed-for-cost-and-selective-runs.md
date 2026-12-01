@@ -10,7 +10,7 @@ Status: accepted · Date: 2026-11-28 · Amended by 0041
 
 ## Decision
 
-Every Python suite in this repository follows these conventions; existing suites converge through the [plan](../superpowers/plans/2026-11-28-test-practices.md), pilot first:
+Every Python suite in this repository follows these conventions; existing suites converge through the [plan](../superpowers/plans/done/2026-11-28-test-practices.md), pilot first:
 
 | Area | Convention |
 |---|---|
@@ -57,7 +57,7 @@ Eval protocol for the agent body changes: Sonnet main model, `--scaffold --allow
 
 ## Review 2026-11-29
 
-Tasks 1–23 of the [reorganization plan](../superpowers/plans/2026-11-28-test-reorganization.md) landed on `feat/test-reorg`. Figures: engine suite, `-n auto`, loaded machine (load 2–5).
+Tasks 1–23 of the [reorganization plan](../superpowers/plans/done/2026-11-28-test-reorganization.md) landed on `feat/test-reorg`. Figures: engine suite, `-n auto`, loaded machine (load 2–5).
 
 | Measure | Before (study, 2026-11-28) | After (2026-11-29) |
 |---|---|---|
