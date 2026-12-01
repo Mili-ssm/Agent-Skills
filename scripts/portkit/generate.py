@@ -225,13 +225,16 @@ class Generator:
         self.put(f"{target.dir}/{rel}", dumps_json(data))
 
     def skills(self, target: Target) -> None:
-        """Copy each skill folder; only SKILL.md is transformed (references/ and scripts/ are content)."""
+        """Copy each skill folder; SKILL.md and any Markdown file the target has rewrites for are transformed."""
         for name, doc in self.src.skills.items():
             for path in source_files(doc.path.parent):
                 inside = path.relative_to(doc.path.parent).as_posix()
                 dest = f"{target.dir}/skills/{name}/{inside}"
                 if inside == "SKILL.md":
                     text = self.t(doc.text, target, f"skills/{name}/SKILL.md", skill=name)
+                    self.put_instruction(dest, text, target)
+                elif path.suffix == ".md" and (key := f"skills/{name}/{inside}") in target.rewrites:
+                    text = self.t(skill_file_bytes(path).decode("utf-8"), target, key, skill=name)
                     self.put_instruction(dest, text, target)
                 else:
                     self.put(dest, skill_file_bytes(path), executable=is_executable(path))
@@ -241,7 +244,10 @@ class Generator:
         for name, doc in self.src.commands.items():
             where = f"commands/{name}.md"
             body = self.t(doc.body, target, where, command=True)
-            description = q(self.t(doc.fm["description"], target, f"{where}:description"))
+            description = q(
+                target.command_prefix
+                + self.t(doc.fm["description"], target, f"{where}:description")
+            )
             dest = f"{target.dir}/skills/{name}"
             self.put_instruction(
                 f"{dest}/SKILL.md", target.command_skill(doc, description, body), target
@@ -290,16 +296,23 @@ class Generator:
         plugin = self.src.plugin
         owner = self.src.marketplace["owner"]["name"]
         for target in TARGETS:
+            if target.catalog is None:
+                continue
             self.put(target.catalog, dumps_json(target.catalog_data(plugin, owner)))
 
     def policies(self) -> None:
         """The offload policy with bare agent names and the tool's own name for the built-in explorer."""
         for target in TARGETS:
             text = self.t(self.src.policy, target, "user-config/offload-policy.md")
-            self.put(target.policy, f"{POLICY_BANNER}\n\n{text.rstrip(chr(10))}\n")
+            self.put(
+                target.policy,
+                f"{target.policy_preamble}{POLICY_BANNER}\n\n{text.rstrip(chr(10))}\n",
+            )
             text = self.t(self.src.routing, target, "user-config/routing.md")
             self.put_instruction(
-                target.routing, f"{ROUTING_BANNER}\n\n{text.rstrip(chr(10))}\n", target
+                target.routing,
+                f"{target.policy_preamble}{ROUTING_BANNER}\n\n{text.rstrip(chr(10))}\n",
+                target,
             )
 
     def hook_policy(self) -> None:

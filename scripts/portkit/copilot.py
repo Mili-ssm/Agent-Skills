@@ -233,7 +233,7 @@ def _copilot_report_cells(_src: Sources) -> tuple[str, ...]:
         "`include-custom-instructions: false`",
         "`user-config/offload-policy.copilot.md`: bare agent names, `Explore` becomes `explore` (built-in agent)",
         "`user-config/routing.copilot.md` and the README block between the `recommended-prompt` markers: same naming as the policy, `/agent-skills:<name>` becomes `/<name>`",
-        "`plugin.json` (with version); `.github/plugin/marketplace.json`",
+        "`plugin.json` (with version); `.github/plugin/marketplace.json` (lists only agent-skills)",
         "-",
     )
 
@@ -271,4 +271,6 @@ COPILOT = Target(
     check_manifest=_check_copilot_manifest,
     check_repo=_check_copilot_repo,
     report_cells=_copilot_report_cells,
+    command_prefix="",
+    policy_preamble="",
 )

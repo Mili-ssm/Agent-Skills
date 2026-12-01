@@ -106,6 +106,14 @@ def _expected_kind_swaps(target: Target, kind: FileKind) -> list[tuple[str, str]
     return swaps + list(target.label_swaps)
 
 
+def _banner_line(text: str, target: Target) -> str:
+    """The first line after the target's preamble; the preamble itself must open the file."""
+    preamble = target.policy_preamble
+    if not text.startswith(preamble):
+        return f"(missing preamble {preamble[:40]!r})"
+    return text[len(preamble) :].split("\n", 1)[0]
+
+
 def read_generated_frontmatter(text: str) -> tuple[dict, str] | None:
     """Parse a generated frontmatter block (JSON strings, JSON lists, true/false) and the body below it."""
     end = text.find("\n---\n", 3)
@@ -193,11 +201,21 @@ class Verifier:
             if text is None:
                 continue
             check = Check(self.errors, rel)
-            if inside != "SKILL.md":
+            key = f"skills/{doc.name}/{inside}"
+            if inside != "SKILL.md" and not (path.suffix == ".md" and key in target.rewrites):
                 check.ok(
                     (core.ROOT / rel).read_bytes() == skill_file_bytes(path),
                     "differs from the Claude source",
                 )
+                continue
+            if inside != "SKILL.md":
+                source = skill_file_bytes(path).decode("utf-8")
+                check.ok(
+                    text == self.want(source, target, skill=doc.name, rewrites=key),
+                    "is not the transformed Claude file",
+                )
+                stale = stale_token(text, target)
+                check.ok(stale is None, f"still contains the Claude-only token '{stale}'")
                 continue
             check.ok(
                 text == self.want(doc.text, target, skill=doc.name),
@@ -217,7 +235,8 @@ class Verifier:
         check.eq(
             "description",
             got.get("description"),
-            self.want(fm["description"], target, rewrites=f"commands/{name}.md:description"),
+            target.command_prefix
+            + self.want(fm["description"], target, rewrites=f"commands/{name}.md:description"),
         )
         check.ok("$ARGUMENTS" not in text, "still contains $ARGUMENTS")
         check.ok(
@@ -239,6 +258,8 @@ class Verifier:
 
     def catalog(self, target: Target) -> None:
         """The catalog lists exactly the target's plugins; each source folder exists and is the expected one."""
+        if target.catalog is None:
+            return
         got = self.json_file(target.catalog)
         if got is None:
             return
@@ -259,7 +280,7 @@ class Verifier:
         if text is None:
             return
         check = Check(self.errors, target.policy)
-        check.eq("first line", text.split("\n", 1)[0], POLICY_BANNER)
+        check.eq("first line", _banner_line(text, target), POLICY_BANNER)
         left = [n for n in sorted(self.agents) if re.search(rf"agent-skills:{n}(?![\w-])", text)]
         check.eq("agent-skills:<agent> references left", left, [])
         check.ok("`Explore`" not in text, "still names `Explore`")
@@ -273,7 +294,7 @@ class Verifier:
         if text is None:
             return
         check = Check(self.errors, target.routing)
-        check.eq("first line", text.split("\n", 1)[0], ROUTING_BANNER)
+        check.eq("first line", _banner_line(text, target), ROUTING_BANNER)
         left = [n for n in sorted(self.agents) if re.search(rf"agent-skills:{n}(?![\w-])", text)]
         check.eq("agent-skills:<agent> references left", left, [])
         check.ok(stale_token(text, target) is None, "still has a Claude-only token")

@@ -366,15 +366,15 @@ def _codex_report_cells(src: Sources) -> tuple[str, ...]:
     no_bash = ", ".join(n for n, d in src.agents.items() if not needs_codex_shell(d.fm))
     return (
         "Same, but `/agent-skills:<name>` stays and `(Haiku)`, `(Sonnet)`, `(Opus)` become the GPT tier",
-        "`skills/<name>/SKILL.md` plus `agents/openai.yaml` (implicit invocation off); `Arguments hint:` line; `$ARGUMENTS` becomes a sentence",
-        "`agents/<name>.toml`; `model` and `effort` together to a GPT model and `model_reasoning_effort` (table in docs/ports.md); delegation rules point to AGENTS.md",
-        f"`## Tools` (what each tool allows, not Claude tool names) and `## Read-only` (project files unchanged, temp files allowed) rules in the text; `shell_tool = false` only without Bash, Read, Grep and Glob ({no_bash}), because Codex reads files through its shell",
+        "`skills/<name>/SKILL.md` plus `agents/openai.yaml` (implicit invocation off); `Arguments hint:` line; `$ARGUMENTS` becomes a sentence (Codex skips it)",
+        "`agents/<name>.toml`; `model` and `effort` together to a GPT model and `model_reasoning_effort` (table in docs/ports.md); delegation rules point to AGENTS.md. Codex plugins cannot carry agents: copy `agents/*.toml` to `~/.codex/agents/`",
+        f"`## Tools` (what each tool allows, not Claude tool names) and `## Read-only` (project files unchanged, temp files allowed) rules in the text; `shell_tool = false` only without Bash, Read, Grep and Glob ({no_bash}), because Codex reads files through its shell; no per-role tool allowlist, so limits are rules, not enforcement",
         "Same",
         "Same",
-        "-",
+        "No knob for it",
         "`user-config/offload-policy.codex.md`: bare agent names, `Explore` becomes `explorer` (built-in role)",
         "`user-config/routing.codex.md` and the README block: same naming as the policy",
-        "`.codex-plugin/plugin.json` (no version, no commands); `.agents/plugins/marketplace.json`",
+        "`.codex-plugin/plugin.json` (no version, no commands); `.agents/plugins/marketplace.json` (lists agent-skills and memory)",
         "-",
     )
 
@@ -416,4 +416,6 @@ CODEX = Target(
     check_manifest=_check_codex_manifest,
     check_repo=_check_codex_repo,
     report_cells=_codex_report_cells,
+    command_prefix="",
+    policy_preamble="",
 )

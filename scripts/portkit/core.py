@@ -111,7 +111,9 @@ class Target:
     dir: str  # plugin folder, relative to the repo root
     root: str  # where the tool installs the plugin
     base: str  # where the tool installs all plugins
-    catalog: str  # marketplace file in the tool's own lookup path
+    catalog: (
+        str | None
+    )  # marketplace file in the tool's own lookup path; None = the tool has no catalog
     policy: str  # offload policy variant
     explore: str  # what the built-in explorer is called in this tool
     delegation: str  # where this tool reads delegation rules
@@ -151,6 +153,8 @@ class Target:
     ]  # (verifier, plugin.json) -> problems in the manifest
     check_repo: Callable[[Verifier], None]  # files that must not exist at this tool's lookup paths
     report_cells: Callable[[Sources], tuple[str, ...]]  # one cell per `report` row
+    command_prefix: str  # prepended to every command description before quoting
+    policy_preamble: str  # written before the banner of the generated policy and routing files
 
     def __post_init__(self) -> None:
         # `prune` deletes every non-generated file under each role dir: an empty one would resolve to the plugin root.
@@ -305,7 +309,9 @@ def stale_token(text: str, target: Target) -> str | None:
 
 
 def catalog_plugins(target: Target) -> list[tuple[str, str]]:
-    """(name, folder) of each plugin the target's catalog lists, in order."""
+    """(name, folder) of each plugin the target's catalog lists, in order; none without a catalog."""
+    if target.catalog is None:
+        return []
     return [(PLUGIN_NAME, target.dir), *target.source_plugins]
 
 

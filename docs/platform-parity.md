@@ -115,7 +115,7 @@ Our plugins use the bold rows. "≈" marks a near match whose timing differs.
 ### `agent-skills`
 
 - Codex and Copilot: the generated ports stand. Two fields of the Copilot port need re-verifying before its next release, because today's Copilot pages do not document them: `disable-model-invocation` on skills (used to make commands user-only) and `reasoningEffort` on agents.
-- Antigravity: skills copy as is, except `ux-principles` and `prompt-engineering`, whose bodies use `${CLAUDE_SKILL_DIR}` (no variable is documented, so use relative paths); commands become skills with `disable-model-invocation: true`; agents keep `tools` but trade `model` for a tier and lose `effort` and `maxTurns` (state them as rules, as for Codex). The routing and offload text could ship inside the plugin as `rules/AGENTS.md`, which no other tool allows.
+- Antigravity: skills copy as is, except `ux-principles` and `prompt-engineering`, whose bodies use `${CLAUDE_SKILL_DIR}` (no variable is documented, so use relative paths); commands become skills with `disable-model-invocation: true`; agents keep `tools` but trade `model` for a tier and lose `effort` and `maxTurns` (state them as rules, as for Codex). Built as ADR 0044 decided (generated, unverified: command skills and rules may not behave as documented); the routing and offload text ship as opt-in rule files, not inside the plugin, because the routing text names Claude Code mechanisms.
 
 ### `memory`
 

@@ -292,8 +292,12 @@ def test_catalog_plugins_add_memory_to_codex_only():
 
 
 def test_generated_catalogs_list_memory_for_codex_only():
-    codex_data = json.loads((core.ROOT / codex.CODEX.catalog).read_text(encoding="utf-8"))
-    copilot_data = json.loads((core.ROOT / copilot.COPILOT.catalog).read_text(encoding="utf-8"))
+    codex_catalog_path = codex.CODEX.catalog
+    copilot_catalog_path = copilot.COPILOT.catalog
+    assert codex_catalog_path is not None
+    assert copilot_catalog_path is not None
+    codex_data = json.loads((core.ROOT / codex_catalog_path).read_text(encoding="utf-8"))
+    copilot_data = json.loads((core.ROOT / copilot_catalog_path).read_text(encoding="utf-8"))
     assert [p["name"] for p in codex_data["plugins"]] == ["agent-skills", "memory"]
     assert codex_data["plugins"][1]["source"] == {"source": "local", "path": "./plugins/memory"}
     assert [p["name"] for p in copilot_data["plugins"]] == ["agent-skills"]
@@ -316,7 +320,9 @@ def test_checker_rejects_a_missing_or_mispathed_memory_entry(
     (tmp_path / "plugins" / "memory").mkdir(parents=True)
     (tmp_path / "ports" / "codex" / "agent-skills").mkdir(parents=True)
     (tmp_path / ".agents" / "plugins").mkdir(parents=True)
-    (tmp_path / codex.CODEX.catalog).write_text(codex_catalog(plugins), encoding="utf-8")
+    catalog_path = codex.CODEX.catalog
+    assert catalog_path is not None
+    (tmp_path / catalog_path).write_text(codex_catalog(plugins), encoding="utf-8")
     monkeypatch.setattr(core, "ROOT", tmp_path)
     verifier = verify.Verifier.__new__(verify.Verifier)
     verifier.errors = []

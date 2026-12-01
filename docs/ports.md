@@ -1,27 +1,27 @@
-# Using agent-skills from GitHub Copilot and OpenAI Codex
+# Using agent-skills from GitHub Copilot, OpenAI Codex and Google Antigravity
 
-`agent-skills` is written for Claude Code. `scripts/port.py` (command; code in `scripts/portkit/`, one module per target) generates equivalent copies for GitHub Copilot CLI and OpenAI Codex under `ports/` (ADR 0015). The mods (`tool-fold`, `plan-progress`) are Claude-only and are not listed for other tools. What each tool supports of the Claude Code plugin surface, including hooks and Google's Antigravity CLI, is in [platform-parity.md](platform-parity.md).
+`agent-skills` is written for Claude Code. `scripts/port.py` (command; code in `scripts/portkit/`, one module per target) generates equivalent copies for GitHub Copilot CLI, OpenAI Codex and Google Antigravity under `ports/` (ADR 0015, 0044). The mods (`tool-fold`, `plan-progress`) are Claude-only and are not listed for other tools. What each tool supports of the Claude Code plugin surface, including hooks and Google's Antigravity CLI, is in [platform-parity.md](platform-parity.md).
 
-> Generated files: never edit `ports/`, `plugins/memory/codex-agents/`, `.github/plugin/marketplace.json`, `.agents/plugins/marketplace.json` or `user-config/{offload-policy,routing}.{copilot,codex}.md` or the README block between the `recommended-prompt` markers by hand. Change the Claude source, then run `python3 scripts/port.py`; `scripts/validate.py` fails while they are stale.
+> Generated files: never edit `ports/`, `plugins/memory/codex-agents/`, `.github/plugin/marketplace.json`, `.agents/plugins/marketplace.json` or `user-config/{offload-policy,routing}.{copilot,codex,antigravity}.md` or the README block between the `recommended-prompt` markers by hand. Change the Claude source, then run `python3 scripts/port.py`; `scripts/validate.py` fails while they are stale.
 
 ## Install
 
-Install steps for Copilot CLI and Codex are in the [README](../README.md#install); the recommended prompt (offload table and routing) is in [its section](../README.md#recommended-prompt).
+Install steps for Copilot CLI, Codex and Antigravity are in the [README](../README.md#install); the recommended prompt (offload table and routing) is in [its section](../README.md#recommended-prompt).
 
 ## What maps to what
 
-| Claude Code | Copilot CLI | Codex |
-|---|---|---|
-| Skill | Same skill; paths point to the installed copy | Same skill (`agent-skills:<skill>`); paths point to the installed copy |
-| Command `/agent-skills:<cmd>` | Skill `/<cmd>`, user-only (`disable-model-invocation`) | Skill `agent-skills:<cmd>`, implicit invocation off (`agents/openai.yaml`) |
-| Agent | `.agent.md`: same text, same Claude model and effort, tool allowlist | Role file: same text, nearest GPT model, same effort |
-| `skills:` preload | Skill text appended to the agent | Same |
-| `tools` / `disallowedTools` | Enforced by `tools` | Stated as rules. `shell_tool = false` would enforce "no shell", but Codex also reads files through its shell, so it applies only to an agent without Bash, Read, Grep and Glob (none today) |
-| `omitClaudeMd` | `include-custom-instructions` | No equivalent |
-| `maxTurns` | Stated as a rule | Stated as a rule |
-| A subagent starts without the parent conversation | Same | Not by default: `spawn_agent` takes `fork_turns`, default `"all"` (a copy of the whole parent history). The offload policy tells Codex to pass `"none"`; in local rollouts (Codex 0.171, Nov 2026) a forked worker's first request held a median 118k input tokens against 25.6k fresh, and the role's model and effort held either way |
-| Claude-only names in the text (`Explore`, `AskUserQuestion`, "CLAUDE.md" for delegation rules) | Mapped to Copilot's equivalents; `/agent-skills:<x>` becomes `/<x>` | Mapped to Codex's; model tags such as "(Haiku)" become the GPT model |
-| Mods, evals | — | — |
+| Claude Code | Copilot CLI | Codex | Antigravity (ADR 0044) |
+|---|---|---|---|
+| Skill | Same skill; paths point to the installed copy | Same skill (`agent-skills:<skill>`); paths point to the installed copy | Same skill; paths to bundled scripts are relative to the skill's folder |
+| Command `/agent-skills:<cmd>` | Skill `/<cmd>`, user-only (`disable-model-invocation`) | Skill `agent-skills:<cmd>`, implicit invocation off (`agents/openai.yaml`) | Skill `/<cmd>` with `disable-model-invocation: true`; the description opens with the rule that only the user's slash invocation runs it |
+| Agent | `.agent.md`: same text, same Claude model and effort, tool allowlist | Role file: same text, nearest GPT model, same effort | `agents/<name>.md`: same text, `mainAgent: false`, `model` a tier (`flash`, `inherit`, `pro`), `tools` ids; no effort, no turn limit (stated as rules) |
+| `skills:` preload | Skill text appended to the agent | Same | Same |
+| `tools` / `disallowedTools` | Enforced by `tools` | Stated as rules. `shell_tool = false` would enforce "no shell", but Codex also reads files through its shell, so it applies only to an agent without Bash, Read, Grep and Glob (none today) | `tools` ids: Read, Grep, Glob, Bash → `read_file`, `run_command`; Edit → `edit_file`; Write → `write_file`; `researcher` gets `search_web`. Read-only agents also get a rule not to change files |
+| `omitClaudeMd` | `include-custom-instructions` | No equivalent | No equivalent |
+| `maxTurns` | Stated as a rule | Stated as a rule | Stated as a rule |
+| A subagent starts without the parent conversation | Same | Not by default: `spawn_agent` takes `fork_turns`, default `"all"` (a copy of the whole parent history). The offload policy tells Codex to pass `"none"`; in local rollouts (Codex 0.171, Nov 2026) a forked worker's first request held a median 118k input tokens against 25.6k fresh, and the role's model and effort held either way | Not documented |
+| Claude-only names in the text (`Explore`, `AskUserQuestion`, "CLAUDE.md" for delegation rules) | Mapped to Copilot's equivalents; `/agent-skills:<x>` becomes `/<x>` | Mapped to Codex's; model tags such as "(Haiku)" become the GPT model | Mapped as for Codex; `/agent-skills:<x>` and `agent-skills:` prefixes become bare names. `prompt-engineering` and `prompt-engineer` are about prompting Claude, so their Claude-specific guidance stays as is (useful when Claude is the model in Antigravity's picker) |
+| Mods, evals | — | — | — |
 
 `python3 scripts/port.py --report` prints the full mapping; `--check` proves it, file by file.
 
@@ -52,14 +52,28 @@ Copilot runs the same Claude models: model and effort pass through, and the Copi
 | `opus` | `gpt-6.2-sol` low | `gpt-6.2-sol` low | `gpt-6.2-sol` medium | `gpt-6.2-astra` low | `gpt-6.2-astra` low |
 | `fable` | `gpt-6.2-astra` low | `gpt-6.2-astra` medium | `gpt-6.2-astra` high | `gpt-6.2-astra` xhigh | `gpt-6.2-astra` xhigh |
 
+| Claude model | Antigravity `model` |
+|---|---|
+| `haiku` | `flash` |
+| `sonnet` | `inherit` |
+| `opus` | `pro` |
+| `fable` | `pro` |
+
 <!-- END generated: models -->
 
 **Semantics.** Each Claude pair maps to the allowed Codex pair with the smallest capability grade (`level` plus a step per effort) that matches or beats it, ties to the cheaper; a pair above every allowed target maps to the highest allowed one. Effort policy: `max` is never chosen as a target, and `xhigh` only on the vendor's top model. The two vendors' plans have different budgets, so cost is compared only within a vendor: each scale is relative to the cheapest model of its own vendor. Levels are owner judgments on a scale shared across vendors, fitted so that every cell an agent uses keeps its pair. Pins (`[[overrides]]` in the catalog, each with its owner ruling as `reason`) replace the derived pair of one cell; a pin with a forbidden effort or an unknown model fails to load. Agents use only `low`, `medium` and `high` (`AGENT_EFFORTS` in `scripts/validate.py`); the `xhigh` and `max` rows are kept current for when that set widens. `scripts/tests/test_models.py` pins the Codex pair of every cell an agent uses, so a catalog edit that moves one fails until that test is updated on purpose.
 
-**Sources.** Codex cost: plan credits per token (`learn.chatgpt.com/docs/pricing`, 2026-11-19; `gpt-6.1-sol` costs the same as `gpt-6.2-sol`). Claude cost: API list price per token (Haiku 5.5 $0.10/$0.50 per 1M up to 100K-token prompts, Sonnet $2/$10, Opus $4/$20, Fable $8/$40; Anthropic pricing, 2026-11). Effort does not change the price per token, only how many tokens a task uses. Each tier uses its newest listed version; terra has no 6.2 release, so it stays on `gpt-6.1-terra`. Models as of 2026-11-19 (`codex-rs/models-manager/models.json`); change `shared/models.toml` when the tools' model lists change. The switch to the derived table and its effect: ADR 0029. A pair missing from the table fails `port.py --check`. Copilot falls back to the session model when a listed model is unavailable.
+**Sources.** Codex cost: plan credits per token (`learn.chatgpt.com/docs/pricing`, 2026-11-19; `gpt-6.1-sol` costs the same as `gpt-6.2-sol`). Claude cost: API list price per token (Haiku 5.5 $0.10/$0.50 per 1M up to 100K-token prompts, Sonnet $2/$10, Opus $4/$20, Fable $8/$40; Anthropic pricing, 2026-11). Effort does not change the price per token, only how many tokens a task uses. Each tier uses its newest listed version; terra has no 6.2 release, so it stays on `gpt-6.1-terra`. Models as of 2026-11-19 (`codex-rs/models-manager/models.json`); change `shared/models.toml` when the tools' model lists change. The switch to the derived table and its effect: ADR 0029. A pair missing from the table fails `port.py --check`. Copilot falls back to the session model when a listed model is unavailable. Antigravity agents take a tier, not a model: the `antigravity` key of each Claude model in the catalog (ADR 0044), with `inherit` keeping Sonnet workers no dearer than the main conversation.
 
 ## Limits
 
 - Unmeasured: neither tool has an eval command, and the descriptions and delegation rules were tuned on Claude.
 - Paths assume the default install folders; with a custom `COPILOT_HOME` or `CODEX_HOME` the generated commands use that variable.
+- Antigravity: built from Google's documentation (read 2026-12-01), not run: the owner has no Antigravity (ADR 0044). Unverified until a tester reports:
+  - command skills may fire on their own (`disable-model-invocation` is documented on one page only);
+  - rules may not reach subagents;
+  - `researcher` may lack page fetching (only `search_web` is documented);
+  - `flash` and `pro` may not exist on a given install, or may resolve to an older Gemini than the picker's.
+- Antigravity keeps the Claude-specific guidance of the `prompt-engineering` skill and the `prompt-engineer` agent unchanged: both are about prompting Claude, which is useful when Claude is the model picked in Antigravity.
+- Antigravity losses: no per-agent Claude model or effort, no turn limit, two cost tiers; `memory` is not ported. Report what worked or broke through a GitHub issue.
 - Verified from Copilot's docs source and Codex's source code on 2026-10-30, not by running either tool.
