@@ -29,6 +29,8 @@ from promptkit.models import CATALOG, derive_pairs, load_catalog
 from validate import FrontmatterError, as_list, check_agent_rules, is_true, parse_frontmatter
 
 if TYPE_CHECKING:
+    from collections.abc import Callable, Mapping
+
     from promptkit.models import Catalog
 
 # Repo root = parent of scripts/, independent of the current working directory.
@@ -281,9 +283,9 @@ CODEX_REWRITES: dict[str, tuple[tuple[str, str], ...]] = {
 }
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, eq=False)  # eq=False: hash by identity; one field is a Mapping
 class Target:
-    """One tool the plugin is ported to."""
+    """One tool the plugin is ported to: its data and the functions that build its files."""
 
     key: str  # "copilot" | "codex"
     label: str
@@ -295,48 +297,40 @@ class Target:
     explore: str  # what the built-in explorer is called in this tool
     delegation: str  # where this tool reads delegation rules
     routing: str  # routing table variant
+    column: str  # report header and rewrite-error prefix
+    agents_dir: str  # agent files folder inside a plugin folder
+    agent_suffix: str  # agent file extension
+    # (name, folder) of the plugins the catalog lists beside agent-skills, served from their source folder with no
+    # generated copy (ADR 0036); the agents of each get role files in `roles_dir` inside that folder.
+    source_plugins: tuple[tuple[str, str], ...]
+    roles_dir: str  # single folder name, "" without source plugins
+    invocation_swaps: tuple[tuple[str, str], ...]  # how this tool names a plugin command
+    label_swaps: tuple[tuple[str, str], ...]  # model labels such as "(Haiku)" and their replacement
+    stale_tokens: tuple[str, ...]  # Claude-only text beyond CLAUDE_ONLY_TOKENS
+    rewrites: Mapping[str, tuple[tuple[str, str], ...]]  # source file -> (old, new) wording swaps
+    command_extras: tuple[tuple[str, str], ...]  # (path inside the command skill folder, content)
+    agent_errors: Callable[
+        [dict, object], list[str]
+    ]  # (frontmatter, file) -> model values it cannot map
+    manifest: Callable[
+        [dict], tuple[str, dict]
+    ]  # plugin.json -> (path inside the plugin folder, data)
+    command_skill: Callable[[Doc, str, str], str]  # (command, quoted description, body) -> SKILL.md
+    agent_rules: Callable[
+        [dict], list[str]
+    ]  # frontmatter -> rules appended to an agent's instructions
+    agent_text: Callable[[Doc, str, str], str]  # (agent, description, instructions) -> agent file
+    catalog_data: Callable[[dict, str], dict]  # (plugin.json, owner name) -> marketplace file
+    models_tables: Callable[[Catalog], list[str]]  # tables this tool adds to docs/ports.md
 
-
-COPILOT = Target(
-    "copilot",
-    "GitHub Copilot CLI",
-    f"{PORTS}/copilot/{PLUGIN_NAME}",
-    COPILOT_ROOT,
-    COPILOT_BASE,
-    ".github/plugin/marketplace.json",
-    "user-config/offload-policy.copilot.md",
-    "`explore` (built-in agent)",
-    "Delegation rules in your instruction files (copilot-instructions.md, AGENTS.md)",
-    "user-config/routing.copilot.md",
-)
-CODEX = Target(
-    "codex",
-    "OpenAI Codex",
-    f"{PORTS}/codex/{PLUGIN_NAME}",
-    CODEX_ROOT,
-    CODEX_BASE,
-    ".agents/plugins/marketplace.json",
-    "user-config/offload-policy.codex.md",
-    "`explorer` (built-in role)",
-    "Delegation rules in AGENTS.md",
-    "user-config/routing.codex.md",
-)
-TARGETS = (COPILOT, CODEX)
-# Plugins a catalog lists beside agent-skills, served from their source folder with no generated copy (ADR 0036).
-SOURCE_PLUGINS: dict[str, dict[str, str]] = {"codex": {"memory": "plugins/memory"}}
-# Where the Codex roles of a source plugin are generated: inside the plugin, because Codex's plugin cache holds only
-# that folder (the Claude plugin loads agents/*.md only, so these .toml files are inert for it).
-ROLES_DIR = "codex-agents"
-
-
-def role_dirs() -> list[str]:
-    """Folders of generated Codex roles inside source plugins."""
-    return [f"{folder}/{ROLES_DIR}" for folder in SOURCE_PLUGINS["codex"].values()]
-
-
-def catalog_plugins(target: Target) -> list[tuple[str, str]]:
-    """(name, folder) of each plugin the target's catalog lists, in order."""
-    return [(PLUGIN_NAME, target.dir), *SOURCE_PLUGINS.get(target.key, {}).items()]
+    def __post_init__(self) -> None:
+        # `prune` deletes every non-generated file under each role dir: an empty one would resolve to the plugin root.
+        if bool(self.source_plugins) != bool(self.roles_dir):
+            raise ValueError(f"{self.key}: source_plugins and roles_dir must be set together")
+        if "/" in self.roles_dir or ".." in self.roles_dir:
+            raise ValueError(
+                f"{self.key}: roles_dir must be one folder name, got {self.roles_dir!r}"
+            )
 
 
 class PortError(Exception):
@@ -365,7 +359,7 @@ class Sources:
     skills: dict[str, Doc]
     agents: dict[str, Doc]
     commands: dict[str, Doc]
-    # Agents of the `SOURCE_PLUGINS` plugins, keyed by plugin name: only Codex roles are generated from them.
+    # Agents of the targets' source plugins, keyed by plugin name: only Codex roles are generated from them.
     source_agents: dict[str, dict[str, Doc]] = field(default_factory=dict)
 
 
@@ -420,40 +414,11 @@ def agent_tools(fm: dict) -> list[str]:
     return [tool for tool in as_list(fm.get("tools")) if tool not in blocked]
 
 
-def codex_capabilities(fm: dict) -> str:
-    """The capabilities the Codex tools rule lists for an agent (optional MCP tools left out)."""
-    return ", ".join(c for t in agent_tools(fm) if (c := TOOL_CAPABILITY[t]))
-
-
-def needs_codex_shell(fm: dict) -> bool:
-    """Codex reads and searches files through its shell, so only an agent without any of these may lose it."""
-    return bool({"Bash", "Read", "Grep", "Glob"} & set(agent_tools(fm)))
-
-
-def copilot_tools(fm: dict) -> list[str]:
-    """Copilot tool aliases for an agent: mapped, deduplicated, in source order (Skill dropped)."""
-    mapped: list[str] = []
-    for tool in agent_tools(fm):
-        alias = TOOL_MAP.get(tool)
-        if alias and alias not in mapped:
-            mapped.append(alias)
-    return mapped
-
-
-def _agent_model_errors(fm: dict, rel: object) -> list[str]:
-    """Model and (model, effort) values the Copilot and Codex mappings do not cover."""
-    errors: list[str] = []
-    if fm.get("model") not in MODEL_MAP["copilot"]:
-        errors.append(f"{rel}: model {fm.get('model')!r} is not in MODEL_MAP")
-    if (fm.get("model"), fm.get("effort")) not in CODEX_PAIRS:
-        errors.append(
-            f"{rel}: (model, effort) {(fm.get('model'), fm.get('effort'))!r} is not in CODEX_PAIRS"
-        )
-    return errors
-
-
 def _agent_tool_errors(fm: dict, rel: object) -> list[str]:
-    """Tools without a mapping, and blocked tools whose Copilot alias another tool keeps granted."""
+    """Tools without a mapping, and blocked tools whose Copilot alias another tool keeps granted.
+
+    Still one function for both targets: the combined message names both maps (A10); it splits per target later.
+    """
     errors = [
         f"{rel}: tool '{tool}' is not in TOOL_MAP and TOOL_CAPABILITY"
         for tool in as_list(fm.get("tools"))
@@ -475,7 +440,8 @@ def check_agent(doc: Doc, skills: dict[str, Doc], errors: list[str]) -> None:
     """Report agent values the tool mappings do not cover, instead of porting a guess."""
     fm, rel = doc.fm, doc.path.relative_to(ROOT)
     check_agent_rules(rel, fm, set(skills), errors)
-    errors.extend(_agent_model_errors(fm, rel))
+    for target in TARGETS:
+        errors.extend(target.agent_errors(fm, rel))
     errors.extend(_agent_tool_errors(fm, rel))
 
 
@@ -513,9 +479,9 @@ def _command_errors(commands: dict[str, Doc], skills: dict[str, Doc]) -> list[st
 
 
 def _source_agents(errors: list[str]) -> dict[str, dict[str, Doc]]:
-    """The agents of each `SOURCE_PLUGINS` plugin, checked like the agent-skills ones (they preload no skill)."""
+    """The agents of each target's source plugins, checked like the agent-skills ones (they preload no skill)."""
     found: dict[str, dict[str, Doc]] = {}
-    for plugin, folder in SOURCE_PLUGINS["codex"].items():
+    for plugin, folder in dict.fromkeys(sp for target in TARGETS for sp in target.source_plugins):
         docs = load_docs(
             "agents/*.md",
             AGENT_FIELDS,
@@ -575,13 +541,18 @@ class FileKind(TypedDict, total=False):
     rewrites: str  # key into CODEX_REWRITES: the source file the text comes from
 
 
-def codex_rewrite(text: str, key: str | None) -> str:
-    """Swap the Claude-only wording of one source file for Codex's; a missing source text is an error."""
-    for old, new in CODEX_REWRITES.get(key or "", ()):
+def _rewrite(text: str, target: Target, key: str | None) -> str:
+    """Swap the Claude-only wording of one source file for the tool's; a missing source text is an error."""
+    for old, new in target.rewrites.get(key or "", ()):
         if old not in text:
-            raise PortError(f"Codex rewrite source text not found: {old[:70]!r}")
+            raise PortError(f"{target.column} rewrite source text not found: {old[:70]!r}")
         text = text.replace(old, new)
     return text
+
+
+def codex_rewrite(text: str, key: str | None) -> str:
+    """`_rewrite` for Codex."""
+    return _rewrite(text, CODEX, key)
 
 
 def _resolve_paths(text: str, target: Target, skill: str | None) -> str:
@@ -605,18 +576,13 @@ def _apply_kind(text: str, target: Target, kind: FileKind) -> str:
 def transform(text: str, target: Target, agents: set[str], **kind: Unpack[FileKind]) -> str:
     """All text transforms for one tool; `command` and `agent` add the ones only those files need."""
     text = strip_markers(text)
-    if target is CODEX:
-        text = codex_rewrite(text, kind.get("rewrites"))
+    text = _rewrite(text, target, kind.get("rewrites"))
     text = _resolve_paths(text, target, kind.get("skill"))
-    if target is COPILOT:  # Copilot invokes plugin skills by their bare name
-        text = text.replace("/agent-skills:", "/")
+    text = _swap_all(text, list(target.invocation_swaps))
     text = _apply_kind(rename_agents(text, agents), target, kind)
     text = text.replace("`Explore`", target.explore)
     text = text.replace("`AskUserQuestion`", ASK_USER_TEXT)
-    if target is CODEX:
-        for tier, label in MODEL_LABELS.items():
-            text = text.replace(f"({label})", f"({codex_label_model(tier)})")
-    return text
+    return _swap_all(text, list(target.label_swaps))
 
 
 def q(value: str) -> str:
@@ -666,8 +632,241 @@ def is_executable(path: Path) -> bool:
 
 def stale_token(text: str, target: Target) -> str | None:
     """The first token left in an instruction file that is Claude-only for `target`, if any."""
-    own = ["/agent-skills:"] if target is COPILOT else [f"({m})" for m in MODEL_LABELS.values()]
-    return next((t for t in (*CLAUDE_ONLY_TOKENS, *own) if t in text), None)
+    return next((t for t in (*CLAUDE_ONLY_TOKENS, *target.stale_tokens) if t in text), None)
+
+
+# --- Copilot target ---------------------------------------------------------------------------
+
+
+def copilot_tools(fm: dict) -> list[str]:
+    """Copilot tool aliases for an agent: mapped, deduplicated, in source order (Skill dropped)."""
+    mapped: list[str] = []
+    for tool in agent_tools(fm):
+        alias = TOOL_MAP.get(tool)
+        if alias and alias not in mapped:
+            mapped.append(alias)
+    return mapped
+
+
+def _copilot_agent_errors(fm: dict, rel: object) -> list[str]:
+    """A model value the Copilot mapping does not cover."""
+    if fm.get("model") in MODEL_MAP["copilot"]:
+        return []
+    return [f"{rel}: model {fm.get('model')!r} is not in MODEL_MAP"]
+
+
+def _copilot_manifest(plugin: dict) -> tuple[str, dict]:
+    """The plugin manifest: path inside the plugin folder and its data."""
+    data = {
+        "$schema": AGENT_PLUGIN_SCHEMA,
+        "name": PLUGIN_NAME,
+        "version": plugin["version"],
+        "description": plugin["description"],
+        "author": plugin["author"],
+        "repository": plugin["repository"],
+    }
+    return "plugin.json", data
+
+
+def _copilot_command_skill(doc: Doc, description: str, body: str) -> str:
+    pairs = [
+        ("name", q(doc.name)),
+        ("description", description),
+        ("argument-hint", q(doc.fm["argument-hint"])),
+        ("disable-model-invocation", "true"),
+    ]
+    return f"{frontmatter(pairs)}\n{body}\n"
+
+
+def _copilot_agent_rules(_fm: dict) -> list[str]:
+    return []
+
+
+def _copilot_agent_text(doc: Doc, description: str, instructions: str) -> str:
+    fm = doc.fm
+    pairs = [
+        ("name", q(doc.name)),
+        ("description", q(description)),
+        ("tools", json.dumps(copilot_tools(fm))),
+        ("model", q(COPILOT_MODELS[fm["model"]])),
+        ("reasoningEffort", q(fm["effort"])),
+        ("include-custom-instructions", "false" if is_true(fm.get("omitClaudeMd")) else "true"),
+    ]
+    return f"{frontmatter(pairs)}\n{instructions}"
+
+
+def _copilot_catalog(plugin: dict, owner: str) -> dict:
+    return {
+        "name": MARKETPLACE,
+        "owner": {"name": owner},
+        "metadata": {"description": CATALOG_DESCRIPTION.format(label=COPILOT.label)},
+        "plugins": [
+            {"name": PLUGIN_NAME, "source": COPILOT.dir, "description": plugin["description"]}
+        ],
+    }
+
+
+def _copilot_models_tables(_catalog: Catalog) -> list[str]:
+    return []
+
+
+# --- Codex target -----------------------------------------------------------------------------
+
+
+def codex_capabilities(fm: dict) -> str:
+    """The capabilities the Codex tools rule lists for an agent (optional MCP tools left out)."""
+    return ", ".join(c for t in agent_tools(fm) if (c := TOOL_CAPABILITY[t]))
+
+
+def needs_codex_shell(fm: dict) -> bool:
+    """Codex reads and searches files through its shell, so only an agent without any of these may lose it."""
+    return bool({"Bash", "Read", "Grep", "Glob"} & set(agent_tools(fm)))
+
+
+def _codex_agent_errors(fm: dict, rel: object) -> list[str]:
+    """A (model, effort) pair the Codex mapping does not cover."""
+    pair = (fm.get("model"), fm.get("effort"))
+    if pair in CODEX_PAIRS:
+        return []
+    return [f"{rel}: (model, effort) {pair!r} is not in CODEX_PAIRS"]
+
+
+def _codex_manifest(plugin: dict) -> tuple[str, dict]:
+    # No version on purpose: Codex caches an unversioned plugin under `local`, which CODEX_ROOT and the skills' printed paths rely on.
+    data = {"name": PLUGIN_NAME, "description": plugin["description"], "skills": "./skills"}
+    return ".codex-plugin/plugin.json", data
+
+
+def _codex_command_skill(doc: Doc, description: str, body: str) -> str:
+    pairs = [("name", q(doc.name)), ("description", description)]
+    hint = f"Arguments hint: {doc.fm['argument-hint']}"
+    return f"{frontmatter(pairs)}\n{hint}\n\n{body}\n"
+
+
+def _codex_agent_rules(fm: dict) -> list[str]:
+    """The tools rule, and the read-only rule when the agent may not edit."""
+    tools = (
+        f"## Tools\n\nUse only these tools: {codex_capabilities(fm)}. "
+        "Claude Code enforces this list; Codex does not, so it is your rule."
+    )
+    rules = [tools]
+    if WRITE_TOOLS & set(as_list(fm.get("disallowedTools"))):
+        rules.append(READ_ONLY_RULE)
+    return rules
+
+
+def _codex_agent_text(doc: Doc, description: str, instructions: str) -> str:
+    fm = doc.fm
+    model, effort = CODEX_PAIRS[fm["model"], fm["effort"]]
+    lines = [
+        f"name = {q(doc.name)}",
+        f"description = {q(description)}",
+        f"developer_instructions = {toml_multiline(instructions)}",
+        f"model = {q(model)}",
+        f"model_reasoning_effort = {q(effort)}",
+    ]
+    if not needs_codex_shell(fm):
+        lines += ["", "[features]", "shell_tool = false"]
+    return "\n".join(lines) + "\n"
+
+
+def _codex_catalog(_plugin: dict, _owner: str) -> dict:
+    return {
+        "name": MARKETPLACE,
+        "plugins": [
+            {"name": name, "source": {"source": "local", "path": f"./{folder}"}}
+            for name, folder in catalog_plugins(CODEX)
+        ],
+    }
+
+
+def _codex_models_tables(catalog: Catalog) -> list[str]:
+    """The Codex model table, then the derived Claude -> Codex pair table."""
+    pairs = derive_pairs(catalog, "claude", "codex")
+    efforts = catalog.policy.efforts
+    rows = ["| Claude model | " + " | ".join(efforts) + " |", "|---|" + "---|" * len(efforts)]
+    for model in catalog.models("claude"):
+        cells = [" ".join((f"`{pairs[model.key, e][0]}`", pairs[model.key, e][1])) for e in efforts]
+        rows.append(f"| `{model.key}` | " + " | ".join(cells) + " |")
+    return [vendor_table(catalog, "codex", "Codex"), "\n".join(rows)]
+
+
+# --- the targets ------------------------------------------------------------------------------
+
+COPILOT = Target(
+    "copilot",
+    "GitHub Copilot CLI",
+    f"{PORTS}/copilot/{PLUGIN_NAME}",
+    COPILOT_ROOT,
+    COPILOT_BASE,
+    ".github/plugin/marketplace.json",
+    "user-config/offload-policy.copilot.md",
+    "`explore` (built-in agent)",
+    "Delegation rules in your instruction files (copilot-instructions.md, AGENTS.md)",
+    "user-config/routing.copilot.md",
+    column="Copilot CLI",
+    agents_dir="com.github.copilot/agents",
+    agent_suffix=".agent.md",
+    source_plugins=(),
+    roles_dir="",
+    invocation_swaps=(("/agent-skills:", "/"),),  # Copilot invokes plugin skills by their bare name
+    label_swaps=(),
+    stale_tokens=("/agent-skills:",),
+    rewrites={},
+    command_extras=(),
+    agent_errors=_copilot_agent_errors,
+    manifest=_copilot_manifest,
+    command_skill=_copilot_command_skill,
+    agent_rules=_copilot_agent_rules,
+    agent_text=_copilot_agent_text,
+    catalog_data=_copilot_catalog,
+    models_tables=_copilot_models_tables,
+)
+CODEX = Target(
+    "codex",
+    "OpenAI Codex",
+    f"{PORTS}/codex/{PLUGIN_NAME}",
+    CODEX_ROOT,
+    CODEX_BASE,
+    ".agents/plugins/marketplace.json",
+    "user-config/offload-policy.codex.md",
+    "`explorer` (built-in role)",
+    "Delegation rules in AGENTS.md",
+    "user-config/routing.codex.md",
+    column="Codex",
+    agents_dir="agents",
+    agent_suffix=".toml",
+    # The Codex roles of a source plugin are generated inside the plugin, because Codex's plugin cache holds only
+    # that folder (the Claude plugin loads agents/*.md only, so these .toml files are inert for it).
+    source_plugins=(("memory", "plugins/memory"),),
+    roles_dir="codex-agents",
+    invocation_swaps=(),
+    label_swaps=tuple(
+        (f"({label})", f"({codex_label_model(tier)})") for tier, label in MODEL_LABELS.items()
+    ),
+    stale_tokens=tuple(f"({label})" for label in MODEL_LABELS.values()),
+    rewrites=CODEX_REWRITES,
+    command_extras=(("agents/openai.yaml", OPENAI_YAML),),
+    agent_errors=_codex_agent_errors,
+    manifest=_codex_manifest,
+    command_skill=_codex_command_skill,
+    agent_rules=_codex_agent_rules,
+    agent_text=_codex_agent_text,
+    catalog_data=_codex_catalog,
+    models_tables=_codex_models_tables,
+)
+TARGETS = (COPILOT, CODEX)
+
+
+def role_dirs() -> list[str]:
+    """Folders of generated roles inside source plugins."""
+    found = (f"{folder}/{t.roles_dir}" for t in TARGETS for _, folder in t.source_plugins)
+    return list(dict.fromkeys(found))
+
+
+def catalog_plugins(target: Target) -> list[tuple[str, str]]:
+    """(name, folder) of each plugin the target's catalog lists, in order."""
+    return [(PLUGIN_NAME, target.dir), *target.source_plugins]
 
 
 # --- generation -------------------------------------------------------------------------------
@@ -714,25 +913,8 @@ class Generator:
 
     def manifest(self, target: Target) -> None:
         """The plugin manifest in the tool's own format."""
-        plugin = self.src.plugin
-        if target is COPILOT:
-            data = {
-                "$schema": AGENT_PLUGIN_SCHEMA,
-                "name": PLUGIN_NAME,
-                "version": plugin["version"],
-                "description": plugin["description"],
-                "author": plugin["author"],
-                "repository": plugin["repository"],
-            }
-            self.put(f"{target.dir}/plugin.json", dumps_json(data))
-        else:
-            # No version on purpose: Codex caches an unversioned plugin under `local`, which CODEX_ROOT and the skills' printed paths rely on.
-            data = {
-                "name": PLUGIN_NAME,
-                "description": plugin["description"],
-                "skills": "./skills",
-            }
-            self.put(f"{target.dir}/.codex-plugin/plugin.json", dumps_json(data))
+        rel, data = target.manifest(self.src.plugin)
+        self.put(f"{target.dir}/{rel}", dumps_json(data))
 
     def skills(self, target: Target) -> None:
         """Copy each skill folder; only SKILL.md is transformed (references/ and scripts/ are content)."""
@@ -753,23 +935,11 @@ class Generator:
             body = self.t(doc.body, target, where, command=True)
             description = q(self.t(doc.fm["description"], target, f"{where}:description"))
             dest = f"{target.dir}/skills/{name}"
-            if target is COPILOT:
-                pairs = [
-                    ("name", q(name)),
-                    ("description", description),
-                    ("argument-hint", q(doc.fm["argument-hint"])),
-                    ("disable-model-invocation", "true"),
-                ]
-                self.put_instruction(f"{dest}/SKILL.md", f"{frontmatter(pairs)}\n{body}\n", target)
-            else:
-                pairs = [("name", q(name)), ("description", description)]
-                hint = f"Arguments hint: {doc.fm['argument-hint']}"
-                self.put_instruction(
-                    f"{dest}/SKILL.md",
-                    f"{frontmatter(pairs)}\n{hint}\n\n{body}\n",
-                    target,
-                )
-                self.put(f"{dest}/agents/openai.yaml", OPENAI_YAML)
+            self.put_instruction(
+                f"{dest}/SKILL.md", target.command_skill(doc, description, body), target
+            )
+            for rel, content in target.command_extras:
+                self.put(f"{dest}/{rel}", content)
 
     def instructions(self, doc: Doc, target: Target) -> str:
         """An agent's body, then (in this order) preloaded skills, Codex-only rules and the turn limit."""
@@ -784,14 +954,7 @@ class Generator:
             )
             base = BASE_DIR_LINE.format(root=target.root, skill=skill)
             parts.append(f"## Preloaded skill: {skill}\n\n{base}\n\n{body}")
-        if target is CODEX:
-            tools = codex_capabilities(fm)
-            parts.append(
-                f"## Tools\n\nUse only these tools: {tools}. "
-                "Claude Code enforces this list; Codex does not, so it is your rule."
-            )
-            if WRITE_TOOLS & set(as_list(fm.get("disallowedTools"))):
-                parts.append(READ_ONLY_RULE)
+        parts += target.agent_rules(fm)
         if fm.get("maxTurns"):
             parts.append(
                 f"## Turn limit\n\nStop and report what you have after {int(fm['maxTurns'])} turns. "
@@ -800,72 +963,26 @@ class Generator:
         return "\n\n".join(parts) + "\n"
 
     def agents_for(self, target: Target) -> None:
-        """One agent file per Claude agent: a Copilot .agent.md or a Codex role .toml (also for `SOURCE_PLUGINS`)."""
+        """One agent file per Claude agent (also for the target's source plugins)."""
         for doc in self.src.agents.values():
-            self.agent_file(doc, target, target.dir, f"{target.dir}/agents")
-        if target is CODEX:
-            for plugin, folder in SOURCE_PLUGINS["codex"].items():
-                for doc in self.src.source_agents[plugin].values():
-                    self.agent_file(doc, target, folder, f"{folder}/{ROLES_DIR}")
+            self.agent_file(doc, target, f"{target.dir}/{target.agents_dir}")
+        for plugin, folder in target.source_plugins:
+            for doc in self.src.source_agents[plugin].values():
+                self.agent_file(doc, target, f"{folder}/{target.roles_dir}")
 
-    def agent_file(self, doc: Doc, target: Target, folder: str, role_dir: str) -> None:
-        """One agent's file: a Copilot .agent.md under `folder`, a Codex role .toml in `role_dir`."""
-        name, fm = doc.name, doc.fm
-        description = self.t(fm["description"], target, f"agents/{name}.md:description")
+    def agent_file(self, doc: Doc, target: Target, out_dir: str) -> None:
+        """One agent's file in `out_dir`."""
+        description = self.t(doc.fm["description"], target, f"agents/{doc.name}.md:description")
         instructions = self.instructions(doc, target)
-        if target is COPILOT:
-            model = q(COPILOT_MODELS[fm["model"]])
-            pairs = [
-                ("name", q(name)),
-                ("description", q(description)),
-                ("tools", json.dumps(copilot_tools(fm))),
-                ("model", model),
-                ("reasoningEffort", q(fm["effort"])),
-                (
-                    "include-custom-instructions",
-                    "false" if is_true(fm.get("omitClaudeMd")) else "true",
-                ),
-            ]
-            dest = f"{folder}/com.github.copilot/agents/{name}.agent.md"
-            self.put_instruction(dest, f"{frontmatter(pairs)}\n{instructions}", target)
-        else:
-            model, effort = CODEX_PAIRS[fm["model"], fm["effort"]]
-            lines = [
-                f"name = {q(name)}",
-                f"description = {q(description)}",
-                f"developer_instructions = {toml_multiline(instructions)}",
-                f"model = {q(model)}",
-                f"model_reasoning_effort = {q(effort)}",
-            ]
-            if not needs_codex_shell(fm):
-                lines += ["", "[features]", "shell_tool = false"]
-            self.put_instruction(f"{role_dir}/{name}.toml", "\n".join(lines) + "\n", target)
+        text = target.agent_text(doc, description, instructions)
+        self.put_instruction(f"{out_dir}/{doc.name}{target.agent_suffix}", text, target)
 
     def catalogs(self) -> None:
-        """One marketplace file per tool: agent-skills, plus the source plugins of `SOURCE_PLUGINS`."""
+        """One marketplace file per tool: agent-skills, plus the tool's source plugins."""
         plugin = self.src.plugin
         owner = self.src.marketplace["owner"]["name"]
-        copilot = {
-            "name": MARKETPLACE,
-            "owner": {"name": owner},
-            "metadata": {"description": CATALOG_DESCRIPTION.format(label=COPILOT.label)},
-            "plugins": [
-                {
-                    "name": PLUGIN_NAME,
-                    "source": COPILOT.dir,
-                    "description": plugin["description"],
-                }
-            ],
-        }
-        codex = {
-            "name": MARKETPLACE,
-            "plugins": [
-                {"name": name, "source": {"source": "local", "path": f"./{folder}"}}
-                for name, folder in catalog_plugins(CODEX)
-            ],
-        }
-        self.put(COPILOT.catalog, dumps_json(copilot))
-        self.put(CODEX.catalog, dumps_json(codex))
+        for target in TARGETS:
+            self.put(target.catalog, dumps_json(target.catalog_data(plugin, owner)))
 
     def policies(self) -> None:
         """The offload policy with bare agent names and the tool's own name for the built-in explorer."""
@@ -943,23 +1060,18 @@ def prompt_block(readme: str, prompts: list[tuple[str, str]]) -> str | None:
     )
 
 
-VENDOR_LABELS = {"claude": "Claude", "codex": "Codex"}
+def vendor_table(catalog: Catalog, vendor: str, label: str) -> str:
+    """One vendor's models with level and relative cost."""
+    rows = [f"| {label} model | Level | Relative cost per token |", "|---|---|---|"]
+    rows += [f"| `{m.key}` | {m.level:g} | {m.cost:g} |" for m in catalog.models(vendor)]
+    return "\n".join(rows)
 
 
 def models_tables(catalog: Catalog) -> str:
-    """Per vendor model, level and relative cost; then the derived Claude -> Codex pair table."""
-    parts = []
-    for vendor, label in VENDOR_LABELS.items():
-        rows = [f"| {label} model | Level | Relative cost per token |", "|---|---|---|"]
-        rows += [f"| `{m.key}` | {m.level:g} | {m.cost:g} |" for m in catalog.models(vendor)]
-        parts.append("\n".join(rows))
-    pairs = derive_pairs(catalog, "claude", "codex")
-    efforts = catalog.policy.efforts
-    rows = ["| Claude model | " + " | ".join(efforts) + " |", "|---|" + "---|" * len(efforts)]
-    for model in catalog.models("claude"):
-        cells = [" ".join((f"`{pairs[model.key, e][0]}`", pairs[model.key, e][1])) for e in efforts]
-        rows.append(f"| `{model.key}` | " + " | ".join(cells) + " |")
-    parts.append("\n".join(rows))
+    """The Claude model table, then the tables each target adds."""
+    parts = [vendor_table(catalog, "claude", "Claude")]
+    for target in TARGETS:
+        parts += target.models_tables(catalog)
     return "\n\n".join(parts)
 
 
@@ -1055,11 +1167,9 @@ def expected_text(text: str, target: Target, agents: set[str], **kind: Unpack[Fi
         (PLUGIN_ROOT_VAR, target.root),
         (CLAUDE_PLUGINS, target.base),
     ]
-    if target is COPILOT:
-        swaps.append(("/agent-skills:", "/"))
+    swaps += target.invocation_swaps
     text = strip_markers(text)
-    if target is CODEX:
-        text = _swap_all(text, list(CODEX_REWRITES.get(kind.get("rewrites", ""), ())))
+    text = _swap_all(text, list(target.rewrites.get(kind.get("rewrites", ""), ())))
     text = _swap_all(text, swaps)
     text = _expected_agent_names(text, agents)
     if kind.get("command"):
@@ -1091,11 +1201,7 @@ def _expected_kind_swaps(target: Target, kind: FileKind) -> list[tuple[str, str]
     if kind.get("agent"):
         swaps.append((DELEGATION_RULE, target.delegation))
     swaps += [("`Explore`", target.explore), ("`AskUserQuestion`", ASK_USER_TEXT)]
-    if target is CODEX:
-        swaps += [
-            (f"({label})", f"({codex_label_model(tier)})") for tier, label in MODEL_LABELS.items()
-        ]
-    return swaps
+    return swaps + list(target.label_swaps)
 
 
 def read_generated_frontmatter(text: str) -> tuple[dict, str] | None:
@@ -1194,7 +1300,7 @@ class Verifier:
 
     def copilot_agent(self, doc: Doc) -> None:
         fm = doc.fm
-        rel = f"{COPILOT.dir}/com.github.copilot/agents/{doc.name}.agent.md"
+        rel = f"{COPILOT.dir}/{COPILOT.agents_dir}/{doc.name}{COPILOT.agent_suffix}"
         loaded = self.frontmatter(rel, COPILOT)
         if loaded is None:
             return
@@ -1235,9 +1341,9 @@ class Verifier:
         )
         self.common(check, doc, COPILOT, body)
 
-    def codex_agent(self, doc: Doc, role_dir: str = f"{CODEX.dir}/agents") -> None:
+    def codex_agent(self, doc: Doc, role_dir: str = f"{CODEX.dir}/{CODEX.agents_dir}") -> None:
         fm = doc.fm
-        rel = f"{role_dir}/{doc.name}.toml"
+        rel = f"{role_dir}/{doc.name}{CODEX.agent_suffix}"
         text = self.read(rel)
         if text is None:
             return
@@ -1428,10 +1534,11 @@ class Verifier:
             )
 
     def source_plugin_agents(self) -> None:
-        """The Codex roles generated from the agents of the `SOURCE_PLUGINS` plugins."""
+        """The Codex roles generated from the agents of Codex's source plugins."""
+        folders = dict(CODEX.source_plugins)
         for plugin, agents in self.src.source_agents.items():
             for doc in agents.values():
-                self.codex_agent(doc, f"{SOURCE_PLUGINS['codex'][plugin]}/{ROLES_DIR}")
+                self.codex_agent(doc, f"{folders[plugin]}/{CODEX.roles_dir}")
 
     def run(self) -> list[str]:
         for doc in self.src.agents.values():
