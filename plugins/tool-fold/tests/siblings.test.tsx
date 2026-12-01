@@ -49,9 +49,9 @@ const flush = async () => {
   }
 }
 
-type Holds = { plan?: Gate }
+type Holds = { plan?: Gate; secondEstimate?: Gate }
 
-/** Haiku answers the estimate with 10 min (a plan is then asked) and each plan ask with the next of `plans` (a non-string fails the call); `holds.plan` keeps the plan answers pending until the test opens its gate. */
+/** Haiku answers the estimate with 10 min (a plan is then asked) and each plan ask with the next of `plans` (a non-string fails the call); `holds.plan` keeps the plan answers pending until the test opens its gate, `holds.secondEstimate` the second run's estimate. */
 function engine(on: Parameters<TestBody>[1], plans: unknown[], minutes: string[] = ['minutos: 10'], holds: Holds = {}) {
   let spawned = 0
   const counts = { estimates: 0 }
@@ -74,6 +74,9 @@ function engine(on: Parameters<TestBody>[1], plans: unknown[], minutes: string[]
     }
     if (prompt.includes('<tareas_parecidas>')) {
       const index = counts.estimates++
+      if (index === 1) {
+        await holds.secondEstimate?.wait
+      }
       return { value: { isAnswered: true, text: minutes[index] ?? minutes[0], usage: USAGE } } as never
     }
     return { value: { isAnswered: true, text: '?', usage: USAGE } } as never
@@ -123,6 +126,22 @@ test('the sibling plan is shared while the first ask is still in flight, not onl
   await until(async () => (await titles($)).length === 2)
   expect(asks).toHaveLength(1)
   expect(await titles($)).toEqual(['Leer el issue · ~10 min', 'Leer el issue · ~10 min'])
+})
+
+test('a plan older than the prune horizon is dropped, so a sibling spawned in the window asks for its own', { timeoutMs: 30_000 }, async ($, on) => {
+  const secondEstimate = gate()
+  const { clock, asks, counts } = engine(on, [PLAN_A, PLAN_B], ['minutos: 10'], { secondEstimate })
+  await $.agent.spawn(spawn(1, 'Explore', BRIEF))
+  await until(async () => (await titles($)).length === 1)
+  await clock.advance(10_000)
+  await $.agent.spawn(spawn(2, 'Explore', BRIEF))
+  await until(() => counts.estimates === 2)
+  // Advancing 11 min resolves every poll wait on the way (about 5 s of real time, hence the longer timeout). The second run's estimate is pending while the clock passes the horizon (10 windows) after the first plan was registered.
+  await clock.advance(11 * MIN)
+  secondEstimate.open()
+  await until(async () => (await titles($)).length === 2)
+  // Within the window by spawn time, the first plan would have been reused had it not been pruned.
+  expect(asks).toHaveLength(2)
 })
 
 // Estimates of the two runs, their gap and whether the second reuses the first plan (ratio limit 2).
