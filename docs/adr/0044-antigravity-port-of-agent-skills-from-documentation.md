@@ -10,7 +10,8 @@ Status: proposed (amended after a pre-mortem, 2026-12-01) · Date: 2026-12-01 ·
   - The IDE and `agy` load the same plugin folder: `plugin.json` (only `name` required by the schema at `antigravity.google/schemas/v1/plugin.json`), `skills/<name>/SKILL.md`, `agents/<name>.md`, `rules/*.md`.
   - Install: a GitHub repository URL whose root is the plugin, or a local path (`agy plugin install <path>`); the IDE takes a copied folder in `.agents/plugins/` (project) or `~/.gemini/config/plugins/` (global). No documented subfolder URL, third-party catalog file or marketplace command.
   - Rules: every named `rules/*.md` needs YAML frontmatter (`trigger: always_on | model_decision | glob | manual`), else it is silently discarded; files over 24,000 bytes are truncated; always-on rules share a 20,000-token budget.
-  - Agents: `name`, `description` required; `tools` takes ids, and only `read_file`, `edit_file`, `write_file`, `run_command` are documented (a misspelled id "may cause the subagent process to hang"); `model` takes `inherit | flash | pro` (one page adds `flash_lite`), no Claude model per agent; pages disagree on the default of `tools`.
+  - Agents: `name`, `description` required; `tools` takes ids, and only `read_file`, `edit_file`, `write_file`, `run_command` are documented (a misspelled id "may cause the subagent process to hang"); `model` takes tiers, verbatim on `subagents.md`: "Model tier used when invoked (`inherit`, `flash`, or `pro`)" (`build-plugins` adds `flash_lite`), no Claude model per agent; pages disagree on the default of `tools`.
+  - Models (`docs/models`, re-read verbatim 2026-12-01 after the owner asked about Carbon, Hydrogen and Neon): the picker and `agy --model` name Gemini 4 Neon, Carbon, Hydrogen and Argon, Gemini 3.x Flash and Pro, Claude Sonnet 5.5 and Opus 5.5. No page lists those names as agent `model` values, and none says which model the `flash` and `pro` tiers resolve to.
   - Skills: `name`, `description`; the build-plugins page documents `disable-model-invocation: true` as "runs only via `/<name>`".
 
 ## Decision
@@ -39,7 +40,7 @@ Status: proposed (amended after a pre-mortem, 2026-12-01) · Date: 2026-12-01 ·
 ## Consequences
 
 - Antigravity users get skills, user-only commands and agents from one folder, and the offload and routing text as opt-in rule files; `memory` stays out (D2).
-- Every Antigravity cell is unverified until a tester runs it: command skills may fire on their own, rules may not reach subagents, `researcher` may lack web tools, `flash`/`pro` may not exist on a given install.
+- Every Antigravity cell is unverified until a tester runs it: command skills may fire on their own, rules may not reach subagents, `researcher` may lack web tools, `flash`/`pro` may not exist on a given install or may resolve to an older Gemini than the picker's Gemini 4 models.
 - `port.py --check` verifies that generated files hold only the fields listed here.
 
 ## Revisit if
