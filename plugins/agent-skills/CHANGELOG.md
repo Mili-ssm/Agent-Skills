@@ -4,6 +4,8 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-01
+
 ### Added
 
 - `plan-loop` skill: the Plan loop rules (implementer per task, `skeptical-reviewer` after each task commit, at most two review rounds, verdicts in the ledger, narrow closing reviews) for users who do not paste `user-config/routing.md`. It repeats that file's § Plan loop and review rules word for word; `validate.py` fails when they differ.
