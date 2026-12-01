@@ -64,7 +64,7 @@ The owner added a root `CLAUDE.md` with maintainer notes for the Claude sessions
 
 ## Review 2026-12-01
 
-Parity stage 3 ([plan](../superpowers/plans/2026-12-01-port-package.md)) split `scripts/port.py` so a third target is one module. Behavior is unchanged: every generated file, mode, `--report`, `--help` and the `--check` OK line are byte-identical.
+Parity stage 3 ([plan](../superpowers/plans/done/2026-12-01-port-package.md)) split `scripts/port.py` so a third target is one module. Behavior is unchanged: every generated file, mode, `--report`, `--help` and the `--check` OK line are byte-identical.
 
 - **Layout.** `scripts/port.py` stays the command; the code is `scripts/portkit/`. Dependency rule: `core` <- `copilot`, `codex` <- `targets` <- `generate`, `verify` <- `port.py`. Shared modules name no target; `targets.TARGETS` is the only registry; target modules import `generate`/`verify` only under `TYPE_CHECKING`. `scripts/tests/test_portkit_boundaries.py` enforces it from `TARGETS`, so a new target extends it without edits.
 - **`Target` record.** Data fields (paths, swaps, rewrites, `source_plugins`, `roles_dir`) plus function fields for builders and checks, none with defaults, so a new target decides each. It is a frozen dataclass, not a base class: Python 3.11 has no `typing.override`, and Ruff preview PLR6301 flags subclass hooks that do not use `self`.

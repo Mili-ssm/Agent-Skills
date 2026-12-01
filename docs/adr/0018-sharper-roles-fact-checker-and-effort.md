@@ -120,7 +120,7 @@ No drop: the change is kept. Auto-delegation to `pre-mortem` stays low on both s
 
 ## Review 2026-12-01, B2 B6 B7
 
-Body changes, unmeasured by eval (no offload case covers these agents), from the [prompt fixes plan](../superpowers/plans/2026-12-01-agent-skills-prompt-fixes.md):
+Body changes, unmeasured by eval (no offload case covers these agents), from the [prompt fixes plan](../superpowers/plans/done/2026-12-01-agent-skills-prompt-fixes.md):
 
 | Item | Change | Evidence | Kill criterion |
 |---|---|---|---|
