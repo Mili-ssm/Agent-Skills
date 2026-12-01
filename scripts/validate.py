@@ -592,6 +592,21 @@ def check_fragments(errors: list[str]) -> None:
     errors.extend(fragments.check(ROOT))
 
 
+def check_plan_loop_copy(errors: list[str]) -> None:
+    """ADR 0019 Review 2026-12-01: the plan-loop skill repeats routing.md's § Plan loop and review rules verbatim."""
+    routing = (ROOT / "user-config" / "routing.md").read_text(encoding="utf-8")
+    skill_md = ROOT / "plugins" / "agent-skills" / "skills" / "plan-loop" / "SKILL.md"
+    skill = skill_md.read_text(encoding="utf-8")
+    start = routing.index("### Plan loop\n")
+    loop = routing[start : routing.index("\n### ", start + 1)].split("\n", 1)[1]
+    reviews = routing[routing.index("Review brief:") : routing.index("\n### Worker reports")]
+    errors.extend(
+        f"{skill_md.relative_to(ROOT)}: differs from user-config/routing.md ({part[:40]!r}…); edit both"
+        for part in (loop.strip(), reviews.strip())
+        if part not in skill
+    )
+
+
 def check_memory_offload(errors: list[str]) -> None:
     """ADR 0030: the memory plugin's offload table, which the owner pastes into CLAUDE.md, has a row for every agent."""
     table = ROOT / "plugins" / "memory" / "user-config" / "offload-policy.md"
@@ -984,6 +999,7 @@ def main() -> int:
     check_readme_catalog(errors)
     check_public_paths(errors)
     check_fragments(errors)
+    check_plan_loop_copy(errors)
     check_versions(errors, release)
     check_codex_manifest(errors)
     check_state_table_version(errors)

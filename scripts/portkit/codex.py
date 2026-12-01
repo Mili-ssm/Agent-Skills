@@ -122,6 +122,18 @@ CODEX_REWRITES: dict[str, tuple[tuple[str, str], ...]] = {
             "also without overriding its model or effort (its TOML fixes both), which replaces",
         ),
     ),
+    # Copies routing.md's § Plan loop and review rules verbatim (validate.py checks), so the same rewrites apply.
+    "skills/plan-loop/SKILL.md": (
+        ("rules that are not in `CLAUDE.md` or `AGENTS.md`", "rules that are not in `AGENTS.md`"),
+        (
+            "dispatched with no model parameter: the agent file fixes its model,",
+            "dispatched without overriding its model or effort: the agent's TOML fixes both,",
+        ),
+        (
+            "also with no model parameter, which replaces",
+            "also without overriding its model or effort (its TOML fixes both), which replaces",
+        ),
+    ),
     "agents/check-runner.md:description": (
         (
             "in the background when the main conversation can keep working meanwhile",
