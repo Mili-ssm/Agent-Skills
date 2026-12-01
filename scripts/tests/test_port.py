@@ -349,6 +349,8 @@ def _source_text(src, key):
     if name == "user-config/routing.md":
         return src.routing
     folder, _, stem = name.partition("/")
+    if folder == "skills":
+        return src.skills[stem.split("/")[0]].text
     doc = {"agents": src.agents, "commands": src.commands}[folder][stem.removesuffix(".md")]
     return doc.fm["description"] if part else doc.body
 

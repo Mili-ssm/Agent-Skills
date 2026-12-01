@@ -56,3 +56,9 @@ Proposed with this record; the owner has not set them.
 | The main conversation overrides an agent's model, or dispatches generic subagents for a role, in 2 runs | Tighten the two "no model parameter" lines |
 | A task stalls for lack of a verdict, or findings are dropped without a ruling, in 2 runs | Switch the task reviewer to the Superpowers one on Sonnet (alternative 2) |
 | The loop cannot start on a plan (`task-brief` finds no task heading) | Use the non-loop row for that plan and record the plan shape |
+
+## Review 2026-12-01
+
+A `plan-loop` skill carries § Plan loop and the review brief, rounds and PASS paragraphs of `user-config/routing.md`, copied word for word, so users who do not paste the routing text still get the loop (owner, 2026-12-01). `validate.py` (`check_plan_loop_copy`) fails when the copies differ; edit both.
+
+The routing text does not name the skill, on purpose: a later trace or eval shows whether the skill loads on its own when a plan runs. If it does, § Plan loop leaves `routing.md` (about 2.9 KB loaded every session, backlog P5); if it rarely loads, the skill is removed instead. Its description change is measured by the `trigger/plan-loop` case plus every `neg-*` (N6) before merging to `dev`.

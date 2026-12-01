@@ -577,6 +577,7 @@ Each plugin has its own version and changelog (`plugins/<name>/CHANGELOG.md`); `
 |---|---|---|
 | `intent-elicitation` | Workflow (interactive) | Intent/requirements unclear; interviews owner, records answers |
 | `feature-briefing` | Workflow (orchestrator) | Plan a new feature: brainstorm → parallel evidence → decision → plan → pre-mortem |
+| `plan-loop` | Workflow | Execute a `### Task N` plan with this plugin's agents inside Superpowers subagent-driven-development: rounds, verdicts, closing reviews |
 | `web-research` | Workflow | Fan out cheap researchers; get cited findings |
 | `change-impact` | Workflow | Before a significant change: blast radius, migration, rollback |
 | `refactoring` | Workflow | Behavior-preserving restructuring |

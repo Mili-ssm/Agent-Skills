@@ -142,6 +142,21 @@ ANTIGRAVITY_REWRITES: dict[str, tuple[tuple[str, str], ...]] = {
             "also without a model override, which replaces",
         ),
     ),
+    # Copies routing.md's § Plan loop and review rules verbatim (validate.py checks), so the same rewrites apply.
+    "skills/plan-loop/SKILL.md": (
+        (
+            "rules that are not in `CLAUDE.md` or `AGENTS.md`",
+            "rules that are not in your rule files or `AGENTS.md`",
+        ),
+        (
+            "dispatched with no model parameter: the agent file fixes its model,",
+            "dispatched without a model override: the agent file fixes its `model` tier,",
+        ),
+        (
+            "also with no model parameter, which replaces",
+            "also without a model override, which replaces",
+        ),
+    ),
     "agents/check-runner.md:description": (
         (
             "in the background when the main conversation can keep working meanwhile",

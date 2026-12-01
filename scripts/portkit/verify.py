@@ -218,7 +218,7 @@ class Verifier:
                 check.ok(stale is None, f"still contains the Claude-only token '{stale}'")
                 continue
             check.ok(
-                text == self.want(doc.text, target, skill=doc.name),
+                text == self.want(doc.text, target, skill=doc.name, rewrites=key),
                 "is not the transformed Claude SKILL.md",
             )
             stale = stale_token(text, target)
