@@ -1,6 +1,6 @@
 # 0044 Antigravity port of agent-skills, built from documentation
 
-Status: proposed (amended after a pre-mortem, 2026-12-01) · Date: 2026-12-01 · Amends 0015, 0029
+Status: accepted (amended after a pre-mortem; accepted on merge, 2026-12-01) · Date: 2026-12-01 · Amends 0015, 0029
 
 ## Context
 
