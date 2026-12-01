@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-Status: proposed, amended after a pre-mortem (2026-12-01: A1–A12) · Date: 2026-12-01 · Branch: `feat/antigravity-agent-skills` (stacked on `feat/antigravity-port`, PR #280) · Base: `dev` once #280 merges
+Status: done 2026-12-01, not yet merged; amended after a pre-mortem (2026-12-01: A1–A12) · Date: 2026-12-01 · Branch: `feat/antigravity-agent-skills` (stacked on `feat/antigravity-port`, PR #280) · Base: `dev` once #280 merges
 
 **Goal:** generate `ports/antigravity/agent-skills/`, a plugin the Antigravity IDE and CLI load, with skills, user-only command skills and agents holding only documented fields, plus opt-in `user-config/{offload-policy,routing}.antigravity.md` rule files, all verified by `port.py --check`.
 
@@ -75,6 +75,6 @@ Status: proposed, amended after a pre-mortem (2026-12-01: A1–A12) · Date: 202
 **Files:**
 - Modify: `README.md` (install block, ports table), `docs/ports.md` (mapping, model tiers, limits, intro), `scripts/validate.py` (`PUBLIC_PATHS` gains the port path and the two `user-config/*.antigravity.md` files; the module docstring's ports line), `plugins/agent-skills/CHANGELOG.md` (`[Unreleased]`), `docs/platform-parity.md` (cells this port settles, marked unverified), `docs/superpowers/plans/2026-11-28-google-copilot-parity.md` (stage 4 boxes), `docs/backlog.md`, `docs/adr/0044-*.md` (Status accepted once the owner approves the branch), `docs/adr/0015-*.md` and `0029-*.md` (Status lines gain "Amended by 0044")
 
-- [ ] **Step 1:** README: Antigravity install (clone; `agy plugin install ./ports/antigravity/agent-skills`; IDE: copy the folder to `~/.gemini/config/plugins/agent-skills/`, the path script references assume, or to `.agents/plugins/agent-skills/`), the opt-in rule files (copy to `~/.gemini/config/rules/`), the label "built from documentation, not run" and a request to report; `docs/ports.md`: the mapping and ADR 0044 § Consequences' unverified cells; CHANGELOG line for users (new port, install, limits).
-- [ ] **Step 2: Verify:** `validate.py`, `claude plugin validate .`, `python3 scripts/port.py --check`, links resolve.
-- [ ] **Step 3: Commit** `docs: Antigravity port of agent-skills`.
+- [x] **Step 1:** README: Antigravity install (clone; `agy plugin install ./ports/antigravity/agent-skills`; IDE: copy the folder to `~/.gemini/config/plugins/agent-skills/`, the path script references assume, or to `.agents/plugins/agent-skills/`), the opt-in rule files (copy to `~/.gemini/config/rules/`), the label "built from documentation, not run" and a request to report; `docs/ports.md`: the mapping and ADR 0044 § Consequences' unverified cells; CHANGELOG line for users (new port, install, limits).
+- [x] **Step 2: Verify:** `validate.py`, `claude plugin validate .`, `python3 scripts/port.py --check`, links resolve.
+- [x] **Step 3: Commit** `docs: Antigravity port of agent-skills`.
