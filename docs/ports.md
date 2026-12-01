@@ -52,6 +52,13 @@ Copilot runs the same Claude models: model and effort pass through, and the Copi
 | `opus` | `gpt-6.2-sol` low | `gpt-6.2-sol` low | `gpt-6.2-sol` medium | `gpt-6.2-astra` low | `gpt-6.2-astra` low |
 | `fable` | `gpt-6.2-astra` low | `gpt-6.2-astra` medium | `gpt-6.2-astra` high | `gpt-6.2-astra` xhigh | `gpt-6.2-astra` xhigh |
 
+| Claude model | Antigravity `model` |
+|---|---|
+| `haiku` | `flash` |
+| `sonnet` | `inherit` |
+| `opus` | `pro` |
+| `fable` | `pro` |
+
 <!-- END generated: models -->
 
 **Semantics.** Each Claude pair maps to the allowed Codex pair with the smallest capability grade (`level` plus a step per effort) that matches or beats it, ties to the cheaper; a pair above every allowed target maps to the highest allowed one. Effort policy: `max` is never chosen as a target, and `xhigh` only on the vendor's top model. The two vendors' plans have different budgets, so cost is compared only within a vendor: each scale is relative to the cheapest model of its own vendor. Levels are owner judgments on a scale shared across vendors, fitted so that every cell an agent uses keeps its pair. Pins (`[[overrides]]` in the catalog, each with its owner ruling as `reason`) replace the derived pair of one cell; a pin with a forbidden effort or an unknown model fails to load. Agents use only `low`, `medium` and `high` (`AGENT_EFFORTS` in `scripts/validate.py`); the `xhigh` and `max` rows are kept current for when that set widens. `scripts/tests/test_models.py` pins the Codex pair of every cell an agent uses, so a catalog edit that moves one fails until that test is updated on purpose.

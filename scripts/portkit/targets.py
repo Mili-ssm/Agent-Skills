@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
+from portkit.antigravity import ANTIGRAVITY
 from portkit.codex import CODEX
 from portkit.copilot import COPILOT
 
-TARGETS = (COPILOT, CODEX)
+TARGETS = (COPILOT, CODEX, ANTIGRAVITY)
 
 
 def role_dirs() -> list[str]:
