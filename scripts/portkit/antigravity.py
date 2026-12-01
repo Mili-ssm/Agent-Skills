@@ -65,7 +65,6 @@ WEB_TOOLS = {"WebSearch", "WebFetch"}
 WRITE_TOOLS = {"Edit", "Write"}
 # The ids a generated agent may carry; a misspelled id may hang the subagent (ADR 0044).
 ANTIGRAVITY_TOOL_IDS = {"read_file", "edit_file", "write_file", "run_command", "search_web"}
-WEB_AGENT_TOOLS = {"search_web"}
 MAX_DESCRIPTION = 1024  # characters, for a skill and a command skill (ADR 0044)
 MAX_RULE_BYTES = 24_000  # Antigravity truncates a rule file past this size
 MANIFEST_KEYS = ("name", "description", "version", "author", "repository", "license")
@@ -363,10 +362,12 @@ def _check_antigravity_agent(v: Verifier, doc: Doc, folder: str) -> None:
     ids = set(tools) if isinstance(tools, list) else set()
     check.ok(
         ids <= ANTIGRAVITY_TOOL_IDS,
-        f"tools {sorted(ids - ANTIGRAVITY_TOOL_IDS)} are not documented ids",
+        f"tools {sorted(ids - ANTIGRAVITY_TOOL_IDS)} are not among the ids this port emits",
     )
     is_web = bool(WEB_TOOLS & set(agent_tools(doc.fm)))
-    check.ok((ids >= WEB_AGENT_TOOLS) == is_web, "search_web must be on web agents only")
+    has_search = "search_web" in ids
+    check.ok(has_search or not is_web, "search_web is missing on a web agent")
+    check.ok(not has_search or is_web, "search_web is present on a non-web agent")
     check.eq(
         "description",
         got.get("description"),

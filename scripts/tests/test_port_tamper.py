@@ -47,6 +47,15 @@ CODEX = "ports/codex/agent-skills"
 ANTIGRAVITY = "ports/antigravity/agent-skills"
 AG_FIXER = f"{ANTIGRAVITY}/agents/fixer.md"
 AG_RESEARCHER = f"{ANTIGRAVITY}/agents/researcher.md"
+AG_ARCHITECT = f"{ANTIGRAVITY}/agents/architect.md"
+AG_MANIFEST = f"{ANTIGRAVITY}/plugin.json"
+AG_ROUTING = "user-config/routing.antigravity.md"
+AG_READ_ONLY_RULE = (
+    "## Read-only\n\nLeave the project's files unchanged. `edit_file` and `write_file` are not "
+    "granted to you, and `run_command` must not change files either: run only commands that do "
+    "not change them (temp dirs and build caches are fine). Nothing enforces this for "
+    "`run_command`, so it is your rule."
+)
 AG_BRIEF = f"{ANTIGRAVITY}/skills/brief/SKILL.md"
 AG_SKILLS_REF = f"{ANTIGRAVITY}/skills/prompt-engineering/references/skills-and-agents.md"
 AG_OUTLINE = f"{ANTIGRAVITY}/skills/prompt-engineering/scripts/outline.py"
@@ -308,17 +317,17 @@ CASES: list[tuple[str, Callable[[Path], None], str | tuple[str, ...]]] = [
     (
         "antigravity-agent-undocumented-tool",
         sub(AG_FIXER, '"run_command"', '"run_command", "bogus_tool"'),
-        f"{AG_FIXER}: tools ['bogus_tool'] are not documented ids",
+        f"{AG_FIXER}: tools ['bogus_tool'] are not among the ids this port emits",
     ),
     (
         "antigravity-researcher-without-search-web",
         sub(AG_RESEARCHER, '"search_web"', '"run_command"'),
-        f"{AG_RESEARCHER}: tools is ['read_file', 'run_command'], expected ['read_file', 'search_web']",
+        f"{AG_RESEARCHER}: search_web is missing on a web agent",
     ),
     (
         "antigravity-search-web-on-non-web-agent",
         sub(AG_FIXER, '"edit_file"]', '"edit_file", "search_web"]'),
-        f"{AG_FIXER}: search_web must be on web agents only",
+        f"{AG_FIXER}: search_web is present on a non-web agent",
     ),
     (
         "antigravity-main-agent",
@@ -336,6 +345,57 @@ CASES: list[tuple[str, Callable[[Path], None], str | tuple[str, ...]]] = [
         f"{AG_FIXER}: frontmatter value of 'description' is not valid YAML",
     ),
     (
+        "antigravity-read-only-rule-removed",
+        sub(AG_ARCHITECT, "\n" + AG_READ_ONLY_RULE, ""),
+        f"{AG_ARCHITECT}: read-only rule is missing or present on an agent that may edit",
+    ),
+    (
+        "antigravity-read-only-rule-on-writing-agent",
+        append(AG_FIXER, "\n" + AG_READ_ONLY_RULE + "\n"),
+        f"{AG_FIXER}: read-only rule is missing or present on an agent that may edit",
+    ),
+    (
+        "antigravity-preloaded-skill-order",
+        swap_sections(
+            AG_ARCHITECT, "architecture-principles", "decision-records", "\n## Read-only"
+        ),
+        f"{AG_ARCHITECT}: preloaded skill 'decision-records' is missing or out of order",
+    ),
+    (
+        "antigravity-command-invocation-false",
+        sub(AG_BRIEF, "disable-model-invocation: true", "disable-model-invocation: false"),
+        f"{AG_BRIEF}: disable-model-invocation is False, expected True",
+    ),
+    (
+        "antigravity-manifest-name",
+        edit_json(AG_MANIFEST, lambda d: d.update(name="other")),
+        f"{AG_MANIFEST}: name is 'other', expected 'agent-skills'",
+    ),
+    (
+        "antigravity-manifest-version",
+        edit_json(AG_MANIFEST, lambda d: d.update(version="0.0.1")),
+        f"{AG_MANIFEST}: version is '0.0.1', expected",
+    ),
+    (
+        "antigravity-skill-description-too-long",
+        sub(
+            f"{ANTIGRAVITY}/skills/api-design/SKILL.md",
+            "description: ",
+            "description: " + "x" * 1100 + " ",
+        ),
+        f"{ANTIGRAVITY}/skills/api-design/SKILL.md: description is over 1024 characters",
+    ),
+    (
+        "antigravity-routing-over-size-limit",
+        append(AG_ROUTING, "x" * 24000),
+        f"{AG_ROUTING}: is ",
+    ),
+    (
+        "antigravity-source-agent-unmapped-model",
+        sub("plugins/agent-skills/agents/fixer.md", "model: sonnet", "model: mystery"),
+        "plugins/agent-skills/agents/fixer.md: model 'mystery' has no antigravity tier in shared/models.toml",
+    ),
+    (
         "antigravity-agent-stale-token",
         append(AG_FIXER, "\n${CLAUDE_PLUGIN_ROOT}\n"),
         f"{AG_FIXER}: still contains the Claude-only token '${{CLAUDE_",
@@ -343,7 +403,7 @@ CASES: list[tuple[str, Callable[[Path], None], str | tuple[str, ...]]] = [
     (
         "antigravity-reference-stale-token",
         append(AG_SKILLS_REF, "\n${CLAUDE_SKILL_DIR}\n"),
-        f"{AG_SKILLS_REF}: is not the transformed Claude file",
+        f"{AG_SKILLS_REF}: still contains the Claude-only token '${{CLAUDE_",
     ),
     (
         "antigravity-command-invocation-field",
