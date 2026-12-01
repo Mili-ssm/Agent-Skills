@@ -6,10 +6,12 @@ Built from Google's documentation, not run (ADR 0044): every field it emits is o
 from __future__ import annotations
 
 import json
+import re
 from typing import TYPE_CHECKING
 
 from validate import as_list
 
+from portkit import core
 from portkit.core import (
     CATALOG_DATA,
     PLUGIN_NAME,
@@ -19,9 +21,12 @@ from portkit.core import (
     agent_tools,
     frontmatter,
     q,
+    stale_token,
 )
 
 if TYPE_CHECKING:
+    from pathlib import Path
+
     from promptkit.models import Catalog
 
     from portkit.core import (
@@ -60,6 +65,13 @@ WEB_TOOLS = {"WebSearch", "WebFetch"}
 WRITE_TOOLS = {"Edit", "Write"}
 # The ids a generated agent may carry; a misspelled id may hang the subagent (ADR 0044).
 ANTIGRAVITY_TOOL_IDS = {"read_file", "edit_file", "write_file", "run_command", "search_web"}
+WEB_AGENT_TOOLS = {"search_web"}
+MAX_DESCRIPTION = 1024  # characters, for a skill and a command skill (ADR 0044)
+MAX_RULE_BYTES = 24_000  # Antigravity truncates a rule file past this size
+MANIFEST_KEYS = ("name", "description", "version", "author", "repository", "license")
+AGENT_KEYS = ["description", "mainAgent", "model", "name", "tools"]
+# Values a YAML reader takes as a plain scalar only when they hold none of these.
+PLAIN_UNSAFE = re.compile(r"^[\[\]{}&*!|>'\"%@`#,?-]|: | #|:$")
 # Claude model names written as "(Haiku)"; the text names the tier instead (Antigravity runs other models).
 MODEL_LABELS = {"haiku": "Haiku", "sonnet": "Sonnet", "opus": "Opus"}
 LABEL_SWAPS = (("(Haiku)", "(Flash)"), ("(Sonnet)", "(main model)"), ("(Opus)", "(Pro)"))
@@ -272,6 +284,59 @@ def _antigravity_models_tables(catalog: Catalog) -> list[str]:
     return ["\n".join(rows)]
 
 
+def _value_problem(key: str, value: str) -> str | None:
+    """Why one frontmatter value is not valid YAML, or None."""
+    if value[0] in '"[':
+        try:
+            json.loads(value)
+        except json.JSONDecodeError:
+            return f"frontmatter value of '{key}' is not valid JSON/YAML"
+    elif PLAIN_UNSAFE.search(value) and value not in {"true", "false"}:
+        return f"frontmatter value of '{key}' is not valid YAML: quote it"
+    return None
+
+
+def frontmatter_problems(text: str) -> list[str]:
+    """Why a frontmatter block is not valid YAML for the shapes this port writes (no YAML library at runtime).
+
+    A value is a JSON string, a JSON list, `true`/`false`, or a plain scalar free of `: `, ` #` and a leading
+    indicator character: the cases where a YAML reader fails or changes the value.
+    """
+    end = text.find("\n---\n", 3)
+    if not text.startswith("---\n") or end == -1:
+        return ["frontmatter missing or not closed"]
+    problems: list[str] = []
+    for line in text[4:end].splitlines():
+        key, sep, value = line.partition(": ")
+        problem = (
+            f"frontmatter line {line[:50]!r} is not `key: value`"
+            if not sep or not key or key != key.strip() or not value
+            else _value_problem(key, value)
+        )
+        if problem:
+            problems.append(problem)
+    return problems
+
+
+def _description_of(text: str) -> str | None:
+    """The `description` value of a frontmatter block, unquoted when it is a JSON string."""
+    for line in text.split("\n---\n", 1)[0].splitlines():
+        if line.startswith("description: "):
+            value = line.removeprefix("description: ")
+            try:
+                return json.loads(value) if value[:1] == '"' else value
+            except json.JSONDecodeError:
+                return value
+    return None
+
+
+def _description_length(check: Check, description: object) -> None:
+    check.ok(
+        isinstance(description, str) and len(description) <= MAX_DESCRIPTION,
+        f"description is over {MAX_DESCRIPTION} characters",
+    )
+
+
 def _check_antigravity_agent(v: Verifier, doc: Doc, folder: str) -> None:
     """The agent file carries the five documented keys, the mapped tier and tools, and the common text."""
     rel = f"{folder}/{doc.name}{ANTIGRAVITY.agent_suffix}"
@@ -279,18 +344,25 @@ def _check_antigravity_agent(v: Verifier, doc: Doc, folder: str) -> None:
     if loaded is None:
         return
     check, got, body, _text = loaded
-    check.eq(
-        "frontmatter keys", sorted(got), ["description", "mainAgent", "model", "name", "tools"]
-    )
+    check.eq("frontmatter keys", sorted(got), AGENT_KEYS)
     check.eq("name", got.get("name"), doc.name)
     check.eq("model", got.get("model"), ANTIGRAVITY_MODELS[doc.fm["model"]])
     check.eq("mainAgent", got.get("mainAgent"), False)
     check.eq("tools", got.get("tools"), antigravity_tools(doc.fm))
-    ids = set(got["tools"]) if isinstance(got.get("tools"), list) else set()
+    tools = got.get("tools")
+    ids = set(tools) if isinstance(tools, list) else set()
     check.ok(
         ids <= ANTIGRAVITY_TOOL_IDS,
         f"tools {sorted(ids - ANTIGRAVITY_TOOL_IDS)} are not documented ids",
     )
+    is_web = bool(WEB_TOOLS & set(agent_tools(doc.fm)))
+    check.ok((ids >= WEB_AGENT_TOOLS) == is_web, "search_web must be on web agents only")
+    check.eq(
+        "description",
+        got.get("description"),
+        v.want(doc.fm["description"], ANTIGRAVITY, rewrites=f"agents/{doc.name}.md:description"),
+    )
+    _description_length(check, got.get("description"))
     v.common(check, doc, ANTIGRAVITY, body)
     check.ok(
         (ANTIGRAVITY_READ_ONLY_RULE in body) == is_read_only(doc.fm),
@@ -302,6 +374,11 @@ def _check_antigravity_command(_v: Verifier, _doc: Doc, loaded: Loaded) -> None:
     check, got, _body, _text = loaded
     check.eq("frontmatter keys", sorted(got), ["description", "disable-model-invocation", "name"])
     check.eq("disable-model-invocation", got.get("disable-model-invocation"), True)
+    check.ok(
+        str(got.get("description", "")).startswith(COMMAND_PREFIX),
+        "description does not open with the user-only rule",
+    )
+    _description_length(check, got.get("description"))
 
 
 def _check_antigravity_manifest(v: Verifier, plugin: dict) -> None:
@@ -309,14 +386,49 @@ def _check_antigravity_manifest(v: Verifier, plugin: dict) -> None:
     rel = f"{ANTIGRAVITY.dir}/plugin.json"
     if (got := v.json_file(rel)) is not None:
         check = Check(v.errors, rel)
-        keys = ["name", "description", "version", "author", "repository", "license"]
-        check.eq("keys", list(got), keys)
-        for key in ("name", "description", "version", "author", "repository"):
+        check.ok(
+            set(got) <= set(MANIFEST_KEYS),
+            f"keys {sorted(set(got) - set(MANIFEST_KEYS))} are not documented",
+        )
+        check.eq("keys", list(got), list(MANIFEST_KEYS))
+        check.eq("name", got.get("name"), PLUGIN_NAME)
+        for key in ("description", "version", "author", "repository"):
             check.eq(key, got.get(key), plugin.get(key))
 
 
-def _check_antigravity_repo(_v: Verifier) -> None:
-    """Check nothing for Antigravity: it has no catalog file that another file could shadow."""
+def _check_generated_file(v: Verifier, path: Path) -> None:
+    """Valid YAML frontmatter on skills and agents, no Claude-only token in any text file."""
+    rel = path.relative_to(core.ROOT).as_posix()
+    try:
+        text = path.read_text(encoding="utf-8")
+    except UnicodeDecodeError:
+        return
+    check = Check(v.errors, rel)
+    # References are byte copies of the Claude files and still hold Claude-only text; scanned once rewritten.
+    stale = None if "/references/" in rel else stale_token(text, ANTIGRAVITY)
+    check.ok(stale is None, f"still contains the Claude-only token '{stale}'")
+    if path.suffix == ".md" and (path.name == "SKILL.md" or path.parent.name == "agents"):
+        for problem in frontmatter_problems(text):
+            check.ok(False, problem)
+    if path.name == "SKILL.md":
+        _description_length(check, _description_of(text))
+
+
+def _check_antigravity_repo(v: Verifier) -> None:
+    """No `rules/` folder, every generated text file checked, the opt-in rule files under the size limit."""
+    folder = core.ROOT / ANTIGRAVITY.dir
+    if (folder / "rules").exists():
+        v.errors.append(
+            f"{ANTIGRAVITY.dir}/rules: not allowed; rule files are opt-in (ADR 0044 § 6)"
+        )
+    for path in sorted(p for p in folder.rglob("*") if p.is_file()):
+        _check_generated_file(v, path)
+    for rel in (ANTIGRAVITY.policy, ANTIGRAVITY.routing):
+        if (path := core.ROOT / rel).is_file():
+            size = len(path.read_bytes())
+            Check(v.errors, rel).ok(
+                size <= MAX_RULE_BYTES, f"is {size} bytes, over {MAX_RULE_BYTES}"
+            )
 
 
 def _antigravity_report_cells(_src: Sources) -> tuple[str, ...]:

@@ -44,6 +44,11 @@ TEMPLATE_PATHS = (
 
 COPILOT = "ports/copilot/agent-skills"
 CODEX = "ports/codex/agent-skills"
+ANTIGRAVITY = "ports/antigravity/agent-skills"
+AG_FIXER = f"{ANTIGRAVITY}/agents/fixer.md"
+AG_RESEARCHER = f"{ANTIGRAVITY}/agents/researcher.md"
+AG_BRIEF = f"{ANTIGRAVITY}/skills/brief/SKILL.md"
+AG_OUTLINE = f"{ANTIGRAVITY}/skills/prompt-engineering/scripts/outline.py"
 COPILOT_FIXER = f"{COPILOT}/com.github.copilot/agents/fixer.agent.md"
 CODEX_FIXER = f"{CODEX}/agents/fixer.toml"
 CODEX_ARCHITECT = f"{CODEX}/agents/architect.toml"
@@ -120,6 +125,16 @@ def toggle_exec(rel: str) -> Callable[[Path], None]:
 
 def create(rel: str, text: str) -> Callable[[Path], None]:
     def tamper(root: Path) -> None:
+        (root / rel).write_text(text, encoding="utf-8")
+
+    return tamper
+
+
+def create_in(rel: str, text: str) -> Callable[[Path], None]:
+    """Like `create`, making the parent folder first."""
+
+    def tamper(root: Path) -> None:
+        (root / rel).parent.mkdir(parents=True, exist_ok=True)
         (root / rel).write_text(text, encoding="utf-8")
 
     return tamper
@@ -285,6 +300,75 @@ CASES: list[tuple[str, Callable[[Path], None], str | tuple[str, ...]]] = [
         "agent-skills:<agent> references left is ['fixer']",
     ),
     (
+        "antigravity-agent-undocumented-key",
+        sub(AG_FIXER, "mainAgent: false\n", "mainAgent: false\nbogus: 1\n"),
+        f"{AG_FIXER}: frontmatter keys is",
+    ),
+    (
+        "antigravity-agent-undocumented-tool",
+        sub(AG_FIXER, '"run_command"', '"run_command", "bogus_tool"'),
+        f"{AG_FIXER}: tools ['bogus_tool'] are not documented ids",
+    ),
+    (
+        "antigravity-researcher-without-search-web",
+        sub(AG_RESEARCHER, '"search_web"', '"run_command"'),
+        f"{AG_RESEARCHER}: tools is ['read_file', 'run_command'], expected ['read_file', 'search_web']",
+    ),
+    (
+        "antigravity-search-web-on-non-web-agent",
+        sub(AG_FIXER, '"edit_file"]', '"edit_file", "search_web"]'),
+        f"{AG_FIXER}: search_web must be on web agents only",
+    ),
+    (
+        "antigravity-main-agent",
+        sub(AG_FIXER, "mainAgent: false", "mainAgent: true"),
+        f"{AG_FIXER}: mainAgent is True, expected False",
+    ),
+    (
+        "antigravity-model-tier",
+        sub(AG_FIXER, 'model: "inherit"', 'model: "pro"'),
+        f"{AG_FIXER}: model is 'pro', expected 'inherit'",
+    ),
+    (
+        "antigravity-agent-unquoted-description",
+        sub(AG_FIXER, 'description: "', 'description: x: "'),
+        f"{AG_FIXER}: frontmatter value of 'description' is not valid YAML",
+    ),
+    (
+        "antigravity-agent-stale-token",
+        append(AG_FIXER, "\n${CLAUDE_PLUGIN_ROOT}\n"),
+        f"{AG_FIXER}: still contains the Claude-only token '${{CLAUDE_",
+    ),
+    (
+        "antigravity-command-invocation-field",
+        sub(AG_BRIEF, "disable-model-invocation: true\n", ""),
+        f"{AG_BRIEF}: frontmatter keys is",
+    ),
+    (
+        "antigravity-command-description-prefix",
+        sub(
+            AG_BRIEF,
+            "Runs only when the user types its slash command; never invoke it on your own. ",
+            "",
+        ),
+        f"{AG_BRIEF}: description does not open with the user-only rule",
+    ),
+    (
+        "antigravity-manifest-key",
+        edit_json(f"{ANTIGRAVITY}/plugin.json", lambda d: d.update(skills="./skills")),
+        f"{ANTIGRAVITY}/plugin.json: keys ['skills'] are not documented",
+    ),
+    (
+        "antigravity-routing-preamble",
+        sub("user-config/routing.antigravity.md", "trigger: always_on", "trigger: model_decision"),
+        'user-config/routing.antigravity.md: first line is "(missing preamble',
+    ),
+    (
+        "antigravity-rules-folder",
+        create_in(f"{ANTIGRAVITY}/rules/x.md", "x\n"),
+        f"{ANTIGRAVITY}/rules: not allowed",
+    ),
+    (
         "agents-md-under-ports",
         create(f"{CODEX}/AGENTS.md", "x\n"),
         "Claude Code would load this file; delete it",
@@ -329,6 +413,21 @@ DRIFT_CASES: list[tuple[str, Callable[[Path], None], str]] = [
         "drift-executable-bit",
         toggle_exec(OUTLINE),
         f"{OUTLINE}: executable bit differs",
+    ),
+    (
+        "drift-antigravity-deleted-file",
+        delete(AG_BRIEF),
+        f"{AG_BRIEF}: missing",
+    ),
+    (
+        "drift-antigravity-extra-file",
+        create(f"{ANTIGRAVITY}/skills/brief/stray.md", "x\n"),
+        f"{ANTIGRAVITY}/skills/brief/stray.md: extra file, not generated",
+    ),
+    (
+        "drift-antigravity-executable-bit",
+        toggle_exec(AG_OUTLINE),
+        f"{AG_OUTLINE}: executable bit differs",
     ),
 ]
 
