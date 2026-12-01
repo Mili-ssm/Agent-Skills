@@ -1,8 +1,8 @@
 # Agent-skills prompt fixes (2026-12-01)
 
-Status: done (2026-12-01), not yet merged · Branch: `fix/agent-skills-prompt-fixes` · Base: `dev`
+Status: done (2026-12-01), merged in #279, released in agent-skills 1.7.0 · Branch: `fix/agent-skills-prompt-fixes` · Base: `dev`
 
-Source: backlog § Plugin `agent-skills` (B1b, B2, P2) and the low rows B6–B12 and P8 of the [project review](../../studies/2026-11-24-project-review.md). Owner, 2026-12-01: fix B2, P2, B1b and the low prompt findings in one batch; `ruff.toml` `fix = true` stays out. The ~25 low findings of the 2026-11-26 prompt review were listed only in that session's report and are not recoverable; the low rows of the 2026-11-24 review stand in for them.
+Source: backlog § Plugin `agent-skills` (B1b, B2, P2) and the low rows B6–B12 and P8 of the [project review](../../../studies/2026-11-24-project-review.md). Owner, 2026-12-01: fix B2, P2, B1b and the low prompt findings in one batch; `ruff.toml` `fix = true` stays out. The ~25 low findings of the 2026-11-26 prompt review were listed only in that session's report and are not recoverable; the low rows of the 2026-11-24 review stand in for them.
 
 ## Tasks
 
