@@ -13,13 +13,13 @@ Marketplace `mili-ssm`: the `agent-skills` plugin, the `memory` plugin, two UI m
 | Git hooks, once per clone: a commit checks its staged Python files (Ruff fix and format, basedpyright), a push checks the pushed files and runs `scripts/hooks/pre-push` (validate, scripts, studies and host suites, mod tests, `claude plugin validate`; skips missing tools) | `uv tool install pre-commit && pre-commit install` (`.pre-commit-config.yaml`; it refuses while `core.hooksPath` is set: `git config --unset core.hooksPath` first); without pre-commit, push checks only: `git config core.hooksPath scripts/hooks` |
 | Opening a pull request | `gh pr create --base dev` (GitHub's default branch is `main`, which only releases may reach); a release: `gh pr create --base main --head dev` |
 | Before a release pull request (`dev` → `main`) | `python3 scripts/validate.py --release` (a changed plugin without a bump, or a tag that disagrees with its `plugin.json`, fails); fix before opening the pull request |
-| After changing agents, skills, commands, `user-config/offload-policy.md` or `user-config/routing.md` | `python3 scripts/port.py` (`--report` prints the mapping) |
+| After changing agents, skills, commands, `user-config/offload-policy.md` or `user-config/routing.md` | `python3 scripts/port.py` (`--report` prints the mapping; the code lives in `scripts/portkit/`, one module per target) |
 | After changing a mod | `claude plugin validate plugins/<mod>`, `claude plugin test plugins/<mod>`; type-check with `tsc -p plugins/<mod>` after one `claude --plugin-dir plugins/<mod>` |
 | Measuring a description or prompt change | `claude plugin eval plugins/agent-skills --ablation none --model sonnet -j 4 --runs 2 --max-cost-usd 5 --case '<glob>'` (cases from § Eval protocol; one glob per invocation, `{a,b}` is not supported); offload cases add `--scaffold --allow-tools Bash Edit Write` and a sandbox |
 
 ## Generated files: never edit by hand
 
-`ports/**`, `plugins/memory/codex-agents/**`, `.github/plugin/marketplace.json`, `.agents/plugins/marketplace.json`, `user-config/{offload-policy,routing}.{copilot,codex}.md`, `plugins/agent-skills/hooks/offload-policy.md`, the README block between the `recommended-prompt` markers, the rendered `<!-- shared:… -->` blocks in plugin files (edit the fragment, not the block), the `docs/ports.md` block between the `models` markers. Edit the Claude source, then run `scripts/port.py`.
+`ports/**`, `plugins/memory/codex-agents/**`, `.github/plugin/marketplace.json`, `.agents/plugins/marketplace.json`, `user-config/{offload-policy,routing}.{copilot,codex}.md`, `plugins/agent-skills/hooks/offload-policy.md`, the README block between the `recommended-prompt` markers, the rendered `<!-- shared:… -->` blocks in plugin files (edit the fragment, not the block), the `docs/ports.md` block between the `models` markers. Edit the Claude source, then run `scripts/port.py` (code in `scripts/portkit/`).
 
 ## Where a change goes
 

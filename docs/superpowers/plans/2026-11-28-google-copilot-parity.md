@@ -61,7 +61,7 @@ No Claude eval is needed: only `port.py` and the ports change (CLAUDE.md § Eval
 
 ### Stage 3: generator refactor (M)
 
-- [ ] `scripts/port.py` becomes a package with one module per target and no target branch outside it (audit S6); `SOURCE_PLUGINS` and `ROLES_DIR`, which know only Codex, become per-target, because stages 6 and 7 generate `memory` agents for other targets. `scripts/port.py` stays as the entry path (`validate.py` runs it by path). Check: generated files byte-identical before and after; the verifier still rejects a tampered port (rerun the tamper tests of ADR 0015 on both sides, because `--check` passing does not prove the moved verifier is as strict); `uv run --with pytest pytest scripts/tests -q` with assertions unchanged. `test_port.py` patches attributes of `port` 13 times, so its patch targets move with the code: keep that edit in its own commit.
+- [x] Done 2026-12-01 ([plan](2026-12-01-port-package.md)). `scripts/port.py` becomes a package with one module per target and no target branch outside it (audit S6); `SOURCE_PLUGINS` and `ROLES_DIR`, which know only Codex, become per-target, because stages 6 and 7 generate `memory` agents for other targets. `scripts/port.py` stays as the entry path (`validate.py` runs it by path). Check: generated files byte-identical before and after; the verifier still rejects a tampered port (rerun the tamper tests of ADR 0015 on both sides, because `--check` passing does not prove the moved verifier is as strict); `uv run --with pytest pytest scripts/tests -q` with assertions unchanged. `test_port.py` patches attributes of `port` 13 times, so its patch targets move with the code: keep that edit in its own commit.
 
 ### Stage 4: Antigravity port of `agent-skills` (M)
 

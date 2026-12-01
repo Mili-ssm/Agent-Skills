@@ -1,6 +1,6 @@
 # Parity audit: `agent-skills` and `memory` on Copilot and Google's CLIs
 
-Status: audit done, nothing built; owner rulings and open decisions in the [plan](../superpowers/plans/2026-11-28-google-copilot-parity.md) · Date: 2026-11-28
+Status: audit done, S6 built 2026-12-01 (`scripts/portkit/`), the rest not built; owner rulings and open decisions in the [plan](../superpowers/plans/2026-11-28-google-copilot-parity.md) · Date: 2026-11-28
 
 What each part of `agent-skills` and `memory` keeps, needs changed, or loses on GitHub Copilot (CLI, VS Code, cloud agent) and on Google's Antigravity CLI and Gemini CLI. It extends [platform-parity.md](../platform-parity.md) (verified 2026-11-23) with a second documentation reading and a code inventory; it does not replace it. No tool was run: vendor cells are from documentation, except the Copilot session-file schema, read from four session files on the development machine. [§ Evidence](#evidence-and-limits) says which cells were checked against page text.
 
