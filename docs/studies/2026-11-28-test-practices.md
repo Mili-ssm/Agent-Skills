@@ -1,6 +1,6 @@
 # Test practices: state of the art against this repository
 
-Date: 2026-11-28 · Plan: [2026-11-28-test-practices](../superpowers/plans/2026-11-28-test-practices.md) · Owner request 2026-11-28
+Date: 2026-11-28 · Plan: [2026-11-28-test-practices](../superpowers/plans/done/2026-11-28-test-practices.md) · Owner request 2026-11-28
 
 ## Conclusion
 
@@ -61,7 +61,7 @@ Wall time: 73 s on an idle machine (load about 2, `-n auto`, 2026-11-28), agains
 
 ## After the reorganization (2026-11-29)
 
-Measurable rows of the table above for the memory engine, after Tasks 1–23 on `feat/test-reorg` ([plan](../superpowers/plans/2026-11-28-test-reorganization.md); ADR [0040](../adr/0040-test-suites-are-managed-for-cost-and-selective-runs.md), [0041](../adr/0041-engine-tests-have-a-support-package-an-import-rule-and-in-process-launchers.md), [0042](../adr/0042-mem-stops-serving-moved-names-to-tests.md) Reviews 2026-11-29). Times: `-n auto`, load 2–5.
+Measurable rows of the table above for the memory engine, after Tasks 1–23 on `feat/test-reorg` ([plan](../superpowers/plans/done/2026-11-28-test-reorganization.md); ADR [0040](../adr/0040-test-suites-are-managed-for-cost-and-selective-runs.md), [0041](../adr/0041-engine-tests-have-a-support-package-an-import-rule-and-in-process-launchers.md), [0042](../adr/0042-mem-stops-serving-moved-names-to-tests.md) Reviews 2026-11-29). Times: `-n auto`, load 2–5.
 
 | Practice | Before | After |
 |---|---|---|

@@ -1,8 +1,8 @@
 # Test practices: study, lesson, suite reorganization
 
-Status: in progress · Date: 2026-11-28 · Owner request 2026-11-28
+Status: done 2026-11-29 (tasks 1–5; reorganization merged to `dev` in #262, on `main` since release #269) · Date: 2026-11-28 · Owner request 2026-11-28
 
-**Goal:** tests that are cheap to maintain, fast and informative to run, and that test only what earns its upkeep. The owner doubts the current suites follow good practice; figures in the [study](../../studies/2026-11-28-test-practices.md).
+**Goal:** tests that are cheap to maintain, fast and informative to run, and that test only what earns its upkeep. The owner doubts the current suites follow good practice; figures in the [study](../../../studies/2026-11-28-test-practices.md).
 
 **Owner asks:** study current best practices and standards; record a lesson (ideal against current practice) so later sessions avoid the same mistakes; then reorganize the suites: add what is missing, delete what is unnecessary, run only the tests touched code affects, good doubles, good TDD, unit tests, no duplication.
 
@@ -16,8 +16,8 @@ Status: in progress · Date: 2026-11-28 · Owner request 2026-11-28
   - [x] 3c. Proposed Testing row for the owner's `~/.claude/CLAUDE.md` Principles table; owner approves the text before the edit.
   - [x] 3d. `qa-principles` skill: add what the study shows missing (agent-skills CHANGELOG line; skill body, so no eval suite; unmeasured: read one `qa-engineer` trace on its next run).
   - [x] 3e. ADR: this repository's test conventions (layout, doubles, tiers and markers, selective runs, what not to test).
-- [x] 4. Reorganization plan (`writing-plans`), written 2026-11-28: [test reorganization](2026-11-28-test-reorganization.md), audit in [`docs/studies/2026-11-28-test-audit/`](../../studies/2026-11-28-test-audit/), ADR 0041 and 0042; pre-mortem applied; confirmed by the owner and executed (tasks 1–22 on `feat/test-reorg`). one pilot package of the memory engine first, then rollout; pre-mortem; owner confirmation before deleting tests. Check: committed plan; deletions gated on per-file test counts before and after plus a name-by-name audit (memory `m:when-an-agent-deletes-legacy-code-under-a`).
-- [x] 5. Execute the plan. Check: the plan's own checks; full suite green; timings measured before and after. Done 2026-11-29: tasks 1–23 of the reorganization plan on `feat/test-reorg` (not merged).
+- [x] 4. Reorganization plan (`writing-plans`), written 2026-11-28: [test reorganization](2026-11-28-test-reorganization.md), audit in [`docs/studies/2026-11-28-test-audit/`](../../../studies/2026-11-28-test-audit/), ADR 0041 and 0042; pre-mortem applied; confirmed by the owner and executed (tasks 1–23 on `feat/test-reorg`). one pilot package of the memory engine first, then rollout; pre-mortem; owner confirmation before deleting tests. Check: committed plan; deletions gated on per-file test counts before and after plus a name-by-name audit (memory `m:when-an-agent-deletes-legacy-code-under-a`).
+- [x] 5. Execute the plan. Check: the plan's own checks; full suite green; timings measured before and after. Done 2026-11-29: tasks 1–23 of the reorganization plan on `feat/test-reorg`, merged to `dev` in #262 the same day.
 
 ## Decisions
 
