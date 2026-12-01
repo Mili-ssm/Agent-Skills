@@ -374,7 +374,7 @@ def _codex_report_cells(src: Sources) -> tuple[str, ...]:
         "No knob for it",
         "`user-config/offload-policy.codex.md`: bare agent names, `Explore` becomes `explorer` (built-in role)",
         "`user-config/routing.codex.md` and the README block: same naming as the policy",
-        "`.codex-plugin/plugin.json` (no version, no commands); `.agents/plugins/marketplace.json`",
+        "`.codex-plugin/plugin.json` (no version, no commands); `.agents/plugins/marketplace.json` (lists agent-skills and memory)",
         "-",
     )
 

@@ -12,9 +12,8 @@ import tomllib
 from dataclasses import dataclass
 from pathlib import Path
 
-CATALOG = (
-    Path(__file__).resolve().parents[2] / "shared" / "models.toml"
-)  # repo root, whatever the cwd
+# repo root, whatever the cwd
+CATALOG = Path(__file__).resolve().parents[2] / "shared" / "models.toml"
 Pair = tuple[str, str]
 
 
@@ -72,7 +71,8 @@ def load_catalog(path: Path) -> Catalog:
         AttributeError,
         ValueError,
         tomllib.TOMLDecodeError,
-    ) as err:  # one readable line, not a bare KeyError
+    ) as err:
+        # one readable line, not a bare KeyError
         raise ValueError(f"{path}: malformed catalog ({type(err).__name__}: {err})") from err
 
 
@@ -124,9 +124,8 @@ def _check_levels(catalog: Catalog) -> None:
 def _check_overrides(catalog: Catalog) -> None:
     policy = catalog.policy
     keys = {m.key for models in catalog.by_vendor.values() for m in models}
-    for (
-        o
-    ) in catalog.overrides:  # a typo would otherwise be ignored, and a forbidden effort accepted
+    # a typo would otherwise be ignored, and a forbidden effort accepted
+    for o in catalog.overrides:
         if o.source[0] not in keys or o.source[1] not in policy.efforts:
             raise CatalogRuleError(f"override from {list(o.source)}: unknown model or effort")
         if (

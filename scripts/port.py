@@ -49,7 +49,7 @@ def report(src: Sources) -> str:
             "-",
         ),
         ("Agents: tools", "-"),
-        (f"Agents: `skills:` ({preload})", "Skills are not preloaded"),
+        (f"Agents: `skills:` ({preload})", "Preloads are inlined as text, not loaded as skills"),
         (f"Agents: `maxTurns` ({turns})", "Not enforced"),
         (f"Agents: `omitClaudeMd` ({omit})", "-"),
         (
@@ -57,7 +57,7 @@ def report(src: Sources) -> str:
             "The built-in explorers keep their own model (the Haiku override is Claude-only)",
         ),
         ("Routing table, recommended prompt", "Superpowers skill names are the same in every tool"),
-        ("Manifest, catalog", "Only agent-skills is listed"),
+        ("Manifest, catalog", "-"),
         ("Mods, evals", "Not ported (Claude-only)"),
     ]
     columns = [t.report_cells(src) for t in TARGETS]
