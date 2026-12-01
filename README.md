@@ -103,6 +103,15 @@ mkdir -p ~/.claude/agents && cp user-agents/Explore.md ~/.claude/agents/
 
 The cloud script turns the table hook off (`offload_policy: false`; `AGENT_SKILLS_OFFLOAD_HOOK=1` keeps it on), because the owner's account preferences already carry the table. It can also write the table for you: with `AGENT_SKILLS_OFFLOAD_POLICY=1` it writes it between two marker comments in `~/.claude/CLAUDE.md` and replaces that block on every run, so updates apply. It is off by default because account-level preferences may already carry the table, and a second copy costs context twice.
 
+## Optional search tools (ADR 0024)
+
+Some agents use two search tools when the machine has them and fall back to Grep, Glob and `grep` otherwise, so nothing breaks without them. The Copilot and Codex ports drop the `fff` tools.
+
+| Tool | Used by | What the agents gain | Install for Claude Code |
+|---|---|---|---|
+| `fff` MCP server ([dmtrKovalenko/fff](https://github.com/dmtrKovalenko/fff)) | `architect`, `check-runner`, `consistency-auditor`, `doc-curator`, `fact-checker`, `security-reviewer`, `skeptical-reviewer`, `summarizer`, the `Explore` override | Ranked file and content search that still finds a misspelled name (`mcp__fff__grep`, `find_files`, `multi_grep`) | Install its `fff-mcp` binary, then `claude mcp add fff -- fff-mcp` |
+| [`ast-grep`](https://ast-grep.github.io) | `architect`, `fixer`, `implementer`, `security-reviewer` | Search by code structure (`ast-grep run -p '<pattern>' -l <lang>`) | Its package; agents call `ast-grep`, never the alias `sg`, a different command on some Linux systems |
+
 ## Recommended prompt
 
 Paste the block for your tool into your `CLAUDE.md`, `AGENTS.md` or Copilot instructions (Claude Code users may leave out the "Offload policy" section and let the hook load it, but must paste the routing text, ADR 0032): it holds the offload table and the routing table (which skill, agent or command for which need). Sources: [`offload-policy.md`](user-config/offload-policy.md), [`routing.md`](user-config/routing.md).
@@ -153,7 +162,7 @@ Before you reply: if the project changed since `skeptical-reviewer` last ran, ot
 
 ## Routing: which skill, agent or command for which need
 
-Use skills and agents on your own initiative: the owner rarely names one. When a row below matches the work in front of you, load the skill or dispatch the agent, and say in one line, the first time in a task, which one and why. Skip the knowledge skills and the specialists for a question you can answer from what you have read and for an edit under ~20 lines that touches no contract, schema or input handling. The offload policy and the review rows below keep their own triggers, and a row's own condition still applies. This table and the offload policy decide who does the work; a skill of the [Superpowers](https://github.com/obra/superpowers) plugin loads when a row names it. The owner's manual entries to the same skills and agents (slash commands in Claude Code) never auto-trigger, and you cannot run them.
+Use skills and agents on your own initiative: the owner rarely names one. When a row below matches the work in front of you, load the skill or dispatch the agent, and say in one line, the first time in a task, which one and why. Skip the knowledge skills and the specialists for a question you can answer from what you have read and for an edit under ~20 lines that touches no contract, schema or input handling. The offload policy and the review rows below keep their own triggers, and a row's own condition still applies. This table and the offload policy decide who does the work; a skill of the [Superpowers](https://github.com/obra/superpowers) plugin loads when a row names it. The owner's manual entries to the same skills and agents (slash commands in Claude Code) never auto-trigger, and you cannot run them. The routes assume this plugin (agent-skills) and Superpowers: check the session's skill and agent lists first, and say when a route is missing instead of improvising its method.
 
 | Need | Use |
 |---|---|
@@ -166,6 +175,14 @@ Use skills and agents on your own initiative: the owner rarely names one. When a
 | A specialist question: an assessment that needs a fresh context, where a skill is for work you do yourself | The agent whose description matches: `agent-skills:architect` (the structure of a codebase, design or plan), `agent-skills:security-reviewer`, `agent-skills:performance-analyst` (something slow, or an optimization to verify), `agent-skills:qa-engineer` (test strategy or coverage gaps), `agent-skills:doc-curator` (a docs audit), `agent-skills:ux-reviewer` (how a UI looks and reads), `agent-skills:fact-checker` (a text against the sources it cites), `agent-skills:prompt-engineer` (a changed prompt, skill, agent definition or CLAUDE.md, even one file; or a trace). `agent-skills:architect` and `agent-skills:security-reviewer` cost the most: use them for work that spans several modules, or for a design, plan or security surface under review. `agent-skills:doc-curator`, `agent-skills:qa-engineer` and `agent-skills:performance-analyst` run in their read-only mode unless the owner asked for the edit (`apply`, `write`, `optimize`). Relay every finding of an agent in this row, dropping none, in the owner's reply format, then list the decisions it leaves to the owner |
 | Full project assessment, when the owner asks to assess the whole project | `agent-skills:architect`, `agent-skills:qa-engineer`, `agent-skills:security-reviewer` and `agent-skills:doc-curator` in parallel |
 | Facts from outside the repository | `web-research` skill |
+
+### Plans that survive the context
+
+A plan kept only in the conversation is lost on compaction and the owner cannot see where you are, so:
+
+- Before the first edit of a plan with more than ~3 tasks, or one you will carry out across several `agent-skills:implementer` dispatches, write it to a file and name its path: reuse the file `writing-plans` saves, or write one `- [ ]` outcome per task with its check. For plans the Plan loop will run, keep `### Task N` headings in English, because its `task-brief` script matches them.
+- After a task's check passes and before the next starts, tick it in the plan file, so a resumed session sees what is done.
+- After a compaction or a long pause, find the plan file, check it against `git log` and the checks, correct it, then continue.
 
 ### Plan loop
 
@@ -189,6 +206,12 @@ The Superpowers `subagent-driven-development` skill supplies the loop: the order
 Review brief: what changed as paths, a staged diff or a commit range, the intent in one line, rules that are not in `CLAUDE.md` or `AGENTS.md`, what is already verified, the round number and the findings already rejected. Stop after round 2: the offload rules to re-run the reviewer after fixing and before replying add no third round, so confirm the last fixes with `agent-skills:check-runner` and your own reading.
 
 A PASS from `agent-skills:check-runner` is evidence when its report names the command and the result; read its `Not run:` line. Before a commit you make yourself, a push or a pull request, rerun yourself the single command that proves the acceptance criterion (the task's named test, or the build) and keep only its summary line.
+
+### Worker reports and models
+
+- Verify against its source a worker's number, quote or refutation before you act on it, because cheap workers summarize and paraphrase; a `agent-skills:check-runner` PASS that names its command and result is already evidence (§ Reviews and proof of done).
+- When a worker returns a gap, settle it here or ask the owner, then brief again.
+- When you dispatch a built-in or general-purpose worker (this plugin's agents fix their own model, so pass none for them): cheap tier (Haiku) to read, run checks and search; mid tier (Sonnet) to write code and for reviews that need judgment; top tier (Opus) for architecture, security, pre-mortems and hard interacting constraints. A model the owner sets wins.
 ````
 
 </details>
@@ -237,7 +260,7 @@ Before you reply: if the project changed since `skeptical-reviewer` last ran, ot
 
 ## Routing: which skill, agent or command for which need
 
-Use skills and agents on your own initiative: the owner rarely names one. When a row below matches the work in front of you, load the skill or dispatch the agent, and say in one line, the first time in a task, which one and why. Skip the knowledge skills and the specialists for a question you can answer from what you have read and for an edit under ~20 lines that touches no contract, schema or input handling. The offload policy and the review rows below keep their own triggers, and a row's own condition still applies. This table and the offload policy decide who does the work; a skill of the [Superpowers](https://github.com/obra/superpowers) plugin loads when a row names it. The owner's manual entries to the same skills and agents (slash commands in Claude Code) never auto-trigger, and you cannot run them.
+Use skills and agents on your own initiative: the owner rarely names one. When a row below matches the work in front of you, load the skill or dispatch the agent, and say in one line, the first time in a task, which one and why. Skip the knowledge skills and the specialists for a question you can answer from what you have read and for an edit under ~20 lines that touches no contract, schema or input handling. The offload policy and the review rows below keep their own triggers, and a row's own condition still applies. This table and the offload policy decide who does the work; a skill of the [Superpowers](https://github.com/obra/superpowers) plugin loads when a row names it. The owner's manual entries to the same skills and agents (slash commands in Claude Code) never auto-trigger, and you cannot run them. The routes assume this plugin (agent-skills) and Superpowers: check the session's skill and agent lists first, and say when a route is missing instead of improvising its method.
 
 | Need | Use |
 |---|---|
@@ -250,6 +273,14 @@ Use skills and agents on your own initiative: the owner rarely names one. When a
 | A specialist question: an assessment that needs a fresh context, where a skill is for work you do yourself | The agent whose description matches: `architect` (the structure of a codebase, design or plan), `security-reviewer`, `performance-analyst` (something slow, or an optimization to verify), `qa-engineer` (test strategy or coverage gaps), `doc-curator` (a docs audit), `ux-reviewer` (how a UI looks and reads), `fact-checker` (a text against the sources it cites), `prompt-engineer` (a changed prompt, skill, agent definition or CLAUDE.md, even one file; or a trace). `architect` and `security-reviewer` cost the most: use them for work that spans several modules, or for a design, plan or security surface under review. `doc-curator`, `qa-engineer` and `performance-analyst` run in their read-only mode unless the owner asked for the edit (`apply`, `write`, `optimize`). Relay every finding of an agent in this row, dropping none, in the owner's reply format, then list the decisions it leaves to the owner |
 | Full project assessment, when the owner asks to assess the whole project | `architect`, `qa-engineer`, `security-reviewer` and `doc-curator` in parallel |
 | Facts from outside the repository | `web-research` skill |
+
+### Plans that survive the context
+
+A plan kept only in the conversation is lost on compaction and the owner cannot see where you are, so:
+
+- Before the first edit of a plan with more than ~3 tasks, or one you will carry out across several `implementer` dispatches, write it to a file and name its path: reuse the file `writing-plans` saves, or write one `- [ ]` outcome per task with its check. For plans the Plan loop will run, keep `### Task N` headings in English, because its `task-brief` script matches them.
+- After a task's check passes and before the next starts, tick it in the plan file, so a resumed session sees what is done.
+- After a compaction or a long pause, find the plan file, check it against `git log` and the checks, correct it, then continue.
 
 ### Plan loop
 
@@ -273,6 +304,12 @@ The Superpowers `subagent-driven-development` skill supplies the loop: the order
 Review brief: what changed as paths, a staged diff or a commit range, the intent in one line, rules that are not in `CLAUDE.md` or `AGENTS.md`, what is already verified, the round number and the findings already rejected. Stop after round 2: the offload rules to re-run the reviewer after fixing and before replying add no third round, so confirm the last fixes with `check-runner` and your own reading.
 
 A PASS from `check-runner` is evidence when its report names the command and the result; read its `Not run:` line. Before a commit you make yourself, a push or a pull request, rerun yourself the single command that proves the acceptance criterion (the task's named test, or the build) and keep only its summary line.
+
+### Worker reports and models
+
+- Verify against its source a worker's number, quote or refutation before you act on it, because cheap workers summarize and paraphrase; a `check-runner` PASS that names its command and result is already evidence (§ Reviews and proof of done).
+- When a worker returns a gap, settle it here or ask the owner, then brief again.
+- When you dispatch a built-in or general-purpose worker (this plugin's agents fix their own model, so pass none for them): cheap tier (Haiku) to read, run checks and search; mid tier (Sonnet) to write code and for reviews that need judgment; top tier (Opus) for architecture, security, pre-mortems and hard interacting constraints. A model the owner sets wins.
 ````
 
 </details>
@@ -321,7 +358,7 @@ Before you reply: if the project changed since `skeptical-reviewer` last ran, ot
 
 ## Routing: which skill, agent or command for which need
 
-Use skills and agents on your own initiative: the owner rarely names one. When a row below matches the work in front of you, load the skill or dispatch the agent, and say in one line, the first time in a task, which one and why. Skip the knowledge skills and the specialists for a question you can answer from what you have read and for an edit under ~20 lines that touches no contract, schema or input handling. The offload policy and the review rows below keep their own triggers, and a row's own condition still applies. This table and the offload policy decide who does the work; a skill of the [Superpowers](https://github.com/obra/superpowers) plugin loads when a row names it. The owner's manual skill mentions (`$name`) never auto-trigger, and you cannot run them.
+Use skills and agents on your own initiative: the owner rarely names one. When a row below matches the work in front of you, load the skill or dispatch the agent, and say in one line, the first time in a task, which one and why. Skip the knowledge skills and the specialists for a question you can answer from what you have read and for an edit under ~20 lines that touches no contract, schema or input handling. The offload policy and the review rows below keep their own triggers, and a row's own condition still applies. This table and the offload policy decide who does the work; a skill of the [Superpowers](https://github.com/obra/superpowers) plugin loads when a row names it. The owner's manual skill mentions (`$name`) never auto-trigger, and you cannot run them. The routes assume this plugin (agent-skills) and Superpowers: check the session's skill and agent lists first, and say when a route is missing instead of improvising its method.
 
 | Need | Use |
 |---|---|
@@ -334,6 +371,14 @@ Use skills and agents on your own initiative: the owner rarely names one. When a
 | A specialist question: an assessment that needs a fresh context, where a skill is for work you do yourself | The agent whose description matches: `architect` (the structure of a codebase, design or plan), `security-reviewer`, `performance-analyst` (something slow, or an optimization to verify), `qa-engineer` (test strategy or coverage gaps), `doc-curator` (a docs audit), `ux-reviewer` (how a UI looks and reads), `fact-checker` (a text against the sources it cites), `prompt-engineer` (a changed prompt, skill, agent definition or AGENTS.md, even one file; or a trace). `architect` and `security-reviewer` cost the most: use them for work that spans several modules, or for a design, plan or security surface under review. `doc-curator`, `qa-engineer` and `performance-analyst` run in their read-only mode unless the owner asked for the edit (`apply`, `write`, `optimize`). Relay every finding of an agent in this row, dropping none, in the owner's reply format, then list the decisions it leaves to the owner |
 | Full project assessment, when the owner asks to assess the whole project | `architect`, `qa-engineer`, `security-reviewer` and `doc-curator` in parallel |
 | Facts from outside the repository | `web-research` skill |
+
+### Plans that survive the context
+
+A plan kept only in the conversation is lost on compaction and the owner cannot see where you are, so:
+
+- Before the first edit of a plan with more than ~3 tasks, or one you will carry out across several `implementer` dispatches, write it to a file and name its path: reuse the file `writing-plans` saves, or write one `- [ ]` outcome per task with its check. For plans the Plan loop will run, keep `### Task N` headings in English, because its `task-brief` script matches them.
+- After a task's check passes and before the next starts, tick it in the plan file, so a resumed session sees what is done.
+- After a compaction or a long pause, find the plan file, check it against `git log` and the checks, correct it, then continue.
 
 ### Plan loop
 
@@ -357,6 +402,12 @@ The Superpowers `subagent-driven-development` skill supplies the loop: the order
 Review brief: what changed as paths, a staged diff or a commit range, the intent in one line, rules that are not in `AGENTS.md`, what is already verified, the round number and the findings already rejected. Stop after round 2: the offload rules to re-run the reviewer after fixing and before replying add no third round, so confirm the last fixes with `check-runner` and your own reading.
 
 A PASS from `check-runner` is evidence when its report names the command and the result; read its `Not run:` line. Before a commit you make yourself, a push or a pull request, rerun yourself the single command that proves the acceptance criterion (the task's named test, or the build) and keep only its summary line.
+
+### Worker reports and models
+
+- Verify against its source a worker's number, quote or refutation before you act on it, because cheap workers summarize and paraphrase; a `check-runner` PASS that names its command and result is already evidence (§ Reviews and proof of done).
+- When a worker returns a gap, settle it here or ask the owner, then brief again.
+- When you dispatch a built-in or general-purpose worker (this plugin's agents fix their own model, so pass none for them): cheap tier (gpt-6-luna) to read, run checks and search; mid tier (gpt-6.1-terra) to write code and for reviews that need judgment; top tier (gpt-6.2-sol) for architecture, security, pre-mortems and hard interacting constraints. A model the owner sets wins.
 ````
 
 </details>
@@ -405,7 +456,7 @@ Before you reply: if the project changed since `skeptical-reviewer` last ran, ot
 
 ## Routing: which skill, agent or command for which need
 
-Use skills and agents on your own initiative: the owner rarely names one. When a row below matches the work in front of you, load the skill or dispatch the agent, and say in one line, the first time in a task, which one and why. Skip the knowledge skills and the specialists for a question you can answer from what you have read and for an edit under ~20 lines that touches no contract, schema or input handling. The offload policy and the review rows below keep their own triggers, and a row's own condition still applies. This table and the offload policy decide who does the work; a skill of the [Superpowers](https://github.com/obra/superpowers) plugin loads when a row names it. The owner's manual entries to the same skills and agents (slash commands) never auto-trigger, and you cannot run them.
+Use skills and agents on your own initiative: the owner rarely names one. When a row below matches the work in front of you, load the skill or dispatch the agent, and say in one line, the first time in a task, which one and why. Skip the knowledge skills and the specialists for a question you can answer from what you have read and for an edit under ~20 lines that touches no contract, schema or input handling. The offload policy and the review rows below keep their own triggers, and a row's own condition still applies. This table and the offload policy decide who does the work; a skill of the [Superpowers](https://github.com/obra/superpowers) plugin loads when a row names it. The owner's manual entries to the same skills and agents (slash commands) never auto-trigger, and you cannot run them. The routes assume this plugin (agent-skills) and Superpowers: check the session's skill and agent lists first, and say when a route is missing instead of improvising its method.
 
 | Need | Use |
 |---|---|
@@ -418,6 +469,14 @@ Use skills and agents on your own initiative: the owner rarely names one. When a
 | A specialist question: an assessment that needs a fresh context, where a skill is for work you do yourself | The agent whose description matches: `architect` (the structure of a codebase, design or plan), `security-reviewer`, `performance-analyst` (something slow, or an optimization to verify), `qa-engineer` (test strategy or coverage gaps), `doc-curator` (a docs audit), `ux-reviewer` (how a UI looks and reads), `fact-checker` (a text against the sources it cites), `prompt-engineer` (a changed prompt, skill, agent definition or rule file, even one file; or a trace). `architect` and `security-reviewer` cost the most: use them for work that spans several modules, or for a design, plan or security surface under review. `doc-curator`, `qa-engineer` and `performance-analyst` run in their read-only mode unless the owner asked for the edit (`apply`, `write`, `optimize`). Relay every finding of an agent in this row, dropping none, in the owner's reply format, then list the decisions it leaves to the owner |
 | Full project assessment, when the owner asks to assess the whole project | `architect`, `qa-engineer`, `security-reviewer` and `doc-curator` in parallel |
 | Facts from outside the repository | `web-research` skill |
+
+### Plans that survive the context
+
+A plan kept only in the conversation is lost on compaction and the owner cannot see where you are, so:
+
+- Before the first edit of a plan with more than ~3 tasks, or one you will carry out across several `implementer` dispatches, write it to a file and name its path: reuse the file `writing-plans` saves, or write one `- [ ]` outcome per task with its check. For plans the Plan loop will run, keep `### Task N` headings in English, because its `task-brief` script matches them.
+- After a task's check passes and before the next starts, tick it in the plan file, so a resumed session sees what is done.
+- After a compaction or a long pause, find the plan file, check it against `git log` and the checks, correct it, then continue.
 
 ### Plan loop
 
@@ -441,6 +500,12 @@ The Superpowers `subagent-driven-development` skill supplies the loop: the order
 Review brief: what changed as paths, a staged diff or a commit range, the intent in one line, rules that are not in your rule files or `AGENTS.md`, what is already verified, the round number and the findings already rejected. Stop after round 2: the offload rules to re-run the reviewer after fixing and before replying add no third round, so confirm the last fixes with `check-runner` and your own reading.
 
 A PASS from `check-runner` is evidence when its report names the command and the result; read its `Not run:` line. Before a commit you make yourself, a push or a pull request, rerun yourself the single command that proves the acceptance criterion (the task's named test, or the build) and keep only its summary line.
+
+### Worker reports and models
+
+- Verify against its source a worker's number, quote or refutation before you act on it, because cheap workers summarize and paraphrase; a `check-runner` PASS that names its command and result is already evidence (§ Reviews and proof of done).
+- When a worker returns a gap, settle it here or ask the owner, then brief again.
+- When you dispatch a built-in or general-purpose worker (this plugin's agents fix their own model, so pass none for them): cheap tier (Flash) to read, run checks and search; mid tier (main model) to write code and for reviews that need judgment; top tier (Pro) for architecture, security, pre-mortems and hard interacting constraints. A model the owner sets wins.
 ````
 
 </details>
