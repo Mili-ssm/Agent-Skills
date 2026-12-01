@@ -21,7 +21,7 @@ Status: proposed, amended after a pre-mortem (2026-12-01: A1–A11) · Date: 202
 - Python floor 3.11: no `typing.override`, no `type X = ...` statements and no `TypeAlias` (Ruff targets 3.12 and suggests `type`, a SyntaxError on 3.11): write plain assignments. Tasks 4 and 5 also run `uvx python@3.11 scripts/port.py --check`.
 - The repo paths the tests patch (`ROOT`, `PLUGIN`, `CLAUDE_MARKETPLACE`, `POLICY`, `ROUTING`, `README`, `PORTS_DOC`) are defined only in `portkit/core.py` and read everywhere as `core.NAME` at call time; nothing does `from portkit.core import <one of them>` and `port.py` re-exports none, so one `monkeypatch.setattr(core, ...)` reaches every reader and a stale `port.ROOT` patch fails loudly instead of writing into the real plugin.
 - Generated output must not move: no changes under `ports/` or `user-config/`; under `plugins/` only `plugins/memory/tests/models/test_runner_models.py` (Task 4, imports only).
-- Baselines live in `${XDG_CACHE_HOME:-$HOME/.cache}/agent-skills-tmp/port-baselines/<task-1-sha>/` (not the session scratchpad, not `/tmp`), and Task 1's commit SHA is written in this plan when it lands, so any task can rebuild them from `git archive <sha>`.
+- Baselines live in `${XDG_CACHE_HOME:-$HOME/.cache}/agent-skills-tmp/port-baselines/<task-1-sha>/` (not the session scratchpad, not `/tmp`), and Task 1's commit SHA is written in this plan when it lands, so any task can rebuild them from `git archive <sha>`. Task 1 SHA: `1c7383ff`.
 
 ## Review Focus
 
