@@ -69,6 +69,25 @@ Then add the prompt from [Recommended prompt](#recommended-prompt) (its OpenAI C
 
 </details>
 
+<details>
+<summary>Google Antigravity (IDE and CLI) — built from documentation, not run</summary>
+
+Nobody has run this port in Antigravity; it follows Google's published plugin pages (ADR 0044). Please [open an issue](https://github.com/Mili-ssm/Agent-Skills/issues) with what worked or broke.
+
+```bash
+git clone https://github.com/Mili-ssm/Agent-Skills && cd Agent-Skills
+```
+
+```bash
+agy plugin install ./ports/antigravity/agent-skills
+```
+
+IDE: copy the folder `ports/antigravity/agent-skills` to `~/.gemini/config/plugins/agent-skills/` (global; the agents' script paths assume this location) or to `.agents/plugins/agent-skills/` (one project; script paths in agents then need editing).
+
+Optional, opt-in: for the offload table and the routing text, copy [`offload-policy.antigravity.md`](user-config/offload-policy.antigravity.md) and [`routing.antigravity.md`](user-config/routing.antigravity.md) to `~/.gemini/config/rules/` (they carry the `trigger: always_on` frontmatter Antigravity requires). Nothing loads them by default. Limits and unverified cells: [docs/ports.md](docs/ports.md).
+
+</details>
+
 ## Offload setup (ADR 0010)
 
 The cloud script does this; locally run it once:
@@ -428,9 +447,9 @@ A PASS from `check-runner` is evidence when its report names the command and the
 
 <!-- END generated: recommended-prompt -->
 
-## Other tools (Copilot, Codex)
+## Other tools (Copilot, Codex, Antigravity)
 
-`agent-skills` also installs in GitHub Copilot CLI and OpenAI Codex from generated copies under `ports/`; the mods stay Claude-only. Install steps are in [Install](#install); what maps to what and the limits: [docs/ports.md](docs/ports.md) (ADR 0015).
+`agent-skills` also installs in GitHub Copilot CLI, OpenAI Codex and Google Antigravity from generated copies under `ports/`; the mods stay Claude-only. Install steps are in [Install](#install); what maps to what and the limits: [docs/ports.md](docs/ports.md) (ADR 0015, 0044).
 
 ## Update
 
@@ -443,6 +462,7 @@ Each plugin has its own version and changelog (`plugins/<name>/CHANGELOG.md`); `
 | Manual (session) | `/plugin` → Marketplaces → `mili-ssm` → Update marketplace (refreshes and updates) |
 | Copilot CLI | `copilot plugin marketplace update mili-ssm && copilot plugin update agent-skills@mili-ssm` |
 | Codex | `codex plugin marketplace upgrade mili-ssm`, then copy the role files again ([Install](#install)) |
+| Antigravity | `git pull`, then `agy plugin install ./ports/antigravity/agent-skills` again (IDE: copy the folder again) |
 
 ## Catalog
 
@@ -546,7 +566,7 @@ finishing-a-branch ◄── narrow skeptical-reviewer reviews ◄── subagen
 | Git hooks, once per clone: a commit lints, formats and type-checks its staged Python files; a push checks the pushed files and runs validate, the test suite and `claude plugin validate` (skips tools that are missing) | `uv tool install pre-commit && pre-commit install`; push checks only, without pre-commit: `git config core.hooksPath scripts/hooks` |
 | Run the script tests | `uv run --with pytest pytest scripts/tests -q` |
 | Lint and type-check the Python files your branch touched (each must be fully clean; [ADR 0031](docs/adr/0031-a-touched-python-file-passes-ruff-and-basedpyright.md)) | `pre-commit run --from-ref origin/dev --to-ref HEAD` |
-| Regenerate the Copilot and Codex ports after changing agents, skills, commands or the offload policy | `python3 scripts/port.py` (`--check` verifies, `--report` prints the mapping) |
+| Regenerate the Copilot, Codex and Antigravity ports after changing agents, skills, commands or the offload policy | `python3 scripts/port.py` (`--check` verifies, `--report` prints the mapping) |
 | Measure a description or prompt change before merging | `claude plugin eval plugins/agent-skills --ablation none --model sonnet -j 4 --runs 2 --max-cost-usd 5 --case '<glob>'`; which cases and when to rerun: [`CLAUDE.md` § Eval protocol](CLAUDE.md#eval-protocol-adr-0007-review-2026-10-30) |
 | Validate and test a mod | `claude plugin validate plugins/<mod>` and `claude plugin test plugins/<mod>`; UI tests mount on every surface the site is raised on: `ToolUse` and the status line everywhere, `AbovePrompt` on terminal and desktop only (not VS Code) |
 | Type-check a mod | `claude --plugin-dir plugins/<mod>` once (lays its types and tsconfig, git-ignored), then `tsc -p plugins/<mod>` |

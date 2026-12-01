@@ -1,6 +1,6 @@
 # 0029 Shared prompt text from fragments, Codex mapping from a model catalog, a tested commit gate
 
-Status: accepted · Date: 2026-11-25 · Amends 0015 · Amended by 0031
+Status: accepted · Date: 2026-11-25 · Amends 0015 · Amended by 0031 · Amended by 0044
 
 ## Context
 

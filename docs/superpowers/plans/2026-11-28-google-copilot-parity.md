@@ -1,6 +1,6 @@
 # Parity plan: `agent-skills` and `memory` on Copilot and Antigravity
 
-Status: in progress (stage 3) since 2026-12-01; owner rulings of 2026-11-28 on D1, D2, D5 and D6, of 2026-12-01 on D4 and D1 (Antigravity IDE added); D3 open; amended once after a pre-mortem (2026-11-28) · Date: 2026-11-28 · Evidence: [parity audit](../../studies/2026-11-28-google-copilot-parity-audit.md)
+Status: in progress (stages 3 and 4 done on branch, 2026-12-01); owner rulings of 2026-11-28 on D1, D2, D5 and D6, of 2026-12-01 on D4 and D1 (Antigravity IDE added); D3 open; amended once after a pre-mortem (2026-11-28) · Date: 2026-11-28 · Evidence: [parity audit](../../studies/2026-11-28-google-copilot-parity-audit.md)
 
 Goal: a user of GitHub Copilot CLI or Google Antigravity CLI installs `agent-skills` and `memory` from this marketplace and gets every feature the audit rates 1:1 or adaptable, with each loss stated in the README. Features rated not adaptable (compaction handoff, compaction log, mods) are out of scope.
 
@@ -65,9 +65,9 @@ No Claude eval is needed: only `port.py` and the ports change (CLAUDE.md § Eval
 
 ### Stage 4: Antigravity port of `agent-skills` (M)
 
-- [ ] ADR: third target, amending 0015 and 0029; the model tier map and its losses (no effort, no turn limit, two tiers).
-- [ ] Google vendor in `shared/models.toml`; generated `ports/antigravity/agent-skills/` with skills, commands as skills, agents, and the offload and routing text as opt-in rule files (ADR 0044, amended 2026-12-01: plugin rules would force Claude-specific routing into every session). Task plan: [2026-12-01-antigravity-agent-skills.md](2026-12-01-antigravity-agent-skills.md). Check: `port.py --check`, `validate.py`, and each generated manifest, agent and rule file holds only fields the Antigravity pages document. The live check (an install where one skill fires and one agent is invoked) runs when a tester appears.
-- [ ] README install block, `ports.md` mapping column, changelog line.
+- [x] ADR: third target, amending 0015 and 0029; the model tier map and its losses (no effort, no turn limit, two tiers).
+- [x] Google vendor in `shared/models.toml`; generated `ports/antigravity/agent-skills/` with skills, commands as skills, agents, and the offload and routing text as opt-in rule files (ADR 0044, amended 2026-12-01: plugin rules would force Claude-specific routing into every session). Task plan: [2026-12-01-antigravity-agent-skills.md](2026-12-01-antigravity-agent-skills.md). Check: `port.py --check`, `validate.py`, and each generated manifest, agent and rule file holds only fields the Antigravity pages document. The live check (an install where one skill fires and one agent is invoked) runs when a tester appears.
+- [x] README install block, `ports.md` mapping column, changelog line.
 
 Without an Antigravity probe (D5), the port ships labeled "built from documentation, not run" in the README and `ports.md`, with the unverified cells of the audit listed and a request to Antigravity users to report. Each command skill's description starts with the rule that only the user's slash invocation runs it, because user-only cannot be enforced from the documented frontmatter.
 

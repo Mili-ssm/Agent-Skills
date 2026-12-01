@@ -19,7 +19,7 @@ Checks (each is a small function whose docstring names the requirement it enforc
   - public paths: the files and README anchors installed users rely on exist (ADR 0026).
   - versions: each plugin has a SemVer `version` in plugin.json and a CHANGELOG entry for it; catalogs carry none (ADR 0027).
     `--release` adds git checks against the plugin's latest tag (a dev branch always differs from tags, so they are opt-in).
-  - ports: `scripts/port.py --check` finds the Copilot and Codex copies under ports/ current and equivalent (ADR 0015).
+  - ports: `scripts/port.py --check` finds the Copilot, Codex and Antigravity copies under ports/ current and equivalent (ADR 0015, 0044).
 
 Standard library only so it runs in any fresh environment: `python3 scripts/validate.py`.
 Exit code 0 = valid, 1 = at least one error (errors are printed one per line).
@@ -109,6 +109,9 @@ PUBLIC_PATHS = [
     *CATALOGS,
     "user-config/offload-policy.md",
     "user-config/routing.md",
+    "user-config/offload-policy.antigravity.md",
+    "user-config/routing.antigravity.md",
+    "ports/antigravity/agent-skills/plugin.json",
     "user-agents/Explore.md",
     "LICENSE",
 ]

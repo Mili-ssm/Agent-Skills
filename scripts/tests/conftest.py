@@ -104,13 +104,9 @@ def build_mini_repo(root: Path) -> None:
     entry = {"plugins": [{"name": "agent-skills", "source": "./plugins/agent-skills"}]}
     for rel in validate.CATALOGS:
         write(root / rel, json.dumps(entry))
-    for rel in (
-        "user-config/offload-policy.md",
-        "user-config/routing.md",
-        "user-agents/Explore.md",
-        "LICENSE",
-    ):
-        write(root / rel, "x\n")
+    for rel in validate.PUBLIC_PATHS:
+        if rel not in validate.CATALOGS:
+            write(root / rel, "x\n")
 
     agents = "\n".join(
         f"| `{n}` | haiku | — | does it |" for n in [*sorted(validate.WORKERS), EXTRA_AGENT]

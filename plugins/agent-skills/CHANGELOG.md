@@ -4,6 +4,11 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 
 ## [Unreleased]
 
+### Added
+
+- Google Antigravity port (IDE and CLI) under `ports/antigravity/agent-skills/`: skills, the 14 commands as user-only skills and the agents, with Gemini tiers (`flash`, `inherit`, `pro`) instead of Claude models. Install: clone the repository, then `agy plugin install ./ports/antigravity/agent-skills`; in the IDE copy that folder to `~/.gemini/config/plugins/agent-skills/`. The offload and routing text are opt-in: copy `user-config/offload-policy.antigravity.md` and `user-config/routing.antigravity.md` to `~/.gemini/config/rules/`. Built from Google's documentation and not run, so please report what works or breaks (ADR 0044, `docs/ports.md`).
+- `shared/models.toml` gains an `antigravity` tier per Claude model (`haiku` flash, `sonnet` inherit, `opus` and `fable` pro); it affects only the Antigravity port.
+
 ## [1.6.0] - 2026-11-28
 
 ### Added
