@@ -1,6 +1,6 @@
 # Follow-ups of the weekly usage study (2026-11-18)
 
-Status: in progress · 3g (browser driver for the ui-verifier case) and 6 (memory kill read, about 2026-12-01) are still open
+Status: in progress · 6 (memory kill read, about 2026-12-01) is still open; 3g (browser driver for the ui-verifier case) set aside by the owner on 2026-11-26
 
 Source: the local, unpublished study `.local/studies/2026-11-18-weekly-usage.md` (suggestions G1 to G7). The owner approved this order on 2026-11-18. Hand-written plan: each task is an outcome with its check.
 
@@ -12,7 +12,7 @@ Source: the local, unpublished study `.local/studies/2026-11-18-weekly-usage.md`
 - [x] **3d. Checks row of the offload table (G6).** Narrowed at the owner's request; eval table in ADR 0010, Review 2026-11-18.
 - [x] **3e. Re-paste the offload block** into the owner's `~/.claude/CLAUDE.md` (done 2026-11-18; the marker names the commit that changed the file).
 - [x] **3f. `offload-ui-verifier-with-policy` degraded on `main`.** Cause found in two kept traces: no Playwright driver resolves in the eval sandbox since the machine lost its global `playwright` package (ADR 0012 Review 2026-11-18).
-- [ ] **3g. Restore a browser driver for that case.** The owner chooses: reinstall the global `playwright` package, or make `playwright-cli` (already named in `ui-verifier.md`) find the real home's browsers from the sandbox. Check: the case passes every grader in 2 of 2 runs.
+- [ ] **3g. Restore a browser driver for that case.** Set aside by the owner on 2026-11-26: the global `playwright` package was reinstalled on 2026-11-25, yet the case ran 0/2 because no browser launches in the eval sandbox ([backlog](../../backlog.md)). Options were: reinstall the global `playwright` package, or make `playwright-cli` (already named in `ui-verifier.md`) find the real home's browsers from the sandbox. Check: the case passes every grader in 2 of 2 runs.
 - [x] **4a. Issue #125.** Owner's ruling: widen the `fact-checker` description to batches, keep it read-only. ADR 0018 Review 2026-11-18.
 - [x] **4b. Issue #124 (`note-writer`).** Closed by the owner's ruling, 2026-11-25. Owner's ruling: wait; read the general-purpose note-writing calls again in the next usage study and create the agent only if they persist. Read 2026-11-23: they did not persist (89 to 2); the owner closed it on suggestion G17 of the local, unpublished study `.local/studies/2026-11-23-weekly-usage.md`.
 - [x] **4c. Review route (G5).** No change needed: the 22 plan-task reviews that went to general-purpose are all dated 2026-11-12 and 2026-11-13, before the plan-loop rule that names `skeptical-reviewer` shipped (2026-11-15, ADR 0019); none after it. Read again in the next study: none in the 2026-11-23 window either.

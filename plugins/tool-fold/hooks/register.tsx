@@ -5,6 +5,7 @@ import type { GroupCall, ToolRun } from '../types'
 import { isPersonPrompt, onCycleCall, onCycleTurnEnd, onCycleTurnStart, onPersonPrompt } from './cycle'
 import { endAgentCall, endAgentTurn, noteAgentText, registerAgents, retitleDock, startAgentCall, wakeAgentRun } from './agents'
 import { agentCard } from './cards'
+import { finishedFor, isMerged, mergedLine, onAgentFinished, onHandBack, reportKey } from './notices'
 import { isAgentLive } from './runs'
 import { PHRASE_TOKENS, phraseOf } from './reply'
 import { onAgentWoken, onNotification, onToolCall, onTurn } from './waiting'
@@ -336,7 +337,11 @@ export const register: Register = (on, options) => {
     if (isPersonPrompt(e)) {
       await onPersonPrompt($, e.text).catch(() => undefined)
     }
+    if (e.origin.kind === 'peer') {
+      await onHandBack($, e.text).catch(() => undefined)
+    }
     if (e.origin.kind === 'task-notification') {
+      await onAgentFinished($, e.text).catch(() => undefined)
       await onNotification($, e.text).catch(() => undefined)
       await retitleDock($).catch(() => undefined)
     }
@@ -486,7 +491,11 @@ export const register: Register = (on, options) => {
       return next(e)
     }
     if (kind === 'task-notification') {
-      const { Text } = $.ui.resolve(e)
+      const { Box, Text } = $.ui.resolve(e)
+      // Off the terminal, the hand-back's row says what this one would: it draws nothing.
+      if (e.surface !== 'terminal' && (await isMerged($, e.props.task))) {
+        return <Box />
+      }
       return <Text dimColor wrap="truncate">{noticeLine(e.props.text, undefined, e.props.task)}</Text>
     }
     const from = e.props.from
@@ -498,7 +507,10 @@ export const register: Register = (on, options) => {
     if (e.surface === 'terminal') {
       return isHandBack ? next({ ...e, props: { ...e.props, text: body } }) : next(e)
     }
-    const label = isHandBack ? noticeLine(body, from.name, undefined) : `↩ ${from.name.replace(/^@/, '')} · message`
+    // A hand-back whose agent's notification is recorded is one line with it; else the line says it reported back.
+    const key = isHandBack ? reportKey(e.props.text) : undefined
+    const finished = key === undefined ? undefined : await finishedFor($, key)
+    const label = finished !== undefined ? mergedLine(from.name, finished) : isHandBack ? noticeLine(body, from.name, undefined) : `↩ ${from.name.replace(/^@/, '')} · message`
     const { Box, Button, Markdown, Text } = $.ui.resolve(e)
     const open = memberOf(isOpen, e)
     const isUnfolded = await read($, open)

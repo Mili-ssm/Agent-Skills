@@ -2,7 +2,7 @@
 
 Status: accepted in [ADR 0043](../../adr/0043-the-memory-engine-ships-as-the-memory-cli-package.md) (2026-11-29): distribution `memory-cli` on PyPI, Linux and macOS first. Host migration pending.
 
-Install one CLI per user. Terminal commands, hooks, roles and background jobs should reach that installation even when the hosts start in a different order. The [repository extraction plan](../plans/2026-11-29-memory-cli-repository.md) proposes independent repositories and releases, with an optional nested checkout for development. This revisits the version drift concern in [ADR 0036](../../adr/0036-memory-codex-port-core.md).
+Install one CLI per user. Terminal commands, hooks, roles and background jobs should reach that installation even when the hosts start in a different order. The [repository extraction plan](../plans/done/2026-11-29-memory-cli-repository.md) proposes independent repositories and releases, with an optional nested checkout for development. This revisits the version drift concern in [ADR 0036](../../adr/0036-memory-codex-port-core.md).
 
 ## Installation and compatibility contract
 
