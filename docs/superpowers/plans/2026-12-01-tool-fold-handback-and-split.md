@@ -1,6 +1,6 @@
 # tool-fold: hand-back report as Markdown, split `agents.tsx` (A8)
 
-**Status** — Started 2026-12-01 on `dev`. Owner chose "report + A8" (2026-12-01). Target release: tool-fold 0.1.3.
+**Status** — Started 2026-12-01 on `dev`. Owner chose "report + A8" (2026-12-01). Released in tool-fold 0.2.0 (2026-12-01; minor: new features).
 
 **Why** — On VS Code a subagent's hand-back row showed its report as raw Markdown (`↩ ## Findings`, `|---|` tables), whole, because the mod passed a rewritten text to the engine's `UserMessage` row (plain text) and VS Code reports every row expanded. A8 ([study](../../studies/2026-11-24-project-review.md), backlog): split `agents.tsx` at the next tool-fold change.
 
@@ -23,7 +23,7 @@ Owner chose ideas (a) sibling plan reuse and (f) cheap lexical upgrades, plus re
 - [x] **9. Test typing** — done: 0 warnings; the fixer left `askPlan` reading an undeclared `text` (ReferenceError on a failed plan), fixed and now covered by the unanswered-reply test (mutation-checked). (~120 `claude plugin validate` warnings in `tests/`), after 6. Check: warning count for tests 0 or each left explained.
 - [x] **10. Q8: split `plan.test.tsx` (1,335) and `waiting.test.tsx` (1,197)** by behavior, after 9. Check: same test count, all pass.
 - [x] **11. Similarity (f) + chosen judge, then (a) sibling plan reuse**, after 6 and 8. Check: unit tests for accent folding, stemming, synonyms, sibling reuse.
-- [ ] **12. Review, live check in VS Code, release 0.1.3.** Final review done 2026-12-01 (three narrow reviews; fixes: keywords symmetric, rename/spec/build out of their synonym groups, no `claves:` for shell waits, sibling estimates within 2×, gated sibling tests; 189 tests, 0 type warnings). Sibling-plan pruning (600 s) untested: the test kit's clock does not advance while a model call is pending. Pending: live check in VS Code, release.
+- [ ] **12. Review, live check in VS Code, release 0.2.0.** Final review done 2026-12-01 (three narrow reviews; fixes: keywords symmetric, rename/spec/build out of their synonym groups, no `claves:` for shell waits, sibling estimates within 2×, gated sibling tests; 189 tests, 0 type warnings). Sibling-plan pruning (600 s) untested: the test kit's clock does not advance while a model call is pending. Released as tool-fold 0.2.0 on 2026-12-01 (#273). Pending: live check in VS Code.
 
 ## Not in scope
 

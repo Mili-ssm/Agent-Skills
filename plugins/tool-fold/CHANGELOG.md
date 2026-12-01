@@ -4,10 +4,13 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-01
+
 ### Changed
 
 - Estimates and plans find similar past agents across Spanish and English: accents, word endings and common synonyms (tests/pruebas, reescribir/rewrite) no longer split matches, and the first estimate call also stores a few English keywords per agent, with no extra model call.
 - Sibling agents of the same type launched within a minute with near-identical briefs share one step plan, rescaled to each one's estimate, so their cards are comparable and only one plan call is made.
+- Internal: the agents hook is split into smaller modules and the large test files by behavior. No visible change.
 
 ### Fixed
 
