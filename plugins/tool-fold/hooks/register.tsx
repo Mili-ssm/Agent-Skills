@@ -3,8 +3,11 @@ import type { EngineInterface, Register } from 'claude-code'
 
 import type { GroupCall, ToolRun } from '../types'
 import { isPersonPrompt, onCycleCall, onCycleTurnEnd, onCycleTurnStart, onPersonPrompt } from './cycle'
-import { agentCard, endAgentCall, endAgentTurn, isAgentLive, noteAgentText, registerAgents, retitleDock, startAgentCall, wakeAgentRun } from './agents'
-import { PHRASE_TOKENS, onAgentWoken, onNotification, onToolCall, onTurn, phraseOf } from './waiting'
+import { endAgentCall, endAgentTurn, noteAgentText, registerAgents, retitleDock, startAgentCall, wakeAgentRun } from './agents'
+import { agentCard } from './cards'
+import { isAgentLive } from './runs'
+import { PHRASE_TOKENS, phraseOf } from './reply'
+import { onAgentWoken, onNotification, onToolCall, onTurn } from './waiting'
 
 // Calls drawn as the engine draws them, which also end a run: a question is the person's turn.
 const UNTOUCHED = new Set(['AskUserQuestion'])
@@ -248,14 +251,14 @@ export function noticeLine(
   return `${glyph} ${clip(head, 80)}${task?.status === undefined ? '' : ` · ${task.status}`}${took}`
 }
 
-/** A subagent's hand-back without the engine's framing paragraph: the report itself. */
+/** A subagent's hand-back without the engine's framing paragraph: the report itself, as Markdown. */
 export function handBackBody(text: string): string {
   if (!/^\s*\[Subagent hand-back\]/.test(text)) {
     return text
   }
   const marker = /The report follows:\s*/i.exec(text)
   const body = marker === null ? text.replace(/^\s*\[Subagent hand-back\][^\n]*\n+/, '') : text.slice(marker.index + marker[0].length)
-  return body.trim() === '' ? text : `↩ ${body.trim()}`
+  return body.trim() === '' ? text : body.trim()
 }
 
 export const register: Register = (on, options) => {
@@ -473,10 +476,10 @@ export const register: Register = (on, options) => {
     return <Box />
   })
 
-  // The engine's notices about agents: "Agent … finished" draws as one short dim line, and a
-  // hand-back message keeps the surface's own row (its expander reads the report) without the engine's
-  // framing paragraph. The terminal's ctrl+o shows both whole; a surface with no ctrl+o reports every
-  // row expanded, so there only the terminal's flag is honoured.
+  // The engine's notices about agents: "Agent … finished" draws as one short dim line. A hand-back
+  // message loses the engine's framing paragraph: the terminal keeps its own row (ctrl+o reads the
+  // report); a surface with no ctrl+o reports every row expanded and would draw the whole report as
+  // plain text, so there it is one folded line whose arrow unfolds the report as Markdown.
   on('ui.render', { component: 'UserMessage' }, async ($, e, next) => {
     const kind = e.props.origin.kind
     if ((e.surface === 'terminal' && e.props.isExpanded) || kind === 'composer') {
@@ -486,7 +489,29 @@ export const register: Register = (on, options) => {
       const { Text } = $.ui.resolve(e)
       return <Text dimColor wrap="truncate">{noticeLine(e.props.text, undefined, e.props.task)}</Text>
     }
-    const body = e.props.from === undefined ? e.props.text : handBackBody(e.props.text)
-    return body === e.props.text ? next(e) : next({ ...e, props: { ...e.props, text: body } })
+    const from = e.props.from
+    if (from === undefined) {
+      return next(e)
+    }
+    const body = handBackBody(e.props.text)
+    const isHandBack = body !== e.props.text
+    if (e.surface === 'terminal') {
+      return isHandBack ? next({ ...e, props: { ...e.props, text: body } }) : next(e)
+    }
+    const label = isHandBack ? noticeLine(body, from.name, undefined) : `↩ ${from.name.replace(/^@/, '')} · message`
+    const { Box, Button, Markdown, Text } = $.ui.resolve(e)
+    const open = memberOf(isOpen, e)
+    const isUnfolded = await read($, open)
+    return (
+      <Box key={`own-${e.requestId}`} flexDirection="column">
+        <Box key={`row-${e.requestId}`} flexDirection="row" gap={1} alignItems="center">
+          <Button key={`fold-${e.requestId}`} plain dimColor label={isUnfolded ? '▾' : '▸'} onPress={() => update($, open, value => !value)} />
+          <Text dimColor wrap="truncate">
+            {label}
+          </Text>
+        </Box>
+        {isUnfolded ? <Markdown key={`report-${e.requestId}`} text={body} /> : null}
+      </Box>
+    )
   })
 }

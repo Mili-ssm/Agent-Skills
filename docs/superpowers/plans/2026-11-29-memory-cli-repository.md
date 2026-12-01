@@ -1,6 +1,6 @@
 # Independent Memory CLI repository and installation
 
-Status: accepted 2026-11-29 ([ADR 0043](../../adr/0043-the-memory-engine-ships-as-the-memory-cli-package.md)); tasks 1–6 done (2026-11-30): `memory-cli` on PyPI, plugin adapters in PR #267, bundled engine removed on `feat/memory-retire-engine`; next: merge both into `dev` and release the memory plugin.
+Status: done 2026-11-30 ([ADR 0043](../../adr/0043-the-memory-engine-ships-as-the-memory-cli-package.md)): `memory-cli` 0.2.1 on PyPI, `memory` plugin 0.24.0 released without the bundled engine (#267, #268, release #269, tag `memory-v0.24.0`); verified in a live headless Claude session (hooks and the model's `mem` reach `memory-cli` 0.2.1). Codex not checked live (no Codex CLI on this machine). Follow-ups in the [backlog](../../backlog.md).
 
 **Goal.** One `mem` per user, installed with `uv tool install memory-cli` from PyPI, released from the public repository `Mili-ssm/memory-cli` independently of the Memory plugin. Claude and Codex resolve that installation through the protocol check of the [shared CLI spec](../specs/2026-11-29-shared-memory-cli.md); then the plugin drops its bundled engine.
 

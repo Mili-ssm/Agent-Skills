@@ -1,6 +1,8 @@
 import { expect, mock, test } from 'claude-code/testing'
+import type { TestBody } from 'claude-code/testing'
 
-import { estimateOf, progressText, realPercent } from '../hooks/agents'
+import { estimateOf, progressText, realPercent } from '../hooks/format'
+import { askPlan } from '../hooks/plan'
 import {
   askMinutes,
   nextReask,
@@ -10,6 +12,9 @@ import {
   reestimateLog,
   settleEstimate,
 } from '../hooks/estimates'
+
+// Real time: the kit's own clock (`mock.clock`) only moves when told to; the host declares no timers for a mod.
+declare const setTimeout: (handler: (value: unknown) => void, ms: number) => unknown
 
 const MIN = 60_000
 
@@ -23,6 +28,17 @@ const fake = (text: string, prompts: string[] = []) =>
       },
     },
   }) as never
+
+test('an unanswered reply (api error, no text) gives no minutes and no plan, as an empty reply does', async () => {
+  const unanswered = {
+    model: { complete: async () => ({ isAnswered: false, reason: 'api-error', status: 529, error: 'overloaded', usage: { output_tokens: 0 } }) },
+  } as never
+  const again = { elapsedMs: 10 * MIN, previousMs: 8 * MIN, kind: 'overdue' as const }
+  expect(await askMinutes(unanswered, { text: 't', similar: [], again })).toBeUndefined()
+  expect(await askMinutes(unanswered, { text: 't', similar: [] })).toBeUndefined()
+  expect(await askMinutes(fake(''), { text: 't', similar: [] })).toBeUndefined()
+  expect(await askPlan(unanswered, { text: 't', totalMs: 12 * MIN, id: 'a1', similar: [] })).toBeUndefined()
+})
 
 test('a re-ask asks for the minutes that remain and the total is elapsed + remaining, capped', async () => {
   const again = { elapsedMs: 10 * MIN, previousMs: 8 * MIN, kind: 'overdue' as const }
@@ -167,7 +183,7 @@ const SPAWN = {
 } as never
 const PANE = { plugin: 'tool-fold', component: 'Pane', requestId: 'agents', surface: 'vscode', props: { title: 'Agentes', isFocused: false, bodyColumns: 60, placement: 'dock', scroll: { offset: 0, bodyRows: 12 }, view: {} } } as never
 
-function engine(on: Parameters<Parameters<typeof test>[1]>[1], saved: Record<string, unknown>, answer: (prompt: string) => Promise<string> | string) {
+function engine(on: Parameters<TestBody>[1], saved: Record<string, unknown>, answer: (prompt: string) => Promise<string> | string) {
   on('agent.spawn', () => ({ model: 'claude-sonnet-5-5', agentId: 'a1' }))
   on('tool.call', () => ({ result: 'ok' }))
   on('turn.complete', () => ({ text: '' }))

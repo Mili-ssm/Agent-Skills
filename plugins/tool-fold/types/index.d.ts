@@ -77,6 +77,8 @@ export type AgentRun = {
   isTrackOnly?: boolean
   /** Where the wait's estimate came from, drawn as a dim icon before the right datum: `✦` a stated duration or Claude's message, `⟲` similar runs, `?` Haiku's guess. */
   etaSource?: EtaSource
+  /** The agent's step plan with its progress (see `hooks/plan.tsx`), while it runs. */
+  plan?: PlanState
   /** Typical duration of similar past agents (ms), from the agent memory: progress is elapsed over it. */
   etaMs?: number
   /** The main agent's wait ran past its estimate: the card says so instead of the time left. */
@@ -85,6 +87,8 @@ export type AgentRun = {
   estimatedAt?: number
   /** Clock time Haiku was last asked for the minutes (at spawn, then again when overdue, at most every 30 s). */
   etaAskedAt?: number
+  /** Canonical English keywords of the task, from its first estimate; kept until the finished run is recorded as a sample. */
+  keywords?: string[]
   /** Runs in the background (the main loop does not wait on it). */
   background?: boolean
 }
@@ -130,6 +134,8 @@ export type WaitSample = {
   summary: string
   durationMs: number
   at: number
+  /** Canonical English keywords of the work (5–8, from the first estimate's reply): compared with the summary's terms (absent on older entries). */
+  keywords?: string[]
   /** A planned agent run that reached its last step: each step's planned and real ms (absent on older entries and on runs that ended early). */
   steps?: { title: string; estMs: number; ms: number }[]
 }
@@ -245,4 +251,46 @@ export type MainInfo = {
   ctx: { text: string; color: string } | null
   /** `Σ 28m 03s · 7.0M`, null before any time. */
   session: string | null
+}
+
+/** One step of an agent's plan (see `hooks/plan.tsx`). */
+export type PlanStep = {
+  title: string
+  /** Estimated duration (ms), unscaled: the factor applies to the steps still to run. */
+  estMs: number
+  /** Real duration once finished. */
+  realMs?: number
+  /** What a tool call can show when the step is done ("listo cuando"): the yes/no check judges against it. */
+  criterion?: string
+}
+
+/** The plan stored on a run. Times `...At` of the run are elapsed ms (since the spawn); `askedAt` is a clock time. */
+/** The plan stored on a run (see `hooks/plan.tsx`). */
+export type PlanState = {
+  steps: PlanStep[]
+  /** Real over estimated time of the finished steps, 1 to 3: lengthens the steps still to run, never shortens them. */
+  factor: number
+  /** Steps finished (the count can only grow). */
+  done: number
+  /** When the current step began / is expected to end. */
+  stepAt: number
+  stepEndAt: number
+  /** The current step's planned duration when it began (or was lengthened): what Haiku is told was planned. */
+  stepEstMs: number
+  /** The bar never shows less than this percent. */
+  anchor: number
+  /** Clock time of the latest check. */
+  askedAt: number
+  /** Clock time an event pointed at a later step (a call, thinking, the agent's text): the next tick may check (see `nextPlanCheck`). */
+  hintAt?: number
+  /** The latest check's number, so an older answer is dropped. */
+  seq: number
+  /** The run's activity counts when the current step began (G7): the "since the current step" summary is the difference. */
+  countsAtStep?: Record<string, number>
+  /** Calls the run had finished at the latest check (G1: a step only advances if calls were added since). */
+  callsAtCheck?: number
+  /** Overdue checks the current step has had (absent = 0): picks the backoff gap; reset when the step advances. */
+  overdueChecks?: number
+  /** Clock time of the latest advance, so a replan right after another is skipped (M7). */
+  advancedAt?: number
 }
