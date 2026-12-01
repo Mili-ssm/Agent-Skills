@@ -54,7 +54,7 @@ Done 2026-11-25 (branch `feat/repo-tooling`, ADR 0029): Q1, Q2, Q3, A9, A10, B9�
 | medium | — | `offload-skeptical-reviewer-with-policy` dispatched the reviewer in 1/6 runs on `main` and 4/6 on the 1.6.0 branch (record 2/2 at two runs): the main writes a 60-line module and answers without a review | ADR 0040 Measurement 2026-11-28; rerun at 6 runs after a change to the review rule |
 | high | B1b | Remainder of B1: the `skeptical-reviewer` description and README row still name change review only | Eval protocol; a try was reverted 2026-12-01 (`-with-policy` 3/6 against 5/6 on `main`, ADR 0017 Measurement 2026-12-01): the case is noisy, so rerun both sides at 6 more than once before ruling |
 | medium | P3 | Order of `mem search`, `web-research` and the offload row for "research X" | One trace |
-| medium | P5 | `routing.md` restates descriptions; Plan loop loads every turn | Needs an ADR (0021) |
+| medium | P5 | `routing.md` restates descriptions; Plan loop loads every turn. 2026-12-01: text compressed (−6%), `plan-loop` skill added as a copy (ADR 0019 Review 2026-12-01) | Trace or eval: does `plan-loop` load on its own when a plan runs? Yes → cut § Plan loop from `routing.md`; no → drop the skill |
 | low | B5 | Owner ruling 2026-11-25: the offload policy allows one quick single-page fact inline, matching `web-research` | Decided; change `user-config/offload-policy.md` on its own branch and measure every `offload-*-with-policy` case before merging |
 | low | B8 | Re-date model facts in `prompt-engineering` | `web-research` |
 | low | P8 | `Explore` says "Use proactively" outside `WORKERS` (a description change in a public path); the other P8 items were closed 2026-12-01 | Eval protocol |

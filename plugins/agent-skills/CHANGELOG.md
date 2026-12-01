@@ -4,6 +4,14 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 
 ## [Unreleased]
 
+### Added
+
+- `plan-loop` skill: the Plan loop rules (implementer per task, `skeptical-reviewer` after each task commit, at most two review rounds, verdicts in the ledger, narrow closing reviews) for users who do not paste `user-config/routing.md`. It repeats that file's § Plan loop and review rules word for word; `validate.py` fails when they differ.
+
+### Changed
+
+- `user-config/routing.md` is about 6% shorter with the same rules: the round limit is stated once (§ Reviews and proof of done, new **Rounds** paragraph), and the specialist row no longer repeats which agents edit only when asked (their descriptions say it). Re-paste it if you keep it in your CLAUDE.md or AGENTS.md.
+
 ## [1.7.0] - 2026-12-01
 
 ### Added
