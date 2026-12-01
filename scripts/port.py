@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Generate the GitHub Copilot CLI and OpenAI Codex ports of the agent-skills plugin (ADR 0015, docs/ports.md).
+"""Generate the ports of the agent-skills plugin to the other tools (ADR 0015, docs/ports.md).
 
-  python3 scripts/port.py            write ports/, both catalogs and both policy variants
+  python3 scripts/port.py            write ports/, the catalogs and the policy variants
   python3 scripts/port.py --check    prove the copies are current and equivalent to the Claude sources
   python3 scripts/port.py --report   print what each artifact type maps to and what does not map
 
@@ -42,16 +42,16 @@ def report(src: Sources) -> str:
         ),
         (
             f"Commands ({n_commands})",
-            "No argument substitution in either tool; no command files (Codex skips `$ARGUMENTS`); `Explore` becomes the tool's built-in explorer; the Claude-only line on Explore's Haiku override is dropped",
+            "No argument substitution; no command files; `Explore` becomes the tool's built-in explorer; the Claude-only line on Explore's Haiku override is dropped",
         ),
         (
             f"Agents ({n_agents}): identity",
-            "Codex plugins cannot carry agents: copy `agents/*.toml` to `~/.codex/agents/`",
+            "-",
         ),
-        ("Agents: tools", "Codex: no per-role tool allowlist; limits are rules, not enforcement"),
-        (f"Agents: `skills:` ({preload})", "Neither tool preloads skills"),
-        (f"Agents: `maxTurns` ({turns})", "Not enforced by either tool"),
-        (f"Agents: `omitClaudeMd` ({omit})", "Codex: no knob for it"),
+        ("Agents: tools", "-"),
+        (f"Agents: `skills:` ({preload})", "Skills are not preloaded"),
+        (f"Agents: `maxTurns` ({turns})", "Not enforced"),
+        (f"Agents: `omitClaudeMd` ({omit})", "-"),
         (
             "Offload policy",
             "The built-in explorers keep their own model (the Haiku override is Claude-only)",
@@ -75,7 +75,9 @@ def report(src: Sources) -> str:
 
 def _parser() -> argparse.ArgumentParser:
     """The command line: write by default, or `--check`, or `--report`."""
-    parser = argparse.ArgumentParser(description="Generate and verify the Copilot and Codex ports.")
+    parser = argparse.ArgumentParser(
+        description="Generate and verify the ports of the agent-skills plugin."
+    )
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument(
         "--check",

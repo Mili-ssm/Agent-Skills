@@ -271,4 +271,6 @@ COPILOT = Target(
     check_manifest=_check_copilot_manifest,
     check_repo=_check_copilot_repo,
     report_cells=_copilot_report_cells,
+    command_prefix="",
+    policy_preamble="",
 )

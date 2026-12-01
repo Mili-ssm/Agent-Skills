@@ -241,7 +241,10 @@ class Generator:
         for name, doc in self.src.commands.items():
             where = f"commands/{name}.md"
             body = self.t(doc.body, target, where, command=True)
-            description = q(self.t(doc.fm["description"], target, f"{where}:description"))
+            description = q(
+                target.command_prefix
+                + self.t(doc.fm["description"], target, f"{where}:description")
+            )
             dest = f"{target.dir}/skills/{name}"
             self.put_instruction(
                 f"{dest}/SKILL.md", target.command_skill(doc, description, body), target
@@ -290,16 +293,23 @@ class Generator:
         plugin = self.src.plugin
         owner = self.src.marketplace["owner"]["name"]
         for target in TARGETS:
+            if target.catalog is None:
+                continue
             self.put(target.catalog, dumps_json(target.catalog_data(plugin, owner)))
 
     def policies(self) -> None:
         """The offload policy with bare agent names and the tool's own name for the built-in explorer."""
         for target in TARGETS:
             text = self.t(self.src.policy, target, "user-config/offload-policy.md")
-            self.put(target.policy, f"{POLICY_BANNER}\n\n{text.rstrip(chr(10))}\n")
+            self.put(
+                target.policy,
+                f"{target.policy_preamble}{POLICY_BANNER}\n\n{text.rstrip(chr(10))}\n",
+            )
             text = self.t(self.src.routing, target, "user-config/routing.md")
             self.put_instruction(
-                target.routing, f"{ROUTING_BANNER}\n\n{text.rstrip(chr(10))}\n", target
+                target.routing,
+                f"{target.policy_preamble}{ROUTING_BANNER}\n\n{text.rstrip(chr(10))}\n",
+                target,
             )
 
     def hook_policy(self) -> None:

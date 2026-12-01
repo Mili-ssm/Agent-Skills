@@ -6,12 +6,15 @@ Run from scripts/: python3 -m promptkit.models [--catalog PATH] [SOURCE TARGET] 
 from __future__ import annotations
 
 import argparse
+import itertools
 import sys
 import tomllib
 from dataclasses import dataclass
 from pathlib import Path
 
-CATALOG = Path(__file__).resolve().parents[2] / "shared" / "models.toml"  # repo root, whatever the cwd
+CATALOG = (
+    Path(__file__).resolve().parents[2] / "shared" / "models.toml"
+)  # repo root, whatever the cwd
 Pair = tuple[str, str]
 
 
@@ -22,6 +25,7 @@ class Model:
     level: float
     cost: float
     copilot: str | None = None
+    antigravity: str | None = None
 
 
 @dataclass(frozen=True)
@@ -62,38 +66,77 @@ def load_catalog(path: Path) -> Catalog:
         return _load_catalog(path)
     except CatalogRuleError:
         raise  # a rule the catalog breaks reads as itself, not as "malformed"
-    except (KeyError, TypeError, AttributeError, ValueError, tomllib.TOMLDecodeError) as err:  # one readable line, not a bare KeyError
+    except (
+        KeyError,
+        TypeError,
+        AttributeError,
+        ValueError,
+        tomllib.TOMLDecodeError,
+    ) as err:  # one readable line, not a bare KeyError
         raise ValueError(f"{path}: malformed catalog ({type(err).__name__}: {err})") from err
 
 
 def _load_catalog(path: Path) -> Catalog:
     data = tomllib.loads(path.read_text(encoding="utf-8"))
     p = data["policy"]
-    policy = Policy(tuple(p["efforts"]), float(p["effort_step"]), frozenset(p["never"]), bool(p["xhigh_only_on_top"]))
+    policy = Policy(
+        tuple(p["efforts"]),
+        float(p["effort_step"]),
+        frozenset(p["never"]),
+        bool(p["xhigh_only_on_top"]),
+    )
     by_vendor: dict[str, list[Model]] = {}
     for vendor, body in data["vendors"].items():
         by_vendor[vendor] = [
-            Model(vendor, m.get("alias") or m["id"], float(m["level"]), float(m["cost"]), m.get("copilot"))
+            Model(
+                vendor,
+                m.get("alias") or m["id"],
+                float(m["level"]),
+                float(m["cost"]),
+                m.get("copilot"),
+                m.get("antigravity"),
+            )
             for m in body["models"]
         ]
-    overrides = [Override(tuple(o["from"]), tuple(o["to"]), o["reason"]) for o in data.get("overrides", [])]
+    overrides = [
+        Override(tuple(o["from"]), tuple(o["to"]), o["reason"]) for o in data.get("overrides", [])
+    ]
     catalog = Catalog(policy, by_vendor, overrides)
-    for vendor, models in by_vendor.items():
-        for prev, nxt in zip(models, models[1:]):
+    _check_levels(catalog)
+    _check_overrides(catalog)
+    return catalog
+
+
+def _check_levels(catalog: Catalog) -> None:
+    for vendor, models in catalog.by_vendor.items():
+        for prev, nxt in itertools.pairwise(models):
             if nxt.level <= prev.level:
-                raise CatalogRuleError(f"{vendor}: level of {nxt.key} ({nxt.level}) must exceed {prev.key} ({prev.level})")
+                raise CatalogRuleError(
+                    f"{vendor}: level of {nxt.key} ({nxt.level}) must exceed {prev.key} ({prev.level})"
+                )
             if grade(nxt, "low", catalog) <= grade(prev, "xhigh", catalog):
                 raise CatalogRuleError(
                     f"{vendor}: {nxt.key} at low ({grade(nxt, 'low', catalog)}) must beat {prev.key} at xhigh "
                     f"({grade(prev, 'xhigh', catalog)})"
                 )
-    keys = {m.key for models in by_vendor.values() for m in models}
-    for o in overrides:  # a typo would otherwise be ignored, and a forbidden effort accepted
+
+
+def _check_overrides(catalog: Catalog) -> None:
+    policy = catalog.policy
+    keys = {m.key for models in catalog.by_vendor.values() for m in models}
+    for (
+        o
+    ) in catalog.overrides:  # a typo would otherwise be ignored, and a forbidden effort accepted
         if o.source[0] not in keys or o.source[1] not in policy.efforts:
             raise CatalogRuleError(f"override from {list(o.source)}: unknown model or effort")
-        if o.target[0] not in keys or o.target[1] not in policy.efforts or o.target[1] in policy.never:
-            raise CatalogRuleError(f"override to {list(o.target)}: unknown model, or an effort the policy never chooses")
-    return catalog
+        if (
+            o.target[0] not in keys
+            or o.target[1] not in policy.efforts
+            or o.target[1] in policy.never
+        ):
+            raise CatalogRuleError(
+                f"override to {list(o.target)}: unknown model, or an effort the policy never chooses"
+            )
 
 
 def allowed_targets(vendor: str, catalog: Catalog) -> list[tuple[Model, str]]:
@@ -116,12 +159,19 @@ def derive_pairs(catalog: Catalog, source: str, target: str) -> dict[Pair, Pair]
     for model in catalog.models(source):
         for effort in catalog.policy.efforts:
             want = grade(model, effort, catalog)
-            fit = [(grade(m, e, catalog), m.cost, m, e) for m, e in targets if grade(m, e, catalog) >= want]
+            fit = [
+                (grade(m, e, catalog), m.cost, m, e)
+                for m, e in targets
+                if grade(m, e, catalog) >= want
+            ]
             if fit:
                 _, _, best, best_effort = min(fit, key=lambda t: (t[0], t[1]))
             else:
-                best, best_effort = max(((m, e) for m, e in targets), key=lambda t: (grade(t[0], t[1], catalog), -t[0].cost))
-            result[(model.key, effort)] = (best.key, best_effort)
+                best, best_effort = max(
+                    ((m, e) for m, e in targets),
+                    key=lambda t: (grade(t[0], t[1], catalog), -t[0].cost),
+                )
+            result[model.key, effort] = (best.key, best_effort)
     for o in catalog.overrides:
         if o.source in result:
             result[o.source] = o.target
@@ -134,7 +184,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("source", nargs="?", default="claude")
     parser.add_argument("target", nargs="?", default="codex")
     args = parser.parse_args(argv)
-    for (model, effort), (tm, te) in derive_pairs(load_catalog(args.catalog), args.source, args.target).items():
+    for (model, effort), (tm, te) in derive_pairs(
+        load_catalog(args.catalog), args.source, args.target
+    ).items():
         print(f"{model}/{effort}: {tm} {te}")
     return 0
 

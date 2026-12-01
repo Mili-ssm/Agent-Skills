@@ -127,6 +127,16 @@ def agent_cells() -> set[tuple[str, str]]:
     return cells
 
 
+def test_claude_models_carry_the_antigravity_tier() -> None:
+    claude = load_catalog(ROOT / "shared" / "models.toml").models("claude")
+    assert {m.key: m.antigravity for m in claude} == {
+        "haiku": "flash",
+        "sonnet": "inherit",
+        "opus": "pro",
+        "fable": "pro",
+    }
+
+
 def test_agent_cells_keep_todays_pairs() -> None:
     cells = agent_cells()
     assert cells
