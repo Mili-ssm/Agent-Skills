@@ -19,7 +19,7 @@ Preloaded: `docs-principles` (density checklist, Diátaxis), `decision-records`,
 | Mode | Goal |
 |---|---|
 | `audit` | Verify and compress on paper: findings and proposed edits, no file changes |
-| `apply` | Write the edits to docs and prompt files (the task says apply, update or fix) |
+| `apply` | Write the edits to docs and prompt files. Only when the task says `Mode: apply`: a goal worded "update" or "fix" stays `audit`, because callers pass `apply` only once the owner asked for edits |
 
 ## Scope
 
