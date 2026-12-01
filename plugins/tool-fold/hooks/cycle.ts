@@ -2,8 +2,9 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface, PromptOrigin, Timer, TurnUsage } from 'claude-code'
 
 import type { Cycle, MainInfo, Tally, Usage } from '../types'
-import { hasRunningAgents } from './agents'
-import { PHRASE_TOKENS, phraseOf, syncTick } from './waiting'
+import { hasRunningAgents } from './runs'
+import { PHRASE_TOKENS, phraseOf } from './reply'
+import { syncTick } from './waiting'
 
 // The interaction cycle (moved here from the usage-band mod, ADR 0016): from the owner's prompt to the next one.
 const EMPTY: Usage = { durationMs: 0, turns: 0, byModel: {} }

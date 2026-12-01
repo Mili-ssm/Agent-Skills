@@ -1,21 +1,13 @@
 import { expect, mock, test } from 'claude-code/testing'
+import type { TestBody } from 'claude-code/testing'
 
-import {
-  AGENT_ICONS,
-  FAMILY_COLOR,
-  STATE_COLOR,
-  commandOf,
-  countsLine,
-  describeStep,
-  dotColor,
-  estimateInput,
-  estimateOf,
-  formatDuration,
-  iconOf,
-  progressSvg,
-  stateOf,
-} from '../hooks/agents'
+import { estimateInput } from '../hooks/agent-progress'
+import { AGENT_ICONS, STATE_COLOR, iconOf, progressSvg, stateOf } from '../hooks/cards'
+import { FAMILY_COLOR, commandOf, countsLine, describeStep, dotColor, estimateOf, formatDuration } from '../hooks/format'
 import { median } from '../hooks/estimates'
+
+// Real time: the kit's own clock (`mock.clock`) only moves when told to; the host declares no timers for a mod.
+declare const setTimeout: (handler: (value: unknown) => void, ms: number) => unknown
 
 // The Agent call's row as a surface would mount it.
 const ROW = {
@@ -497,7 +489,7 @@ test('the model dot takes the color of its family, dim for others', () => {
 })
 
 /** The engine beneath the mod for the agent memory tests: a map store, agents a1, a2, ... in order. */
-function memoryEngine(on: Parameters<Parameters<typeof test>[1]>[1], saved: Record<string, unknown>, prompts: string[] = [], pick = 'none') {
+function memoryEngine(on: Parameters<TestBody>[1], saved: Record<string, unknown>, prompts: string[] = [], pick = 'none') {
   let spawned = 0
   on('agent.spawn', () => ({ model: 'claude-sonnet-5-5', agentId: `a${++spawned}` }))
   on('tool.call', () => ({ result: 'ok' }))
@@ -519,7 +511,7 @@ function memoryEngine(on: Parameters<Parameters<typeof test>[1]>[1], saved: Reco
   return mock.clock(on)
 }
 
-const paneOf = ($: Parameters<Parameters<typeof test>[1]>[0]) =>
+const paneOf = ($: Parameters<TestBody>[0]) =>
   $.ui.mount({ plugin: 'tool-fold', component: 'Pane', requestId: 'agents', surface: 'vscode', props: PANE_PROPS } as never)
 
 test('a finished agent is remembered apart from waits and gives a similar one its progress, with the ⟲ icon', async ($, on) => {

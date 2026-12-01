@@ -1,8 +1,9 @@
 import type { EngineInterface } from 'claude-code'
 
-import type { WaitSample } from '../types'
+import type { PlanState, PlanStep, WaitSample } from '../types'
 
-import { MAX_PERCENT, OVERDUE_GRACE_MS, logReestimate, wordsOf } from './estimates'
+import { MAX_PERCENT, OVERDUE_GRACE_MS, logReestimate } from './estimates'
+import { literalWordsOf, termsOf } from './terms'
 
 // Step-based progress for long agent cards. Isolated: agents.tsx calls it behind `PLAN_ENABLED`; rollback is that constant
 // set to false, or deleting this file and its call sites. Every function here is pure or asks Haiku; none writes state.
@@ -33,45 +34,8 @@ const CRITERION_CHARS = 100
 // A replan within this long of the previous advance is skipped (cost: fast steps would replan every minute).
 export const REPLAN_MIN_GAP_MS = 2 * 60_000
 
-export type PlanStep = {
-  title: string
-  /** Estimated duration (ms), unscaled: the factor applies to the steps still to run. */
-  estMs: number
-  /** Real duration once finished. */
-  realMs?: number
-  /** What a tool call can show when the step is done ("listo cuando"): the yes/no check judges against it. */
-  criterion?: string
-}
-
-/** The plan stored on a run. Times `...At` of the run are elapsed ms (since the spawn); `askedAt` is a clock time. */
-export type PlanState = {
-  steps: PlanStep[]
-  /** Real over estimated time of the finished steps, 1 to 3: lengthens the steps still to run, never shortens them. */
-  factor: number
-  /** Steps finished (the count can only grow). */
-  done: number
-  /** When the current step began / is expected to end. */
-  stepAt: number
-  stepEndAt: number
-  /** The current step's planned duration when it began (or was lengthened): what Haiku is told was planned. */
-  stepEstMs: number
-  /** The bar never shows less than this percent. */
-  anchor: number
-  /** Clock time of the latest check. */
-  askedAt: number
-  /** Clock time an event pointed at a later step (a call, thinking, the agent's text): the next tick may check (see `nextPlanCheck`). */
-  hintAt?: number
-  /** The latest check's number, so an older answer is dropped. */
-  seq: number
-  /** The run's activity counts when the current step began (G7): the "since the current step" summary is the difference. */
-  countsAtStep?: Record<string, number>
-  /** Calls the run had finished at the latest check (G1: a step only advances if calls were added since). */
-  callsAtCheck?: number
-  /** Overdue checks the current step has had (absent = 0): picks the backoff gap; reset when the step advances. */
-  overdueChecks?: number
-  /** Clock time of the latest advance, so a replan right after another is skipped (M7). */
-  advancedAt?: number
-}
+// The plan types live in the state contract (`types/index.d.ts`), which must be self-contained; re-exported for the hooks.
+export type { PlanState, PlanStep } from '../types'
 
 /** Whether a first estimate switches a plan on: only the first answer (`askSeq` 1) and only when it is long. */
 export const shouldPlan = (askSeq: number | undefined, etaMs: number, enabled: boolean = PLAN_ENABLED): boolean =>
@@ -151,8 +115,9 @@ export function isGrounded(evidence: string | undefined, calls: string): boolean
   if (evidence === undefined || /^\W*ninguna?\W*$/i.test(evidence.trim())) {
     return false
   }
-  const seen = wordsOf(calls)
-  return [...wordsOf(evidence)].some(word => seen.has(word))
+  // Literal words, not terms: with synonyms merged, the narration "leeré" would match a Read call.
+  const seen = literalWordsOf(calls)
+  return [...literalWordsOf(evidence)].some(word => seen.has(word))
 }
 
 /**
@@ -346,8 +311,8 @@ export function callPointsAhead(plan: PlanState, text: string): boolean {
   if (plan.done >= plan.steps.length - 1) {
     return false
   }
-  const words = wordsOf(text)
-  const shared = (step: PlanStep | undefined): number => [...wordsOf(`${step?.title ?? ''} ${step?.criterion ?? ''}`)].filter(word => words.has(word)).length
+  const words = termsOf(text)
+  const shared = (step: PlanStep | undefined): number => [...termsOf(`${step?.title ?? ''} ${step?.criterion ?? ''}`)].filter(word => words.has(word)).length
   const now = shared(plan.steps[plan.done])
   const ahead = Math.max(...plan.steps.slice(plan.done + 1).map(shared))
   return ahead >= 1 && ahead > now
@@ -386,10 +351,11 @@ export async function askPlan($: EngineInterface, ask: { text: string; totalMs: 
     '<example>Con la tarea "migrar la base de datos" y 25 min en total, la respuesta es:\n1. Leer el esquema actual — 3 min — listo cuando: se leyeron los archivos del esquema\n2. Planificar la migración — 3 min — listo cuando: se creó el documento del plan\n3. Escribir los scripts — 8 min — listo cuando: se crearon los scripts de migración\n4. Probar con datos reales — 9 min — listo cuando: el comando de migración terminó con éxito\n5. Informar — 2 min — listo cuando: el informe final está escrito</example>\n\n' +
     `<tarea>${ask.text.slice(0, 1500)}</tarea>\n<duracion_total>${fmtMin(ask.totalMs)}</duracion_total>\n<tareas_parecidas>${runs}</tareas_parecidas>`
   const reply = await $.model.complete({ model: 'haiku', prompt, maxTokens: 400, timeoutMs: 15000 })
-  const steps = reply.isAnswered ? parsePlan(reply.text) : undefined
+  const text = reply.isAnswered ? reply.text : undefined
+  const steps = text === undefined ? undefined : parsePlan(text)
   logReestimate(
     steps === undefined
-      ? `${ask.id} plan failed: ${reply.isAnswered ? `reply ${JSON.stringify(reply.text.slice(0, 60))}` : 'no answer'}`
+      ? `${ask.id} plan failed: ${text === undefined ? 'no answer' : `reply ${JSON.stringify(text.slice(0, 60))}`}`
       : `${ask.id} plan ok steps=${steps.length} total=${fmtMin(ask.totalMs)} criteria=${steps.every(step => step.criterion !== undefined) ? 'yes' : steps.some(step => step.criterion !== undefined) ? 'some' : 'no'}`,
   )
   return steps
@@ -464,11 +430,12 @@ export async function askReplan(
     `<historial>\n${ask.history}\n</historial>\n` +
     '\nResponde solo con las líneas N. título — M min — listo cuando: criterio, o la palabra ninguno si el paso actual es el último.'
   const reply = await $.model.complete({ model: 'haiku', prompt, maxTokens: 400, timeoutMs: 15000 })
-  const steps = reply.isAnswered ? parseReplan(reply.text, plan.done + 2, max) : undefined
+  const text = reply.isAnswered ? reply.text : undefined
+  const steps = text === undefined ? undefined : parseReplan(text, plan.done + 2, max)
   logReestimate(
     steps === undefined
       ? `${ask.id} plan replan failed: ${reply.isAnswered ? `reply ${JSON.stringify(reply.text.slice(0, 60))}` : 'no answer'}`
-      : `${ask.id} plan replan ok steps=${steps.length}${steps.length > 0 && !new RegExp(`^\\s*\\**${plan.done + 2}[.)]`).test(reply.text) ? ' renumbered' : ''}`,
+      : `${ask.id} plan replan ok steps=${steps.length}${steps.length > 0 && !new RegExp(`^\\s*\\**${plan.done + 2}[.)]`).test(text ?? '') ? ' renumbered' : ''}`,
   )
   return steps
 }

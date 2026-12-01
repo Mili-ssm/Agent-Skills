@@ -185,9 +185,25 @@ test('agent notices: a task line is compacted, a hand-back loses the engine fram
       from: { name: '@agent-skills-doc-curator' },
     },
   } as const
+  // Off the terminal the report is one folded line; its arrow unfolds it as Markdown, framing removed.
   const ui = await $.ui.mount(handBack as never)
-  expect((await ui.find({ type: 'Text' }))?.text).toBe('engine: ↩ All 13 ADRs written.')
+  expect((await ui.find({ type: 'Text', text: /↩/ }))?.text).toBe('↩ agent-skills-doc-curator · reported back')
+  expect(await ui.find({ type: 'Markdown' })).toBeUndefined()
+  await ui.press({ key: 'fold-m1' })
+  expect((await ui.find({ type: 'Markdown' }))?.text).toBe('All 13 ADRs written.')
   await ui.unmount()
+
+  // Another agent's message (no hand-back frame) folds the same way, named as a message.
+  const peer = await $.ui.mount({ ...handBack, requestId: 'm2', props: { ...handBack.props, text: '## Plan\n- step' } } as never)
+  expect((await peer.find({ type: 'Text', text: /↩/ }))?.text).toBe('↩ agent-skills-doc-curator · message')
+  await peer.press({ key: 'fold-m2' })
+  expect((await peer.find({ type: 'Markdown' }))?.text).toBe('## Plan\n- step')
+  await peer.unmount()
+
+  // The terminal keeps the engine's row; only the framing goes.
+  const term = await $.ui.mount({ ...handBack, surface: 'terminal', props: { ...handBack.props, isExpanded: false } } as never)
+  expect((await term.find({ type: 'Text' }))?.text).toBe('engine: All 13 ADRs written.')
+  await term.unmount()
 
   const task = await $.ui.mount({
     ...handBack,
