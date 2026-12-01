@@ -128,7 +128,7 @@ test('the sibling plan is shared while the first ask is still in flight, not onl
   expect(await titles($)).toEqual(['Leer el issue · ~10 min', 'Leer el issue · ~10 min'])
 })
 
-test('a plan older than the prune horizon is dropped, so a sibling spawned in the window asks for its own', { timeoutMs: 30_000 }, async ($, on) => {
+test('a sibling spawned in the window asks for its own plan once the first plan is past the prune horizon', { timeoutMs: 30_000 }, async ($, on) => {
   const secondEstimate = gate()
   const { clock, asks, counts } = engine(on, [PLAN_A, PLAN_B], ['minutos: 10'], { secondEstimate })
   await $.agent.spawn(spawn(1, 'Explore', BRIEF))
@@ -136,7 +136,7 @@ test('a plan older than the prune horizon is dropped, so a sibling spawned in th
   await clock.advance(10_000)
   await $.agent.spawn(spawn(2, 'Explore', BRIEF))
   await until(() => counts.estimates === 2)
-  // Advancing 11 min resolves every poll wait on the way (about 5 s of real time, hence the longer timeout). The second run's estimate is pending while the clock passes the horizon (10 windows) after the first plan was registered.
+  // Advancing 11 min resolves every poll wait on the way (about 8 s of real time, hence the longer timeout; per-tick cost, plan task 4). The line-107 test is the positive control: same setup without the advance reuses the plan. The second run's estimate is pending while the clock passes the horizon (10 windows) after the first plan was registered.
   await clock.advance(11 * MIN)
   secondEstimate.open()
   await until(async () => (await titles($)).length === 2)
