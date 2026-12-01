@@ -10,8 +10,7 @@ import { AGENT_SAMPLES_KEY, reestimateLog, median, recordSample, LINGER_MS } fro
 import { callPointsAhead, PLAN_ENABLED, stepTimes } from './plan'
 import { onCycleSpawn } from './cycle'
 import { PHRASE_TOKENS, phraseOf } from './reply'
-import { agentWaitRuns, dropOwnedWaits, endAgentWait, hasOwnedWaits, onAgentSpawn, resume, syncTick as syncWaitTick, waitDebug, waitingRuns } from './waiting'
-import { linkUp } from './links'
+import { agentWaitRuns, dropOwnedWaits, endAgentWait, hasOwnedWaits, onAgentSpawn, resume, waitDebug, waitingRuns } from './waiting'
 
 // The "Agentes" pane: running agents live there while it is placed; the chat keeps one line each.
 const DOCK = 'agents'
@@ -169,8 +168,6 @@ export const registerAgents: Register = (on, options) => {
   // After a load or a hot reload (which drops the timer and module state): pick up running agents again.
   on('session.start', async ($, e, next) => {
     const started = await next(e)
-    // The lower modules call these two upward through closures (see links.ts); a reload drops them.
-    linkUp({ syncTick: () => syncWaitTick($), retitleDock: () => retitleDock($) })
     // Earlier versions kept running agents on the status line: clear what one left there.
     $.ui.status(undefined)
     await $.command.register({ name: 'agents-dock', description: 'Show running agents in the "Agentes" pane' })

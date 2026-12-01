@@ -4,7 +4,7 @@ import type { EngineInterface, PromptOrigin, Timer, TurnUsage } from 'claude-cod
 import type { Cycle, MainInfo, Tally, Usage } from '../types'
 import { hasRunningAgents } from './runs'
 import { PHRASE_TOKENS, phraseOf } from './reply'
-import { syncTickLinked } from './links'
+import { syncTick } from './waiting'
 
 // The interaction cycle (moved here from the usage-band mod, ADR 0016): from the owner's prompt to the next one.
 const EMPTY: Usage = { durationMs: 0, turns: 0, byModel: {} }
@@ -259,7 +259,7 @@ async function settle($: EngineInterface): Promise<void> {
   await update($, sessionAtom, before => ({ ...before, durationMs: before.durationMs + (closed.activeMs - cycle.activeMs) }))
   lastChange = `settled at ${new Date(end).toISOString().slice(11, 19)}`
   await update($, cycleAtom, () => closed)
-  await syncTickLinked()
+  await syncTick($)
   const conclusion = lastAnswer === '' ? null : await conclude($, lastAnswer)
   const now = await read($, cycleAtom)
   if (conclusion !== null && now.busySince === null && now.startedAt === closed.startedAt) {
@@ -278,7 +278,7 @@ async function markBusy($: EngineInterface): Promise<void> {
   lastChange = `busy by event at ${new Date(now).toISOString().slice(11, 19)}`
   await update($, cycleAtom, before => ({ ...before, startedAt: before.startedAt ?? now, busySince: now, endedAt: null, conclusion: null }))
   resetDescription()
-  await syncTickLinked()
+  await syncTick($)
 }
 
 /** The owner's prompt closes the cycle before it and opens a busy one. */
@@ -295,7 +295,7 @@ export async function onPersonPrompt($: EngineInterface, text: string): Promise<
   request = text
   recent = []
   resetDescription()
-  await syncTickLinked()
+  await syncTick($)
 }
 
 /** A call of the main loop or of an agent: counted, and Haiku describes the work now and then. */
