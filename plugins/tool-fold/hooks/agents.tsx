@@ -11,6 +11,7 @@ import { callPointsAhead, PLAN_ENABLED, stepTimes } from './plan'
 import { onCycleSpawn } from './cycle'
 import { PHRASE_TOKENS, phraseOf } from './reply'
 import { agentWaitRuns, dropOwnedWaits, endAgentWait, hasOwnedWaits, onAgentSpawn, resume, waitDebug, waitingRuns } from './waiting'
+import { noticeDebug } from './notices'
 
 // The "Agentes" pane: running agents live there while it is placed; the chat keeps one line each.
 const DOCK = 'agents'
@@ -198,6 +199,7 @@ export const registerAgents: Register = (on, options) => {
       `engine agents: ${engine.map(item => `${item.id} ${item.status} ${item.type}`).join('; ') || 'none'}`,
       ...list.map(run => `  run ${run.id} ${run.status} background=${run.background === true} ${run.type}`),
       ...(await waitDebug($)),
+      ...(await noticeDebug($)),
       `translations: ok=${translationStats.ok} retried=${translationStats.retried} failed=${translationStats.failed} cached=${translationStats.cached}${translationFails.size === 0 ? '' : ` · tries failed: ${[...translationFails].map(([why, n]) => `${why}=${n}`).join(' ')}`}`,
       're-estimates (newest last):',
       ...(reestimateLog.length === 0 ? ['  none yet'] : reestimateLog.map(line => `  ${line}`)),

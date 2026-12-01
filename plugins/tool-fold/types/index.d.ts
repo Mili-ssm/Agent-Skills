@@ -197,8 +197,24 @@ declare module 'claude-code' {
       session: Shaped<Usage>
       /** True while the "Agentes" pane is placed: running agents draw there, one line each in the chat. */
       docked: boolean
+      /** The report keys of one agent's hand-backs in the order they came, keyed by agentId. */
+      handBackKeys: StateFamily<string[]>
+      /** The agents whose hand-back carried one report key, keyed by the key: one entry per hand-back. */
+      handBackAgents: StateFamily<string[]>
+      /** One agent's notifications in the order they came, keyed by agentId. */
+      finishedAgents: StateFamily<FinishedAgent[]>
+      /** The newest report keys recorded, for `/agents-debug` (a family cannot be listed). */
+      handBackIndex: string[]
     }
   }
+}
+
+/** What an agent's task notification said, kept to merge its row with the hand-back's (short fields only). */
+export type FinishedAgent = {
+  status: string
+  durationMs?: number
+  /** The agent call's description: from the notification's summary, else the stored run. */
+  description: string
 }
 
 /** Tokens of one model family (`opus`, `sonnet`, `haiku`, ...): every token counted, and the output ones. */

@@ -366,7 +366,7 @@ async function sweep($: EngineInterface): Promise<void> {
 }
 
 /** A tag's text from a notification's envelope: `<status>completed</status>` → `completed`. */
-const tagOf = (text: string, tag: string): string | undefined =>
+export const tagOf = (text: string, tag: string): string | undefined =>
   new RegExp(`<${tag}>\\s*([^<]*?)\\s*</${tag}>`).exec(text)?.[1] || undefined
 
 /** A launch the main loop made: a shell (also one moved there by its timeout or ctrl+b) or a monitor answers its task id; a stop ends its wait. */

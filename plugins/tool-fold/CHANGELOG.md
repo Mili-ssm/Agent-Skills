@@ -4,6 +4,10 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 
 ## [Unreleased]
 
+### Changed
+
+- A background subagent that hands back is one line on Desktop, VS Code and mobile instead of two: `▸ ↩ <agent> · <description> · <duration>` (with `· failed` or the other end status), and its task notification row draws nothing. The report still unfolds from the arrow. When a hand-back cannot be paired with a single agent (two agents handing back the same report, or no notification yet), both rows stay as before. The terminal is unchanged. `/agents-debug` lists the recorded reports and whether each merged.
+
 ## [0.2.0] - 2026-12-01
 
 ### Changed
