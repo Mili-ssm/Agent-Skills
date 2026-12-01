@@ -201,11 +201,21 @@ class Verifier:
             if text is None:
                 continue
             check = Check(self.errors, rel)
-            if inside != "SKILL.md":
+            key = f"skills/{doc.name}/{inside}"
+            if inside != "SKILL.md" and not (path.suffix == ".md" and key in target.rewrites):
                 check.ok(
                     (core.ROOT / rel).read_bytes() == skill_file_bytes(path),
                     "differs from the Claude source",
                 )
+                continue
+            if inside != "SKILL.md":
+                source = skill_file_bytes(path).decode("utf-8")
+                check.ok(
+                    text == self.want(source, target, skill=doc.name, rewrites=key),
+                    "is not the transformed Claude file",
+                )
+                stale = stale_token(text, target)
+                check.ok(stale is None, f"still contains the Claude-only token '{stale}'")
                 continue
             check.ok(
                 text == self.want(doc.text, target, skill=doc.name),

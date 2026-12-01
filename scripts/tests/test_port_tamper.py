@@ -48,6 +48,7 @@ ANTIGRAVITY = "ports/antigravity/agent-skills"
 AG_FIXER = f"{ANTIGRAVITY}/agents/fixer.md"
 AG_RESEARCHER = f"{ANTIGRAVITY}/agents/researcher.md"
 AG_BRIEF = f"{ANTIGRAVITY}/skills/brief/SKILL.md"
+AG_SKILLS_REF = f"{ANTIGRAVITY}/skills/prompt-engineering/references/skills-and-agents.md"
 AG_OUTLINE = f"{ANTIGRAVITY}/skills/prompt-engineering/scripts/outline.py"
 COPILOT_FIXER = f"{COPILOT}/com.github.copilot/agents/fixer.agent.md"
 CODEX_FIXER = f"{CODEX}/agents/fixer.toml"
@@ -338,6 +339,11 @@ CASES: list[tuple[str, Callable[[Path], None], str | tuple[str, ...]]] = [
         "antigravity-agent-stale-token",
         append(AG_FIXER, "\n${CLAUDE_PLUGIN_ROOT}\n"),
         f"{AG_FIXER}: still contains the Claude-only token '${{CLAUDE_",
+    ),
+    (
+        "antigravity-reference-stale-token",
+        append(AG_SKILLS_REF, "\n${CLAUDE_SKILL_DIR}\n"),
+        f"{AG_SKILLS_REF}: is not the transformed Claude file",
     ),
     (
         "antigravity-command-invocation-field",

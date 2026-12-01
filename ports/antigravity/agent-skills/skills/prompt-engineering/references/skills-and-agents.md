@@ -18,7 +18,7 @@ Sources (current as of 2026-10): Anthropic *Skill authoring best practices* (pla
 | Body | Overview + workflow; < 500 lines (Anthropic), ≤ 150 here; smaller is better |
 | References | One level deep from `SKILL.md`; descriptive filenames; `## Contents` when > 100 lines (partial reads see scope) |
 | Workflows | Numbered steps; for long ones a checklist to copy and tick; feedback loop *validate → fix → repeat* |
-| Scripts | Say whether to **run** or **read**; handle errors in the script; justify constants; path via `${CLAUDE_SKILL_DIR}` (substituted in the body) |
+| Scripts | Say whether to **run** or **read**; handle errors in the script; justify constants; name the script by a path relative to the skill folder (Antigravity has no path variable) |
 | Paths and tools | Forward slashes; MCP tools as `ServerName:tool_name`; never assume a package is installed |
 | Time-sensitive facts | Date them, or isolate in an "old patterns" section |
 
@@ -34,7 +34,7 @@ Sources (current as of 2026-10): Anthropic *Skill authoring best practices* (pla
 | Offload triggers | Measured here ([ADR 0010](https://github.com/Mili-ssm/Agent-Skills/blob/main/docs/adr/0010-cheap-offload-workers.md), [ADR 0012](https://github.com/Mili-ssm/Agent-Skills/blob/main/docs/adr/0012-ui-verifier-worker.md)): descriptions alone moved delegation little; a short trigger table in the main conversation's CLAUDE.md made it reliable; Opus delegated code only after its row was rewritten with a size threshold, a review step and "even when it looks easy" |
 | Interaction | Subagents cannot ask the user mid-task: interactive work runs in skills; agents return the gap instead |
 | Preload | `skills:` injects full skill content at start; keep preloads few |
-| Paths | `${CLAUDE_PLUGIN_ROOT}` is substituted in a plugin agent's body; Glob runs in the project and did not reach plugin files (observed here) |
+| Paths | an agent has no folder of its own: name plugin files by the global path `~/.gemini/config/plugins/agent-skills` |
 
 ## Commands
 
@@ -50,6 +50,6 @@ A worker sees none of the conversation. Measured here ([ADR 0013](https://github
 3. **Decisions already taken, each with its reason**, so it neither reopens nor contradicts them.
 4. **Checks**: the commands that prove the result.
 
-Name a file the worker can open (a committed plan task, a spec, a commit range) instead of restating it, and write out only what exists nowhere but here. Every worker already has its stop rule and its report format: state one only to change it. For a built-in explorer, request the answer with its decisive source and any uncertainty that changes the next action. A brief to `Explore` still states a length, because that agent's report format is not ours on every tool.
+Name a file the worker can open (a committed plan task, a spec, a commit range) instead of restating it, and write out only what exists nowhere but here. Every worker already has its stop rule and its report format: state one only to change it. For a built-in explorer, request the answer with its decisive source and any uncertainty that changes the next action. A brief to a read-only subagent still states a length, because that agent's report format is not ours on every tool.
 
 State the what, the limits and the check, not each step. A task whose design is still open is not delegated: settle it first (Cognition, *Don't build multi-agents*: actions carry implicit decisions, and workers that cannot see them make conflicting ones).

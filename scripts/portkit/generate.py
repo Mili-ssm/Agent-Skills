@@ -225,13 +225,16 @@ class Generator:
         self.put(f"{target.dir}/{rel}", dumps_json(data))
 
     def skills(self, target: Target) -> None:
-        """Copy each skill folder; only SKILL.md is transformed (references/ and scripts/ are content)."""
+        """Copy each skill folder; SKILL.md and any Markdown file the target has rewrites for are transformed."""
         for name, doc in self.src.skills.items():
             for path in source_files(doc.path.parent):
                 inside = path.relative_to(doc.path.parent).as_posix()
                 dest = f"{target.dir}/skills/{name}/{inside}"
                 if inside == "SKILL.md":
                     text = self.t(doc.text, target, f"skills/{name}/SKILL.md", skill=name)
+                    self.put_instruction(dest, text, target)
+                elif path.suffix == ".md" and (key := f"skills/{name}/{inside}") in target.rewrites:
+                    text = self.t(skill_file_bytes(path).decode("utf-8"), target, key, skill=name)
                     self.put_instruction(dest, text, target)
                 else:
                     self.put(dest, skill_file_bytes(path), executable=is_executable(path))

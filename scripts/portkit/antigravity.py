@@ -104,6 +104,16 @@ SCRIPT_SWAPS = tuple(
 # Claude source text -> Antigravity text, keyed by the source file (`:description` for a frontmatter description).
 # Every old text must occur in its file, or the port fails: a source edit must not leave a false claim behind.
 ANTIGRAVITY_REWRITES: dict[str, tuple[tuple[str, str], ...]] = {
+    "skills/prompt-engineering/references/skills-and-agents.md": (
+        (
+            "path via `${CLAUDE_SKILL_DIR}` (substituted in the body)",
+            "name the script by a path relative to the skill folder (Antigravity has no path variable)",
+        ),
+        (
+            "`${CLAUDE_PLUGIN_ROOT}` is substituted in a plugin agent's body; Glob runs in the project and did not reach plugin files (observed here)",
+            "an agent has no folder of its own: name plugin files by the global path `~/.gemini/config/plugins/agent-skills`",
+        ),
+    ),
     "user-config/offload-policy.md": (
         (
             "(in the background while you keep working)",
@@ -404,8 +414,7 @@ def _check_generated_file(v: Verifier, path: Path) -> None:
     except UnicodeDecodeError:
         return
     check = Check(v.errors, rel)
-    # References are byte copies of the Claude files and still hold Claude-only text; scanned once rewritten.
-    stale = None if "/references/" in rel else stale_token(text, ANTIGRAVITY)
+    stale = stale_token(text, ANTIGRAVITY)
     check.ok(stale is None, f"still contains the Claude-only token '{stale}'")
     if path.suffix == ".md" and (path.name == "SKILL.md" or path.parent.name == "agents"):
         for problem in frontmatter_problems(text):
