@@ -4,6 +4,16 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 
 ## [Unreleased]
 
+### Changed
+
+- Estimates and plans find similar past agents across Spanish and English: accents, word endings and common synonyms (tests/pruebas, reescribir/rewrite) no longer split matches, and the first estimate call also stores a few English keywords per agent, with no extra model call.
+- Sibling agents of the same type launched within a minute with near-identical briefs share one step plan, rescaled to each one's estimate, so their cards are comparable and only one plan call is made.
+
+### Fixed
+
+- A subagent's report handed back to the main conversation no longer shows as raw Markdown text on Desktop, VS Code and mobile: it is one folded line, and its arrow unfolds the report with tables and headings drawn. The terminal is unchanged. Messages from other agents (teammates, other sessions) fold the same way, labeled `· message`.
+- A model call that fails (API error, no text) now counts as no answer everywhere the mod asks Haiku, as the current mod API reports it, instead of reading a missing text.
+
 ## [0.1.2] - 2026-11-28
 
 ### Fixed

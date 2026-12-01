@@ -2,13 +2,15 @@ import type { EngineInterface } from 'claude-code'
 
 import type { WaitSample } from '../types'
 import type { PlanState } from './plan'
+import { isCut } from './reply'
+import { termsOf } from './terms'
 
 // Finished work remembered across sessions ($.store, a local file), newest last. Each kind of work has its own key
 // (processes `wait-samples`, subagents `agent-samples`), so their summaries never mix.
 export const WAIT_SAMPLES_KEY = 'wait-samples'
 export const AGENT_SAMPLES_KEY = 'agent-samples'
 const REMEMBERED = 50
-// Word overlap (Jaccard) from which a stored summary counts as the same kind of work.
+// Term overlap (Jaccard) from which a stored summary counts as the same kind of work.
 export const SIMILARITY_MIN = 0.5
 // Progress held under 100% while the work runs, in percent.
 export const MAX_PERCENT = 99
@@ -20,23 +22,28 @@ export const LINGER_MS = 5000
 // Runs shorter than this teach nothing: earlier versions recorded ~5 s agents that only launched background work.
 export const MIN_SAMPLE_MS = 20_000
 
-const STOPWORDS = new Set([
-  'the', 'and', 'for', 'with', 'from', 'into', 'run', 'running', 'that', 'this', 'les', 'los', 'las', 'del', 'para', 'con', 'por', 'una', 'uno', 'que', 'ejecuta', 'ejecutar',
-])
-
-/** Lowercased words of 3+ letters or digits, stopwords out. */
-export function wordsOf(text: string): Set<string> {
-  const found = text.toLowerCase().match(/[\p{L}\p{N}]{3,}/gu) ?? []
-  return new Set(found.filter(word => !STOPWORDS.has(word)))
-}
-
-/** Jaccard overlap of two summaries' words: 0 (nothing shared) to 1 (same words). */
-export function similarity(a: string, b: string): number {
-  const left = wordsOf(a)
-  const right = wordsOf(b)
-  const shared = [...left].filter(word => right.has(word)).length
+/** Jaccard overlap of two term sets: 0 (nothing shared) to 1 (same terms). */
+const overlap = (left: ReadonlySet<string>, right: ReadonlySet<string>): number => {
+  const shared = [...left].filter(term => right.has(term)).length
   const total = left.size + right.size - shared
   return total === 0 ? 0 : shared / total
+}
+
+/** A summary and, when Haiku gave them, its canonical English keywords. */
+type Described = { summary: string; keywords?: readonly string[] | undefined }
+
+/**
+ * Overlap of two summaries' terms (accents folded, stemmed, es/en synonyms merged): 0 (nothing shared) to 1 (same terms).
+ * When both sides have keywords, the keyword terms are compared too and the higher score wins, so keywords only raise it.
+ */
+export function similarity(a: string | Described, b: string | Described): number {
+  const describe = (item: string | Described): Described => (typeof item === 'string' ? { summary: item } : item)
+  const [left, right] = [describe(a), describe(b)]
+  const bySummary = overlap(termsOf(left.summary), termsOf(right.summary))
+  if (left.keywords === undefined || left.keywords.length === 0 || right.keywords === undefined || right.keywords.length === 0) {
+    return bySummary
+  }
+  return Math.max(bySummary, overlap(termsOf(left.keywords.join(' ')), termsOf(right.keywords.join(' '))))
 }
 
 /** Middle of a list of durations: the typical one, robust to an odd outlier. */
@@ -65,6 +72,11 @@ const isStepTimes = (value: unknown): value is NonNullable<WaitSample['steps']> 
       step.ms >= 0,
   )
 
+// Stored keywords are believed only as a short list of strings; older samples have none.
+const MAX_KEYWORDS = 8
+const isKeywords = (value: unknown): value is string[] =>
+  Array.isArray(value) && value.length > 0 && value.length <= MAX_KEYWORDS && value.every(word => typeof word === 'string')
+
 /** The samples under a store key (anything of another shape is dropped; each entry is a clean copy, an invalid `steps` field removed). */
 export async function loadSamples($: EngineInterface, key: string): Promise<WaitSample[]> {
   const value = await $.store.get(key).catch(() => undefined)
@@ -82,6 +94,7 @@ export async function loadSamples($: EngineInterface, key: string): Promise<Wait
           summary: item.summary,
           durationMs: item.durationMs,
           at: item.at,
+          ...(isKeywords(item.keywords) ? { keywords: [...item.keywords] } : {}),
           ...(isStepTimes(item.steps) ? { steps: item.steps.map(step => ({ title: step.title, estMs: step.estMs, ms: step.ms })) } : {}),
         }))
     : []
@@ -95,18 +108,19 @@ export async function recordSample(
   durationMs: number,
   at: number,
   steps?: WaitSample['steps'],
+  keywords?: readonly string[],
 ): Promise<void> {
   if (durationMs < MIN_SAMPLE_MS) {
     return
   }
   const list = await loadSamples($, key)
-  const sample: WaitSample = { summary, durationMs, at, ...(steps === undefined || !isStepTimes(steps) ? {} : { steps }) }
+  const sample: WaitSample = { summary, durationMs, at, ...(isKeywords(keywords) ? { keywords: [...keywords] } : {}), ...(steps === undefined || !isStepTimes(steps) ? {} : { steps }) }
   await $.store.set(key, [...list, sample].slice(-REMEMBERED)).catch(() => undefined)
 }
 
 /** The median duration of the stored summaries similar enough to `summary`; undefined when none is. */
-export function similarMedian(samples: readonly WaitSample[], summary: string): number | undefined {
-  return median(samples.filter(sample => similarity(sample.summary, summary) >= SIMILARITY_MIN).map(sample => sample.durationMs))
+export function similarMedian(samples: readonly WaitSample[], summary: string, keywords?: readonly string[]): number | undefined {
+  return median(samples.filter(sample => similarity(sample, { summary, keywords }) >= SIMILARITY_MIN).map(sample => sample.durationMs))
 }
 
 // Past runs listed to Haiku with the text: the most similar ones, never fewer words in common than this.
@@ -117,10 +131,10 @@ export const REESTIMATE_GAP_MS = 30_000
 // An answer outside this range is Haiku misreading the question.
 const MAX_ESTIMATE_MIN = 24 * 60
 
-/** The (at most five) stored runs most like `summary`, most similar first; empty when none shares words with it. */
-export function similarRuns(samples: readonly WaitSample[], summary: string): WaitSample[] {
+/** The (at most five) stored runs most like `summary`, most similar first; empty when none shares terms with it. */
+export function similarRuns(samples: readonly WaitSample[], summary: string, keywords?: readonly string[]): WaitSample[] {
   return samples
-    .map(sample => ({ sample, score: similarity(sample.summary, summary) }))
+    .map(sample => ({ sample, score: similarity(sample, { summary, keywords }) }))
     .filter(item => item.score >= SIMILAR_LISTED_MIN)
     .sort((a, b) => b.score - a.score)
     .slice(0, SIMILAR_SHOWN)
@@ -132,6 +146,17 @@ export function minutesLine(reply: string): number | undefined {
   const found = /^\s*minutos:\s*(\d+(?:[.,]\d+)?)\s*$/i.exec(reply)?.[1]
   const minutes = found === undefined ? Number.NaN : Number.parseFloat(found.replace(',', '.'))
   return Number.isFinite(minutes) && minutes > 0 && minutes <= MAX_ESTIMATE_MIN ? Math.round(minutes * 60000) : undefined
+}
+
+/** The English keywords of a reply's `claves: a, b, c` line (5–8 asked, at most 8 kept; punctuation stripped; the last one dropped when the reply `isCut`); undefined when the line is absent or has none. */
+export function keywordsLine(reply: string, isCut = false): string[] | undefined {
+  const line = /^\s*claves:[ \t]*(.+)$/im.exec(reply)?.[1]
+  const listed = (line ?? '').split(',')
+  // A reply that used all its tokens may end mid-word: its last keyword is not trusted.
+  const words = (isCut ? listed.slice(0, -1) : listed)
+    .map(word => word.trim().toLowerCase().replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, ''))
+    .filter(word => /^[\p{L}\p{N}][\p{L}\p{N} -]{1,29}$/u.test(word))
+  return words.length === 0 ? undefined : words.slice(0, MAX_KEYWORDS)
 }
 
 /** The icon source of an estimate Haiku gave: a stated duration, else similar runs it was shown, else its own guess. */
@@ -154,6 +179,8 @@ export type MinutesAsk = {
   progress?: string
   /** The item's id, for the re-estimate log. */
   id?: string
+  /** A first ask also gets canonical English keywords of the work (one `claves:` line); called with them when the reply has them. */
+  onKeywords?: (keywords: string[]) => void
 }
 
 // Characters of `<progreso>`, apart from the 1500 of `<tarea>`.
@@ -300,19 +327,28 @@ export async function askMinutes($: EngineInterface, ask: MinutesAsk): Promise<n
     (ask.progress === undefined || ask.progress === '' ? '' : `<progreso>${ask.progress.slice(0, PROGRESS_CHARS)}</progreso>\n`)
   let prompt: string
   if (again === undefined) {
-    prompt = `${data}\nUna tarea en segundo plano de un agente de programación ejecuta lo de arriba. Estima cuántos minutos tardará en total. Responde solo con esta línea:\nminutos: N\n<example>minutos: 4</example>`
+    const intro = `${data}\nUna tarea en segundo plano de un agente de programación ejecuta lo de arriba. Estima cuántos minutos tardará en total.`
+    prompt =
+      ask.onKeywords === undefined
+        ? `${intro} Responde solo con esta línea:\nminutos: N\n<example>minutos: 4</example>`
+        : `${intro} Responde solo con dos líneas:\nminutos: N\nclaves: 5 a 8 palabras clave en inglés (minúsculas, separadas por comas) que nombren el tipo de trabajo\n<example>minutos: 4\nclaves: rewrite, test, refactor, review, typescript</example>`
   } else if (again.kind === 'overdue') {
     prompt = `${HEAD_OVERDUE(fmtMin(again.previousMs), fmtMin(again.elapsedMs))}\n\n${data}<estimacion_anterior>${fmtMin(again.previousMs)}</estimacion_anterior>${TRAILER}`
   } else {
     const head = again.percent === undefined ? HEAD_BLIND(fmtMin(again.elapsedMs)) : HEAD_PROGRESS(fmtMin(again.elapsedMs), again.percent)
     prompt = `${head}\n\n${data}<estimacion_anterior>${fmtMin(again.previousMs)}</estimacion_anterior>${TRAILER}`
   }
-  const reply = await $.model.complete({ model: 'haiku', prompt, maxTokens: 20, timeoutMs: 15000 })
+  const maxTokens = again === undefined && ask.onKeywords !== undefined ? 60 : 20
+  const reply = await $.model.complete({ model: 'haiku', prompt, maxTokens, timeoutMs: 15000 })
   // Only the first line counts: Haiku often keeps writing after `minutos: N` (and hits maxTokens), which once dropped
   // every re-ask and froze cards at 99%. A complete first line is a complete answer.
-  const firstLine = reply.text.trim().split('\n')[0] ?? ''
+  const firstLine = (reply.isAnswered ? reply.text : '').trim().split('\n')[0] ?? ''
   const ms = reply.isAnswered ? minutesLine(firstLine) : undefined
   if (again === undefined) {
+    const keywords = ms === undefined || !reply.isAnswered || ask.onKeywords === undefined ? undefined : keywordsLine(reply.text, isCut(reply, maxTokens))
+    if (keywords !== undefined) {
+      ask.onKeywords?.(keywords)
+    }
     return ms
   }
   if (ms === undefined) {
