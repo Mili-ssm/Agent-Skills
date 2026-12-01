@@ -8,13 +8,13 @@ from memory_cli.core import runner
 from support.paths import PLUGIN
 
 sys.path.insert(0, str(PLUGIN.parents[1] / "scripts"))
-import port  # pyright: ignore[reportMissingImports]
+from portkit import codex  # pyright: ignore[reportMissingImports]
 
 
 def test_cli_table_equals_port_derivation() -> None:
     want = {
         k: v
-        for k, v in port.CODEX_PAIRS.items()
+        for k, v in codex.CODEX_PAIRS.items()
         if k[0] in {"haiku", "sonnet", "opus"} and k[1] in {"low", "medium", "high"}
     }
     assert want == runner.CODEX_MODELS

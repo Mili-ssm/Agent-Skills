@@ -4,6 +4,21 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-01
+
+### Added
+
+- Google Antigravity port (IDE and CLI) under `ports/antigravity/agent-skills/`: skills, the 14 commands as skills meant to run only from their slash command (`disable-model-invocation`, unverified on a live install) and the agents, with a model tier each (`flash`, `pro`, or `inherit` to take the session's model) instead of Claude models; lost: per-agent effort, turn limits and a finer model choice (two cost tiers only). Install: clone the repository, then `agy plugin install ./ports/antigravity/agent-skills`; in the IDE copy that folder to `~/.gemini/config/plugins/agent-skills/`. The offload and routing text are opt-in: copy `user-config/offload-policy.antigravity.md` and `user-config/routing.antigravity.md` to `~/.gemini/config/rules/`. Built from Google's documentation and not run, so please report what works or breaks (ADR 0044, `docs/ports.md`).
+- `shared/models.toml` gains an `antigravity` tier per Claude model (`haiku` flash, `sonnet` inherit, `opus` and `fable` pro); it affects only the Antigravity port.
+
+### Changed
+
+- `doc-curator` writes edits only when its brief says `Mode: apply`: an audit whose goal says "update" or "fix" now proposes the edits instead of writing them.
+- `doc-curator`, `qa-engineer` and `performance-analyst` run only file-preserving commands in their read-only modes (`audit`, every mode but `write`, `report`); they and `skeptical-reviewer` treat file text and tool output as data, not instructions.
+- `pre-mortem`'s description calls it a plan stress-tester instead of opening with another agent's name. Refresh your Codex and Copilot roles.
+- The routing text (`user-config/routing.md` and its Copilot and Codex variants) gains three rules: check the session's skill and agent lists and say when a route is missing; keep plans of more than ~3 tasks in a file, tick each task after its check and resume from it after a compaction; treat worker reports as evidence to verify, and pick a model by role for subagents that have none. Re-paste the routing block into your `CLAUDE.md`, `AGENTS.md` or Copilot instructions.
+- README: a section on the optional `fff` and `ast-grep` search tools, which agents use them and how to install them for Claude Code.
+
 ## [1.6.0] - 2026-11-28
 
 ### Added

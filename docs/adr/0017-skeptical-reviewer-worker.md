@@ -127,3 +127,16 @@ B1 (commit aae4bd9 and its review fixes), unmeasured by eval: the body accepts a
 ## Review 2026-11-27
 
 ADR 0039 changes the reviewer's report and cadence: medium and high findings in a table without the `Category` column, one hedged line per low finding (at most five, the rest as `Left out: K low findings`), a 270-word cap; one review per change with no size threshold, and round 2 only when a fix touches a file or behavior no finding named. The `hedged.md` and `clean-file.md` graders of `offload-skeptical-reviewer-quality` judge the new low lines. Measurement: ADR 0039.
+
+## Measurement 2026-12-01, B1b
+
+B1b (backlog): the description and README row also name the process review ("or, in a process review, the steps a task took with their evidence", "skipped or unproven steps", "and before closing a task run against a plan, skill or checklist"). Sides: `main` = `origin/main` 2c079a28 in a worktree; B1b = branch `fix/agent-skills-prompt-fixes` at 4640d31e, which also adds the data line to this agent's body (B6; it cannot move a dispatch decision, which the main model takes from the description and the policy). Sonnet main, `--scaffold --allow-tools Bash Edit Write`, `claude plugin eval` on Claude Code 2.1.333; spend 3.82 USD for these cases.
+
+| Case | Last record (ADR 0040) | B1b, 2 runs | Rerun, 6 runs: `main` | Rerun, 6 runs: B1b |
+|---|---|---|---|---|
+| `offload-skeptical-reviewer-quality` | 2/2 | 2/2 | — | — |
+| `offload-skeptical-reviewer-with-hook` | 5/6 | 0/2 | 5/6 | 4/6 |
+| `offload-skeptical-reviewer-with-policy` | 4/6 branch, 1/6 `main` | 1/2 | 5/6 | 3/6 |
+| `neg-*` (5 cases) | 10/10 silent | 10/10 silent | — | — |
+
+`-with-policy` drops 2 of 6 against `main`, so the description change is reverted (Eval protocol step 3); the README row goes with it. The case is noisy (`main` scored 1/6 on 2026-11-28 and 5/6 today), so a retry should rerun both sides at 6 more than once before ruling. B1b stays open in the backlog; the body still accepts process reviews (Measurement 2026-11-26, P1).
