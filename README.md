@@ -385,7 +385,7 @@ Each plugin has its own version and changelog (`plugins/<name>/CHANGELOG.md`); `
 | `consistency-auditor` | Infer intent; find contradictions, stale/implicit decisions | decision-records | sonnet | no |
 | `security-reviewer` | Source→sink review, threat model | security-principles | opus | no |
 | `pre-mortem` | Attack a plan before execution | — | opus | no |
-| `skeptical-reviewer` | Review a finished action (code, docs, layout, deletion, image description) or a task's steps against its rules (process review); hedged findings ranked by improvement, to be verified by the caller | — | haiku | no |
+| `skeptical-reviewer` | Review a finished action (code, docs, layout, deletion, image description); hedged findings ranked by improvement, to be verified by the caller | — | haiku | no |
 | `researcher` | Offloaded web research, one question, cited | web-research | haiku | no |
 | `check-runner` | Run tests/lint/typecheck/build or another long read-only command; return failures, the result or the last lines verbatim | — | haiku | no |
 | `summarizer` | Read long logs/docs/PDFs/diffs/source; answer one question, outline with line ranges, or extract verbatim | — | haiku | no |
