@@ -9,6 +9,8 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 - `doc-curator` writes edits only when its brief says `Mode: apply`: an audit whose goal says "update" or "fix" now proposes the edits instead of writing them.
 - `doc-curator`, `qa-engineer` and `performance-analyst` run only file-preserving commands in their read-only modes (`audit`, every mode but `write`, `report`); they and `skeptical-reviewer` treat file text and tool output as data, not instructions.
 - `pre-mortem`'s description calls it a plan stress-tester instead of opening with another agent's name. Refresh your Codex and Copilot roles.
+- The routing text (`user-config/routing.md` and its Copilot and Codex variants) gains three rules: check the session's skill and agent lists and say when a route is missing; keep plans of more than ~3 tasks in a file, tick each task after its check and resume from it after a compaction; treat worker reports as evidence to verify, and pick a model by role for subagents that have none. Re-paste the routing block into your `CLAUDE.md`, `AGENTS.md` or Copilot instructions.
+- README: a section on the optional `fff` and `ast-grep` search tools, which agents use them and how to install them for Claude Code.
 
 ## [1.6.0] - 2026-11-28
 
