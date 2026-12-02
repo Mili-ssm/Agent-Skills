@@ -216,7 +216,7 @@ The combined inventory has nine points across six distinct sessions, including t
 
 ### Judge controls, 2026-12-02
 
-Owner's cap: 5 USD (controls first, more runs only if they pass). Spent: 0.068 USD (four runs of controls and one probe). Three points were chosen because each adds a session to the three already paid: `review-scope-across-repository`, `validator-rule-removal-check`, `usage-window-after-tool-changes`. No comparison ran.
+Owner's cap: 5 USD (controls first, more runs only if they pass). Spent: 0.068 USD (three runs of controls and one probe). Three points were chosen because each adds a session to the three already paid: `review-scope-across-repository`, `validator-rule-removal-check`, `usage-window-after-tool-changes`. No comparison ran.
 
 | Run | Result |
 |---|---|
