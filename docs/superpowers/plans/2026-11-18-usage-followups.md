@@ -1,6 +1,6 @@
 # Follow-ups of the weekly usage study (2026-11-18)
 
-Status: in progress · 6 (memory kill read, about 2026-12-01) is still open; 3g (browser driver for the ui-verifier case) set aside by the owner on 2026-11-26
+Status: in progress · 6 (memory kill read) done 2026-12-02; 3g (browser driver for the ui-verifier case) set aside by the owner on 2026-11-26
 
 Source: the local, unpublished study `.local/studies/2026-11-18-weekly-usage.md` (suggestions G1 to G7). The owner approved this order on 2026-11-18. Hand-written plan: each task is an outcome with its check.
 
@@ -18,6 +18,6 @@ Source: the local, unpublished study `.local/studies/2026-11-18-weekly-usage.md`
 - [x] **4c. Review route (G5).** No change needed: the 22 plan-task reviews that went to general-purpose are all dated 2026-11-12 and 2026-11-13, before the plan-loop rule that names `skeptical-reviewer` shipped (2026-11-15, ADR 0019); none after it. Read again in the next study: none in the 2026-11-23 window either.
 - [x] **4d. Offload policy from a session-start hook (G8, the owner's question).** Done 2026-11-26: ADR 0032, plan `2026-11-26-offload-policy-hook.md`. Owner ruling 2026-11-25: plan it (backlog). Decide after reading the next usage study; see the study's suggestion G8. Read 2026-11-23: about 7 USD a week to gain, so the case rests on upkeep, not cost ("Readings owed" in the 2026-11-23 study).
 - [x] **5. Seamless memory, stage 2.** Merged in PR 136; stages 3 to 5 followed (reduced stage 3 on 2026-11-27, stages 4 and 5 in 0.22.0): state in "Where to resume: stages 3 to 5" of [2026-11-17-memory-seamless.md](2026-11-17-memory-seamless.md#where-to-resume-stages-3-to-5). Check: that plan's own.
-- [ ] **6. Kill read of the memory plugin, around 2026-12-01.** From the usage and hook logs, into ADR 0023 as a `## Review`. Check: the Review section exists.
+- [x] **6. Kill read of the memory plugin, around 2026-12-01.** *Done 2026-12-02.* From the usage and hook logs, into ADR 0023 as a `## Review`. Check: the Review section exists.
 
 Not in this plan until the owner decides: G7 (skills with no load; second week read on 2026-11-23, see that study), and suggestions G9 to G19 of the local, unpublished study `.local/studies/2026-11-23-weekly-usage.md`.

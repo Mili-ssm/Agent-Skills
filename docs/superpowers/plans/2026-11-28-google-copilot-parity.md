@@ -79,7 +79,7 @@ Stages 5 to 7 are not approved: the owner decides on them after stages 1 to 4 (D
 
 - [ ] One host module per tool in `plugins/memory/engine` owning payload names, hook output format, transcript decoder, session folder layout, runner and instruction-file path; `claude` and `codex` move into it with behavior unchanged (audit S5). It replaces all three host switches (`MEM_HOST`, the first-line sniff of `codex_rollout.is_rollout`, `codex_pass.refuse_codex`) and the `MEM_HOST` branches of the five hook scripts. Check: no test assertion changes. The tests import or patch code that moves (`core.codex_pass` in two test files, `runners.find_codex`) and `test_import_graph.py` pins the package set, so import paths and its `PLANNED_PACKAGES` and `PACKAGE_DEPENDENCIES` tables are edited in a separate first commit; old module paths may re-export for one release.
 
-Start only after both: the branch `feat/memory-seamless-stage-4` is merged (as of 2026-11-28 it edits `test_import_graph.py` and files under `engine/commands/` and `engine/core/`), and the memory kill read of 2026-12-01 is recorded (a failed read would waste every `memory` stage).
+Start only after both: the branch `feat/memory-seamless-stage-4` is merged (as of 2026-11-28 it edits `test_import_graph.py` and files under `engine/commands/` and `engine/core/`), and the memory kill read is recorded (it passed on 2026-12-02, ADR 0023).
 
 ### Stage 6: `memory` on Copilot CLI (M core, M capture)
 
@@ -118,7 +118,7 @@ Stages 2, 3, 4, 6 and 7 all edit the generator, so they run in that order, one a
 
 - Stage 1 cannot run within two weeks of the owner's go (no access): close the plan, keep the audit.
 - After stage 6, the user of `memory` on Copilot (to be named before stage 5, D6) runs fewer sessions from Copilot in two weeks than the count the stage 6 ADR sets (the rule of the Codex port plan, made countable): skip stage 7.
-- The memory kill read of 2026-12-01 fails: drop stages 5 to 7.
+- The memory kill read fails: drop stages 5 to 7. It passed on 2026-12-02, so this no longer applies.
 - A vendor release changes the hook contract during a stage: return to stage 1 for that host.
 
 ## Not in this plan

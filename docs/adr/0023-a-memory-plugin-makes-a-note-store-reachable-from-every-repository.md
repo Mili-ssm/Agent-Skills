@@ -194,3 +194,20 @@ The new `memory-research-wave` skill (gap G2 of [docs/studies/2026-11-23-note-re
 | `memory-research-wave-neg-one-source` (new; passes when the wave skill does not load for a one-paper request) | 2 | 0/2 loaded: pass | 0.19 |
 
 Kill criterion: revert the skill's description if a later run of either sibling case drops below its record above, or the new case fires on a request for one note or one fact.
+
+## Review 2026-12-02: kill read
+
+Verdict (owner, 2026-12-02): **passes, with its gaps recorded**; the later stages may start. Read from the plugin's usage and hook logs, 2026-11-17 to 2026-12-02, against the kill criteria of the [plan](../superpowers/plans/2026-11-17-memory-plugin.md). It measures use and cost, not whether the memory improves the work; that is the [effect measurement](../superpowers/plans/2026-11-26-memory-effect-measurement.md).
+
+| Criterion | Figure | Reading |
+|---|---|---|
+| Day ratio of recall over session days (stop below 0.5) | 16 of 16 days (all session days, from `session-index` `startup` records, which carry no outside flag, so the criterion's own denominator is not available); outside this repository, 10 of 10 days and 23 of 25 interactive sessions (transcripts) | Pass |
+| A hook over its budget | `session-index` p50 159 ms, p95 273 ms, 2 of 398 calls over 500 ms (max 742); `session-end` p95 972 ms including its detached commit, which the hook does not wait for (unverified) | By the letter the row fires: 2 of 398 calls over 500 ms; the owner passed the read with this recorded. `session-end` not established |
+| Index over its cap | Without rules at most 1,110 characters (cap 1,500) | Pass |
+| Forbidden terms in the global scope | The owner's list holds 0 terms | Not evaluable: a scan with an empty list proves nothing |
+| Review queue growth; `PreCompact` and `SubagentStart` durations | Not logged | Not evaluable |
+| Subagents receive the start text | Not recomputed; 90% of 1,563 transcripts on 2026-11-26 | Not read again |
+| Proposed row, searches followed by `mem show` below 20% | 227 of 2,001 (11%); 974 of 2,001 (49%) had any `show` in the next 30 minutes | Not usable: `mem show` of a memory logs no handle (794 of 1,494 entries are empty; `read.py` `_show_memory_handle` returns an empty `shown` list), so opening a memory never counts |
+| Proposed row, session start text median above 4,500 characters with no readable effect | 4,206 in the whole window, 4,640 since 2026-11-27 | Over, held: the effect has no verdict yet (3 of 6 points) |
+
+Rulings on the two proposed rows (owner, 2026-12-02): fix the `show` log first, in the memory-cli repository, then read that row again; decide the text limit with task 8 of the effect measurement.

@@ -4,6 +4,12 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 
 ## [Unreleased]
 
+## [0.24.4] - 2026-12-02
+
+### Changed
+
+- README: sibling updates for `mem-integrate` are no longer planned (documentation only).
+
 ## [0.24.3] - 2026-12-02
 
 ### Added

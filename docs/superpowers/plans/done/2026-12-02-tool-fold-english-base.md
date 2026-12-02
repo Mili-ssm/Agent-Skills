@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Status**: written 2026-12-02, amended the same day after a pre-mortem (F1–F8), confirmed by the owner 2026-12-02; Tasks 1–6 done on `feat/tool-fold-english`; Task 7 waits for the local update.
+**Status**: written 2026-12-02, amended the same day after a pre-mortem (F1–F8), confirmed by the owner 2026-12-02; all seven tasks done (released in tool-fold 0.4.0).
 
 **Goal:** Every label and prompt of tool-fold is English; the phrases Haiku writes for the person come in that person's language.
 
@@ -81,8 +81,8 @@ Kill criteria: a live phrase answers the owner's message, or 2 of 20 phrases are
 - [x] Labels, with the tests first: `finalizando` → `finishing`, `más de lo previsto` → `over estimate`, `pensando` → `thinking`, `Claude · trabajando|listo|esperando|en segundo plano` → `working|done|waiting|in background`, `esperando a N agentes` → `waiting for N agents`, `N procesos en segundo plano` → `N background processes`, fallbacks `tarea|agente` → `task|agent`, `Agentes` → `Agents` (the divider's width constant goes from 14 to 13), debug words. `procPart` and `detail` build both forms from one value.
 - [x] Sweep hooks and tests: `grep -nE "[áéíóúñ¿¡]|finaliz|trabaj|listo|Agentes|terminado|evidencia|pensando|espera|segundo plano|tarea|previsto"`; every remaining line is bilingual matching, a tolerated parser spelling or a Spanish sample, and the report names it.
 - [x] CHANGELOG, README, `PRIVACY.md` (the sample goes with each phrase, plan and label call), backlog. `validate.py`, `claude plugin validate plugins/tool-fold`, the test suite.
-- [x] Live check with `claude --plugin-dir plugins/tool-fold`: Spanish prompt with an English agent brief; `language` set through `--settings`; English prompt. Phrases follow the language and none answers the owner; the kill criteria are read. Done 2026-12-02 on the prompts (30 of 30 live Haiku replies, ADR 0046 Measurement); how the cards look in VS Code is the owner's check after the release.
+- [x] Live check with `claude --plugin-dir plugins/tool-fold`: Spanish prompt with an English agent brief; `language` set through `--settings`; English prompt. Phrases follow the language and none answers the owner; the kill criteria are read. Done 2026-12-02 on the prompts (30 of 30 live Haiku replies, ADR 0046 Measurement); how the cards look in VS Code: confirmed by the owner after the release, 2026-12-02.
 
 ### Task 7: Stored data review (after the local update, owner request)
 
-- [ ] Report and recommend only; back the file up and ask before changing it. First read (2026-12-02): keys are English, 0 of 100 summaries look Spanish, 4 orphan `wait-durations:*` keys (no reader in the hooks) and `durations:probe:*` from tests; `wait-samples` also holds agent descriptions (`finish()` records every kind).
+- [x] Report and recommend only; back the file up and ask before changing it. First read (2026-12-02): keys are English, 0 of 100 summaries look Spanish, 4 orphan `wait-durations:*` keys (no reader in the hooks) and `durations:probe:*` from tests; `wait-samples` also holds agent descriptions (`finish()` records every kind). Second read (2026-12-02, after the 0.4.0 update): the keys the hooks read are unchanged and all 100 samples (50 per list, the cap) are English, so nothing is lost and nothing needs migrating. The 4 `wait-durations:*` keys measure the main conversation's wait, not a run, so they are not added to `durations:*`; they and the 2 `durations:probe:*` keys are left in place.
