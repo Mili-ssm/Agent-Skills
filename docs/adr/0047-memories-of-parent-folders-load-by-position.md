@@ -39,3 +39,11 @@ D1 (two scopes), D10 and D24 (another project's memories only on an explicit req
 - A write, curation mark or capture changes a parent folder, an echo becomes a child record or a global lesson whose projects are ancestor and child, or a tracked parent record shows unmarked: stop and revert.
 - After two weeks of stage 1, fewer than 20 searches in projects with parents: no evidence, stage 2 does not start.
 - The start-text limit is ruled on: decide stage 1b.
+
+## Review 2026-12-02: stage 1 built
+
+Tasks 1 to 6 of the [stage 1 plan](../superpowers/plans/done/2026-12-02-memory-parents-stage-1.md) are in memory-cli 0.3.0 (PR 9). Differences from the Consequences above: the usage log records the scope of each memory returned (`project`, `parent`, `global`) and a `parents` count, without a project key, so the log names no folder. Measured on a fixture parent of 513 files, 60 interleaved runs: search p95 140 ms without it and 166 ms with it (gate: baseline + 60 ms, which the pre-mortem set in the plan before the measurement, replacing the design's 20 ms, which loading 513 files could not meet). The benchmark was a throwaway script run by the implementer; it is not kept in a repository. Tried on this repository: a session in `packages/memory-cli/` finds these memories, writing to one is refused and the folder is unchanged.
+
+## Review 2026-12-02: trusted repositories
+
+The owner decided that point 4 gets an exception: tracked lessons of a parent folder listed in the user's own `trusted` file (main-worktree path plus `origin` URL; trust lapses when the URL changes) may load as rules, labelled `(from trusted repository)`. Only a terminal can add an entry, and a repository cannot trust itself. Pinning a commit was not taken, so whoever can push to a trusted repository can add a lesson that loads. Not built: it comes with stage 1b; details in the [design](../superpowers/specs/2026-12-02-memory-workspaces-design.md#trusting-a-repository-owner-decision-2026-12-02).

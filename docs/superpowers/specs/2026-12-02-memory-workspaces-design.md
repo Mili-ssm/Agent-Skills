@@ -96,7 +96,7 @@ A project that should not load its parents says so in its own file: `parents = f
 | The business-term check of global writes is unchanged | A workspace is still project scope |
 | Curation, capture and corroboration keep working on one folder at a time | Merging across members would move records between owners |
 
-## Trusting a repository (owner suggestion 2026-12-02, open)
+## Trusting a repository (owner decision 2026-12-02)
 
 The owner asked whether the memories of a synced git repository could be trusted once, in memory's global configuration, so that its lessons do load. Today (owner ruling of 2026-11-24, the light version): a project's tracked memories load without the owner's mark and labelled `(from repository)`; a parent's tracked lessons never load as rules (ADR 0047 point 4). Trust would lift the second limit for chosen repositories. It belongs with stage 1b, because stage 1 loads no rules.
 
@@ -109,7 +109,7 @@ The owner asked whether the memories of a synced git repository could be trusted
 | What it does not change | Standing, quarantine, triage, the secret and symlink checks, the limits. `owner_confirmed` in a tracked file still does not count |
 | Residual risk | Whoever can push to the trusted repository can add a lesson that loads. Pinning a commit would close it, at the cost of confirming again after every pull; not proposed for a repository the owner syncs alone |
 
-Open for the owner: confirm the shape; whether trust should also lift the rule for the project's own tracked memories (today only the owner mark is dropped); whether to pin a commit for shared repositories.
+Ruled by the owner on 2026-12-02: the shape above, path plus `origin` URL, for parent folders only. Not taken: pinning a commit, and lifting the rule for the project's own tracked memories. Not built: it comes with stage 1b.
 
 ## Alternatives
 
@@ -141,11 +141,11 @@ Existing stores need no migration, but a project below a folder with memories st
 
 Each ends with its own check and is useful without the next. Order (owner, 2026-12-02): after the memory kill read, which passed the same day, and parents before children.
 
-1. **Parents in search and show only**, with `parents = false` (the only key read from `workspace.toml`), the capture echo drop and the counting rule, so a parent claim is not recorded again as new. Check: every layout in the table of today's scope resolves as described, including worktrees and submodules; output is identical for a project without parents; no test or real run writes to a parent folder; an echo test records nothing and counts no sighting; a tracked parent record shows its mark; search time with parents stays within 20 ms of the baseline at p95.
+1. **Parents in search and show only**, with `parents = false` (the only key read from `workspace.toml`), the capture echo drop and the counting rule, so a parent claim is not recorded again as new. Check: every layout in the table of today's scope resolves as described, including worktrees and submodules; output is identical for a project without parents; no test or real run writes to a parent folder; an echo test records nothing and counts no sighting; a tracked parent record shows its mark; search time with parents stays within the gate of the stage 1 plan (60 ms over the baseline at p95).
 1b. **Parents at session start**, after the start-text limit is ruled on (task 8 of the effect measurement): the median is already 4,640 characters against the 4,500 limit. Check: `session-index` p95 under 400 ms over 60 runs in a child, and the median grows by at most 150 characters.
 2. **Write**: `mem remember --parent` and the skill's scope question.
 3. **Children**: `workspace.toml`, `mem workspace init|show`, members in search, the count line, `--workspace`, the counting rule. Only when the owner has a monorepo that needs it.
 
-Stage 1 plan: [memory parents, stage 1](../plans/2026-12-02-memory-parents-stage-1.md).
+Stage 1 plan: [memory parents, stage 1](../plans/done/2026-12-02-memory-parents-stage-1.md).
 
 Kill criteria (proposed): stop and revert when any write, curation mark or capture changes a parent folder, when an echo becomes a child record or a global whose projects are ancestor and child, or when a tracked parent record shows unmarked; parents leave the session start when it misses its stage 1b checks. After two weeks, fewer than 20 searches in projects with parents means "no evidence", and stage 2 does not start. The usage log gains the scope and project key of each memory returned.
