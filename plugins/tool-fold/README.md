@@ -16,8 +16,8 @@ Opt-in mod of the [`mili-ssm` marketplace](https://github.com/Mili-ssm/Agent-Ski
 
 ### Where agent cards draw
 
-- Running agents live in an "Agents" pane (beside the chat, or above the prompt in a narrow VS Code panel; `/agents-dock` reopens it), as one borderless card each.
-- On Desktop and VS Code running agents draw as cards in the band above the prompt, and no pane opens on its own (Desktop does not tell the mod when its docked pane is closed; VS Code's pane title bar cannot be removed).
+- On a terminal running agents live in an "Agents" pane, as one borderless card each; `/agents-dock` opens it anywhere (beside the chat, or above the prompt in a narrow VS Code panel).
+- On Desktop, VS Code and mobile running agents draw as cards in the band above the prompt, and no pane opens on its own (Desktop does not tell the mod when its docked pane is closed; VS Code's pane title bar cannot be removed).
 - Where the pane is placed on VS Code (`/agents-dock`) the band yields. `/agents-dock` still opens it beside the chat.
 - Where the "Agents" pane is up (not on Desktop, which never reports its close) the band draws no cards, and the pane title counts the cards it shows.
 - `/agents-debug` reports what the band and the pane see.

@@ -148,7 +148,7 @@ export const registerAgents: Register = (on, options) => {
       }
       await setClock($, startedAt)
       await syncTick($)
-      await openDockUnlessDesktop($)
+      await openDockOnTerminal($)
       if (isNew) {
         await lookUpSimilar($, id, e.subagentType, e.description, e.workflow === undefined ? e.prompt : undefined)
       }
@@ -180,7 +180,7 @@ export const registerAgents: Register = (on, options) => {
     await syncTick($)
     await resume($).catch(() => undefined)
     if ((await readRuns($)).some(run => run.status === 'running')) {
-      await openDockUnlessDesktop($)
+      await openDockOnTerminal($)
     }
 
     return started
@@ -519,13 +519,15 @@ export async function retitleDock($: EngineInterface): Promise<void> {
   }
 }
 
-/** Opens the pane, except where every surface is Desktop or VS Code: there the band above the prompt holds the agents. */
-async function openDockUnlessDesktop($: EngineInterface): Promise<void> {
-  const surfaces = await $.session.surfaces().catch(() => [])
-  if (surfaces.length > 0 && surfaces.every(surface => surface === 'desktop' || surface === 'vscode')) {
-    return
+/**
+ * Opens the pane only where a terminal draws: the band above the prompt holds the agents on Desktop, VS Code and mobile
+ * and the terminal's band draws none. A phone following a VS Code session (surfaces `vscode, mobile`) must not open it.
+ */
+async function openDockOnTerminal($: EngineInterface): Promise<void> {
+  const surfaces: readonly string[] = await $.session.surfaces().catch(() => [])
+  if (surfaces.includes('terminal')) {
+    await openDock($)
   }
-  await openDock($)
 }
 
 /** Closes the pane once no agent runs: they all sit in the chat again. Never throws. */

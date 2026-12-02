@@ -158,6 +158,29 @@ test('the main loop and other tools keep the engine row', async ($, on) => {
   await ui.unmount()
 })
 
+for (const [list, opens] of [
+  [['vscode'], 0],
+  [['vscode', 'mobile'], 0],
+  [['desktop', 'mobile'], 0],
+  [[], 0],
+  [['terminal'], 1],
+  [['terminal', 'vscode'], 1],
+] as const) {
+  test(`the pane opens on its own only where a terminal draws: ${JSON.stringify(list)}`, async ($, on) => {
+    on('agent.spawn', () => ({ model: 'claude-sonnet-5-5', agentId: 'a1' }))
+    const opened: string[] = []
+    on('ui.open', (_, e) => {
+      opened.push(e.id)
+      return { value: { isPlaced: true } }
+    })
+    on('session.surfaces', () => ({ value: list }) as never)
+    on('ui.log', () => ({ value: undefined }))
+    mock.clock(on)
+    await $.agent.spawn(SPAWN)
+    expect(opened.length).toBe(opens)
+  })
+}
+
 test('a workflow agent gets no Haiku mission call', async ($, on) => {
   on('agent.spawn', (_, e) => ({ model: 'claude-haiku-5-5', agentId: `a-${e.tool_use_id}` }))
   mock.clock(on)
@@ -189,6 +212,7 @@ test('while the Agents pane is placed, running agents live there only; the chat 
     panes.push(`close ${e.id}`)
     return { value: undefined }
   })
+  on('session.surfaces', () => ({ value: ['terminal'] }) as never)
   on('ui.log', () => ({ value: undefined }))
   const PANE = {
     plugin: 'tool-fold',
