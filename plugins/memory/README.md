@@ -19,7 +19,7 @@ State: **measured** = a trial or gate recorded on the linked page; **not measure
 | Store history (git commits at three points); a remote for backup | implemented, not measured; remote planned | [history](docs/store-and-records.md#history) |
 | Session start lines about the store | implemented, not measured | [store-and-records](docs/store-and-records.md#session-start-lines-about-the-store) |
 | Syntheses, project syntheses, `split` | implemented; `split` measured (2026-11-28, seeded trial, 2 of 2) | [syntheses](docs/syntheses.md) |
-| Joining loose notes to syntheses (`mem-integrate`) | implemented and measured (2026-11-27, seeded trial); sibling updates planned | [integrate](docs/syntheses.md#joining-loose-notes-to-syntheses) |
+| Joining loose notes to syntheses (`mem-integrate`) | implemented and measured (2026-11-27, seeded trial); sibling updates closed on 2026-12-02 | [integrate](docs/syntheses.md#joining-loose-notes-to-syntheses) |
 | Curation queue and `memory-curator` | implemented, not measured | [curation](docs/curation-and-settling.md#curation) |
 | Automatic curation (`auto_curation`, off) | implemented and measured (2026-11-28, seeded copies) | [auto curation](docs/curation-and-settling.md#automatic-curation) |
 | Settling new memories (`mem settle`) | implemented and measured (2026-11-18, one run) | [settling](docs/curation-and-settling.md#settling-new-memories-engine-commands) |
@@ -34,7 +34,7 @@ State: **measured** = a trial or gate recorded on the linked page; **not measure
 | Compaction hooks (`PreCompact`, `PostCompact`) | implemented, not measured | [hooks](docs/hooks-and-subagents.md#compaction-hooks) |
 | Codex support | implemented; Codex runner for settle and corroborate experimental (settle trial 2026-11-27; corroborate one live run, unmeasured) | [codex](docs/codex.md) |
 
-Planned, not built: sibling updates for integrate (links, evidence lines, contradiction pairs; deferred until 20 unattached notes or two contradicting notes exist), and a remote backup for the store history.
+Planned, not built: a remote backup for the store history. Sibling updates for integrate (links, evidence lines, contradiction pairs) were closed on 2026-12-02 without building: a check of the existing notes found no need.
 
 ## Requirements
 

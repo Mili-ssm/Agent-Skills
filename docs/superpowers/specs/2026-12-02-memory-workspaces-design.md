@@ -1,6 +1,6 @@
 # Memory workspaces: parent and child folders share memories
 
-Status: shape decided by the owner (2026-12-02), not built · Date: 2026-12-02 · Owner request 2026-12-02 · Would amend D1, D10 and D24 of the [memory design](2026-11-17-memory-plugin-design.md); the ADR comes first
+Status: shape decided by the owner (2026-12-02), amended the same day after a pre-mortem (amendments proposed, the owner rules), not built · Date: 2026-12-02 · Owner request 2026-12-02 · Would amend D1, D10 and D24 of the [memory design](2026-11-17-memory-plugin-design.md); the ADR comes first
 
 A session in one folder should also get the memories of the folders above it and, where useful, below it, for monorepos and folders that hold several repositories. Proposal: **parents load by position, without setup; children only where the parent declares them**, in the way uv lists workspace members. Parents hold few, general memories that apply to the child; children hold many that mostly do not apply to the parent.
 
@@ -64,10 +64,10 @@ A project that should not load its parents says so in its own file: `parents = f
 
 1. **Starting folder**: `MEM_PROJECT` if set; else the current folder, mapped to the same path in the main worktree when it is in a linked one (a submodule keeps its own folder).
 2. **Project**: `MEM_PROJECT` or the git root, as today, with two additions. A listed member that holds the starting folder is the project (so a package of a one-repository monorepo can have its own `.memory/`). Outside git, the nearest folder above with a `workspace.toml` is the project.
-3. **Parents**: every folder above the project that has a `.memory/`, nearest first, unless the project says `parents = false`. The walk stops before the user's home folder.
+3. **Parents**: every folder above the project that has a `.memory/`, nearest first, unless the project says `parents = false` (the walk then stops there). Each ancestor is mapped through its own main worktree and deduplicated by resolved path. The walk stops before the resolved home folder; outside home there are no parents.
 4. **Children**: the members the project's own `workspace.toml` lists, for a session in that project. Not recursive: a child's own members are not added.
-5. **Limits**: a `.memory/` that is a link or belongs to another user is skipped. Members must resolve inside the root: `..`, absolute paths and links that leave it are refused, and a glob never descends into `.git`, `.venv` or `node_modules`.
-6. A broken or unreadable `workspace.toml` is reported in one line and ignored: no members, parents as by default.
+5. **Limits**: a `.memory/` that is a link or belongs to another user is skipped. Each parent has a file cap and all parents share a time budget (proposed: 100 ms); over it the parent is skipped and one line says so, because the hook kills the whole text at 4 s. Members must resolve inside the root: `..`, absolute paths and links that leave it are refused, and a glob never descends into `.git`, `.venv` or `node_modules`.
+6. A broken or unreadable `workspace.toml` is reported in one line and fails closed: no members and no parents. `mem workspace init` excludes `.memory/` from git before creating it (`ensure_excluded` returns early once the folder exists).
 
 ### What is loaded
 
@@ -79,14 +79,17 @@ A project that should not load its parents says so in its own file: `parents = f
 
 - **Siblings** (other members of the root that lists the project) are searched only with `--workspace`.
 - **Nearest first**: search prints own, then parents, then members, then global, and hides no record because another one disagrees. An exact handle (`mem show m:…`) held in several scopes opens the nearest, as today.
-- **One budget**: lessons of parents compete inside the existing `RULES_LIMIT` (3,200 characters). Today `rules.choose` puts the best `PROJECT_FIRST` project lessons first and ranks all the rest together; parent lessons join that second group, with no new tier, because the session start text has a kill criterion (median 4,500 characters; 4,206 on 2026-11-26, memory plan).
+- **One budget**: lessons of parents compete inside the existing `RULES_LIMIT` (3,200 characters). Today `rules.choose` puts the best `PROJECT_FIRST` project lessons first and ranks all the rest together; parents come in as a separate input to `choose` and never in that first group, because the session start text has a kill criterion (median 4,500 characters; 4,206 on 2026-11-26, memory plan).
 - **Scope question when writing** gains a step: true only here → project; true in the other folders under the parent → `--parent`; true anywhere and free of business data → `--global`. In doubt, the project.
 
 ### Rules that must not weaken
 
 | Rule | Why |
 |---|---|
-| A root and its declared members count as one project when a general lesson needs two (`GLOBAL_MIN_PROJECTS`; proposed). A parent found by position counts apart, as today | Two packages of one product are not independent evidence |
+| A project and any ancestor it loads count as one project when a general lesson needs two (`GLOBAL_MIN_PROJECTS`; proposed, the owner rules); so do a root and its declared members | A parent lesson seen in a child and recorded again there is an echo, not independent evidence. Without this an echo can become an established global lesson |
+| A parent record is never written from a child except by `mem remember --parent` (stage 2): `confirm`, `forget`, `merge`, `curate` and the background passes keep the project and global scopes only, and refuse a parent handle with the folder it belongs to | `_memory_scopes` and `curate --done` act on every scope they are given |
+| Capture knows the parents' claims (listed unhandled as `(parent)` in `recorded.txt`) and drops an echo | Today it compares against the project and global only |
+| A parent lesson that git tracks, or whose git check fails, never loads as a rule; it can appear in search, marked `from repository`. A project's own tracked lessons keep loading as today, marked | A parent is a folder the session did not open, so its trust is lower than the project's; `tracked_memories` fails open (a failed check means untracked), and search rows carry no mark today |
 | Parent and member memories tracked by git stay marked `from repository`, per member | A cloned repository's author is not the reader |
 | Memories in an umbrella folder reach every project below it until that project sets `parents = false`: `mem remember --parent` says which folder it writes to | The owner must see when a memory will be shown in other repositories |
 | A child's memories never reach a parent or a sibling by position | An umbrella folder can hold unrelated clients' repositories, and a cloned repository can bring its own memories |
@@ -109,8 +112,9 @@ A project that should not load its parents says so in its own file: `parents = f
 | Area | Change |
 |---|---|
 | `memories/locations.py` | Resolution above, returning project, parents and members; the one place every command asks |
-| `commands/common.py` `_memory_folders`, `_find_memory`; `commands/memory.py` `_memory_scopes`; `commands/read.py` search | A list of scopes in place of `project` and `global` |
-| `commands/hooks.py` `session_index`; `memories/rules.py` `choose` | Parent lessons inside the same budget; member line at the root |
+| A parent resolver beside `commands/common.py` `_memory_folders` | Used only by search, show, `mem rules` and session start. `_memory_folders` and `_memory_scopes` stay two-way: `mem rules` unpacks two, `curate` indexes by scope, and writers act on each |
+| `memories/model.py` | `Memory` gains its origin folder; its scope stays `project`, because the symlink guards depend on it |
+| `commands/hooks.py` `session_index`; `memories/rules.py` `choose` | Parents as a separate input, never in the `PROJECT_FIRST` group, never counted as due or worse; member line at the root |
 | `session/handoff.py` `_project_root` (nearest `.git`), `syntheses/project.py` `worktree` (the linked worktree's own top level) | Two more ways to find a root; decide for each whether it follows the new resolution or stays per working tree on purpose |
 | `entry/capture.py` (takes the project from `MEM_PROJECT`), `corroborate/run.py` (sets it), `memories/sightings.py` `projects` | Sighting key of the declaring root for a declared member, derived from `MEM_PROJECT` too |
 | Background passes (settle, integrate, corroborate, auto-curation) | Not read for this design; inventory before planning |
@@ -122,10 +126,11 @@ Existing stores need no migration, but a project below a folder with memories st
 
 Each ends with its own check and is useful without the next. Order (owner, 2026-12-02): after the memory kill read, which passed the same day, and parents before children.
 
-1. **Parents, read only**: search and session start; the engine reads only `parents` from `workspace.toml`. Check: every layout in the table of today's scope resolves as described, including worktrees and submodules; output is identical for a project without parents; the session start text stays under its budget and `session-index` p95 under 400 ms (backlog, performance triggers).
+1. **Parents in search and show only**, with the capture echo drop and the counting rule, so a parent claim is not recorded again as new. Check: every layout in the table of today's scope resolves as described, including worktrees and submodules; output is identical for a project without parents; no test or real run writes to a parent folder; an echo test records nothing and counts no sighting; a tracked parent record shows its mark; search time with parents stays within 20 ms of the baseline at p95.
+1b. **Parents at session start**, after the start-text limit is ruled on (task 8 of the effect measurement): the median is already 4,640 characters against the 4,500 limit. Check: `session-index` p95 under 400 ms over 60 runs in a child, and the median grows by at most 150 characters.
 2. **Write**: `mem remember --parent` and the skill's scope question.
 3. **Children**: `workspace.toml`, `mem workspace init|show`, members in search, the count line, `--workspace`, the counting rule. Only when the owner has a monorepo that needs it.
 
-Before stage 1: the ADR, and `pre-mortem` on the plan.
+Before stage 1: the ADR (it needs the owner's ruling on the proposed amendments above).
 
-Kill criterion (proposed): after two weeks of use in a project with parents, if fewer than 1 in 10 searches return a parent memory among the first three of its scope, stop after stage 1. It needs the usage log to record the scope of each memory returned; whether the memory was opened is not used, because in the entry read on 2026-12-02 `mem show` of a memory logged no handle.
+Kill criteria (proposed): stop and revert when any write, curation mark or capture changes a parent folder, when an echo becomes a child record or a global whose projects are ancestor and child, or when a tracked parent record shows unmarked; parents leave the session start when it misses its stage 1b checks. After two weeks, fewer than 20 searches in projects with parents means "no evidence", and stage 2 does not start. The usage log gains the scope and project key of each memory returned.
