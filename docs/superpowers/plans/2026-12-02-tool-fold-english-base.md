@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Status**: written 2026-12-02, amended the same day after a pre-mortem (F1–F8), not started; waiting for the owner's confirmation.
+**Status**: written 2026-12-02, amended the same day after a pre-mortem (F1–F8), confirmed by the owner 2026-12-02; in progress on `feat/tool-fold-english`.
 
 **Goal:** Every label and prompt of tool-fold is English; the phrases Haiku writes for the person come in that person's language.
 
@@ -35,11 +35,11 @@
 
 ### Task 1: ADR and baseline
 
-- [ ] `docs/adr/0046-tool-fold-labels-are-english-and-phrases-follow-the-user.md`: decision, options rejected (es/en catalog, English only, live translation of labels), kill criteria below. Check: `python3 scripts/validate.py`.
-- [ ] Record the current `/agents-debug` counters (`ok`, `retried`, `failed`, `cached`, top fail cause) of a live session with 30 or more commands; the counters are module state, so read them before a reload. If no session is at hand, the ADR says "no baseline".
-- [ ] Commit `docs(adr): tool-fold language decision`.
+- [x] `docs/adr/0046-tool-fold-labels-are-english-and-phrases-follow-the-user.md`: decision, options rejected (es/en catalog, English only, live translation of labels), kill criteria below. Check: `python3 scripts/validate.py`.
+- [x] Record the current `/agents-debug` counters (`ok`, `retried`, `failed`, `cached`, top fail cause) of a live session with 30 or more commands; the counters are module state, so read them before a reload. If no session is at hand, the ADR says "no baseline".
+- [x] Commit `docs(adr): tool-fold language decision`.
 
-Kill criteria: a live phrase answers the owner's message, or 2 of 20 phrases are in the wrong language → revert Task 3. `failed / (ok + failed)` over the baseline by 10 points with 30 commands or more → fix or revert Task 3. Two of the first five long agents log `plan failed:`, `plan check failed:` with a reply, or `evidence not in the calls` → revert Task 5 (Task 4 stays).
+Kill criteria: a live phrase answers the owner's message, or 2 of 20 phrases are in the wrong language → revert Task 3. `failed / (ok + failed)` above 20% with 30 commands or more (no baseline was recorded) → fix or revert Task 3. Two of the first five long agents log `plan failed:`, `plan check failed:` with a reply, or `evidence not in the calls` → revert Task 5 (Task 4 stays).
 
 ### Task 2: `hooks/language.ts`
 
