@@ -70,9 +70,9 @@ Kill criteria: a live phrase answers the owner's message, or 2 of 20 phrases are
 
 **Files:** `hooks/estimates.tsx`, `hooks/plan.tsx`, `hooks/agent-progress.ts`, `hooks/waiting.tsx` (`MESSAGE_ETA_PROMPT`), `hooks/format.ts` (`Ahora:`, `desde el…`, counts in `countsLine`); tests `plan-narration`, `plan-replan`, `reestimate`, `siblings`, `waiting-estimate`, `plan-cards` and both helpers.
 
-- [ ] Failing tests on the prompts (no Spanish marker, tags `<total_duration>`, `<similar_tasks>`, `<next_step>`, `<current_step>`, `<calls>`, `<previous_estimate>`, …), then implement: plan titles and criteria carry the language rule, "markers exactly as written"; the step check says "quote a call verbatim, never translate it". Helpers route on the new tags.
-- [ ] German-title test: a title sharing no term with a call leaves `hintAt` unset and the 5-minute check (`CHECK_MAX_MS`) still runs. For languages other than es/en the word hints mostly stop, and only that check and the overdue check remain.
-- [ ] Tests pass, commit.
+- [x] Failing tests on the prompts (no Spanish marker, tags `<total_duration>`, `<similar_tasks>`, `<next_step>`, `<current_step>`, `<calls>`, `<previous_estimate>`, …), then implement: plan titles and criteria carry the language rule, "markers exactly as written"; the step check says "quote a call verbatim, never translate it". Helpers route on the new tags.
+- [x] German-title test: a title sharing no term with a call leaves `hintAt` unset and the 5-minute check (`CHECK_MAX_MS`) still runs. For languages other than es/en the word hints mostly stop, and only that check and the overdue check remain.
+- [x] Tests pass, commit.
 
 ### Task 6: Labels in English, docs and live check
 
