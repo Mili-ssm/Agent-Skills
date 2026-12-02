@@ -4,6 +4,8 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-02
+
 ### Changed
 
 - Labels are English (`Claude · working`, `finishing`, `over estimate`, `thinking…`, the `Agents` pane); Haiku's phrases follow the `language` setting or your latest prompt (Spanish and English are named; a sample of the prompt goes only while neither was recognized; an unrecognized prompt keeps the language already recognized). No migration needed: a command's cached phrase keeps the language it was written in.
