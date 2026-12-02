@@ -46,11 +46,27 @@ test('a rejecting or empty setting reads as not set', async () => {
   expect((await languageRule(withSetting(async () => '  '))).sample).toContain('please check')
 })
 
+test('the 3-word minimum: 3 words replace the sample, 2 do not', async () => {
+  forgetRequest()
+  rememberRequest('revisa los tests')
+  rememberRequest('dos palabras')
+  expect((await languageRule(NONE)).sample).toContain('revisa los tests')
+  rememberRequest('uno dos tres')
+  expect((await languageRule(NONE)).sample).toContain('uno dos tres')
+})
+
+test('the setting loses angle brackets and is trimmed after the cut', async () => {
+  forgetRequest()
+  const { name } = await languageRule(withSetting(async () => `<b>${'x'.repeat(38)} yy`))
+  expect(name).toBe(`b${'x'.repeat(38)}`)
+})
+
 test('a long prompt gives a short sample; angle brackets are removed', async () => {
   forgetRequest()
   rememberRequest(`<b>hola</b> ${'palabra '.repeat(300)}`)
   const { sample } = await languageRule(NONE)
-  expect(sample.length).toBeLessThan(400)
+  const inner = sample.match(/<language_sample>(.*)<\/language_sample>/)?.[1]
+  expect(inner).toHaveLength(300)
   expect(sample).not.toContain('<b>')
   expect(sample).toContain('bhola/b')
 })
