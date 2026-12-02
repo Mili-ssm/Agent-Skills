@@ -4,6 +4,8 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 
 ## [Unreleased]
 
+## [0.25.0] - 2026-12-02
+
 ### Added
 
 - With memory-cli 0.3.0 or later, `mem search` and `mem show` also read the memories of the folders above the project (read-only; opt out with `parents = false` in `.memory/workspace.toml`). Update the CLI: `uv tool upgrade memory-cli`.
