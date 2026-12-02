@@ -1,6 +1,6 @@
 # plan-progress
 
-Opt-in mod of the [`mili-ssm` marketplace](../../README.md), installed apart from `agent-skills` (ADR 0011). It tracks Superpowers plans.
+Opt-in mod of the [`mili-ssm` marketplace](https://github.com/Mili-ssm/Agent-Skills/blob/main/README.md), installed apart from `agent-skills` (ADR 0011). It tracks Superpowers plans.
 
 ## What it shows
 
@@ -9,15 +9,17 @@ Opt-in mod of the [`mili-ssm` marketplace](../../README.md), installed apart fro
 - Depends on the plan format, not on Superpowers code: Markdown checkboxes (`- [ ]`, `- [x]`) in those folders, grouped under headings such as the `### Task N: …` that Superpowers `writing-plans` writes. If a Superpowers update changes its plan template, open a fresh plan with the card shown; `tests/plan.test.tsx` holds the shapes the parser accepts
 - `/plan-progress [path|auto]`: pass a path to pin a plan, or `auto` to follow the newest
 
+Privacy: [what it reads, stores and sends](https://github.com/Mili-ssm/Agent-Skills/blob/main/PRIVACY.md).
+
 ## Install
 
 ```bash
 claude plugin install plan-progress --marketplace Mili-ssm/Agent-Skills
 ```
 
-In a cloud environment, list it in `AGENT_SKILLS_MODS` (for example `AGENT_SKILLS_MODS="plan-progress"`): [`scripts/cloud-setup.sh`](../../scripts/cloud-setup.sh) installs the mods named there. Update it like the other plugins ([Update](../../README.md#update)).
+In a cloud environment, list it in `AGENT_SKILLS_MODS` (for example `AGENT_SKILLS_MODS="plan-progress"`): [`scripts/cloud-setup.sh`](https://github.com/Mili-ssm/Agent-Skills/blob/main/scripts/cloud-setup.sh) installs the mods named there. Update it like the other plugins ([Update](https://github.com/Mili-ssm/Agent-Skills/blob/main/README.md#update)).
 
-The mod hooks API is early access and may change between Claude Code releases; a failing hook is skipped and never blocks a session (ADR 0011).
+The mod hooks API may change between Claude Code releases; a failing hook is skipped and never blocks a session (ADR 0011).
 
 ## Develop
 
@@ -30,4 +32,4 @@ claude --plugin-dir plugins/plan-progress   # once: lays its types and tsconfig 
 tsc -p plugins/plan-progress
 ```
 
-Which surfaces the UI tests mount on: see [Develop](../../README.md#develop).
+Which surfaces the UI tests mount on: see [Develop](https://github.com/Mili-ssm/Agent-Skills/blob/main/README.md#develop).

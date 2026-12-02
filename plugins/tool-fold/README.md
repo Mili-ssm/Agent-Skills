@@ -1,6 +1,6 @@
 # tool-fold
 
-Opt-in mod of the [`mili-ssm` marketplace](../../README.md), installed apart from `agent-skills` (ADR 0011). It makes offloading to Haiku/Sonnet visible (ADR 0010) and keeps tool output out of the way until asked for.
+Opt-in mod of the [`mili-ssm` marketplace](https://github.com/Mili-ssm/Agent-Skills/blob/main/README.md), installed apart from `agent-skills` (ADR 0011). It makes offloading to Haiku/Sonnet visible (ADR 0010) and keeps tool output out of the way until asked for.
 
 ## What it shows
 
@@ -158,9 +158,9 @@ Long agents show steps instead of a percent (`hooks/plan.tsx`, switched by `PLAN
 
 ### Unverified against a live session
 
-- The cards were not yet seen drawing on Desktop and VS Code (open, [`docs/mods-surfaces.md`](../../docs/mods-surfaces.md)).
+- The cards were not yet seen drawing on Desktop and VS Code (open, [`docs/mods-surfaces.md`](https://github.com/Mili-ssm/Agent-Skills/blob/main/docs/mods-surfaces.md)).
 - How the woken turn's text is framed (subagent background shell).
-- The notification's `<task-id>`/`<status>` tags are read from its text (open, [`docs/mods-surfaces.md`](../../docs/mods-surfaces.md)).
+- The notification's `<task-id>`/`<status>` tags are read from its text (open, [`docs/mods-surfaces.md`](https://github.com/Mili-ssm/Agent-Skills/blob/main/docs/mods-surfaces.md)).
 - That `session.append` rows with an `agentId` and `door: 'response'` (the source of the agent's text for checks) arrive for subagents; `/agents-debug` check lines carry `said=N` (0 across planned runs means the host sends none).
 
 ## Limits and open ideas
@@ -173,7 +173,7 @@ Similar runs, plan hints and sibling plans compare **terms** (`hooks/terms.ts`),
 - Keywords: the first estimate call at spawn also asks Haiku for 5–8 English keywords (`claves:` line), stored with the agent's sample (shell-command waits do not ask for them). Similarity is the higher of the summaries' overlap and, only when both sides have keywords, the keywords' overlap, so keywords can raise a score but never lower it. No extra call.
 - Step evidence (`isGrounded`) compares literal words, not terms: with synonyms merged, narration such as "leeré" would count as a Read call.
 
-Decided against or deferred (2026-12-01, evidence in [the plan](../../docs/superpowers/plans/2026-12-01-tool-fold-handback-and-split.md)):
+Decided against or deferred (2026-12-01, evidence in [the plan](https://github.com/Mili-ssm/Agent-Skills/blob/main/docs/superpowers/plans/2026-12-01-tool-fold-handback-and-split.md)):
 
 | Option | Status | Why |
 |---|---|---|
@@ -195,15 +195,17 @@ Variation between siblings with different scopes (different issue sets) is expec
 
 Open options: (b) cache plans by brief summary across sessions, like `agent-samples`; (c) a fixed skeleton per agent type (read · do · verify · report) with Haiku only filling titles and minutes.
 
+Privacy: [what it reads, stores and sends](https://github.com/Mili-ssm/Agent-Skills/blob/main/PRIVACY.md).
+
 ## Install
 
 ```bash
 claude plugin install tool-fold --marketplace Mili-ssm/Agent-Skills
 ```
 
-In a cloud environment, list it in `AGENT_SKILLS_MODS` (for example `AGENT_SKILLS_MODS="tool-fold"`): [`scripts/cloud-setup.sh`](../../scripts/cloud-setup.sh) installs the mods named there. Update it like the other plugins ([Update](../../README.md#update)).
+In a cloud environment, list it in `AGENT_SKILLS_MODS` (for example `AGENT_SKILLS_MODS="tool-fold"`): [`scripts/cloud-setup.sh`](https://github.com/Mili-ssm/Agent-Skills/blob/main/scripts/cloud-setup.sh) installs the mods named there. Update it like the other plugins ([Update](https://github.com/Mili-ssm/Agent-Skills/blob/main/README.md#update)).
 
-The mod hooks API is early access and may change between Claude Code releases; a failing hook is skipped and never blocks a session (ADR 0011).
+The mod hooks API may change between Claude Code releases; a failing hook is skipped and never blocks a session (ADR 0011).
 
 ## Develop
 
@@ -216,4 +218,4 @@ claude --plugin-dir plugins/tool-fold   # once: lays its types and tsconfig (git
 tsc -p plugins/tool-fold
 ```
 
-Which surfaces the UI tests mount on: see [Develop](../../README.md#develop).
+Which surfaces the UI tests mount on: see [Develop](https://github.com/Mili-ssm/Agent-Skills/blob/main/README.md#develop).

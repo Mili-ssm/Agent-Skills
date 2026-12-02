@@ -109,6 +109,7 @@ def build_mini_repo(root: Path) -> None:
         "user-config/routing.md",
         "user-agents/Explore.md",
         "LICENSE",
+        "PRIVACY.md",
     ):
         write(root / rel, "x\n")
 

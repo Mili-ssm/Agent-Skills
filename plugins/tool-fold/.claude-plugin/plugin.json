@@ -6,5 +6,6 @@
     "name": "mili-ssm"
   },
   "repository": "https://github.com/Mili-ssm/Agent-Skills",
+  "license": "MIT",
   "types": "./types/index.d.ts"
 }
