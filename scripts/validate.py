@@ -886,7 +886,8 @@ def check_plan_status(errors: list[str]) -> None:
         states = [m.group(1) for line in lines if (m := PLAN_STATUS.match(line))]
         if not states:
             errors.append(
-                f"{rel}: needs a 'Status: <state>' line in its first 12 lines, state one of {', '.join(PLAN_STATES)}"
+                f"{rel}: needs a line 'Status: <state>' in its first 12 lines, state one of {', '.join(PLAN_STATES)}, "
+                "then the end of the line, ' · ', ' (' or ','"
             )
         elif path.parent.name == "done" and states[0] != "done":
             errors.append(f"{rel}: is in done/ but its status is '{states[0]}'")

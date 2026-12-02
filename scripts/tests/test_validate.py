@@ -749,10 +749,10 @@ PLANS = "docs/superpowers/plans"
         ("done/", "# Plan\nStatus: done, merged in #1\n", None),
         ("", "# Plan\nStatus: done · merged\n", "is done: move it to done/"),
         ("done/", "# Plan\nStatus: in progress\n", "is in done/ but its status is 'in progress'"),
-        ("", "# Plan\n\n**Status** — open\n", "needs a 'Status: <state>' line"),
-        ("", "# Plan\nStatus: doing\n", "needs a 'Status: <state>' line"),
-        ("", "# Plan\nStatus: done in the reduced scope\n", "needs a 'Status: <state>' line"),
-        ("", "\n" * 12 + "Status: done\n", "needs a 'Status: <state>' line"),
+        ("", "# Plan\n\n**Status** — open\n", "needs a line 'Status: <state>'"),
+        ("", "# Plan\nStatus: doing\n", "needs a line 'Status: <state>'"),
+        ("", "# Plan\nStatus: done in the reduced scope\n", "needs a line 'Status: <state>'"),
+        ("", "\n" * 12 + "Status: done\n", "needs a line 'Status: <state>'"),
     ],
 )
 def test_plan_status_must_match_folder(mini_repo, folder, text, expected):
