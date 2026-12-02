@@ -15,7 +15,12 @@ The old trigger, 20 unattached notes on covered topics, has not fired and is unl
 3. The main model verifies every "contradicts" and a sample of the other labels against the notes.
 4. Report to the owner. Build the tasks below if verified contradictions or missing confirmations are common enough to matter (the threshold is written here before the run); otherwise close the stage.
 
-Before any paid run: give the owner the estimated cost and a cap.
+Fixed before the run (2026-12-02; the owner authorized it, cap 3 USD, estimate 1.5 USD):
+
+- **Material**: all 359 pairs (100 already link each other, 259 do not), the claim and the claim section of each note, plus 24 seeded controls: 8 contradictions, 8 paraphrases (confirms), 8 pairs of different syntheses (nothing). Judge: Haiku, read-only, labels hidden, controls shuffled among the pairs.
+- **The run counts** when at least 20 of 24 controls and 7 of 8 contradiction controls are right; otherwise it repeats once with Sonnet inside the same cap, and after that the answer is "not established".
+- **Build the tasks below** when either holds: 5 or more verified contradictions that no note records as disputed; or 26 or more unlinked pairs (10% of 259) labelled "confirms", with at least 80% of a random sample of 20 of them verified.
+- **Otherwise close the stage.** Any verified contradiction goes to curation either way.
 
 ## Tasks (outcomes; detail them if the demand check asks for them)
 
