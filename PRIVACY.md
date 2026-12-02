@@ -1,0 +1,49 @@
+# Privacy
+
+What each plugin of this repository reads, stores and sends. Updated: 2026-12-02.
+
+**For every plugin**: the author runs no server and receives no data, and the code holds no telemetry or analytics. Model calls go through your own Claude Code (or Codex) and fall under the terms of that account. Questions: [issues](https://github.com/Mili-ssm/Agent-Skills/issues).
+
+| Plugin | Sends to a model by default | Other network | Stored on your machine |
+|---|---|---|---|
+| `agent-skills` | Nothing from its hook; its agents run as normal subagents of your session | None from its hook; agents may search the web when dispatched (`researcher`) | Nothing |
+| `plan-progress` | Yes, Haiku | None | Plan state, in the plugin state of Claude Code |
+| `tool-fold` | Yes, Haiku | None | Names and durations of finished work, command first lines included |
+| `memory` | No (every background pass is off) | Only when asked | Your notes and memories |
+
+## plan-progress
+
+- **Reads**: Markdown plans in `docs/superpowers/plans/`, `docs/plans/` and `plans/`, or the plan you pin.
+- **Sends to Haiku**: the plan's title and the titles and progress of its unfinished tasks, when they change. No option turns it off; uninstall the mod to stop it.
+
+## tool-fold
+
+No option turns its model calls off; uninstall the mod to stop them. Text goes to Haiku clipped, and may hold whatever your commands and messages hold, secrets included.
+
+| Sent to Haiku | For |
+|---|---|
+| Your request and the labels of the latest actions | What Claude does now |
+| Claude's answer | Its conclusion, and the wait it announces |
+| Bash commands | One phrase per command |
+| Tool names and labels | The summary of a group of calls |
+| An agent's task, action history, messages and thinking | Mission line, progress, step plan and its checks |
+| A wait's subject; names and durations of similar past work | Labels and estimates |
+
+**Stored** through the plugin store of Claude Code, across sessions: at most 50 entries per kind of work (agent type and description or wait label, duration, time, keywords, step titles) and 10 durations per agent type. A wait label is the call's description; without one, Haiku's label, the first line of the command or the agent type, up to 120 characters, so a secret typed there can stay on disk.
+
+## memory
+
+The `mem` command is the separate package [memory-cli](https://github.com/Mili-ssm/memory-cli); these lines describe its version 0.2.1.
+
+- **Stored**: notes and memories in the store folder and in each project's `.memory/`, until you delete them; state, logs and run folders in the state folder ([locations](https://github.com/Mili-ssm/Agent-Skills/blob/main/plugins/memory/README.md#where-state-and-logs-live)). Capture keeps its newest 20 run folders, 14 days at most; research keeps its run folders 30 days. Later runs do the deleting. Git commits of the store happen only after `mem history init`, and nothing is pushed.
+- **Added to your session**: the memory index and, unless `loaded_rules` is off, the established lessons. They reach the model as part of your session.
+
+| Feature | Default | Sends to a model |
+|---|---|---|
+| `auto_capture` | off | New transcript text of the session, the claims already recorded, the project's `CLAUDE.md` and `AGENTS.md` and your user `CLAUDE.md` (30,000 characters each); then the lessons captured so far (to compare them) and, while `loaded_rules` is on, the claim and context of lessons without a short form, and the digest's lessons when `rules_layout` is `digest` |
+| `auto_curation` | off | Memories, notes and syntheses |
+| `auto_settle` | off | A new global memory and its look-alikes |
+| `auto_reword` | off; needs `auto_capture` and `loaded_rules` | A loaded lesson and its short form |
+| `mem-research` | only when run | The question and chosen note claims; unless the depth is `memory`, also web searches and page fetches built from them |
+
+Commands that save a source fetch the URL you give. The secret filter on research questions lowers the risk of sending a secret; it does not remove it.
