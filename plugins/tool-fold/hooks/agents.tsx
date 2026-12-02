@@ -229,7 +229,7 @@ export const registerAgents: Register = (on, options) => {
   // stay empty while they run). Desktop does not tell the engine when the person closes its docked pane (`ui.close`
   // never comes, `$.ui.panes()` still says shown), so the band never waits on the pane; `/agents-dock` adds it.
   // The band is shared: other mods' cards stack below, from `next(e)`.
-  // VS Code draws like Desktop: its pane's title bar cannot be removed, so the pane is not auto-opened there and the
+  // VS Code and mobile draw like Desktop: VS Code's pane title bar cannot be removed, so the pane is not auto-opened there and the
   // band holds the main card and the subagents (chat rows stay empty while they run); the terminal band draws none.
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
     // The pane already draws these cards where it is up (Desktop never reports its pane closed: no pane check there).
