@@ -1,38 +1,52 @@
 # Memory parents, stage 1: search and show
 
-Status: not started · Date: 2026-12-02 · Decision: [ADR 0047](../../adr/0047-memories-of-parent-folders-load-by-position.md) · Design: [memory workspaces](../specs/2026-12-02-memory-workspaces-design.md)
+Status: in progress · Date: 2026-12-02 · Decision: [ADR 0047](../../adr/0047-memories-of-parent-folders-load-by-position.md) · Design: [memory workspaces](../specs/2026-12-02-memory-workspaces-design.md) · Amended 2026-12-02 after a pre-mortem of this plan (its claims were checked against the engine)
 
-**Goal:** in a folder with memories above it, `mem search` and `mem show` also return the parents' memories, read-only. Engine work is in the memory-cli repository; each task is one branch there with its tests, and the last one is here. Task detail is written when the task starts.
+**Goal:** in a folder with memories above it, `mem search` and `mem show` also return the parents' memories, read-only. Engine work is one branch per task in the memory-cli repository, each with its tests; task 7 is here. Nothing may change for a project without parents.
 
 **Out of scope:** session start (stage 1b, after the start-text limit is ruled on), `mem remember --parent`, children and `workspace.toml` beyond `parents = false`.
 
-Before task 1: `pre-mortem` on this plan, and an inventory of the background passes (settle, integrate, auto-curation), which the design did not read. The numbers marked proposed in the design (100 ms budget; the file cap has none yet) are set there. After each task: the project's checks and a review; nothing may change for a project without parents.
+**Order, because an echo must be impossible before parents are shown:** 1 → 2 → 3 → 4 → 5 → 6 → 7. Parents are loaded by nothing until task 5, and nothing is released before all are merged.
+
+**Values set here:** at most 2,000 `*.md` files per parent, counted before parsing (about 0.07 ms a file); 250 ms for all parents in stage 1, checked between files, and a parent that does not fit is dropped whole with one line. Stage 1b keeps 100 ms. The gate is search p95 ≤ baseline + 60 ms on a fixture parent of 513 files, 60 interleaved runs (the earlier 20 ms could not hold: loading 513 files takes about 37 ms and matching 18 ms).
+
+**Background passes (read 2026-12-02):** only capture and corroborate touch project memories (`entry/capture.py`, `corroborate/`); settle, integrate, auto-curation, split and synthesize call no project resolver, so a parent resolver beside `project_root` changes none of them without editing a call site.
 
 ### Task 1: Parent resolver
 
-`memories/locations.py`: a function beside `project_root` that returns the parents, nearest first, in the order and with the limits of the design (§ Resolution, rules 3 to 6: `parents = false`, main worktree mapping, resolved-path deduplication, stop below the resolved home, links and other users' folders skipped, file cap and 100 ms budget with a line when a parent is skipped, fail closed on a broken `workspace.toml`).
-Check: one test per row of the layout table (monorepo, nested repository, folder without git, linked worktree, submodule) plus opt-out, broken file, symlinked `.memory`, another user's folder (skip if not testable), home boundary.
+`memories/locations.py`: parents of a project, nearest first, per the design (§ Resolution rules 3 to 6), plus: no project means no parents; an ancestor's own `parents = false` stops the walk there; no parents when `MEM_SANDBOX=1` (a background session may not read more than its brief); the git calls of the resolver have a timeout. It loads nothing yet.
+Check: one test per layout row (monorepo, nested repository, folder without git, linked worktree, submodule), opt-out in the project and in an ancestor, broken file (fails closed), symlinked `.memory`, home boundary (tests set `HOME`, because a temporary folder is outside home), sandbox.
 
-### Task 2: Origin folder and trust
+### Task 2: One project for parent and child (counting)
 
-`memories/model.py`, `memories/parse.py`: `Memory` gains its origin folder; its scope stays `project`, because the symlink guards depend on it. A parent record that git tracks, or whose git check fails, is marked `from repository`, and the mark is printed in search and show.
-Check: a tracked parent lesson and one whose git check fails show the mark in search and show; an untracked one does not. Loading as rules is stage 1b.
+Keep the sighting entry as it is: older engines must still read it. Add a separate source entry `project <child> under <ancestor>`, one per ancestor, appended by the engine in `write_memory` and `add_sighting` before `standing_changes`. `projects()` counts distinct keys minus those recorded as ancestor of another key present ({P,A} is 1, {A,B} is 2, {P,A,B} is 2). Edges come from position and `parents = false` only, never from the cap or the budget.
+Check: `sighting()` ignores the entry; a merge keeps it; standings of existing records do not change (14 of 487 global records hold two or more keys, none nested today); a later edge can demote an established record, tested; `fill_key`, `reword_key` and `stable_key` unchanged; both code sites (`entry/capture.py` sighting, `corroborate/decide.py` `_first_entries`) tested.
 
-### Task 3: Search and show
+### Task 3: Capture drops echoes
 
-`mem search` prints own, parents, global, nearest parent first, three per scope as today, each parent row labelled with its folder name; `mem show m:<handle>` falls back to parents, the project first. Output of a project without parents is byte-identical.
-Check: golden outputs with and without parents; a handle held in several scopes opens the nearest; `--project` keeps its meaning; `--scope project` means own records only (parents are excluded), `memories` includes them; search p95 within 20 ms of the baseline on a fixture with a real parent of about 400 memories.
+`recorded.txt` lists the parents' claims as `(parent)` without a handle, in both places the brief names; a captured claim contained in a parent's claim (`_overlap`) is dropped. Capture ignores the parents' time budget. No paid run in the tests.
+Check: a verbatim and a paraphrased echo write no record and count no sighting; one real paraphrase run is proposed to the owner with its cost before it runs.
 
-### Task 4: No writes, no echo
+### Task 4: Writers refuse parents
 
-Writers, `mem rules`, curation and background passes keep the two scopes and refuse a parent handle naming its folder. `mem-capture` lists the parents' claims in `recorded.txt` as `(parent)` without a handle and drops an echo. A project and the ancestors it loads count as one project for `GLOBAL_MIN_PROJECTS`; two siblings under one parent stay two (a single key per topmost ancestor would merge them). How the merge is stored, since the key is a hash, is settled in this task.
-Check: `confirm`, `forget`, `merge`, `curate --done` on a parent handle change nothing; a capture run with an echo writes no record and counts no sighting; a general lesson seen in parent and child is not established; the two callers of `MEM_PROJECT` (capture, corroborate) use the same key.
+`confirm`, `observe`, `refute`, `forget`, `triage`, `supersede`, `merge`, `distinct`, `restore`, `promote`, `memory edit`, `rules --read` and `curate apply` refuse a handle found only in a parent, naming its folder. When a parent shadows a global handle, a write needs `--global`.
+Check: each command on a parent handle leaves the parent folder byte-identical.
 
-### Task 5: Usage log, skill and docs
+### Task 5: Search and show
 
-The usage log records, per returned memory, its scope and project key. The `memory` skill says search covers parent folders; `plugins/memory/docs/` gains a short page; CHANGELOG line. The memory plugin pins the new memory-cli version. Release memory-cli, then this plugin.
-Check: host tests; `validate.py`; one trigger eval case of the `memory` skill if its description changes; a test that a parent hit is logged with its scope and project key.
+Parents load as scope `project` (the link guards depend on it), in their own list, labelled with the folder name (two equal names are told apart), nearest first, three per scope as today; `show` memoizes loading. A handle in several scopes opens the nearest. The `from repository` mark prints in every detail level, `--detail paths` included; a parent without `.git` above it counts as untracked, one where git fails counts as tracked. Results already asked through `--project` or `--all-projects` are not repeated. There is no `--scope project` option to keep.
+Check: golden outputs with and without parents (byte-identical without); the gate above; a tracked parent record shows its mark; the sandbox test of task 1 covers both commands.
 
-### Kill criteria
+### Task 6: Usage log
 
-Those of ADR 0047 § Revisit if. The safety ones (a write, an echo, an unmarked tracked record) stop and revert at once; only the count of searches waits two weeks (fewer than 20 in projects with parents means "no evidence").
+Each search logs a `parents` count, zero included, and the scope of each memory returned, so the two-week count can be read; `show` logs parent handles.
+Check: a test per case, zero included.
+
+### Task 7: Skill, docs, release
+
+In this repository: the `memory` skill says search covers parent folders; a short page in `plugins/memory/docs/`; changelog; `cli-version` and the minimum CLI in `hooks/cli.sh` raised. Release memory-cli, then this plugin, then update the installed CLI and plugins.
+Check: host tests; `validate.py`; one trigger eval case of the `memory` skill if its description changes.
+
+## Kill criteria
+
+Those of ADR 0047 § Revisit if. The safety ones (a write, an echo, an unmarked tracked record, any byte or mtime change in a parent folder during tests) stop and revert at once. The count (fewer than 20 searches in projects with parents in two weeks means "no evidence") starts when a project with parents is first used: today no registered project is nested, so the expected beneficiary is a session in `packages/memory-cli/`.
