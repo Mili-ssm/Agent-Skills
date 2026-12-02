@@ -36,17 +36,19 @@ When it applies, the sample goes with each phrase, plan and label call. It is ke
 
 ## memory
 
-The `mem` command is the separate package [memory-cli](https://github.com/Mili-ssm/memory-cli); these lines describe its version 0.2.1.
+The `mem` command is the separate package [memory-cli](https://github.com/Mili-ssm/memory-cli); these lines describe its version 0.4.0.
 
-- **Stored**: notes and memories in the store folder and in each project's `.memory/`, until you delete them; state, logs and run folders in the state folder ([locations](https://github.com/Mili-ssm/Agent-Skills/blob/main/plugins/memory/README.md#where-state-and-logs-live)). Capture keeps its newest 20 run folders, 14 days at most; research keeps its run folders 30 days. Later runs do the deleting. Git commits of the store happen only after `mem history init`, and nothing is pushed.
+- **Stored**: notes and memories in the store folder and in each project's `.memory/`, until you delete them; state, logs and run folders in the state folder ([locations](https://github.com/Mili-ssm/Agent-Skills/blob/main/plugins/memory/README.md#where-state-and-logs-live)). Capture keeps its newest 20 run folders, 14 days at most; research keeps its run folders 30 days. Later runs do the deleting. Git commits of the store happen only after `mem history init`; they stay on your machine unless you list the store for the push (below).
 - **Added to your session**: the memory index and, unless `loaded_rules` is off, the established lessons. They reach the model as part of your session.
 
 | Feature | Default | Sends to a model |
 |---|---|---|
-| `auto_capture` | off | New transcript text of the session, the claims already recorded, the project's `CLAUDE.md` and `AGENTS.md` and your user `CLAUDE.md` (30,000 characters each); then the lessons captured so far (to compare them) and, while `loaded_rules` is on, the claim and context of lessons without a short form, and the digest's lessons when `rules_layout` is `digest` |
+| `auto_capture` | off | New transcript text of the session, the claims already recorded (those of parent folders too, at most 100), the project's `CLAUDE.md` and `AGENTS.md` and your user `CLAUDE.md` (30,000 characters each); then the lessons captured so far (to compare them) and, while `loaded_rules` is on, the claim and context of lessons without a short form, and the digest's lessons when `rules_layout` is `digest` |
 | `auto_curation` | off | Memories, notes and syntheses |
 | `auto_settle` | off | A new global memory and its look-alikes |
 | `auto_reword` | off; needs `auto_capture` and `loaded_rules` | A loaded lesson and its short form |
 | `mem-research` | only when run | The question and chosen note claims; unless the depth is `memory`, also web searches and page fetches built from them |
+
+With a store listed in `~/.config/agent-memory/push` (under `$XDG_CONFIG_HOME` when set; off by default), each commit of the store's history is pushed to the git remote you configured. Every file git tracks in the store leaves the machine: notes, global memories, syntheses, research and the other files there, not project `.memory/` folders. What you delete later stays in the pushed history.
 
 Commands that save a source fetch the URL you give. The secret filter on research questions lowers the risk of sending a secret; it does not remove it.
