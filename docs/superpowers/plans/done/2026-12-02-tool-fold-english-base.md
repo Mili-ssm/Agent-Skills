@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Status**: written 2026-12-02, amended the same day after a pre-mortem (F1–F8), confirmed by the owner 2026-12-02; Tasks 1–6 done on `feat/tool-fold-english`; Task 7 waits for the local update.
+**Status**: written 2026-12-02, amended the same day after a pre-mortem (F1–F8), confirmed by the owner 2026-12-02; all seven tasks done (released in tool-fold 0.4.0).
 
 **Goal:** Every label and prompt of tool-fold is English; the phrases Haiku writes for the person come in that person's language.
 
@@ -85,4 +85,4 @@ Kill criteria: a live phrase answers the owner's message, or 2 of 20 phrases are
 
 ### Task 7: Stored data review (after the local update, owner request)
 
-- [ ] Report and recommend only; back the file up and ask before changing it. First read (2026-12-02): keys are English, 0 of 100 summaries look Spanish, 4 orphan `wait-durations:*` keys (no reader in the hooks) and `durations:probe:*` from tests; `wait-samples` also holds agent descriptions (`finish()` records every kind).
+- [x] Report and recommend only; back the file up and ask before changing it. First read (2026-12-02): keys are English, 0 of 100 summaries look Spanish, 4 orphan `wait-durations:*` keys (no reader in the hooks) and `durations:probe:*` from tests; `wait-samples` also holds agent descriptions (`finish()` records every kind). Second read (2026-12-02, after the 0.4.0 update): the keys the hooks read are unchanged and all 100 samples (50 per list, the cap) are English, so nothing is lost and nothing needs migrating. The 4 `wait-durations:*` keys measure the main conversation's wait, not a run, so they are not added to `durations:*`; they and the 2 `durations:probe:*` keys are left in place.

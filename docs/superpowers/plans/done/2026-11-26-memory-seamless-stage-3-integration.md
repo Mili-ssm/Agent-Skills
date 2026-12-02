@@ -1,6 +1,6 @@
 # Memory seamless, stage 3: integration and sibling updates Implementation Plan
 
-Status: done in the reduced scope; deferred Tasks 3 and 4 (sibling updates) continue in the [stage 3 remainder plan](../2026-11-28-memory-seamless-stage-3-siblings.md); corrected seeded trial and held-out results recorded in the [append fix plan](2026-11-27-memory-integrate-check-append.md#results) · Date: 2026-11-26, built 2026-11-27 · Branch: feat/memory-seamless-integrate
+Status: done in the reduced scope; deferred Tasks 3 and 4 (sibling updates) continue in the [stage 3 remainder plan](2026-11-28-memory-seamless-stage-3-siblings.md); corrected seeded trial and held-out results recorded in the [append fix plan](2026-11-27-memory-integrate-check-append.md#results) · Date: 2026-11-26, built 2026-11-27 · Branch: feat/memory-seamless-integrate
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
