@@ -7,7 +7,8 @@ import { endAgentCall, endAgentTurn, noteAgentText, registerAgents, retitleDock,
 import { agentCard } from './cards'
 import { finishedFor, isMerged, mergedLine, onAgentFinished, onHandBack, reportKey } from './notices'
 import { isAgentLive } from './runs'
-import { PHRASE_TOKENS, phraseOf } from './reply'
+import { PHRASE_TOKENS, phraseEnd, phraseOf } from './reply'
+import { languageRule } from './language'
 import { onAgentWoken, onNotification, onToolCall, onTurn } from './waiting'
 
 // Calls drawn as the engine draws them, which also end a run: a question is the person's turn.
@@ -26,10 +27,9 @@ const MIN_GROUP = 2
 
 // Asks Haiku for the line that names a whole run of calls.
 const SUMMARY_PROMPT =
-  'Las herramientas de arriba son las que un asistente de programación acaba de ejecutar seguidas. ' +
-  'Resume qué estaba haciendo con ellas en una frase corta que quepa en una línea, en español llano. ' +
-  'Tu respuesta entera es esa frase, sin comillas ni punto final.\n' +
-  '<example>Busca y lee los tests del parser</example>\n<example>Compila el proyecto y corrige dos errores de tipos</example>'
+  'The tools above are the ones a coding assistant just ran in a row. ' +
+  'Say what it was doing with them, in one short phrase that fits on one line, no quotes or final period.\n' +
+  '<example>Searches and reads the parser tests</example>\n<example>Builds the project and fixes two type errors</example>\n'
 
 /** Cuts `text` to `max` characters with an ellipsis. */
 const clip = (text: string, max: number): string =>
@@ -221,9 +221,10 @@ async function markCall($: EngineInterface, callId: string, status: GroupCall['s
 /** Asks Haiku for one sentence naming what a run of calls did. */
 async function writeSummary($: EngineInterface, run: ToolRun): Promise<void> {
   const list = run.calls.map(call => `- ${toolName(call.tool)}: ${call.label}`).join('\n')
+  const { sample, name } = await languageRule($)
   const reply = await $.model.complete({
     model: 'haiku',
-    prompt: `<herramientas>\n${list.slice(0, 4000)}\n</herramientas>\n\n${SUMMARY_PROMPT}`,
+    prompt: `${sample}<tools>\n${list.slice(0, 4000)}\n</tools>\n\n${SUMMARY_PROMPT}${phraseEnd(name)}`,
     maxTokens: PHRASE_TOKENS,
     timeoutMs: 20000,
   })

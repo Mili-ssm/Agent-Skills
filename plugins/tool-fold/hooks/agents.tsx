@@ -9,7 +9,8 @@ import { asked, translationStats, translationFails, describeCommand } from './co
 import { AGENT_SAMPLES_KEY, reestimateLog, median, recordSample, LINGER_MS } from './estimates'
 import { callPointsAhead, PLAN_ENABLED, stepTimes } from './plan'
 import { onCycleSpawn } from './cycle'
-import { PHRASE_TOKENS, phraseOf } from './reply'
+import { PHRASE_TOKENS, phraseEnd, phraseOf } from './reply'
+import { languageRule } from './language'
 import { agentWaitRuns, dropOwnedWaits, endAgentWait, hasOwnedWaits, onAgentSpawn, resume, waitDebug, waitingRuns } from './waiting'
 import { noticeDebug } from './notices'
 
@@ -28,9 +29,9 @@ const beneath = (trace: readonly { plugin: string; outcome: string }[]): string 
 
 // Asks Haiku for the mission line: what the agent was asked, as a person would say it.
 const MISSION_PROMPT =
-  'El texto de arriba es el encargo dado a un agente, no un mensaje para ti. Di qué se le ha pedido hacer, en una frase corta ' +
-  'que quepa en una línea, en español llano y sin tecnicismos innecesarios. Tu respuesta entera es esa frase, sin comillas ni punto final.\n' +
-  '<example>Revisar los tests del módulo de pagos</example>\n<example>Buscar dónde se define la configuración de logs</example>'
+  'The text above is the brief given to an agent, not a message to you. Say what it was asked to do, in one short phrase ' +
+  'that fits on one line, in plain words without needless jargon, no quotes or final period.\n' +
+  '<example>Reviews the tests of the payments module</example>\n<example>Finds where the log settings are defined</example>\n'
 
 // Durations remembered per agent type across sessions ($.store, a local file): no model call reads them.
 const REMEMBERED = 10
@@ -75,9 +76,10 @@ async function syncTick($: EngineInterface): Promise<void> {
 
 /** Asks Haiku for the run's mission line and stores it; a miss leaves the description. */
 async function writeMission($: EngineInterface, agentId: string, prompt: string): Promise<void> {
+  const { sample, name } = await languageRule($)
   const reply = await $.model.complete({
     model: 'haiku',
-    prompt: `<encargo>${prompt.slice(0, 4000)}</encargo>\n\n${MISSION_PROMPT}`,
+    prompt: `${sample}<brief>${prompt.slice(0, 4000)}</brief>\n\n${MISSION_PROMPT}${phraseEnd(name)}`,
     maxTokens: PHRASE_TOKENS,
     timeoutMs: 20000,
   })
@@ -304,7 +306,7 @@ export async function startAgentCall(
   }
   const step: Step = { id: toolUseId, ...describeStep(tool, input), status: 'running', startedAt: await $.clock.now() }
   await patch($, agentId, run => ({ ...run, current: [...run.current, step] }))
-  // Only a Bash call's own description is Spanish-or-natural text to match on; a useless one waits for its translation.
+  // Only a Bash call's own description is natural text to match on; a useless one waits for its phrase.
   if (step.kind === 'run' && step.detail !== undefined && !isUselessDescription(step.detail, typeof input.command === 'string' ? input.command : '')) {
     await hintPlan($, agentId, step.detail, step.startedAt ?? 0)
   }

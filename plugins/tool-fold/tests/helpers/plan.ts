@@ -70,9 +70,9 @@ export function plannedEngine(on: Parameters<TestBody>[1], phrases: string[], pr
   on('model.complete', async (_, e) => {
     const prompt = String((e as { prompt?: string }).prompt)
     prompts.push(prompt)
-    if (prompt.includes('<comando>')) await gate
+    if (prompt.includes('<command>')) await gate
     const usage = { input_tokens: 0, output_tokens: 0, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 }
-    if (/<comando>/.test(prompt)) {
+    if (/<command>/.test(prompt)) {
       const text = phrases.shift() ?? ''
       return { value: text === '' ? { isAnswered: false, reason: 'empty-reply', usage } : { isAnswered: true, text, usage } }
     }

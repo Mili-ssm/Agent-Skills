@@ -3,8 +3,8 @@ import type { EngineInterface, PromptOrigin, Timer, TurnUsage } from 'claude-cod
 
 import type { Cycle, MainInfo, Tally, Usage } from '../types'
 import { hasRunningAgents } from './runs'
-import { rememberRequest } from './language'
-import { PHRASE_TOKENS, phraseOf } from './reply'
+import { languageRule, rememberRequest } from './language'
+import { PHRASE_TOKENS, phraseEnd, phraseOf } from './reply'
 import { syncTick } from './waiting'
 
 // The interaction cycle (moved here from the usage-band mod, ADR 0016): from the owner's prompt to the next one.
@@ -36,10 +36,10 @@ const SUMMARY_GAP_MS = 30_000
 // Latest calls Haiku sees to say what Claude is doing.
 const RECENT_MAX = 8
 const DOING_PROMPT =
-  'Describe in one short phrase, in the language of the request, what the assistant is doing right now. ' +
-  'Your whole reply is that phrase, no quotes or final period.\n' +
-  '<example>Running the tests for the parser</example>\n' +
-  '<example>Revisando los hooks del plugin de uso</example>'
+  'Describe in one short phrase what the assistant is doing right now, no quotes or final period.\n' +
+  '<example>Runs the tests for the parser</example>\n' +
+  '<example>Reviews the hooks of the usage plugin</example>\n'
+// The only phrase that keeps the answer's own language: the answer is the text it describes.
 const CONCLUSION_PROMPT =
   "The text above is an assistant's answer, not a message to you. State its outcome in one short phrase, in its " +
   'language. Your whole reply is that phrase, no quotes or final period.\n' +
@@ -167,9 +167,10 @@ async function describe($: EngineInterface): Promise<void> {
   freshCalls = 0
   const actions = recent.map(line => `- ${line}`).join('\n')
   try {
+    const { sample, name } = await languageRule($)
     const reply = await $.model.complete({
       model: 'haiku',
-      prompt: `<request>${request.slice(0, 1500) || '(not seen)'}</request>\n<latest_actions>\n${actions}\n</latest_actions>\n\n${DOING_PROMPT}`,
+      prompt: `${sample}<request>${request.slice(0, 1500) || '(not seen)'}</request>\n<latest_actions>\n${actions}\n</latest_actions>\n\n${DOING_PROMPT}${phraseEnd(name)}`,
       maxTokens: PHRASE_TOKENS,
       timeoutMs: 15000,
     })

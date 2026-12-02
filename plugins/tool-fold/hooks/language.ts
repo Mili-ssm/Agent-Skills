@@ -20,10 +20,10 @@ export function forgetRequest(): void {
   request = ''
 }
 
-// The test kit's `$` has no `settings`, so the read is defensive.
+// The test kit's `$` has no `settings`: the host rejects `$.settings` read as a value, so the call is direct and the throw is caught.
 async function languageSetting($: EngineInterface): Promise<string> {
   try {
-    const value: unknown = await $.settings?.read({ key: 'language' })
+    const value: unknown = await $.settings.read({ key: 'language' })
     return typeof value === 'string' ? clean(value).slice(0, SETTING_CHARS).trim() : ''
   } catch {
     return ''

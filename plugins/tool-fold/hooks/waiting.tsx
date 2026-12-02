@@ -5,7 +5,8 @@ import type { AgentRun, EtaSource, WaitKind, WaitTask } from '../types'
 import { commandOf, formatDuration, describeStep } from './format'
 import { isAgentRunning, isBackgroundAgent, isTrackedRun } from './runs'
 import { retitleDock } from './agents'
-import { PHRASE_TOKENS, cleanPhrase, isCut } from './reply'
+import { PHRASE_TOKENS, cleanPhrase, isCut, phraseEnd } from './reply'
+import { languageRule } from './language'
 import {
   WAIT_SAMPLES_KEY,
   askMinutes,
@@ -130,9 +131,9 @@ export async function syncTick($: EngineInterface): Promise<void> {
 }
 
 // Asks Haiku, once per wait, for what it could not read off the call: a plain description.
-const GUESS_HEAD = 'Una tarea en segundo plano de un agente de programación ejecuta lo de arriba. Responde con esta línea, sin texto extra:\n'
-const LABEL_LINE = 'descripcion: una frase corta que quepa en una línea, en español llano: qué hace (no cómo)\n'
-const LABEL_EXAMPLE = 'descripcion: Ejecuta el benchmark del parser\n'
+const GUESS_HEAD = 'A background task of a coding agent runs what is above. Reply with this line, no extra text:\n'
+const LABEL_LINE = 'description: a short phrase that fits on one line, in plain words: what it does (not how)\n'
+const LABEL_EXAMPLE = 'description: Runs the parser benchmark\n'
 
 /** Gives waits Claude's own estimate (its message), which beats whatever else they have. */
 async function setEta($: EngineInterface, ids: readonly string[], etaMs: number, source: EtaSource): Promise<void> {
@@ -150,23 +151,25 @@ async function setEta($: EngineInterface, ids: readonly string[], etaMs: number,
 
 /** Fills in a wait's label with one Haiku call. Fire and forget: a miss leaves the wait as it was. */
 async function guess($: EngineInterface, id: string, subject: string): Promise<void> {
+  const { sample, name } = await languageRule($)
   const reply = await $.model.complete({
     model: 'haiku',
-    prompt: `<tarea>${subject.slice(0, 1500)}</tarea>\n\n${GUESS_HEAD}${LABEL_LINE}<example>\n${LABEL_EXAMPLE}</example>`,
+    prompt: `${sample}<task>${subject.slice(0, 1500)}</task>\n\n${GUESS_HEAD}${LABEL_LINE}<example>\n${LABEL_EXAMPLE}</example>\n${phraseEnd(name)}`,
     maxTokens: PHRASE_TOKENS,
     timeoutMs: 15000,
   })
   if (!reply.isAnswered) {
     return
   }
-  // A cut reply still gives its `descripcion:` line when a newline closed it (the cut fell after it), as `phraseOf` does.
+  // A cut reply still gives its `description:` line when a newline closed it (the cut fell after it), as `phraseOf` does.
+  // The old Spanish marker is read too: Haiku may answer in the owner's language.
   const lines = reply.text.split('\n')
-  const at = lines.findIndex(part => part.trim().toLowerCase().startsWith('descripcion:'))
+  const at = lines.findIndex(part => /^(description|descripcion):/i.test(part.trim()))
   if (at < 0 || (isCut(reply, PHRASE_TOKENS) && at === lines.length - 1)) {
     return
   }
   const line = lines[at]?.trim()
-  const label = cleanPhrase(line?.slice('descripcion:'.length) ?? '')
+  const label = cleanPhrase(line?.slice(line.indexOf(':') + 1) ?? '')
   if (label !== '') {
     await update($, waits, all => all.map(task => (task.id === id ? { ...task, label: clip(label, 120), isLabelGuessed: true } : task)))
   }

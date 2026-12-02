@@ -164,7 +164,7 @@ test('a workflow agent gets no Haiku mission call', async ($, on) => {
   let missions = 0
   on('model.complete', (_, e) => {
     // The minutes call (it sees the brief) is not a mission call.
-    missions += String((e as { prompt?: string }).prompt).includes('<encargo>') ? 1 : 0
+    missions += String((e as { prompt?: string }).prompt).includes('<brief>') ? 1 : 0
     return { value: { isAnswered: true, text: 'x', usage: { input_tokens: 1, output_tokens: 1, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 } } }
   })
 
@@ -621,7 +621,7 @@ test('a "Run <command>" description asks Haiku for a label; a good description i
   const commands: string[] = []
   on('model.complete', (_, e) => {
     const prompt = String((e as { prompt?: string }).prompt)
-    const command = /<comando>(.*)<\/comando>/s.exec(prompt)?.[1]
+    const command = /<command>(.*)<\/command>/s.exec(prompt)?.[1]
     if (command !== undefined) {
       commands.push(command)
     }
@@ -666,7 +666,7 @@ test('script commands: tagged phrase, file runs without Haiku, long commands kee
   mock.clock(on)
   const commands: string[] = []
   on('model.complete', (_, e) => {
-    const command = /<comando>(.*)<\/comando>/s.exec(String((e as { prompt?: string }).prompt))?.[1]
+    const command = /<command>(.*)<\/command>/s.exec(String((e as { prompt?: string }).prompt))?.[1]
     if (command !== undefined) {
       commands.push(command)
     }
@@ -694,7 +694,7 @@ test('script commands: tagged phrase, file runs without Haiku, long commands kee
   expect(commands).toHaveLength(2)
   await call('python3 fix.py --all', 's3')
   expect(commands).toHaveLength(2)
-  expect(await ui.find({ type: 'Text', text: /Ejecuta fix\.py/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /Runs fix\.py/ })).toBeDefined()
   const long = `echo ${'a'.repeat(3000)}`
   await call(long, 's4')
   expect(commands[2]).toBe(`${long.slice(0, 1000)}\n…\n${long.slice(-450)}`)

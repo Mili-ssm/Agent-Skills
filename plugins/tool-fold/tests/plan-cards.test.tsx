@@ -93,7 +93,7 @@ test('a call that reads like a later step hints a check; the 5 min ceiling still
 
 const bash = (command: string, id: string) => ({ tool: 'Bash', command, agentId: 'a1', tool_use_id: id }) as never
 
-const commandsOf = (prompts: string[]) => prompts.filter(prompt => prompt.includes('<comando>'))
+const commandsOf = (prompts: string[]) => prompts.filter(prompt => prompt.includes('<command>'))
 
 test('concurrent identical commands deliver one shared phrase to both agent cards', async ($, on) => {
   const prompts: string[] = []
