@@ -96,7 +96,7 @@ A project that should not load its parents says so in its own file: `parents = f
 | The business-term check of global writes is unchanged | A workspace is still project scope |
 | Curation, capture and corroboration keep working on one folder at a time | Merging across members would move records between owners |
 
-## Trusting a repository (owner suggestion 2026-12-02, open)
+## Trusting a repository (owner decision 2026-12-02)
 
 The owner asked whether the memories of a synced git repository could be trusted once, in memory's global configuration, so that its lessons do load. Today (owner ruling of 2026-11-24, the light version): a project's tracked memories load without the owner's mark and labelled `(from repository)`; a parent's tracked lessons never load as rules (ADR 0047 point 4). Trust would lift the second limit for chosen repositories. It belongs with stage 1b, because stage 1 loads no rules.
 
@@ -109,7 +109,7 @@ The owner asked whether the memories of a synced git repository could be trusted
 | What it does not change | Standing, quarantine, triage, the secret and symlink checks, the limits. `owner_confirmed` in a tracked file still does not count |
 | Residual risk | Whoever can push to the trusted repository can add a lesson that loads. Pinning a commit would close it, at the cost of confirming again after every pull; not proposed for a repository the owner syncs alone |
 
-Open for the owner: confirm the shape; whether trust should also lift the rule for the project's own tracked memories (today only the owner mark is dropped); whether to pin a commit for shared repositories.
+Ruled by the owner on 2026-12-02: the shape above, path plus `origin` URL, for parent folders only. Not taken: pinning a commit, and lifting the rule for the project's own tracked memories. Built with stage 1b.
 
 ## Alternatives
 

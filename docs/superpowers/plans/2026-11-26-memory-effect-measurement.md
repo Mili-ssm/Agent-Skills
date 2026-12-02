@@ -1,6 +1,6 @@
 # Memory: measure the effect of loaded lessons before adding mechanisms
 
-Status: in progress · first paid replay run on 2026-11-27, 3 paid points, no verdict; 6 additional points passed offline checks and wire capture, 5 await judge controls · Date: 2026-11-26, last worked 2026-11-27 · Branch: feat/memory-lesson-holdout for tasks 1–7 (merged, PR #219); feat/memory-lessons-replay for task 8
+Status: in progress · first paid replay run on 2026-11-27, 3 paid points, no verdict; second run started 2026-12-02 on the three points that complete six sessions (owner's cap 5 USD) · Date: 2026-11-26, last worked 2026-12-02 · Branch: feat/memory-lesson-holdout for tasks 1–7 (merged, PR #219); feat/memory-lessons-replay for task 8
 
 Owner rulings (2026-11-26): proceed with the order the review of that day proposed; the paired trial starts as a pilot capped at 3 USD; matching by meaning is built after it, its trial capped at 2 USD. Why: the review found no measure that the plugin improves a task, three mechanisms that hardly act in real use, and 2026 studies in which memory did not beat a memory-off baseline. Figures and sources: project memories (`mem search "after 5 days of automatic capture"`, `mem search "VibeMemBench"`).
 

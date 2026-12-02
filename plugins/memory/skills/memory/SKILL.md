@@ -15,7 +15,7 @@ description: Searches, reads and writes the owner's store of notes and memories 
 
 `mem search "<the topic or question in plain English words>" --handles`
 
-- It returns this project's memories, those of the folders above it (`parent: <folder>`; read-only from here), global memories and notes, best first. The store is in English: translate the question, because a query in another language matches unrelated records.
+- It returns this project's memories, those of the folders above it (`parent: <folder>`, read-only; memory-cli 0.3.0 or later), global memories and notes, best first. The store is in English: translate the question, because a query in another language matches unrelated records.
 - Answers come from the first few results; do not page.
 - Nothing relevant: say that the memory does not cover it, then research. Do not answer as if the memory had said it.
 - Notes not enough (you need the source of a figure, the reasons behind a practice, when it does not apply): `mem search "<q>" --deep` adds papers, documents and syntheses. Use it when the task needs that depth, not by default.

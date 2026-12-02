@@ -56,7 +56,7 @@ Check: a test per case, zero included.
 
 ### Task 7: Skill, docs, release
 
-In this repository: the `memory` skill says search covers parent folders; a short page in `plugins/memory/docs/`; changelog; `cli-version` and the minimum CLI in `hooks/cli.sh` raised. Release memory-cli, then this plugin, then update the installed CLI and plugins.
+In this repository: the `memory` skill says search covers parent folders; a short page in `plugins/memory/docs/`; changelog; `cli-version` raised to 0.3.0. The minimum in `hooks/cli.sh` stays at 0.2.0: its gate is the protocol revision, which 0.3.0 does not change, so a CLI without parents still works; the skill line names 0.3.0 instead. Release memory-cli, then this plugin, then update the installed CLI and plugins.
 Check: host tests; `validate.py`; one trigger eval case of the `memory` skill if its description changes.
 
 ## Kill criteria
