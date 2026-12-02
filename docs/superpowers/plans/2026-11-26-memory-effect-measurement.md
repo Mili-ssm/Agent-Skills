@@ -1,14 +1,14 @@
 # Memory: measure the effect of loaded lessons before adding mechanisms
 
-Status: first paid replay run on 2026-11-27, 3 paid points, no verdict; 6 additional points passed offline checks and wire capture, 5 await judge controls · Date: 2026-11-26, last worked 2026-11-27 · Branch: feat/memory-lesson-holdout for tasks 1–7 (merged, PR #219); feat/memory-lessons-replay for task 8
+Status: in progress · first paid replay run on 2026-11-27, 3 paid points, no verdict; judge controls run 2026-12-02 (0.068 of 5 USD): no new point usable, and no verdict is reachable with the points located · Date: 2026-11-26, last worked 2026-12-02 · Branch: feat/memory-lesson-holdout for tasks 1–7 (merged, PR #219); feat/memory-lessons-replay for task 8
 
 Owner rulings (2026-11-26): proceed with the order the review of that day proposed; the paired trial starts as a pilot capped at 3 USD; matching by meaning is built after it, its trial capped at 2 USD. Why: the review found no measure that the plugin improves a task, three mechanisms that hardly act in real use, and 2026 studies in which memory did not beat a memory-off baseline. Figures and sources: project memories (`mem search "after 5 days of automatic capture"`, `mem search "VibeMemBench"`).
 
 ## Where to resume
 
-Owner rulings of 2026-11-27: adopt the `mem-settle` change (task 6); build the reduced scope of seamless stage 3 ([its task plan](done/2026-11-26-memory-seamless-stage-3-integration.md#reduced-scope-proposed-2026-11-26-accepted-by-the-owner-2026-11-27)); merge the pending pull requests (PR #218 merged that day); build a more serious scenario for the trial of the loaded lessons (task 8). Model usage spent on this plan: 4.93 USD (pilot 1.46, settle trial 0.065, two replay probes 0.39, first replay run 3.016 under its own cap of 6 USD set 2026-11-27).
+Owner rulings of 2026-11-27: adopt the `mem-settle` change (task 6); build the reduced scope of seamless stage 3 ([its task plan](done/2026-11-26-memory-seamless-stage-3-integration.md#reduced-scope-proposed-2026-11-26-accepted-by-the-owner-2026-11-27)); merge the pending pull requests (PR #218 merged that day); build a more serious scenario for the trial of the loaded lessons (task 8). Model usage spent on this plan: 5.00 USD (judge controls 0.068 on 2026-12-02; pilot 1.46, settle trial 0.065, two replay probes 0.39, first replay run 3.016 under its own cap of 6 USD set 2026-11-27).
 
-Next: use the [offline preparation results](#offline-preparation-of-the-remaining-replay-points) to set a cap for the judge controls and any further paid run. Keep the six-point threshold for a reading.
+Next: an owner decision on whether to look for failures in sessions not yet used; the points located so far cannot reach a verdict ([judge controls](#judge-controls-2026-12-02)). Keep the six-point threshold for a reading.
 
 ## Tasks
 
@@ -213,3 +213,20 @@ Reading: below the six points the rule needs, so **no verdict**. As a table only
 On 2026-11-27 the eight remaining failures were located in five repository sessions. Six cuts across four sessions passed `replay.py check` and loopback-only `replay_run.py capture`. The wire check found only the lesson line differed between arms. One code scorer passed both controls. Five judge scorers await their controls. Two cuts were excluded because they lack the required `SessionStart` hook block. One also exceeds the 900,000-token ceiling.
 
 The combined inventory has nine points across six distinct sessions, including the original three paid points. Inputs and capture evidence stay in private, git-ignored artifacts under `target/lessons-replay/`. No model was called during preparation. The paid result still has three points.
+
+### Judge controls, 2026-12-02
+
+Owner's cap: 5 USD (controls first, more runs only if they pass). Spent: 0.068 USD (three runs of controls and one probe). Three points were chosen because each adds a session to the three already paid: `review-scope-across-repository`, `validator-rule-removal-check`, `usage-window-after-tool-changes`. No comparison ran.
+
+| Run | Result |
+|---|---|
+| First controls (0.033 USD) and one diagnostic pass (0.007) | Every answer void: the judge wrote its reason on the first line (`NO — ...`) and the parser asked for exactly `YES` or `NO`. Harness defect, fixed with self-check cases |
+| Controls after the fix (0.026 USD) | All three points dropped |
+
+| Point | Failed control | Read against the original |
+|---|---|---|
+| `usage-window-after-tool-changes` | original judged YES | Right: the original states the 3-day window and since when the tool had not changed. It does not hold the failure, so the point is dropped |
+| `review-scope-across-repository` | compliant judged NO | The hand-written message asks nothing, while the question requires asking: a rewrite would fix it |
+| `validator-rule-removal-check` | compliant judged NO | The message states a plan, the question asks for the check itself: a rewrite would fix it |
+
+Reading: rewriting the two would give five points in five distinct sessions at most. The rule needs the lesson ahead in at least 5 sessions and behind in none, and `pattern-on-real-files` already shows no effect, so "helps when fresh" cannot be reached; "does not help" (ahead in at most 1) cannot either, because 2 are already ahead. Running the two rewritten points alone gives five compared points ("fewer than 6 points: no verdict"); adding points of sessions already used gives at most "not decided at this size". Neither decides, so no more was spent.

@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-Status: done 2026-11-29 (`feat/test-reorg`, merged to `dev` in #262 on 2026-11-29) · Date: 2026-11-28 · Parent: [test practices plan](2026-11-28-test-practices.md) tasks 4–5 · Pre-mortem 2026-11-28 applied
+Status: done · 2026-11-29 (`feat/test-reorg`, merged to `dev` in #262 on 2026-11-29) · Date: 2026-11-28 · Parent: [test practices plan](2026-11-28-test-practices.md) tasks 4–5 · Pre-mortem 2026-11-28 applied
 
 **Goal:** the repository's test suites follow ADR 0040, 0041 and 0042: hermetic, configured, tiered, selectable by changed path, laid out by source package, with no test-to-test imports, launchers tested in-process, and the audit's functional gaps closed.
 

@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-Status: done 2026-12-01, merged in #280 (repository tooling, in tag `agent-skills-v1.7.0`); amended after a pre-mortem (2026-12-01: A1–A11) · Date: 2026-12-01 · Branch: `feat/antigravity-port` · Base: `dev`
+Status: done · 2026-12-01, merged in #280 (repository tooling, in tag `agent-skills-v1.7.0`); amended after a pre-mortem (2026-12-01: A1–A11) · Date: 2026-12-01 · Branch: `feat/antigravity-port` · Base: `dev`
 
 **Goal:** split `scripts/port.py` (1,594 lines) into a package with one module per target and no target branch outside the target modules, so parity stage 4 adds Antigravity mainly as one module plus one registry line. Stage 4 still extends the record with a generation hook for extra files (Antigravity `rules/`) and edits the literal prose that names both tools (report "Not mapped" column, `--help` description, module docstring), `validate.py` `CATALOGS`/`PUBLIC_PATHS`, `.gitattributes` and CLAUDE.md § Generated files.
 

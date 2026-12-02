@@ -1,6 +1,6 @@
 # Seamless stage 5 · Bounded curation in mem-auto
 
-**Status (2026-11-28):** done. Integration and one verified split per run join `mem-auto`, each after its paid trial passed (§ Unattended trial). Released in Memory 0.22.0. Automatic web contrast stays out pending its owner decision.
+Status: done · 2026-11-28. Integration and one verified split per run join `mem-auto`, each after its paid trial passed (§ Unattended trial). Released in Memory 0.22.0. Automatic web contrast stays out pending its owner decision.
 
 **Goal:** Integrate and split syntheses during the existing curation run, within its budget and with failures visible at session start. Keep the independent settle trigger. The scope of automatic web contrast requires its own owner decision.
 

@@ -871,6 +871,30 @@ def check_state_table_version(errors: list[str]) -> None:
         )
 
 
+PLAN_FOLDER = Path("docs/superpowers/plans")  # relative: tests patch ROOT
+PLAN_STATES = ("not started", "in progress", "waiting", "done")
+PLAN_STATUS = re.compile(rf"^Status: ({'|'.join(PLAN_STATES)})(?: · | \(|,|$)")
+
+
+def check_plan_status(errors: list[str]) -> None:
+    """A plan's `Status:` line (first 12 lines) agrees with its folder: `done` only in done/, never elsewhere."""
+    for path in sorted((ROOT / PLAN_FOLDER).glob("*.md")) + sorted(
+        (ROOT / PLAN_FOLDER / "done").glob("*.md")
+    ):
+        rel = path.relative_to(ROOT).as_posix()
+        lines = path.read_text(encoding="utf-8").splitlines()[:12]
+        states = [m.group(1) for line in lines if (m := PLAN_STATUS.match(line))]
+        if not states:
+            errors.append(
+                f"{rel}: needs a line 'Status: <state>' in its first 12 lines, state one of {', '.join(PLAN_STATES)}, "
+                "then the end of the line, ' · ', ' (' or ','"
+            )
+        elif path.parent.name == "done" and states[0] != "done":
+            errors.append(f"{rel}: is in done/ but its status is '{states[0]}'")
+        elif path.parent.name != "done" and states[0] == "done":
+            errors.append(f"{rel}: status is done: move it to done/")
+
+
 def check_catalog_versions(errors: list[str]) -> None:
     """Catalog entries carry no `version`: plugin.json is the only source."""
     for rel in CATALOGS:
@@ -1004,6 +1028,7 @@ def main() -> int:
     check_versions(errors, release)
     check_codex_manifest(errors)
     check_state_table_version(errors)
+    check_plan_status(errors)
     check_ports(errors)
     for err in errors:
         print(err)

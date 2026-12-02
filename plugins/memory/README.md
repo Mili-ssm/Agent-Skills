@@ -16,6 +16,7 @@ State: **measured** = a trial or gate recorded on the linked page; **not measure
 | Feature | State | Detail |
 |---|---|---|
 | Notes, memories, scopes, stores, import | implemented, not measured | [store-and-records](docs/store-and-records.md) |
+| Memories of parent folders in search and show (memory-cli 0.3.0 or later) | implemented; search latency measured (ADR 0047 Review 2026-12-02), value in use not measured | [folders](docs/store-and-records.md#folders-and-how-they-are-set) |
 | Store history (git commits at three points); a remote for backup | implemented, not measured; remote planned | [history](docs/store-and-records.md#history) |
 | Session start lines about the store | implemented, not measured | [store-and-records](docs/store-and-records.md#session-start-lines-about-the-store) |
 | Syntheses, project syntheses, `split` | implemented; `split` measured (2026-11-28, seeded trial, 2 of 2) | [syntheses](docs/syntheses.md) |
