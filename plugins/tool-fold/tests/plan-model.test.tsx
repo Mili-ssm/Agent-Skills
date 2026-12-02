@@ -149,6 +149,38 @@ test('parsePlan and parseReplan read an optional "listo cuando" criterion, cut a
   expect(critPlan().steps.map(step => step.criterion)).toEqual(['se leyeron los archivos', 'se editó el módulo', 'las pruebas pasaron', undefined])
 })
 
+test('parsePlan reads English and translated markers and minute words (Task 4)', () => {
+  const tail = '\n2. B — 1 min\n3. C — 1 min'
+  for (const unit of ['2 min', '2 minutes', '2 minutos', '2 min.']) {
+    expect(parsePlan(`1. A — ${unit}${tail}`)?.[0]).toEqual({ title: 'A', minutes: 2 })
+  }
+  expect(parsePlan(`1. A — 1 minute${tail}`)?.[0]?.minutes).toBe(1)
+  for (const marker of ['done when', 'listo cuando', 'fertig wenn']) {
+    expect(parsePlan(`1. A — 2 min — ${marker}: x was read${tail}`)?.[0]).toEqual({ title: 'A', minutes: 2, criterion: 'x was read' })
+  }
+  // The marker is short: a long clause before a colon is not one, and the title never swallows a dash segment.
+  expect(parsePlan(`1. A — 2 min — ${'w'.repeat(30)}: x${tail}`)).toBeUndefined()
+  expect(parsePlan(`1. A — 2 min — done when: x — 3 min${tail}`)?.[0]?.title).toBe('A')
+  expect(parseReplan('3. Test — 4 minutes — done when: tests pass\n4. Report — 1 minute', 3, 6)).toEqual([
+    { title: 'Test', minutes: 4, criterion: 'tests pass' },
+    { title: 'Report', minutes: 1 },
+  ])
+})
+
+test('parseVerdict and isGrounded read both spellings (Task 4)', () => {
+  expect(parseVerdict('evidence: ✓ Runs the tests\ndone: yes')).toEqual({ done: true, evidence: '✓ Runs the tests' })
+  expect(parseVerdict('**Done:** No\nevidence: none')).toEqual({ done: false, evidence: 'none' })
+  expect(parseVerdict('done: sí\nevidencia: Edita a.ts')).toEqual({ done: true, evidence: 'Edita a.ts' })
+  expect(parseVerdict('terminado: si\nevidence: Edita a.ts')).toEqual({ done: true, evidence: 'Edita a.ts' })
+  expect(parseVerdict('done: maybe')).toEqual({})
+  const calls = '- 2s ✓ Runs the tests'
+  for (const none of ['none', 'None.', 'ninguno', 'ninguna', '']) {
+    expect(isGrounded(none, calls)).toBe(false)
+  }
+  // Only the whole evidence being the word counts as none.
+  expect(isGrounded('none of the tests', 'none of the tests passed')).toBe(true)
+})
+
 test('parseVerdict reads evidencia and terminado by key over the first 4 lines, in any order, bold ignored', () => {
   expect(parseVerdict('evidencia: ✓ Ejecuta las pruebas\nterminado: sí')).toEqual({ done: true, evidence: '✓ Ejecuta las pruebas' })
   expect(parseVerdict('**evidencia:** Edita a.ts\n**terminado:** Sí')).toEqual({ done: true, evidence: 'Edita a.ts' })

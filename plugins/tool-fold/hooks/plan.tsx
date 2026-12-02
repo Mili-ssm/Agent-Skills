@@ -44,9 +44,10 @@ export const shouldPlan = (askSeq: number | undefined, etaMs: number, enabled: b
 /** One parsed plan line: minutes are a split of the total, `criterion` is what a tool call must show for the step to be done. */
 export type ParsedStep = { title: string; minutes: number; criterion?: string }
 
-// `N. <title> — M min`, optionally `— listo cuando: <criterion>`; the dash may be em, en or a hyphen.
-// `min`, `min.`, `minuto(s)`: Haiku writes the Spanish word often enough that one such line must not void the plan.
-const STEP_LINE = /^(\d+)[.)]\s+(.{1,120}?)\s+[—–-]\s+(\d+(?:[.,]\d+)?)\s*min(?:utos?)?\.?(?:\s+[—–-]\s+listo cuando\s*:\s*(.+?))?$/i
+// `N. <title> — M min`, optionally `— <marker>: <criterion>`; the dash may be em, en or a hyphen.
+// `min`, `min.`, `minute(s)`, `minuto(s)`: Haiku may write either language. The marker (`done when`, `listo cuando`)
+// is any text of up to 25 characters ending in `:`, because Haiku may translate it (`fertig wenn:`).
+const STEP_LINE = /^(\d+)[.)]\s+(.{1,120}?)\s+[—–-]\s+(\d+(?:[.,]\d+)?)\s*min(?:utes?|utos?)?\.?(?:\s+[—–-]\s+[^:]{1,25}:\s*(.+?))?$/i
 
 /** The line's number and step, or undefined when it does not read. */
 function parseStepLine(line: string): { number: number; step: ParsedStep } | undefined {
@@ -62,7 +63,7 @@ function parseStepLine(line: string): { number: number; step: ParsedStep } | und
   }
 }
 
-/** The steps of a plan reply: one `N. <title> — M min [— listo cuando: <criterion>]` line each, 3 to 6, numbered in order; undefined for anything else (a cut reply included). */
+/** The steps of a plan reply: one `N. <title> — M min [— done when: <criterion>]` line each, 3 to 6, numbered in order; undefined for anything else (a cut reply included). */
 export function parsePlan(reply: string): ParsedStep[] | undefined {
   const lines = reply.replaceAll('**', '').split('\n').map(line => line.trim()).filter(line => line !== '')
   if (lines.length < MIN_STEPS || lines.length > MAX_STEPS) {
@@ -80,7 +81,7 @@ export function parsePlan(reply: string): ParsedStep[] | undefined {
 }
 
 /**
- * Haiku's reply to a step check: `evidencia: <quote>` and `terminado: sí|no`, each found by key over the first 4
+ * Haiku's reply to a step check: `evidence: <quote>` and `done: yes|no` (or `evidencia:` and `terminado: sí|no`), each found by key over the first 4
  * non-empty lines (bold ignored, any order). `done` only when the verdict reads as sí/si/yes or no; each part is
  * absent when it does not read.
  */
@@ -95,11 +96,11 @@ export function parseVerdict(text: string): { done?: boolean; evidence?: string 
   let evidence: string | undefined
   for (const line of lines) {
     // The word only: a reason or a mark after it (`sí (se editó parser.ts)`, `no ✓`) does not void the verdict.
-    const verdict = /^terminado\s*:\s*(s[ií]|yes|no)(?![\p{L}\d])/iu.exec(line)?.[1]
+    const verdict = /^(?:done|terminado)\s*:\s*(s[ií]|yes|no)(?![\p{L}\d])/iu.exec(line)?.[1]
     if (verdict !== undefined && done === undefined) {
       done = verdict.toLowerCase() !== 'no'
     }
-    const quote = /^evidencia\s*:\s*(.+)$/i.exec(line)?.[1]
+    const quote = /^(?:evidence|evidencia)\s*:\s*(.+)$/i.exec(line)?.[1]
     if (quote !== undefined && evidence === undefined) {
       evidence = quote.trim().slice(0, 160)
     }
@@ -108,11 +109,11 @@ export function parseVerdict(text: string): { done?: boolean; evidence?: string 
 }
 
 /**
- * Whether a verdict's evidence rests on the calls: not `ninguna`/empty, and sharing a word (3+ letters) with the
+ * Whether a verdict's evidence rests on the calls: not `none`/`ninguna`/empty, and sharing a word (3+ letters) with the
  * `<llamadas>` text. The agent's opening narration ("leeré, editaré y probaré") is no evidence (M3).
  */
 export function isGrounded(evidence: string | undefined, calls: string): boolean {
-  if (evidence === undefined || /^\W*ninguna?\W*$/i.test(evidence.trim())) {
+  if (evidence === undefined || /^\W*(?:none|ninguna?)\W*$/i.test(evidence.trim())) {
     return false
   }
   // Literal words, not terms: with synonyms merged, the narration "leeré" would match a Read call.
@@ -121,12 +122,12 @@ export function isGrounded(evidence: string | undefined, calls: string): boolean
 }
 
 /**
- * The lines of a replan reply: `ninguno` alone gives []; else 1 to `max` lines in `parsePlan`'s format, numbered
+ * The lines of a replan reply: `none` or `ninguno` alone gives []; else 1 to `max` lines in `parsePlan`'s format, numbered
  * consecutively from `from` (the 1-based number after the current step) or from 1 (Haiku often restarts at 1; the
- * numbers are not kept, the steps take their places in order). `ninguno` may carry case and a final period. Anything else, `ninguno` mixed with lines included, is undefined.
+ * numbers are not kept, the steps take their places in order). `none` may carry case and a final period. Anything else, `ninguno` mixed with lines included, is undefined.
  */
 export function parseReplan(reply: string, from: number, max: number): ParsedStep[] | undefined {
-  if (/^ninguno\.?$/i.test(reply.replaceAll('**', '').trim())) {
+  if (/^(?:none|ninguno)\.?$/i.test(reply.replaceAll('**', '').trim())) {
     return []
   }
   const lines = reply.replaceAll('**', '').split('\n').map(line => line.trim()).filter(line => line !== '')

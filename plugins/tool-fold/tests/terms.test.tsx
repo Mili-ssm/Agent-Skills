@@ -107,7 +107,8 @@ test('keywords line: present, absent, malformed', () => {
   expect(keywordsLine('minutos: 4\nclaves:')).toBeUndefined()
   expect(keywordsLine('minutos: 4\nclaves: , ,;;')).toBeUndefined()
   expect(keywordsLine('minutos: 4\nclaves: aa, bb, cc, dd, ee, ff, gg, hh, ii, jj')).toHaveLength(8)
-  expect(keywordsLine('minutos: 4\nkeywords: test')).toBeUndefined()
+  expect(keywordsLine('minutes: 4\nkeywords: Rewrite, test')).toEqual(['rewrite', 'test'])
+  expect(keywordsLine('minutos: 4\nkeywords:')).toBeUndefined()
 })
 
 const replying = (text: string, seen: { maxTokens?: number; prompt?: string } = {}) =>

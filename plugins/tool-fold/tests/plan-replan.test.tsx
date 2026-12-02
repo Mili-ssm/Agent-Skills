@@ -133,6 +133,9 @@ test('parseReplan reads the steps after the current one, ninguno, and a list res
   ])
   expect(parseReplan('ninguno', 3, 6)).toEqual([])
   expect(parseReplan('**Ninguno.**', 3, 6)).toEqual([])
+  expect(parseReplan('none', 3, 6)).toEqual([])
+  expect(parseReplan('**None.**', 3, 6)).toEqual([])
+  expect(parseReplan('None\n3. A — 1 min', 3, 6)).toBeUndefined()
   expect(parseReplan(' **Ninguno** \n', 3, 6)).toEqual([])
   // Numbering that is neither `from` nor 1, a gap, too many lines, ninguno with lines, prose.
   expect(parseReplan('3. Probar — 4 min\n4. Informar — 1 min', 2, 6)).toBeUndefined()

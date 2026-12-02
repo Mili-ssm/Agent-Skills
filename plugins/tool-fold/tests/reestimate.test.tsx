@@ -53,6 +53,13 @@ test('a re-ask asks for the minutes that remain and the total is elapsed + remai
   expect(reestimateLog.at(-1)).toContain('overdue old=8 min haiku-remaining=1435 min')
 })
 
+test('the minutes line reads minutes: and minutos:', async () => {
+  const again = { elapsedMs: 10 * MIN, previousMs: 8 * MIN, kind: 'overdue' as const }
+  expect(await askMinutes(fake('minutes: 5'), { text: 't', similar: [], again })).toBe(15 * MIN)
+  expect(await askMinutes(fake('Minutes: 3,5'), { text: 't', similar: [] })).toBe(210_000)
+  expect(await askMinutes(fake('minutes: soon'), { text: 't', similar: [] })).toBeUndefined()
+})
+
 test('three re-ask wordings: progress with a real percent, progress blind, overdue; a wait never gets a percent', async () => {
   const prompts: string[] = []
   const $ = fake('minutos: 3', prompts)

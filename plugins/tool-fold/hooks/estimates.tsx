@@ -141,16 +141,16 @@ export function similarRuns(samples: readonly WaitSample[], summary: string, key
     .map(item => item.sample)
 }
 
-/** Milliseconds in a reply that is exactly the line `minutos: N` (`3`, `0.5`, `3,5`); undefined for anything else, prose included. */
+/** Milliseconds in a reply that is exactly the line `minutes: N` (or `minutos: N`) (`3`, `0.5`, `3,5`); undefined for anything else, prose included. */
 export function minutesLine(reply: string): number | undefined {
-  const found = /^\s*minutos:\s*(\d+(?:[.,]\d+)?)\s*$/i.exec(reply)?.[1]
+  const found = /^\s*(?:minutes|minutos):\s*(\d+(?:[.,]\d+)?)\s*$/i.exec(reply)?.[1]
   const minutes = found === undefined ? Number.NaN : Number.parseFloat(found.replace(',', '.'))
   return Number.isFinite(minutes) && minutes > 0 && minutes <= MAX_ESTIMATE_MIN ? Math.round(minutes * 60000) : undefined
 }
 
-/** The English keywords of a reply's `claves: a, b, c` line (5–8 asked, at most 8 kept; punctuation stripped; the last one dropped when the reply `isCut`); undefined when the line is absent or has none. */
+/** The English keywords of a reply's `keywords: a, b, c` (or `claves:`) line (5–8 asked, at most 8 kept; punctuation stripped; the last one dropped when the reply `isCut`); undefined when the line is absent or has none. */
 export function keywordsLine(reply: string, isCut = false): string[] | undefined {
-  const line = /^\s*claves:[ \t]*(.+)$/im.exec(reply)?.[1]
+  const line = /^\s*(?:keywords|claves):[ \t]*(.+)$/im.exec(reply)?.[1]
   const listed = (line ?? '').split(',')
   // A reply that used all its tokens may end mid-word: its last keyword is not trusted.
   const words = (isCut ? listed.slice(0, -1) : listed)
