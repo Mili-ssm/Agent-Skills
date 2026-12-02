@@ -1,4 +1,5 @@
 import { expect, mock, test } from 'claude-code/testing'
+import type { TestBody } from 'claude-code/testing'
 
 import { forgetRequest } from '../hooks/language'
 import { cleanPhrase } from '../hooks/reply'
@@ -11,7 +12,7 @@ const SAMPLE = 'por favor revisa los tests del parser'
 const SPAWN = { tool_use_id: 'tu1', prompt: 'Review the parser tests', description: 'Review tests', subagentType: 'Explore', provider: { plugin: 'engine', tier: 'core' }, parentModel: 'claude-opus-5-5', background: false, fork: false } as never
 
 /** The engine beneath the mod, with a Haiku that answers `text` to every call and records each prompt. */
-function boot(on: Parameters<Parameters<typeof test>[1]>[1], prompts: string[], text = 'Revisa algo') {
+function boot(on: Parameters<TestBody>[1], prompts: string[], text = 'Revisa algo') {
   on('agent.spawn', () => ({ model: 'claude-sonnet-5-5', agentId: 'a1' }))
   on('tool.call', (_, e) => ({
     result: (e as { run_in_background?: boolean }).run_in_background ? { stdout: '', stderr: '', interrupted: false, backgroundTaskId: 'b1' } : 'ok',
