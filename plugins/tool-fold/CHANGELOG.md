@@ -14,6 +14,7 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 
 ### Added
 
+- An icon for the plugin listing (`.claude-plugin/icon.png`).
 - The manifest states the MIT license, and the README links to [PRIVACY.md](https://github.com/Mili-ssm/Agent-Skills/blob/main/PRIVACY.md): what the plugin reads, stores and sends.
 
 ## [0.3.0] - 2026-12-01
