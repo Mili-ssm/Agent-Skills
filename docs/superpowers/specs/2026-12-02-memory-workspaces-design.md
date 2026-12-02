@@ -1,6 +1,6 @@
 # Memory workspaces: parent and child folders share memories
 
-Status: proposed, not built · Date: 2026-12-02 · Owner request 2026-12-02 · Would amend D1, D10 and D24 of the [memory design](2026-11-17-memory-plugin-design.md); the ADR comes first, once the open question is answered
+Status: shape decided by the owner (2026-12-02), not built · Date: 2026-12-02 · Owner request 2026-12-02 · Would amend D1, D10 and D24 of the [memory design](2026-11-17-memory-plugin-design.md); the ADR comes first
 
 A session in one folder should also get the memories of the folders above it and, where useful, below it, for monorepos and folders that hold several repositories. Proposal: **parents load by position, without setup; children only where the parent declares them**, in the way uv lists workspace members. Parents hold few, general memories that apply to the child; children hold many that mostly do not apply to the parent.
 
@@ -13,7 +13,7 @@ Engine work goes to the `memory-cli` repository (ADR 0043); this repository chan
 | Load the memories of parent folders and/or child folders automatically | Owner | Functional, requirement |
 | Fit monorepos "and things like that" | Owner, as an example | Suggestion: the other layouts below are inferred |
 | Think of how uv does it | Owner | Suggestion (a means) |
-| Parents load seamlessly, children by declaration in the TOML, so they can be browsed if wanted | Owner, 2026-12-02, asked as a question ("what do you think?", and whether to leave the feature aside) | Suggestion, recommended here: **open question 1** |
+| Parents load seamlessly, children by declaration in the TOML, so they can be browsed if wanted | Owner, 2026-12-02, first asked as a question, then confirmed | Decided; a project opts out with `parents = false` |
 | At the root, members are only counted at session start; their memories appear when searching | Owner, 2026-12-02 | Decided |
 | Siblings are searched only with `--workspace` | Owner, 2026-12-02 | Decided |
 
@@ -120,7 +120,7 @@ Existing stores need no migration, but a project below a folder with memories st
 
 ## Suggested stages
 
-Each ends with its own check and is useful without the next. Proposed order: after the memory kill read, so its figures are not mixed with a new scope.
+Each ends with its own check and is useful without the next. Order (owner, 2026-12-02): after the memory kill read, which passed the same day, and parents before children.
 
 1. **Parents, read only**: search and session start; the engine reads only `parents` from `workspace.toml`. Check: every layout in the table of today's scope resolves as described, including worktrees and submodules; output is identical for a project without parents; the session start text stays under its budget and `session-index` p95 under 400 ms (backlog, performance triggers).
 2. **Write**: `mem remember --parent` and the skill's scope question.
@@ -129,7 +129,3 @@ Each ends with its own check and is useful without the next. Proposed order: aft
 Before stage 1: the ADR, and `pre-mortem` on the plan.
 
 Kill criterion (proposed): after two weeks of use in a project with parents, if fewer than 1 in 10 searches return a parent memory among the first three of its scope, stop after stage 1. It needs the usage log to record the scope of each memory returned; whether the memory was opened is not used, because in the entry read on 2026-12-02 `mem show` of a memory logged no handle.
-
-## Open question for the owner
-
-1. Confirm the shape: parents by position, children by declaration.
