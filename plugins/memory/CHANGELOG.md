@@ -4,6 +4,12 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 
 ## [Unreleased]
 
+## [0.26.0] - 2026-12-02
+
+### Added
+
+- With memory-cli 0.4.0 or later, the store's git history can be pushed to a remote after each commit: off until you list the store's absolute path in `~/.config/agent-memory/push` (`docs/store-and-records.md` § History). Update the CLI: `uv tool upgrade memory-cli`.
+
 ## [0.25.0] - 2026-12-02
 
 ### Added

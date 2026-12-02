@@ -17,7 +17,7 @@ State: **measured** = a trial or gate recorded on the linked page; **not measure
 |---|---|---|
 | Notes, memories, scopes, stores, import | implemented, not measured | [store-and-records](docs/store-and-records.md) |
 | Memories of parent folders in search and show (memory-cli 0.3.0 or later) | implemented; search latency measured (ADR 0047 Review 2026-12-02), value in use not measured | [folders](docs/store-and-records.md#folders-and-how-they-are-set) |
-| Store history (git commits at three points); a remote for backup | implemented, not measured; remote planned | [history](docs/store-and-records.md#history) |
+| Store history (git commits at three points); opt-in push to a remote for backup (memory-cli 0.4.0 or later) | implemented, not measured | [history](docs/store-and-records.md#history) |
 | Session start lines about the store | implemented, not measured | [store-and-records](docs/store-and-records.md#session-start-lines-about-the-store) |
 | Syntheses, project syntheses, `split` | implemented; `split` measured (2026-11-28, seeded trial, 2 of 2) | [syntheses](docs/syntheses.md) |
 | Joining loose notes to syntheses (`mem-integrate`) | implemented and measured (2026-11-27, seeded trial); sibling updates closed on 2026-12-02 | [integrate](docs/syntheses.md#joining-loose-notes-to-syntheses) |
@@ -35,7 +35,7 @@ State: **measured** = a trial or gate recorded on the linked page; **not measure
 | Compaction hooks (`PreCompact`, `PostCompact`) | implemented, not measured | [hooks](docs/hooks-and-subagents.md#compaction-hooks) |
 | Codex support | implemented; Codex runner for settle and corroborate experimental (settle trial 2026-11-27; corroborate one live run, unmeasured) | [codex](docs/codex.md) |
 
-Planned, not built: a remote backup for the store history. Sibling updates for integrate (links, evidence lines, contradiction pairs) were closed on 2026-12-02 without building: a check of 359 pairs of notes that share a synthesis part verified no contradiction.
+Sibling updates for integrate (links, evidence lines, contradiction pairs) were closed on 2026-12-02 without building: a check of 359 pairs of notes that share a synthesis part verified no contradiction.
 
 ## Requirements
 

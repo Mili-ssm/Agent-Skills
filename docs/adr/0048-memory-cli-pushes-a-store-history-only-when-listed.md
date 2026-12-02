@@ -1,6 +1,6 @@
 # 0048 `memory-cli` pushes a store's history, only for a store its user listed
 
-Status: proposed · Date: 2026-12-02
+Status: accepted · Date: 2026-12-02
 
 ## Context
 
@@ -12,7 +12,7 @@ Status: proposed · Date: 2026-12-02
 
 ## Decision
 
-Owner decision of 2026-12-02: the push belongs in `memory-cli`, as an option. The form below is the agent's proposal.
+Owner decision of 2026-12-02: the push belongs in `memory-cli`, as an option. The form below is the agent's proposal, accepted the same day with the release (memory-cli 0.4.0).
 
 - **Opt-in, per store path.** The file `push` in the configuration folder (`~/.config/agent-memory/push`, beside `store` and `runner`) holds one store path per line. A line counts only if, stripped, it is absolute and its text equals the store's resolved path: blank, relative and `~` lines never match, and the line itself is never resolved, so a symlink pointed elsewhere later does not match. No file, no push. Never under `MEM_SANDBOX=1`: the commit still happens.
 - **Where.** In the function the three commit points share (`_commit_points`), so also for the background passes that commit through `mem history commit` (`mem-auto`, `mem-integrate`, `mem-synthesize`). It pushes only when the current branch is ahead of its upstream, also when there was nothing to commit, so a push that failed offline is retried.
