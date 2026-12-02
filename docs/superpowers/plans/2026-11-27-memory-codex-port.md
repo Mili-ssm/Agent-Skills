@@ -1,6 +1,6 @@
 # Memory plugin: Codex port, core scope
 
-Status: released in memory 0.17.0 on 2026-11-27 (ADR 0036 `## Review 2026-11-27`), before the stage 4 kill read at the owner's request; left: task 5's check in an extension session after trusting the hooks · Decision: [ADR 0036](../../adr/0036-memory-codex-port-core.md)
+Status: waiting · released in memory 0.17.0 on 2026-11-27 (ADR 0036 `## Review 2026-11-27`), before the stage 4 kill read at the owner's request; left: task 5's check in an extension session after trusting the hooks · Decision: [ADR 0036](../../adr/0036-memory-codex-port-core.md)
 
 Owner, 2026-11-27: design and ADR now, code after the kill read (a failed read would waste the port); first version is the **core**: `mem`, the `memory` skill, the session and subagent index hooks, configuration by file. No background passes, no agents, no compaction handoff.
 

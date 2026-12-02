@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Status**: written 2026-12-02, amended the same day after a pre-mortem (F1–F8), confirmed by the owner 2026-12-02; all seven tasks done (released in tool-fold 0.4.0).
+Status: done · written 2026-12-02, amended the same day after a pre-mortem (F1–F8), confirmed by the owner 2026-12-02; all seven tasks done (released in tool-fold 0.4.0).
 
 **Goal:** Every label and prompt of tool-fold is English; the phrases Haiku writes for the person come in that person's language.
 

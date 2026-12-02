@@ -1,6 +1,6 @@
 # Project review follow-up, 2026-11-27
 
-**Status** — Reviewed at `d443642` on `dev`. Installation and pre-push instructions corrected. Open boxes identify pending work. The [backlog](../../backlog.md) owns scheduling and the existing B2, Q6, A8 and Q9 identifiers.
+Status: in progress · Reviewed at `d443642` on `dev`. Installation and pre-push instructions corrected. Open boxes identify pending work. The [backlog](../../backlog.md) owns scheduling and the existing B2, Q6, A8 and Q9 identifiers.
 
 ## Codex parity and next-session work
 

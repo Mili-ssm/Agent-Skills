@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Status:** Approved 2026-11-28. Implemented and trial passed on 2026-11-28. Baseline at `66ee81c`: 102 focused engine tests passed and repository validation passed.
+Status: done · Approved 2026-11-28. Implemented and trial passed on 2026-11-28. Baseline at `66ee81c`: 102 focused engine tests passed and repository validation passed.
 
 **Goal:** Detect eligible synthesis splits, preview and verify a proposal, and apply or undo the split as one recoverable operation.
 
