@@ -113,7 +113,7 @@ export function parseVerdict(text: string): { done?: boolean; evidence?: string 
  * `<llamadas>` text. The agent's opening narration ("leeré, editaré y probaré") is no evidence (M3).
  */
 export function isGrounded(evidence: string | undefined, calls: string): boolean {
-  if (evidence === undefined || /^\W*(?:none|ninguna?)\W*$/i.test(evidence.trim())) {
+  if (evidence === undefined || /^\W*(?:none|ningun[ao]?)\W*$/i.test(evidence.trim())) {
     return false
   }
   // Literal words, not terms: with synonyms merged, the narration "leeré" would match a Read call.

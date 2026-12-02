@@ -63,8 +63,8 @@ Kill criteria: a live phrase answers the owner's message, or 2 of 20 phrases are
 
 **Files:** `hooks/plan.tsx` (`STEP_LINE`, `parseVerdict`, `isGrounded`, `parseReplan`), `hooks/estimates.tsx` (minutes, `keywordsLine`); tests `plan-model`, `plan-replan`, `reestimate`, `terms` (its `keywords:` line, which expects undefined today, flips).
 
-- [ ] Failing tests: `2 min`, `2 minutes`, `2 minutos` and `1 minute` read; the criterion marker is any text of up to 25 characters ending in `:` after the dash (`done when:`, `listo cuando:`, `fertig wenn:`); `done: yes|no` with `evidence:` and `terminado: sí|no` with `evidencia:`; `none` and `ninguno` for a replan and in evidence; `minutes:`/`minutos:`; `keywords:`/`claves:`.
-- [ ] Implement, run the suite, commit.
+- [x] Failing tests: `2 min`, `2 minutes`, `2 minutos` and `1 minute` read; the criterion marker is any text of up to 25 characters ending in `:` after the dash (`done when:`, `listo cuando:`, `fertig wenn:`); `done: yes|no` with `evidence:` and `terminado: sí|no` with `evidencia:`; `none` and `ninguno` for a replan and in evidence; `minutes:`/`minutos:`; `keywords:`/`claves:`.
+- [x] Implement, run the suite, commit.
 
 ### Task 5: Estimate and plan prompts in English
 

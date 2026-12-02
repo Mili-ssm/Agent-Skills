@@ -173,7 +173,8 @@ test('parseVerdict and isGrounded read both spellings (Task 4)', () => {
   expect(parseVerdict('done: sí\nevidencia: Edita a.ts')).toEqual({ done: true, evidence: 'Edita a.ts' })
   expect(parseVerdict('terminado: si\nevidence: Edita a.ts')).toEqual({ done: true, evidence: 'Edita a.ts' })
   expect(parseVerdict('done: maybe')).toEqual({})
-  const calls = '- 2s ✓ Runs the tests'
+  // The words also appear in the calls, so only the whole-word rule makes them ungrounded.
+  const calls = '- 2s ✓ Greps for none, ninguno and ninguna'
   for (const none of ['none', 'None.', 'ninguno', 'ninguna', '']) {
     expect(isGrounded(none, calls)).toBe(false)
   }
