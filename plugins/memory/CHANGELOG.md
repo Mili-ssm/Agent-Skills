@@ -4,6 +4,10 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 
 ## [Unreleased]
 
+### Changed
+
+- With memory-cli 0.5.0 or later and `auto_capture` on, a long stretch of autonomous work (10,000 or more characters since the last capture) is read even with fewer than 3 of your messages; before, its lessons were skipped. It costs one more Haiku session for such a stretch (ADR 0049). Update the CLI: `uv tool upgrade memory-cli`.
+
 ## [0.26.0] - 2026-12-02
 
 ### Added
