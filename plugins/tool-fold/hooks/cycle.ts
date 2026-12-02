@@ -3,6 +3,7 @@ import type { EngineInterface, PromptOrigin, Timer, TurnUsage } from 'claude-cod
 
 import type { Cycle, MainInfo, Tally, Usage } from '../types'
 import { hasRunningAgents } from './runs'
+import { rememberRequest } from './language'
 import { PHRASE_TOKENS, phraseOf } from './reply'
 import { syncTick } from './waiting'
 
@@ -293,6 +294,7 @@ export async function onPersonPrompt($: EngineInterface, text: string): Promise<
   await update($, cycleAtom, () => ({ ...EMPTY_CYCLE, startedAt: now, busySince: now, prompt: clip(text, 200) }))
   lastAnswer = ''
   request = text
+  rememberRequest(text)
   recent = []
   resetDescription()
   await syncTick($)
