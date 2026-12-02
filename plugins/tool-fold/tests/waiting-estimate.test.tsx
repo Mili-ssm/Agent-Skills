@@ -66,7 +66,6 @@ test('Haiku gets the text and the similar runs (top five, most similar first) in
   await $.turn.complete(done)
   // Just before the 50% re-ask of Haiku's 2 minutes.
   await clock.advance(59_000)
-  console.log(JSON.stringify(prompts.map(p => p.slice(0, 300))))
   expect(prompts).toHaveLength(1)
   expect(prompts[0]).toContain('Run the bench')
   expect(prompts[0]).toContain('cargo bench --release')
