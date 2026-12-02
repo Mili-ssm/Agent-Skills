@@ -1,6 +1,6 @@
 # 0026 Paths installed users rely on are a public contract
 
-Status: accepted · Date: 2026-11-19 · Amends 0008, 0011
+Status: accepted · Date: 2026-11-19 · Amends 0008, 0011 · Amended by 0045
 
 ## Context
 
@@ -36,3 +36,7 @@ The same review found the layout itself sound (plugins in `plugins/<name>/`, por
 ## Revisit if
 
 The cloud setup stops reading files by path, a plugin moves to its own repository, or the marketplace adds a plugin whose users need other paths kept.
+
+## Review 2026-12-02
+
+`PRIVACY.md` is a public path too: directory listings link to it (ADR 0045).

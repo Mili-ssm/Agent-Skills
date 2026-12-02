@@ -178,7 +178,7 @@ def test_main_with_missing_folder(monkeypatch, tmp_path, capsys):
 
 `bin/mem` (Bash, executable): finds its own folder through symlinks; when `uv` is not on the path prints `mem: uv is not installed (https://docs.astral.sh/uv/)` to stderr and exits 127; otherwise `exec uv run --quiet --script "<its folder>/../engine/mem.py" "$@"`.
 
-Marketplace entry: `{"name": "memory", "source": "./plugins/memory", "description": <the same text as plugin.json>}`. README row: `` | `memory` | Notes and memories reachable from every repository: the `mem` command (stage 1 of ADR 0023; proposed) | [README](plugins/memory/README.md) | ``.
+Marketplace entry: `{"name": "memory", "source": "./plugins/memory", "description": <the same text as plugin.json>}`. README row: `` | `memory` | Notes and memories reachable from every repository: the `mem` command (stage 1 of ADR 0023; proposed) | [README](../../../../plugins/memory/README.md) | ``.
 
 `plugins/memory/README.md`: purpose in two lines; requirements (`uv`); how the store is set (the plugin option, `MEM_STORE`, `--root`), that the option takes effect in the next session, and that stage 1 is read-only unless `MEM_ALLOW_WRITE=1`; `mem --help` for commands; the test command; a line that this is stage 1 with a link to the plan. Under 40 lines.
 

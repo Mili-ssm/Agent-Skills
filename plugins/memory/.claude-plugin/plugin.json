@@ -1,9 +1,10 @@
 {
   "name": "memory",
-  "version": "0.24.2",
+  "version": "0.24.3",
   "description": "Notes and memories reachable from every repository and subagent: a `mem` command that searches and reads a configured store.",
   "author": { "name": "mili-ssm" },
   "repository": "https://github.com/Mili-ssm/Agent-Skills",
+  "license": "MIT",
   "userConfig": {
     "runner": {
       "type": "string",

@@ -1,7 +1,9 @@
 # memory
 
 Notes and memories reachable from every repository and subagent, through the `mem` command.
-ADR 0023; see the [stage plan](../../docs/superpowers/plans/2026-11-17-memory-plugin.md).
+ADR 0023; see the [stage plan](https://github.com/Mili-ssm/Agent-Skills/blob/main/docs/superpowers/plans/2026-11-17-memory-plugin.md).
+
+Privacy: [what it reads, stores and sends](https://github.com/Mili-ssm/Agent-Skills/blob/main/PRIVACY.md).
 
 ## What it does
 
@@ -36,7 +38,7 @@ Planned, not built: sibling updates for integrate (links, evidence lines, contra
 
 ## Requirements
 
-The [`memory-cli`](https://pypi.org/project/memory-cli/) package, installed once per machine with [`uv`](https://docs.astral.sh/uv/): `uv tool install memory-cli` ([ADR 0043](../../docs/adr/0043-the-memory-engine-ships-as-the-memory-cli-package.md); version 0.2.0 or later, protocol 1). The plugin bundles no engine: every `bin/` file is a small launcher that runs the installed console script of its own name (`mem`, `mem-auto`, `mem-capture`, `mem-corroborate`, `mem-integrate`, `mem-research`, `mem-settle`, `mem-synthesize`). Without a usable CLI the launchers print one status line and exit 127, the session still starts, its text carries that line, and memory commands and capture are off. No system `python3` is needed (ADR 0035).
+The [`memory-cli`](https://pypi.org/project/memory-cli/) package, installed once per machine with [`uv`](https://docs.astral.sh/uv/): `uv tool install memory-cli` ([ADR 0043](https://github.com/Mili-ssm/Agent-Skills/blob/main/docs/adr/0043-the-memory-engine-ships-as-the-memory-cli-package.md); version 0.2.0 or later, protocol 1). The plugin bundles no engine: every `bin/` file is a small launcher that runs the installed console script of its own name (`mem`, `mem-auto`, `mem-capture`, `mem-corroborate`, `mem-integrate`, `mem-research`, `mem-settle`, `mem-synthesize`). Without a usable CLI the launchers print one status line and exit 127, the session still starts, its text carries that line, and memory commands and capture are off. No system `python3` is needed (ADR 0035).
 
 ## Install and update
 
@@ -46,7 +48,7 @@ The [`memory-cli`](https://pypi.org/project/memory-cli/) package, installed once
 
 Required, once per machine: `uv tool install memory-cli`. The plugin's launchers (`bin/*`) run that installed `memory-cli` (looked up in `$MEM_CLI_BIN`, uv's tool bin folder, then `PATH`) after one `mem protocol` check; when none is found or compatible they print the reason and the fix, and exit 127. If you ran `mem install-command` before, remove its launchers first: `uvx --from memory-cli mem install-command --remove; uv tool install memory-cli`.
 
-Update: `claude plugin marketplace update mili-ssm && claude plugin update memory@mili-ssm`, then `/reload-plugins` or a new session (root [README](../../README.md#update), where automatic updates are described). After an update that changes the offload table, paste it again if you keep a pasted copy ([Subagents](docs/hooks-and-subagents.md)).
+Update: `claude plugin marketplace update mili-ssm && claude plugin update memory@mili-ssm`, then `/reload-plugins` or a new session (root [README](https://github.com/Mili-ssm/Agent-Skills/blob/main/README.md#update), where automatic updates are described). After an update that changes the offload table, paste it again if you keep a pasted copy ([Subagents](docs/hooks-and-subagents.md)).
 
 ### Codex
 

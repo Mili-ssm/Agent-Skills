@@ -194,13 +194,13 @@ export function realPercent(run: Pick<AgentRun, 'todo' | 'estimate'>): number | 
   return run.todo !== undefined && run.todo.total > 0 ? Math.round((run.todo.done / run.todo.total) * 100) : run.estimate
 }
 
-/** What the agent did so far, for `<progreso>`: its task list, then the newest calls that fit PROGRESS_CHARS. */
+/** What the agent did so far, for `<progress>`: its task list, then the newest calls that fit PROGRESS_CHARS. */
 export function progressText(run: AgentRun & ReaskFields, now: number): string {
-  const head = run.todo !== undefined && run.todo.total > 0 ? `Tareas: ${run.todo.done}/${run.todo.total}\n` : ''
+  const head = run.todo !== undefined && run.todo.total > 0 ? `Tasks: ${run.todo.done}/${run.todo.total}\n` : ''
   // One short line per call: a long first line must never empty the list.
   const oneLine = (text: string): string => clip(text.replace(/\s+/g, ' ').trim(), 120)
   const lines = (run.history ?? []).map(call => oneLine(`- ${formatDuration(call.ms)} ${call.ok ? '✓' : '✗'} ${call.what}`))
-  const live = run.current.map(step => oneLine(`- en curso (${formatDuration(now - (step.startedAt ?? now))}): ${step.detail ?? step.label}`))
+  const live = run.current.map(step => oneLine(`- running (${formatDuration(now - (step.startedAt ?? now))}): ${step.detail ?? step.label}`))
   const kept: string[] = []
   let size = head.length
   for (const line of [...live, ...lines.reverse()]) {
@@ -211,7 +211,7 @@ export function progressText(run: AgentRun & ReaskFields, now: number): string {
     size += line.length + 1
   }
   const since = thinkingSince(run, now)
-  const thinking = since === undefined ? '' : `Ahora: pensando desde hace ${formatDuration(now - since)} (sin herramientas)`
+  const thinking = since === undefined ? '' : `Now: thinking for ${formatDuration(now - since)} (no tools)`
   return `${head}${kept.join('\n')}${kept.length === 0 ? '' : '\n'}${thinking}`.trim()
 }
 
@@ -235,14 +235,14 @@ export function activityCounts(run: Pick<AgentRun, 'counts'> & ReaskFields): Rec
 }
 
 const activityLine = (c: Record<string, number>): string =>
-  `${c.reads ?? 0} lecturas, ${c.edits ?? 0} ediciones, ${c.created ?? 0} creados, ${c.commands ?? 0} comandos, ${c.tests ?? 0} pruebas`
+  `${c.reads ?? 0} reads, ${c.edits ?? 0} edits, ${c.created ?? 0} created, ${c.commands ?? 0} commands, ${c.tests ?? 0} tests`
 
-/** The `<actividad>` block: counts since the start and since the current step began (the plan's `countsAtStep` snapshot). */
+/** The `<activity>` block: counts since the start and since the current step began (the plan's `countsAtStep` snapshot). */
 export function activitySummary(run: Pick<AgentRun, 'counts'> & ReaskFields, plan: PlanState): string {
   const now = activityCounts(run)
   const before = plan.countsAtStep ?? {}
   const since = Object.fromEntries(Object.entries(now).map(([key, value]) => [key, Math.max(0, value - (before[key] ?? 0))]))
-  return `desde el inicio: ${activityLine(now)}\ndesde el paso actual: ${activityLine(since)}`
+  return `since the start: ${activityLine(now)}\nsince the current step: ${activityLine(since)}`
 }
 
 /** The last `limit` finished calls as `- 2s ✓ what` lines, newest last (the translated text when there is one). */
@@ -252,10 +252,10 @@ export const callLines = (run: Pick<AgentRun, 'history'>, limit: number): string
     .map(call => `- ${formatDuration(call.ms)} ${call.ok ? '✓' : '✗'} ${clip(call.what.replace(/\s+/g, ' ').trim(), 120)}`)
     .join('\n')
 
-/** The `<llamadas>` block: the last 8 finished calls. */
+/** The `<calls>` block: the last 8 finished calls. */
 export const recentCalls = (run: Pick<AgentRun, 'history'>, _now: number): string => callLines(run, 8)
 
-/** The agent's last text blocks as the `<dice_el_agente>` block reads them (a claim, never proof). */
+/** The agent's last text blocks as the `<agent_says>` block reads them (a claim, never proof). */
 export const saidText = (run: Pick<AgentRun, 'said'>): string => (run.said ?? []).map(item => item.text.replace(/\s+/g, ' ').trim()).join('\n')
 
 /** The agent type without its plugin prefix: `agent-skills:researcher` → `researcher`. */

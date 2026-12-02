@@ -36,7 +36,7 @@ const SPAWN = {
   fork: false,
 } as const
 
-const PANE_PROPS = { title: 'Agentes', isFocused: false, bodyColumns: 60, placement: 'dock', scroll: { offset: 0, bodyRows: 12 }, view: {} }
+const PANE_PROPS = { title: 'Agents', isFocused: false, bodyColumns: 60, placement: 'dock', scroll: { offset: 0, bodyRows: 12 }, view: {} }
 
 test('icons follow the agent type, with or without the plugin prefix', () => {
   expect(iconOf('Explore')).toBe('⌕')
@@ -110,7 +110,7 @@ test('a running agent shows its live tool, then folds into one summary line', as
   expect(logs).toEqual([])
   // Running agents live in their cards only: nothing on the status line.
   expect(statuses.filter(text => text !== undefined)).toEqual([])
-  // While it runs, its chat row draws nothing: the Agentes pane holds its card.
+  // While it runs, its chat row draws nothing: the Agents pane holds its card.
   const row = await $.ui.mount({ ...ROW, surface: 'vscode' })
   expect(await row.find({ type: 'Text' })).toBeUndefined()
   await row.unmount()
@@ -120,7 +120,7 @@ test('a running agent shows its live tool, then folds into one summary line', as
       component: 'Pane',
       requestId: 'agents',
       surface,
-      props: { title: 'Agentes', isFocused: false, bodyColumns: 60, placement: 'dock', scroll: { offset: 0, bodyRows: 12 }, view: {} },
+      props: { title: 'Agents', isFocused: false, bodyColumns: 60, placement: 'dock', scroll: { offset: 0, bodyRows: 12 }, view: {} },
     } as never)
     expect((await ui.find({ type: 'Text', text: /^Explore$/ }))?.text).toBe('Explore')
     expect((await ui.find({ type: 'Text', text: /haiku/ }))?.text).toMatch(/^haiku-5-5 · \d+s$/)
@@ -158,13 +158,36 @@ test('the main loop and other tools keep the engine row', async ($, on) => {
   await ui.unmount()
 })
 
+for (const [list, opens] of [
+  [['vscode'], 0],
+  [['vscode', 'mobile'], 0],
+  [['desktop', 'mobile'], 0],
+  [[], 0],
+  [['terminal'], 1],
+  [['terminal', 'vscode'], 1],
+] as const) {
+  test(`the pane opens on its own only where a terminal draws: ${JSON.stringify(list)}`, async ($, on) => {
+    on('agent.spawn', () => ({ model: 'claude-sonnet-5-5', agentId: 'a1' }))
+    const opened: string[] = []
+    on('ui.open', (_, e) => {
+      opened.push(e.id)
+      return { value: { isPlaced: true } }
+    })
+    on('session.surfaces', () => ({ value: list }) as never)
+    on('ui.log', () => ({ value: undefined }))
+    mock.clock(on)
+    await $.agent.spawn(SPAWN)
+    expect(opened.length).toBe(opens)
+  })
+}
+
 test('a workflow agent gets no Haiku mission call', async ($, on) => {
   on('agent.spawn', (_, e) => ({ model: 'claude-haiku-5-5', agentId: `a-${e.tool_use_id}` }))
   mock.clock(on)
   let missions = 0
   on('model.complete', (_, e) => {
     // The minutes call (it sees the brief) is not a mission call.
-    missions += String((e as { prompt?: string }).prompt).includes('<encargo>') ? 1 : 0
+    missions += String((e as { prompt?: string }).prompt).includes('<brief>') ? 1 : 0
     return { value: { isAnswered: true, text: 'x', usage: { input_tokens: 1, output_tokens: 1, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 } } }
   })
 
@@ -175,7 +198,7 @@ test('a workflow agent gets no Haiku mission call', async ($, on) => {
   expect(missions).toBe(1)
 })
 
-test('while the Agentes pane is placed, running agents live there only; the chat shows them once ended', async ($, on) => {
+test('while the Agents pane is placed, running agents live there only; the chat shows them once ended', async ($, on) => {
   on('agent.spawn', () => ({ model: 'claude-sonnet-5-5', agentId: 'a1' }))
   on('tool.call', () => ({ result: 'ok' }))
   on('turn.complete', () => ({ text: '' }))
@@ -189,13 +212,14 @@ test('while the Agentes pane is placed, running agents live there only; the chat
     panes.push(`close ${e.id}`)
     return { value: undefined }
   })
+  on('session.surfaces', () => ({ value: ['terminal'] }) as never)
   on('ui.log', () => ({ value: undefined }))
   const PANE = {
     plugin: 'tool-fold',
     component: 'Pane',
     requestId: 'agents',
     surface: 'vscode',
-    props: { title: 'Agentes', isFocused: false, bodyColumns: 60, placement: 'inline', scroll: { offset: 0, bodyRows: 12 }, view: {} },
+    props: { title: 'Agents', isFocused: false, bodyColumns: 60, placement: 'inline', scroll: { offset: 0, bodyRows: 12 }, view: {} },
   } as const
 
   await $.agent.spawn({ ...SPAWN, subagentType: 'performance-analyst' })
@@ -224,7 +248,7 @@ test('while the Agentes pane is placed, running agents live there only; the chat
   expect(panes).not.toContain('close agents')
   const gone = await $.ui.mount(PANE as never)
   expect(await gone.find({ type: 'Text', text: /^100%$/ })).toBeUndefined()
-  expect(await gone.find({ type: 'Text', text: /Claude · listo/ })).toBeDefined()
+  expect(await gone.find({ type: 'Text', text: /Claude · done/ })).toBeDefined()
   await gone.unmount()
   const ended = await $.ui.mount({ ...ROW, surface: 'vscode', props: { ...ROW.props, isRunning: false } })
   expect((await ended.find({ type: 'Text', text: /1 command/ }))?.text).toBe('  1 call · 1 command')
@@ -239,7 +263,7 @@ test('an agent without a task list gets a Haiku estimate in the pane', async ($,
   let estimates = 0
   on('model.complete', (_, e) => {
     // Only the progress estimates count here (they carry the estimate's rules), not the mission line.
-    estimates += String(e.system ?? '').includes('Estimas cuánto lleva hecho') ? 1 : 0
+    estimates += String(e.system ?? '').includes('You estimate how far a coding agent has got') ? 1 : 0
     return { value: { isAnswered: true, text: '40', usage: { input_tokens: 1, output_tokens: 1, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 } } }
   })
   const clock = mock.clock(on)
@@ -254,7 +278,7 @@ test('an agent without a task list gets a Haiku estimate in the pane', async ($,
     component: 'Pane',
     requestId: 'agents',
     surface: 'vscode',
-    props: { title: 'Agentes', isFocused: false, bodyColumns: 60, placement: 'dock', scroll: { offset: 0, bodyRows: 12 }, view: {} },
+    props: { title: 'Agents', isFocused: false, bodyColumns: 60, placement: 'dock', scroll: { offset: 0, bodyRows: 12 }, view: {} },
   } as never)
   expect((await pane.find({ type: 'Text', text: /%/ }))?.text).toBe('≈40% · <1 min')
   await pane.unmount()
@@ -342,7 +366,7 @@ test('pane texts are cut to the room the surface really has, so a narrow panel i
       component: 'Pane',
       requestId: 'agents',
       surface,
-      props: { title: 'Agentes', isFocused: false, bodyColumns: 40, placement: 'inline', scroll: { offset: 0, bodyRows: 12 }, view: {} },
+      props: { title: 'Agents', isFocused: false, bodyColumns: 40, placement: 'inline', scroll: { offset: 0, bodyRows: 12 }, view: {} },
     } as never)
   // A terminal draws one character per cell: no line is longer than the pane.
   const terminal = await mount('terminal')
@@ -383,13 +407,13 @@ test('the estimate reads the mission, elapsed time and each call with its durati
     },
     600_000,
   )
-  expect(text).toContain('Referencia: agentes de este tipo suelen tardar ~8m 00s (mediana de 6)')
-  expect(text).toContain('Misión: Medir conversión de V5 frente a V7')
-  expect(text).toContain('Tiempo transcurrido: 10m 00s')
+  expect(text).toContain('Reference: agents of this type usually take ~8m 00s (median of 6)')
+  expect(text).toContain('Mission: Medir conversión de V5 frente a V7')
+  expect(text).toContain('Elapsed time: 10m 00s')
   expect(text).toContain('- 1m 35s ✓ Compila el workspace en release')
   expect(text).toContain('- 7m 00s ✓ Convierte la muestra a V7')
-  expect(text).toContain('- lleva 10s: Mide la lectura de V7')
-  expect(text).toContain('Tu estimación anterior: 40%')
+  expect(text).toContain('- running for 10s: Mide la lectura de V7')
+  expect(text).toContain('Your previous estimate: 40%')
 })
 
 test('a mission with no measurable end (a watcher) shows no percentage', async ($, on) => {
@@ -400,7 +424,7 @@ test('a mission with no measurable end (a watcher) shows no percentage', async (
   on('model.complete', (_, e) => ({
     value: {
       isAnswered: true,
-      text: String(e.system ?? '').includes('Estimas cuánto lleva hecho') ? '?' : 'Vigila el PR 42',
+      text: String(e.system ?? '').includes('You estimate how far a coding agent has got') ? '?' : 'Vigila el PR 42',
       usage: { input_tokens: 1, output_tokens: 1, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 },
     },
   }))
@@ -414,7 +438,7 @@ test('a mission with no measurable end (a watcher) shows no percentage', async (
     component: 'Pane',
     requestId: 'agents',
     surface: 'vscode',
-    props: { title: 'Agentes', isFocused: false, bodyColumns: 60, placement: 'dock', scroll: { offset: 0, bodyRows: 12 }, view: {} },
+    props: { title: 'Agents', isFocused: false, bodyColumns: 60, placement: 'dock', scroll: { offset: 0, bodyRows: 12 }, view: {} },
   } as never)
   expect((await pane.find({ type: 'Text', text: /^pr-watcher$/ }))?.text).toBe('pr-watcher')
   expect(await pane.find({ type: 'Text', text: /%/ })).toBeUndefined()
@@ -505,7 +529,7 @@ function memoryEngine(on: Parameters<TestBody>[1], saved: Record<string, unknown
   on('model.complete', (_, e) => {
     const prompt = String((e as { prompt?: string }).prompt)
     prompts.push(prompt)
-    const text = prompt.includes('<tareas_parecidas>') ? pick : '?'
+    const text = prompt.includes('<similar_tasks>') ? pick : '?'
     return { value: { isAnswered: true, text, usage: { input_tokens: 0, output_tokens: 0, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 } } }
   })
   return mock.clock(on)
@@ -535,10 +559,10 @@ test('a finished agent is remembered apart from waits and gives a similar one it
   // Past the typical time it says so, and stays under 100%.
   await clock.advance(71_000)
   const late = await paneOf($)
-  expect((await late.find({ type: 'Text', text: /%/ }))?.text).toBe('≈99% · más de lo previsto')
+  expect((await late.find({ type: 'Text', text: /%/ }))?.text).toBe('≈99% · over estimate')
   await late.unmount()
   // Haiku saw the brief and the similar run together (it gave no minutes: the median stands).
-  const asked = prompts.filter(prompt => prompt.includes('<tareas_parecidas>') && !prompt.includes('<ya_transcurrido>') && prompt.includes('Find session creation code'))
+  const asked = prompts.filter(prompt => prompt.includes('<similar_tasks>') && !prompt.includes('<elapsed>') && prompt.includes('Find session creation code'))
   expect(asked).toHaveLength(1)
   expect(asked[0]).toContain('1. Explore: Find session creation — 1.5 min')
 })
@@ -551,13 +575,13 @@ test('Haiku gets the brief and the similar runs in one call and its minutes are 
     ],
   }
   const prompts: string[] = []
-  const clock = memoryEngine(on, saved, prompts, 'minutos: 1')
+  const clock = memoryEngine(on, saved, prompts, 'minutes: 1')
 
   await $.agent.spawn({ ...SPAWN, background: true })
   await new Promise(resolve => setTimeout(resolve, 20))
   // Just before the 50% re-ask.
   await clock.advance(29_000)
-  const asks = prompts.filter(prompt => prompt.includes('<tareas_parecidas>'))
+  const asks = prompts.filter(prompt => prompt.includes('<similar_tasks>'))
   expect(asks).toHaveLength(1)
   expect(asks[0]).toContain('Find where sessions are created')
   expect(asks[0]).toContain('1. Explore: Find session creation paths — 10 min')
@@ -573,18 +597,18 @@ test('Haiku gets the brief and the similar runs in one call and its minutes are 
 
 test('an agent at 50% of its estimate asks Haiku for the minutes that remain; the answer is damped and blended', async ($, on) => {
   const prompts: string[] = []
-  const clock = memoryEngine(on, {}, prompts, 'minutos: 1')
+  const clock = memoryEngine(on, {}, prompts, 'minutes: 1')
   await $.agent.spawn({ ...SPAWN, background: true })
   await new Promise(resolve => setTimeout(resolve, 20))
-  expect(prompts.filter(prompt => prompt.includes('<tareas_parecidas>'))).toHaveLength(1)
-  const again = () => prompts.filter(prompt => prompt.includes('<ya_transcurrido>'))
+  expect(prompts.filter(prompt => prompt.includes('<similar_tasks>'))).toHaveLength(1)
+  const again = () => prompts.filter(prompt => prompt.includes('<elapsed>'))
   await clock.advance(29_000)
   expect(again()).toHaveLength(0)
   await clock.advance(2000)
   expect(again()).toHaveLength(1)
-  // No task list nor %-estimate: no real percent, so no <porcentaje>; the answer is the minutes that REMAIN.
-  expect(again()[0]).not.toContain('<porcentaje>')
-  expect(again()[0]).toContain('<ya_transcurrido>0.5 min</ya_transcurrido>')
+  // No task list nor %-estimate: no real percent, so no <percent>; the answer is the minutes that REMAIN.
+  expect(again()[0]).not.toContain('<percent>')
+  expect(again()[0]).toContain('<elapsed>0.5 min</elapsed>')
   // 30 s + 1 min = 90 s differs 50% from 60 s: blended 75 s.
   const { text } = await $.command.run({ command: 'agents-debug' } as never)
   expect(text).toContain('a1 progress old=1 min haiku-remaining=1 min total=1.5 min')
@@ -621,7 +645,7 @@ test('a "Run <command>" description asks Haiku for a label; a good description i
   const commands: string[] = []
   on('model.complete', (_, e) => {
     const prompt = String((e as { prompt?: string }).prompt)
-    const command = /<comando>(.*)<\/comando>/s.exec(prompt)?.[1]
+    const command = /<command>(.*)<\/command>/s.exec(prompt)?.[1]
     if (command !== undefined) {
       commands.push(command)
     }
@@ -666,7 +690,7 @@ test('script commands: tagged phrase, file runs without Haiku, long commands kee
   mock.clock(on)
   const commands: string[] = []
   on('model.complete', (_, e) => {
-    const command = /<comando>(.*)<\/comando>/s.exec(String((e as { prompt?: string }).prompt))?.[1]
+    const command = /<command>(.*)<\/command>/s.exec(String((e as { prompt?: string }).prompt))?.[1]
     if (command !== undefined) {
       commands.push(command)
     }
@@ -694,7 +718,7 @@ test('script commands: tagged phrase, file runs without Haiku, long commands kee
   expect(commands).toHaveLength(2)
   await call('python3 fix.py --all', 's3')
   expect(commands).toHaveLength(2)
-  expect(await ui.find({ type: 'Text', text: /Ejecuta fix\.py/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /Runs fix\.py/ })).toBeDefined()
   const long = `echo ${'a'.repeat(3000)}`
   await call(long, 's4')
   expect(commands[2]).toBe(`${long.slice(0, 1000)}\n…\n${long.slice(-450)}`)

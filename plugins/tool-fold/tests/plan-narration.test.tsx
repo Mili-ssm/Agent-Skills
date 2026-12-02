@@ -44,8 +44,8 @@ test('narration: a tracked agent\'s text reaches the next check prompt (last 3, 
   await settle()
   await clock.advance(61_000)
   await settle()
-  const check = prompts.find(prompt => prompt.includes('<paso_siguiente>')) ?? ''
-  const block = /<dice_el_agente>\n([^]*?)\n<\/dice_el_agente>/.exec(check)?.[1] ?? ''
+  const check = prompts.find(prompt => prompt.includes('<next_step>')) ?? ''
+  const block = /<agent_says>\n([^]*?)\n<\/agent_says>/.exec(check)?.[1] ?? ''
   const lines = block.split('\n')
   expect(lines).toHaveLength(3)
   expect(lines.slice(0, 2)).toEqual(['dos', 'tres'])
@@ -55,7 +55,7 @@ test('narration: a tracked agent\'s text reaches the next check prompt (last 3, 
   expect((await logSince($, before)).some(line => /plan check .* said=3 /.test(line))).toBe(true)
 })
 
-test('narration: no text, no <dice_el_agente> block and said=0', async ($, on) => {
+test('narration: no text, no <agent_says> block and said=0', async ($, on) => {
   resetReplies()
   const prompts: string[] = []
   const clock = replanEngine(on, prompts, [])
@@ -66,7 +66,7 @@ test('narration: no text, no <dice_el_agente> block and said=0', async ($, on) =
   await settle()
   await clock.advance(61_000)
   await settle()
-  expect(prompts.find(prompt => prompt.includes('<paso_siguiente>'))).not.toContain('<dice_el_agente>\n')
+  expect(prompts.find(prompt => prompt.includes('<next_step>'))).not.toContain('<agent_says>\n')
   expect((await logSince($, before)).some(line => /plan check .* said=0 /.test(line))).toBe(true)
 })
 
@@ -133,8 +133,8 @@ test('the plan build prompt shows the real steps of a similar run', async ($, on
   }
   const clock = replanEngine(on, prompts, [], saved)
   await start($, clock)
-  const build = prompts.find(prompt => prompt.includes('<duracion_total>')) ?? ''
-  expect(build).toContain('1. general-purpose: Migrate services — 14 min (pasos reales: Leer 2 · Probar 5)')
+  const build = prompts.find(prompt => prompt.includes('<total_duration>')) ?? ''
+  expect(build).toContain('1. general-purpose: Migrate services — 14 min (real steps: Leer 2 · Probar 5)')
 })
 
 test('old samples without steps and samples with malformed steps still load; the bad field is gone, the entry kept (M8)', async () => {

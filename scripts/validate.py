@@ -111,6 +111,7 @@ PUBLIC_PATHS = [
     "user-config/routing.md",
     "user-agents/Explore.md",
     "LICENSE",
+    "PRIVACY.md",
 ]
 # README anchors other READMEs and the docs link to (ADR 0026).
 PUBLIC_README_HEADINGS = ["## Install", "## Update", "## Develop", "## Recommended prompt"]

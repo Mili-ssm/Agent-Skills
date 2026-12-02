@@ -3,22 +3,23 @@ import type { Step } from '../types'
 import { clip, scriptOf } from './format'
 import { patch } from './runs'
 import { hintPlan, hintPlanNow } from './agent-progress'
-import { PHRASE_TOKENS, isCut, phraseOf } from './reply'
+import { PHRASE_TOKENS, isCut, phraseEnd, phraseOf } from './reply'
+import { languageRule } from './language'
 
 // Asks Haiku what a shell command does, for a call that came without the model's own description.
 const COMMAND_PROMPT =
-  'Di en español llano, en una sola línea de 3 a 10 palabras, qué hace el comando de terminal de abajo: el efecto observable sobre archivos, datos o el proyecto, nunca la intención ni el porqué. ' +
-  'Empieza por el verbo del efecto (lee, edita, reescribe, prueba, mide, compila, espera, busca), no por "ejecuta". ' +
-  'Ignora los envoltorios: heredocs de python o bash, `cd x &&`, `time`, `sleep`, `2>&1`, tuberías; describe lo que consiguen. ' +
-  'Describe solo lo que se ve en el comando; si el código está cortado, describe la parte visible. Ejemplos:\n' +
-  '`cargo test -p viewer_format` → Prueba viewer_format\n' +
-  '`until grep -q complete run.log; do sleep 30; done` → Espera a que run.log diga complete\n' +
-  '`sed -n 1,80p src/main.rs` → Lee las líneas 1-80 de main.rs\n' +
-  '`git diff --stat HEAD~3` → Resume los cambios de 3 commits\n' +
-  '`cd crates/bench && time cargo bench | tail -20` → Mide el tiempo del bench\n' +
-  "`python3 - <<'E'` con un script que reescribe node_job.rs para añadir un umbral → Reescribe node_job.rs para añadir un umbral\n" +
-  "`python3 - <<'E'` con un script que cuenta bytes de cada tabla → Mide el tamaño bruto de cada tabla\n" +
-  'Responde solo con esa línea, sin comillas, explicaciones ni punto final.\n\n'
+  'Say in plain words, in a single line of 3 to 10 words, what the terminal command above does: the observable effect on files, data or the project, never the intent or the reason. ' +
+  'Start with the verb of the effect (reads, edits, rewrites, tests, measures, builds, waits, searches), not "runs". ' +
+  'Ignore wrappers: python or bash heredocs, `cd x &&`, `time`, `sleep`, `2>&1`, pipes; describe what they achieve. ' +
+  'Describe only what the command shows; if the code is cut, describe the visible part. Examples, in English whatever the language you answer in:\n' +
+  '`cargo test -p viewer_format` → Tests viewer_format\n' +
+  '`until grep -q complete run.log; do sleep 30; done` → Waits for run.log to say complete\n' +
+  '`sed -n 1,80p src/main.rs` → Reads lines 1-80 of main.rs\n' +
+  '`git diff --stat HEAD~3` → Summarizes the changes of 3 commits\n' +
+  '`cd crates/bench && time cargo bench | tail -20` → Measures the bench time\n' +
+  "`python3 - <<'E'` with a script that rewrites node_job.rs to add a threshold → Rewrites node_job.rs to add a threshold\n" +
+  "`python3 - <<'E'` with a script that counts the bytes of each table → Measures the raw size of each table\n" +
+  'No quotes, explanations or final period.\n'
 
 // Calls Haiku was already asked about, by tool_use_id: one call per call.
 export const asked = new Set<string>()
@@ -42,10 +43,11 @@ function clipCommand(command: string): string {
 
 /** One Haiku try at a command's phrase: '' when unanswered, cut, empty or failed. */
 async function askCommand($: EngineInterface, command: string): Promise<string> {
+  const { sample, name } = await languageRule($)
   const reply = await $.model
     .complete({
       model: 'haiku',
-      prompt: `${COMMAND_PROMPT}<comando>${clipCommand(command)}</comando>`,
+      prompt: `${sample}<command>${clipCommand(command)}</command>\n\n${COMMAND_PROMPT}${phraseEnd(name)}`,
       maxTokens: PHRASE_TOKENS,
       timeoutMs: 15000,
     })
@@ -64,12 +66,12 @@ async function askCommand($: EngineInterface, command: string): Promise<string> 
 /**
  * Asks Haiku what a command without the model's description does, and shows it under the call. One retry ~5 s
  * later; a command already translated gets its phrase at once. When both tries fail the plan is hinted directly:
- * words are only ever matched on Spanish natural text, never on the raw command.
+ * words are only ever matched on natural text, never on the raw command.
  */
 export async function describeCommand($: EngineInterface, agentId: string, stepId: string, command: string): Promise<void> {
   const script = scriptOf(command)
   if (script !== undefined && 'file' in script) {
-    const detail = clip(`Ejecuta ${script.file}`, 120)
+    const detail = clip(`Runs ${script.file}`, 120)
     await showDetail($, agentId, stepId, detail)
     await hintPlan($, agentId, detail, await $.clock.now())
     return

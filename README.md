@@ -651,7 +651,14 @@ finishing-a-branch ◄── narrow skeptical-reviewer reviews ◄── subagen
 2. `python3 scripts/port.py`, `python3 scripts/validate.py --release`, `claude plugin validate .`.
 3. Pull request `dev` → `main` (`gh pr create --base main --head dev`), merged with a merge commit, not a squash, so `dev` can fast-forward to it; merging ships the release to everyone with auto-update.
 4. Tag the merge commit for each released plugin: `git fetch origin && git tag -a <name>-vX.Y.Z -m "<name> X.Y.Z" origin/main && git push origin <name>-vX.Y.Z`.
-5. Bring the merge commit back: `git switch dev && git merge --ff-only origin/main && git push origin dev`.
+5. Publish the GitHub release of each tag, with its changelog section as notes (GitHub creates none from a tag; the changelog stays the source):
+
+   ```bash
+   awk -v v=X.Y.Z 'index($0,"## ["v"]")==1{f=1;next} /^## \[/{f=0} f' plugins/<name>/CHANGELOG.md |
+     gh release create <name>-vX.Y.Z --verify-tag --title "<name> X.Y.Z" --notes-file -
+   ```
+
+6. Bring the merge commit back: `git switch dev && git merge --ff-only origin/main && git push origin dev`.
 
 ### Eval suites
 

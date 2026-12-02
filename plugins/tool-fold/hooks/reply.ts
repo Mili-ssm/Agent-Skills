@@ -8,10 +8,13 @@ export function cleanPhrase(reply: string): string {
   const line = reply.split('\n').map(part => part.trim()).find(part => part !== '') ?? ''
   const phrase = line.replace(/^["'«“]+|["'»”.]+$/g, '')
   const isMeta =
-    /^(let me|let's|wait\b|i (will|need|should|think)|okay|ok,|hmm|actually|word count|counting)/i.test(phrase) ||
+    /^(let me|let's|wait[,.!]|i (will|need|should|think)|okay|ok,|hmm|actually|word count|counting (the )?(words?|characters?)\b|the user (message|asks|wants)\b)/i.test(phrase) ||
     /\b(the instruction|the request says|reply with the phrase)\b/i.test(phrase)
   return isMeta || phrase.split(/\s+/).length > 24 ? '' : phrase
 }
+
+/** The last line of every phrase prompt: it keeps Haiku from answering the owner's sample or the language of the described text. */
+export const phraseEnd = (name: string): string => `Your whole reply is that phrase, in ${name}.`
 
 /** Tokens a phrase reply may use; a reply that used them all was probably cut and is dropped. */
 export const PHRASE_TOKENS = 80

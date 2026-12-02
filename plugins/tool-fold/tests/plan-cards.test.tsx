@@ -48,7 +48,7 @@ test('a long agent card shows the step, the whole-run percent and the time left,
   await settle()
   await clock.advance(60_000)
   await new Promise(resolve => setTimeout(resolve, 20))
-  expect(prompts.some(prompt => prompt.includes('<paso_siguiente>'))).toBe(true)
+  expect(prompts.some(prompt => prompt.includes('<next_step>'))).toBe(true)
   const later = await $.ui.mount({ plugin: 'tool-fold', component: 'Pane', requestId: 'agents', surface: 'vscode', props: PANE_PROPS } as never)
   expect(await later.find({ type: 'Text', text: /^Escribir el cambio \d+% · / })).toBeDefined()
   expect(await later.find({ type: 'Text', text: /≈/ })).toBeUndefined()
@@ -89,11 +89,22 @@ test('a call that reads like a later step hints a check; the 5 min ceiling still
   expect(nextPlanCheck(plan, 5 * 60_000, 5 * 60_000)).toMatchObject({ kind: 'ceiling' })
 })
 
-// --- Call hints: word matching only ever runs on Spanish natural text. ---
+test('a German title sharing no term with a call leaves the plan unhinted; the 5 min check still runs', () => {
+  const plan = newPlan([{ title: 'Das Schema lesen', minutes: 30 }, { title: 'Migrationsskripte schreiben', minutes: 10 }, { title: 'Bericht erstellen', minutes: 2 }], 42 * 60_000, 0, 0)
+  // The hook sets hintAt only when a call points ahead; a call sharing a title word does hint, so the check below can fail.
+  const hinted = (text: string) => (callPointsAhead(plan, text) ? { ...plan, hintAt: 2 * 60_000 } : plan)
+  expect(callPointsAhead(plan, 'Migrationsskripte für users schreiben')).toBe(true)
+  expect(nextPlanCheck(hinted('Migrationsskripte für users schreiben'), 2 * 60_000, 2 * 60_000)).toMatchObject({ kind: 'event' })
+  expect(callPointsAhead(plan, 'Writes the migration scripts for users')).toBe(false)
+  expect(nextPlanCheck(hinted('Writes the migration scripts for users'), 2 * 60_000, 2 * 60_000)).toBeUndefined()
+  expect(nextPlanCheck(plan, 5 * 60_000, 5 * 60_000)).toMatchObject({ kind: 'ceiling' })
+})
+
+// --- Call hints: word matching runs on the phrase Haiku writes, never on the raw command. ---
 
 const bash = (command: string, id: string) => ({ tool: 'Bash', command, agentId: 'a1', tool_use_id: id }) as never
 
-const commandsOf = (prompts: string[]) => prompts.filter(prompt => prompt.includes('<comando>'))
+const commandsOf = (prompts: string[]) => prompts.filter(prompt => prompt.includes('<command>'))
 
 test('concurrent identical commands deliver one shared phrase to both agent cards', async ($, on) => {
   const prompts: string[] = []
@@ -238,7 +249,7 @@ test('scriptOf tells inline bodies, script files and plain commands apart', () =
   expect(scriptOf('cargo test')).toBeUndefined()
 })
 
-test('a plan card never says "más de lo previsto", even past the run estimate', async ($, on) => {
+test('a plan card never says "over estimate", even past the run estimate', async ($, on) => {
   const clock = engine(on, GOOD, [])
   await $.agent.spawn(SPAWN)
   await new Promise(resolve => setTimeout(resolve, 20))
@@ -246,34 +257,34 @@ test('a plan card never says "más de lo previsto", even past the run estimate',
   await clock.advance(15 * MIN)
   await new Promise(resolve => setTimeout(resolve, 20))
   const pane = await $.ui.mount({ plugin: 'tool-fold', component: 'Pane', requestId: 'agents', surface: 'vscode', props: PANE_PROPS } as never)
-  expect(await pane.find({ type: 'Text', text: /\d+% · (~\d+ min|finalizando)$/ })).toBeDefined()
-  expect(await pane.find({ type: 'Text', text: /más de lo previsto/ })).toBeUndefined()
+  expect(await pane.find({ type: 'Text', text: /\d+% · (~\d+ min|finishing)$/ })).toBeDefined()
+  expect(await pane.find({ type: 'Text', text: /over estimate/ })).toBeUndefined()
   await pane.unmount()
 })
 
-test('thinking: the card says pensando… after 10 s with no call, a new call replaces it, no calls yet shows none', async ($, on) => {
+test('thinking: the card says thinking… after 10 s with no call, a new call replaces it, no calls yet shows none', async ($, on) => {
   const clock = plannedEngine(on, [], [])
   await start($, clock)
   // Never made a call: the usual detail, however long it waits.
   await clock.advance(30_000)
   const idle = await paneOf($)
-  expect(await idle.find({ type: 'Text', text: /pensando/ })).toBeUndefined()
+  expect(await idle.find({ type: 'Text', text: /thinking/ })).toBeUndefined()
   await idle.unmount()
   await $.tool.call(readCall('t1'))
   await settle()
   await clock.advance(9000)
   const soon = await paneOf($)
-  expect(await soon.find({ type: 'Text', text: /pensando/ })).toBeUndefined()
+  expect(await soon.find({ type: 'Text', text: /thinking/ })).toBeUndefined()
   await soon.unmount()
   await clock.advance(3000)
   await settle()
   const thinking = await paneOf($)
-  expect((await thinking.find({ type: 'Text', text: /pensando/ }))?.text).toMatch(/^ *◐ pensando… 1\ds$/)
+  expect((await thinking.find({ type: 'Text', text: /thinking/ }))?.text).toMatch(/^ *◐ thinking… 1\ds$/)
   await thinking.unmount()
   await $.tool.call(readCall('t2'))
   await settle()
   const after = await paneOf($)
-  expect(await after.find({ type: 'Text', text: /pensando/ })).toBeUndefined()
+  expect(await after.find({ type: 'Text', text: /thinking/ })).toBeUndefined()
   await after.unmount()
 })
 
@@ -287,7 +298,7 @@ test('thinking: a planned run hints one count check per thinking episode and tel
   await clock.advance(61_000)
   await settle()
   expect(countChecks(prompts)).toBe(1)
-  expect(prompts.filter(prompt => prompt.includes('<paso_siguiente>')).pop()).toMatch(/<pensando>pensando desde hace \d+s \(sin herramientas\)<\/pensando>/)
+  expect(prompts.filter(prompt => prompt.includes('<next_step>')).pop()).toMatch(/<thinking>thinking for \d+s \(no tools\)<\/thinking>/)
   // Same episode: no second check 1 min later, a new episode (a call, then thinking) asks again.
   await clock.advance(61_000)
   await settle()
