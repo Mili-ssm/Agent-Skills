@@ -107,7 +107,7 @@ Owner order: refactor → effect measurement (2026-11-26) → seamless stage 3 (
 | low | Stages 7, 8, 9, 10 | Remote sync; Rust decision; capture experiment; project syntheses results | Open |
 | low | C52, C49 | Automatic short-form path; usefulness of a loaded lesson | No plan yet |
 | low | — | Auto short forms: one run from the installed copy | Check pending |
-| medium | — | Memory workspaces: load the memories of parent and child folders (monorepos, nested repositories); owner request 2026-12-02 ([design](superpowers/specs/2026-12-02-memory-workspaces-design.md)) | Decided 2026-12-02, not built: parents by position, children by declaration. ADR 0047 accepted 2026-12-02; next: a stage 1 plan (parents in search and show only) (amends D1, D10, D24); engine work in `memory-cli`; priority proposed, not ruled |
+| medium | — | Memory workspaces: load the memories of parent and child folders (monorepos, nested repositories); owner request 2026-12-02 ([design](superpowers/specs/2026-12-02-memory-workspaces-design.md)) | Decided 2026-12-02, not built: parents by position, children by declaration. ADR 0047 accepted 2026-12-02; [stage 1 plan](superpowers/plans/2026-12-02-memory-parents-stage-1.md) written (parents in search and show only), next: its `pre-mortem` (amends D1, D10, D24); engine work in `memory-cli`; priority proposed, not ruled |
 | low | — | Small items and owner ideas to investigate (memory plan § Current state) | Not planned yet; manual lessons are scheduled by the owner for a later development |
 
 ## Mod `tool-fold`

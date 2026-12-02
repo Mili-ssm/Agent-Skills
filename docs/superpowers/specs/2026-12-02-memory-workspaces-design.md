@@ -131,6 +131,6 @@ Each ends with its own check and is useful without the next. Order (owner, 2026-
 2. **Write**: `mem remember --parent` and the skill's scope question.
 3. **Children**: `workspace.toml`, `mem workspace init|show`, members in search, the count line, `--workspace`, the counting rule. Only when the owner has a monorepo that needs it.
 
-Before stage 1: a task plan.
+Stage 1 plan: [memory parents, stage 1](../plans/2026-12-02-memory-parents-stage-1.md).
 
 Kill criteria (proposed): stop and revert when any write, curation mark or capture changes a parent folder, when an echo becomes a child record or a global whose projects are ancestor and child, or when a tracked parent record shows unmarked; parents leave the session start when it misses its stage 1b checks. After two weeks, fewer than 20 searches in projects with parents means "no evidence", and stage 2 does not start. The usage log gains the scope and project key of each memory returned.
