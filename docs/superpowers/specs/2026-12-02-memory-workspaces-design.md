@@ -1,6 +1,6 @@
 # Memory workspaces: parent and child folders share memories
 
-Status: shape decided by the owner (2026-12-02), amended the same day after a pre-mortem (amendments proposed, the owner rules), not built · Date: 2026-12-02 · Owner request 2026-12-02 · Would amend D1, D10 and D24 of the [memory design](2026-11-17-memory-plugin-design.md); the ADR comes first
+Status: decisions accepted in [ADR 0047](../../adr/0047-memories-of-parent-folders-load-by-position.md) (2026-12-02; the details marked proposed are not ruled), not built · Date: 2026-12-02 · Owner request 2026-12-02 · Amends D1, D10 and D24 of the [memory design](2026-11-17-memory-plugin-design.md)
 
 A session in one folder should also get the memories of the folders above it and, where useful, below it, for monorepos and folders that hold several repositories. Proposal: **parents load by position, without setup; children only where the parent declares them**, in the way uv lists workspace members. Parents hold few, general memories that apply to the child; children hold many that mostly do not apply to the parent.
 
@@ -86,7 +86,7 @@ A project that should not load its parents says so in its own file: `parents = f
 
 | Rule | Why |
 |---|---|
-| A project and any ancestor it loads count as one project when a general lesson needs two (`GLOBAL_MIN_PROJECTS`; proposed, the owner rules); so do a root and its declared members | A parent lesson seen in a child and recorded again there is an echo, not independent evidence. Without this an echo can become an established global lesson |
+| A project and any ancestor it loads count as one project when a general lesson needs two (`GLOBAL_MIN_PROJECTS`); so do a root and its declared members | A parent lesson seen in a child and recorded again there is an echo, not independent evidence. Without this an echo can become an established global lesson |
 | A parent record is never written from a child except by `mem remember --parent` (stage 2): `confirm`, `forget`, `merge`, `curate` and the background passes keep the project and global scopes only, and refuse a parent handle with the folder it belongs to | `_memory_scopes` and `curate --done` act on every scope they are given |
 | Capture knows the parents' claims (listed unhandled as `(parent)` in `recorded.txt`) and drops an echo | Today it compares against the project and global only |
 | A parent lesson that git tracks, or whose git check fails, never loads as a rule; it can appear in search, marked `from repository`. A project's own tracked lessons keep loading as today, marked | A parent is a folder the session did not open, so its trust is lower than the project's; `tracked_memories` fails open (a failed check means untracked), and search rows carry no mark today |
@@ -126,11 +126,11 @@ Existing stores need no migration, but a project below a folder with memories st
 
 Each ends with its own check and is useful without the next. Order (owner, 2026-12-02): after the memory kill read, which passed the same day, and parents before children.
 
-1. **Parents in search and show only**, with the capture echo drop and the counting rule, so a parent claim is not recorded again as new. Check: every layout in the table of today's scope resolves as described, including worktrees and submodules; output is identical for a project without parents; no test or real run writes to a parent folder; an echo test records nothing and counts no sighting; a tracked parent record shows its mark; search time with parents stays within 20 ms of the baseline at p95.
+1. **Parents in search and show only**, with `parents = false` (the only key read from `workspace.toml`), the capture echo drop and the counting rule, so a parent claim is not recorded again as new. Check: every layout in the table of today's scope resolves as described, including worktrees and submodules; output is identical for a project without parents; no test or real run writes to a parent folder; an echo test records nothing and counts no sighting; a tracked parent record shows its mark; search time with parents stays within 20 ms of the baseline at p95.
 1b. **Parents at session start**, after the start-text limit is ruled on (task 8 of the effect measurement): the median is already 4,640 characters against the 4,500 limit. Check: `session-index` p95 under 400 ms over 60 runs in a child, and the median grows by at most 150 characters.
 2. **Write**: `mem remember --parent` and the skill's scope question.
 3. **Children**: `workspace.toml`, `mem workspace init|show`, members in search, the count line, `--workspace`, the counting rule. Only when the owner has a monorepo that needs it.
 
-Before stage 1: the ADR (it needs the owner's ruling on the proposed amendments above).
+Before stage 1: a task plan.
 
 Kill criteria (proposed): stop and revert when any write, curation mark or capture changes a parent folder, when an echo becomes a child record or a global whose projects are ancestor and child, or when a tracked parent record shows unmarked; parents leave the session start when it misses its stage 1b checks. After two weeks, fewer than 20 searches in projects with parents means "no evidence", and stage 2 does not start. The usage log gains the scope and project key of each memory returned.

@@ -93,7 +93,7 @@ Owner order: refactor → effect measurement (2026-11-26) → seamless stage 3 (
 | low | — | Split `bin/mem-capture` (1,265 lines after its lint refactor) into engine modules | Not started |
 | low | A11 | Refactor: parked signal code; unblocked by the kill read (2026-12-02) | Not started |
 | high | Stage 4 | Kill read into ADR 0023 `## Review` | Done 2026-12-02: passed, with gaps recorded |
-| medium | — | `mem show` of a memory logs no handle, so the share of searches followed by `show` (M3) undercounts; engine work in `memory-cli` (`read.py` `_show_memory_handle`) | Fix in memory-cli PR #8, not merged or released; the script counts memories since 2026-12-02. Then read the M3 row again over new entries only: old ones have no handle (ADR 0023 Review 2026-12-02) |
+| medium | — | `mem show` of a memory logs no handle, so the share of searches followed by `show` (M3) undercounts; engine work in `memory-cli` (`read.py` `_show_memory_handle`) | Fix merged in memory-cli (#8, 2026-12-02), not released; the script counts memories since 2026-12-02. Then read the M3 row again over new entries only: old ones have no handle (ADR 0023 Review 2026-12-02) |
 | medium | Q5 | Remove `sleep` negatives and wall-clock asserts: lock waits done in #193; left: `test_auto_curation` negative windows (1.5–2 s) are only 1.1–1.5× its hook latency under load (1.31 s; `test_settle_run` has about 3×), a synchronous "decided not to start" record in `mem-auto` would give a real signal ([plan](superpowers/plans/done/2026-11-25-faster-tests.md)) | Partly done |
 | medium | Q7 | One mutation run on `records.py` and `check.py` | Open |
 | low | Q8, Q9 | Split large test files; small test gaps | Open (Q8: `test_mem_corroborate.py` done with A4 (PR #200); other large files open; the Q9 same-second fill test fixed in the [fixes plan](superpowers/plans/done/2026-11-26-memory-fixes.md)) |
@@ -107,7 +107,7 @@ Owner order: refactor → effect measurement (2026-11-26) → seamless stage 3 (
 | low | Stages 7, 8, 9, 10 | Remote sync; Rust decision; capture experiment; project syntheses results | Open |
 | low | C52, C49 | Automatic short-form path; usefulness of a loaded lesson | No plan yet |
 | low | — | Auto short forms: one run from the installed copy | Check pending |
-| medium | — | Memory workspaces: load the memories of parent and child folders (monorepos, nested repositories); owner request 2026-12-02 ([design](superpowers/specs/2026-12-02-memory-workspaces-design.md)) | Decided 2026-12-02, not built: parents by position, children by declaration. Pre-mortem done 2026-12-02; next: the owner rules on its amendments, then an ADR, then stage 1 (parents in search only) (amends D1, D10, D24); engine work in `memory-cli`; priority proposed, not ruled |
+| medium | — | Memory workspaces: load the memories of parent and child folders (monorepos, nested repositories); owner request 2026-12-02 ([design](superpowers/specs/2026-12-02-memory-workspaces-design.md)) | Decided 2026-12-02, not built: parents by position, children by declaration. ADR 0047 accepted 2026-12-02; next: a stage 1 plan (parents in search and show only) (amends D1, D10, D24); engine work in `memory-cli`; priority proposed, not ruled |
 | low | — | Small items and owner ideas to investigate (memory plan § Current state) | Not planned yet; manual lessons are scheduled by the owner for a later development |
 
 ## Mod `tool-fold`
