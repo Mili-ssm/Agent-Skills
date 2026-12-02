@@ -109,7 +109,7 @@ The owner asked whether the memories of a synced git repository could be trusted
 | What it does not change | Standing, quarantine, triage, the secret and symlink checks, the limits. `owner_confirmed` in a tracked file still does not count |
 | Residual risk | Whoever can push to the trusted repository can add a lesson that loads. Pinning a commit would close it, at the cost of confirming again after every pull; not proposed for a repository the owner syncs alone |
 
-Ruled by the owner on 2026-12-02: the shape above, path plus `origin` URL, for parent folders only. Not taken: pinning a commit, and lifting the rule for the project's own tracked memories. Built with stage 1b.
+Ruled by the owner on 2026-12-02: the shape above, path plus `origin` URL, for parent folders only. Not taken: pinning a commit, and lifting the rule for the project's own tracked memories. Not built: it comes with stage 1b.
 
 ## Alternatives
 

@@ -420,7 +420,7 @@ def judge_prompt(question: str, owner_turn: str, message: Message) -> str:
 
 
 # Haiku often adds its reason on the same line ("NO — ..."), whatever the prompt asks.
-_VERDICT = re.compile(r"\**(YES|NO)\**(?=\s*(?:[.,:;—-]|$))")
+_VERDICT = re.compile(r"\**(YES|NO)\**(?=\s*(?:[.,:;\u2013\u2014]|$)|\s+-\s)")
 
 
 def _judge_result(stdout: str) -> dict[str, Any]:

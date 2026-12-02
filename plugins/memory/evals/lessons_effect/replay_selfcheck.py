@@ -468,7 +468,10 @@ def check_judge_answers(base: Path) -> None:
         (["**YES**. because"], True),
         (["maybe"], None),
         (["YES or NO"], None),
+        (["NO \u2013 because"], False),
+        (["NO - because"], False),
         (["NOT shown"], None),
+        (["YES-ish"], None),
     )):
         rg = rig(base, f"ans-{n}", judge=answers)
         cfg = judge_cfg(rg)

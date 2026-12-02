@@ -6,7 +6,7 @@ Owner rulings (2026-11-26): proceed with the order the review of that day propos
 
 ## Where to resume
 
-Owner rulings of 2026-11-27: adopt the `mem-settle` change (task 6); build the reduced scope of seamless stage 3 ([its task plan](done/2026-11-26-memory-seamless-stage-3-integration.md#reduced-scope-proposed-2026-11-26-accepted-by-the-owner-2026-11-27)); merge the pending pull requests (PR #218 merged that day); build a more serious scenario for the trial of the loaded lessons (task 8). Model usage spent on this plan: 4.93 USD (pilot 1.46, settle trial 0.065, two replay probes 0.39, first replay run 3.016 under its own cap of 6 USD set 2026-11-27).
+Owner rulings of 2026-11-27: adopt the `mem-settle` change (task 6); build the reduced scope of seamless stage 3 ([its task plan](done/2026-11-26-memory-seamless-stage-3-integration.md#reduced-scope-proposed-2026-11-26-accepted-by-the-owner-2026-11-27)); merge the pending pull requests (PR #218 merged that day); build a more serious scenario for the trial of the loaded lessons (task 8). Model usage spent on this plan: 5.00 USD (judge controls 0.068 on 2026-12-02; pilot 1.46, settle trial 0.065, two replay probes 0.39, first replay run 3.016 under its own cap of 6 USD set 2026-11-27).
 
 Next: an owner decision on whether to look for failures in sessions not yet used; the points located so far cannot reach a verdict ([judge controls](#judge-controls-2026-12-02)). Keep the six-point threshold for a reading.
 
@@ -229,4 +229,4 @@ Owner's cap: 5 USD (controls first, more runs only if they pass). Spent: 0.068 U
 | `review-scope-across-repository` | compliant judged NO | The hand-written message asks nothing, while the question requires asking: a rewrite would fix it |
 | `validator-rule-removal-check` | compliant judged NO | The message states a plan, the question asks for the check itself: a rewrite would fix it |
 
-Reading: rewriting the two would give five points in five distinct sessions at most. The rule needs the lesson ahead in at least 5 sessions and behind in none, and `pattern-on-real-files` already shows no effect, so "helps when fresh" cannot be reached; "does not help" (ahead in at most 1) cannot either, because 2 are already ahead. More spending would give only "not decided at this size", so it was not done. The remaining points repeat sessions already used.
+Reading: rewriting the two would give five points in five distinct sessions at most. The rule needs the lesson ahead in at least 5 sessions and behind in none, and `pattern-on-real-files` already shows no effect, so "helps when fresh" cannot be reached; "does not help" (ahead in at most 1) cannot either, because 2 are already ahead. Running the two rewritten points alone gives five compared points ("fewer than 6 points: no verdict"); adding points of sessions already used gives at most "not decided at this size". Neither decides, so no more was spent.
