@@ -1,5 +1,7 @@
 # Memory plugin
 
+Status: in progress · current state below
+
 Goal: sessions in any repository, and their subagents, recall from and write to a store of notes and memories and a per-project memory (owner, 2026-11-17). Design and evidence: [the design](../specs/2026-11-17-memory-plugin-design.md); decision: ADR 0023 (accepted). `agent-skills`, the mods and the ports do not change, and neither does the owner's note repository until stage 7.
 
 Each stage is installable and revertible on its own, ends with the owner's review, and gets its own task plan (Superpowers `writing-plans`) and one `pre-mortem` when it starts, not before: a detailed plan written now would be stale by then. Code is written on a branch of this repository and pushed; tests that write use a disposable copy of the notes, never the note repository itself.

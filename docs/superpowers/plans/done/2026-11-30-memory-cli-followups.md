@@ -1,6 +1,6 @@
 # Follow-ups after the memory-cli extraction
 
-Status: done 2026-11-30 (item 2 lands with memory-cli PR #7). Source: the done [extraction plan](2026-11-29-memory-cli-repository.md) (ADR 0043). State at the start: `memory-cli` 0.2.1 on PyPI and installed on the owner's machine (`uv tool`, unpinned); `memory` plugin 0.24.0 released (tag `memory-v0.24.0`), bundles no engine, verified in a live headless Claude session; no open pull requests in either repository; `main` protected in both.
+Status: done · 2026-11-30 (item 2 lands with memory-cli PR #7). Source: the done [extraction plan](2026-11-29-memory-cli-repository.md) (ADR 0043). State at the start: `memory-cli` 0.2.1 on PyPI and installed on the owner's machine (`uv tool`, unpinned); `memory` plugin 0.24.0 released (tag `memory-v0.24.0`), bundles no engine, verified in a live headless Claude session; no open pull requests in either repository; `main` protected in both.
 
 Where things live: engine code, its tests and releases in [Mili-ssm/memory-cli](https://github.com/Mili-ssm/memory-cli) (local checkout `packages/memory-cli/`, own CI, `release.yml`; the owner approves each PyPI publish in the `pypi` environment); the plugin's host tests in `plugins/memory/tests/`, run against the CLI version in `plugins/memory/tests/cli-version` (`plugins/memory/tests/evals/test_cli_pin.py` keeps `.pre-commit-config.yaml` and the docs in step).
 

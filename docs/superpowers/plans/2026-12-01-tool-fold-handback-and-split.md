@@ -1,6 +1,6 @@
 # tool-fold: hand-back report as Markdown, split `agents.tsx` (A8)
 
-**Status** — Tasks 1–12 done 2026-12-01; § Follow-ups open. Started 2026-12-01 on `dev`. Owner chose "report + A8" (2026-12-01). Released in tool-fold 0.2.0 (2026-12-01; minor: new features).
+Status: in progress · Tasks 1–12 done 2026-12-01; § Follow-ups open. Started 2026-12-01 on `dev`. Owner chose "report + A8" (2026-12-01). Released in tool-fold 0.2.0 (2026-12-01; minor: new features).
 
 **Why** — On VS Code a subagent's hand-back row showed its report as raw Markdown (`↩ ## Findings`, `|---|` tables), whole, because the mod passed a rewritten text to the engine's `UserMessage` row (plain text) and VS Code reports every row expanded. A8 ([study](../../studies/2026-11-24-project-review.md), backlog): split `agents.tsx` at the next tool-fold change.
 

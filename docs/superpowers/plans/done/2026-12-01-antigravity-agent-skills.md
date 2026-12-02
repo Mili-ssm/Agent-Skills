@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-Status: done 2026-12-01, merged in #281, released in agent-skills 1.7.0; amended after a pre-mortem (2026-12-01: A1–A12) · Date: 2026-12-01 · Branch: `feat/antigravity-agent-skills` (stacked on `feat/antigravity-port`, PR #280) · Base: `dev`
+Status: done · 2026-12-01, merged in #281, released in agent-skills 1.7.0; amended after a pre-mortem (2026-12-01: A1–A12) · Date: 2026-12-01 · Branch: `feat/antigravity-agent-skills` (stacked on `feat/antigravity-port`, PR #280) · Base: `dev`
 
 **Goal:** generate `ports/antigravity/agent-skills/`, a plugin the Antigravity IDE and CLI load, with skills, user-only command skills and agents holding only documented fields, plus opt-in `user-config/{offload-policy,routing}.antigravity.md` rule files, all verified by `port.py --check`.
 

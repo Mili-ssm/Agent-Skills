@@ -737,6 +737,39 @@ def test_memory_state_table_without_released_row_fails(mini_repo):
     ]
 
 
+PLANS = "docs/superpowers/plans"
+
+
+@pytest.mark.parametrize(
+    ("folder", "text", "expected"),
+    [
+        ("", "# Plan\n\nStatus: in progress · task 3 open\n", None),
+        ("", "# Plan\nStatus: not started\n", None),
+        ("", "# Plan\nStatus: waiting (owner check)\n", None),
+        ("done/", "# Plan\nStatus: done, merged in #1\n", None),
+        ("", "# Plan\nStatus: done · merged\n", "is done: move it to done/"),
+        ("done/", "# Plan\nStatus: in progress\n", "is in done/ but its status is 'in progress'"),
+        ("", "# Plan\n\n**Status** — open\n", "needs a 'Status: <state>' line"),
+        ("", "# Plan\nStatus: doing\n", "needs a 'Status: <state>' line"),
+        ("", "# Plan\nStatus: done in the reduced scope\n", "needs a 'Status: <state>' line"),
+        ("", "\n" * 12 + "Status: done\n", "needs a 'Status: <state>' line"),
+    ],
+)
+def test_plan_status_must_match_folder(mini_repo, folder, text, expected):
+    plan = mini_repo / PLANS / f"{folder}2026-12-02-x.md"
+    plan.parent.mkdir(parents=True, exist_ok=True)
+    plan.write_text(text, encoding="utf-8")
+    errors: list[str] = []
+    validate.check_plan_status(errors)
+    rel = f"{PLANS}/{folder}2026-12-02-x.md"
+    if expected is None:
+        assert errors == []
+    else:
+        assert len(errors) == 1
+        assert errors[0].startswith(f"{rel}: ")
+        assert expected in errors[0]
+
+
 CODEX_MANIFEST = f"{MEMORY}/.codex-plugin/plugin.json"
 
 

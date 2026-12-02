@@ -1,6 +1,6 @@
 # Test practices: study, lesson, suite reorganization
 
-Status: done 2026-11-29 (tasks 1–5; reorganization merged to `dev` in #262, on `main` since release #269) · Date: 2026-11-28 · Owner request 2026-11-28
+Status: done · 2026-11-29 (tasks 1–5; reorganization merged to `dev` in #262, on `main` since release #269) · Date: 2026-11-28 · Owner request 2026-11-28
 
 **Goal:** tests that are cheap to maintain, fast and informative to run, and that test only what earns its upkeep. The owner doubts the current suites follow good practice; figures in the [study](../../../studies/2026-11-28-test-practices.md).
 
