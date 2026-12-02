@@ -10,13 +10,13 @@ export const notice = (taskId: string, status?: string) => ({
   origin: { kind: 'task-notification' },
 })
 
-// The "Agentes" pane as VS Code mounts it.
+// The "Agents" pane as VS Code mounts it.
 export const PANE = {
   plugin: 'tool-fold',
   component: 'Pane',
   requestId: 'agents',
   surface: 'vscode',
-  props: { title: 'Agentes', isFocused: false, bodyColumns: 60, placement: 'inline', scroll: { offset: 0, bodyRows: 12 }, view: {} },
+  props: { title: 'Agents', isFocused: false, bodyColumns: 60, placement: 'inline', scroll: { offset: 0, bodyRows: 12 }, view: {} },
 } as const
 
 export const SPAWN_FG = {

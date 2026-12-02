@@ -124,7 +124,7 @@ test('past the estimate Haiku is asked again for the minutes that remain, thrott
   expect(reasks()[0]).not.toContain('<percent>')
   await clock.advance(1000)
   const ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
-  expect(await ui.find({ type: 'Text', text: /más de lo previsto/ })).toBeUndefined()
+  expect(await ui.find({ type: 'Text', text: /over estimate/ })).toBeUndefined()
   expect(await ui.find({ type: 'Text', text: /≈\d+%/ })).toBeDefined()
   await ui.unmount()
   // No more overdue asks while it is within the new estimate (135 s + 15 s).
@@ -161,7 +161,7 @@ test('waiting card: icon, datum and line share the blue hex; two owned processes
   await $.turn.complete({ ...done, agentId: 'a1' })
   await clock.advance(30_000)
   const ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
-  expect(await ui.find({ type: 'Text', text: /esperando · 2 procesos/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /waiting · 2 background processes/ })).toBeDefined()
   // The 600 s process ends last: 30 s of 600 s is 5%, not the short one's 50%.
   const datum = await ui.find({ type: 'Text', text: /≈5%/ })
   expect(datum).toBeDefined()
@@ -254,30 +254,30 @@ test('several waits make one main card; the process with the latest end gives th
   await $.turn.complete(done)
   await clock.advance(90_000)
   const ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
-  expect(await ui.findAll({ type: 'Text', text: /Claude · esperando/ })).toHaveLength(1)
-  expect(await ui.find({ type: 'Text', text: /esperando a check-runner · bash en segundo plano/ })).toBeDefined()
+  expect(await ui.findAll({ type: 'Text', text: /Claude · waiting/ })).toHaveLength(1)
+  expect(await ui.find({ type: 'Text', text: /waiting for check-runner · bash in background/ })).toBeDefined()
   expect(await ui.find({ type: 'Text', text: /agent-skills:/ })).toBeUndefined()
   expect(await ui.find({ type: 'Text', text: /≈50%/ })).toBeDefined()
   await ui.unmount()
 })
 
-test('the band draws no wait card where the Agentes pane is placed; Desktop keeps it', async ($, on) => {
+test('the band draws no wait card where the Agents pane is placed; Desktop keeps it', async ($, on) => {
   const clock = engine(on)
-  on('ui.panes', () => ({ value: [{ id: 'agents', title: 'Agentes · 1', isShown: true, hasFocus: false, isPlaced: true }] }) as never)
+  on('ui.panes', () => ({ value: [{ id: 'agents', title: 'Agents · 1', isShown: true, hasFocus: false, isPlaced: true }] }) as never)
   on('ui.log', () => ({ value: undefined }))
   await $.turn.start({ text: 'go', turnId: 't1' })
   await $.tool.call(BENCH)
   await $.turn.complete(done)
   await clock.advance(1000)
   const vscode = await $.ui.mount({ ...BAND, surface: 'vscode' })
-  expect(await vscode.find({ type: 'Text', text: /esperando/ })).toBeUndefined()
+  expect(await vscode.find({ type: 'Text', text: /waiting/ })).toBeUndefined()
   await vscode.unmount()
   const desktop = await $.ui.mount({ ...BAND, surface: 'desktop' })
-  expect(await desktop.find({ type: 'Text', text: /Claude · esperando/ })).toBeDefined()
+  expect(await desktop.find({ type: 'Text', text: /Claude · waiting/ })).toBeDefined()
   await desktop.unmount()
 })
 
-test('the pane title is fixed: the count sits on the Agentes line', async ($, on) => {
+test('the pane title is fixed: the count sits on the Agents line', async ($, on) => {
   const clock = engine(on)
   on('agent.spawn', () => ({ model: 'claude-sonnet-5-5', agentId: 'a1' }))
   const titles: string[] = []
@@ -293,7 +293,7 @@ test('the pane title is fixed: the count sits on the Agentes line', async ($, on
   await $.turn.complete(done)
   await clock.advance(1000)
   // A fixed title never retitles (that blinked); the count is drawn on the divider.
-  expect(new Set(titles)).toEqual(new Set(['Agentes']))
+  expect(new Set(titles)).toEqual(new Set(['Agents']))
 })
 
 test('a subagent that ends its turn with a background process keeps its card, waiting, until the process ends', async ($, on) => {
@@ -310,18 +310,18 @@ test('a subagent that ends its turn with a background process keeps its card, wa
   // The main turn still runs and the main agent waits on nothing: only the subagent's card shows.
   const ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
   expect(await ui.find({ type: 'Text', text: /^check-runner$/ })).toBeDefined()
-  expect(await ui.find({ type: 'Text', text: /esperando · sleep 240 en segundo plano/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /waiting · sleep 240 in background/ })).toBeDefined()
   // Waiting on its process, the card swaps the runner's icon for the sleep icon.
   expect(await ui.find({ type: 'Text', text: /^◷$/ })).toBeDefined()
   expect(await ui.find({ type: 'Text', text: /^▶$/ })).toBeUndefined()
-  expect(await ui.find({ type: 'Text', text: /Claude · esperando/ })).toBeUndefined()
+  expect(await ui.find({ type: 'Text', text: /Claude · waiting/ })).toBeUndefined()
   await ui.unmount()
   // The main agent has no wait of its own.
   const { text } = await $.command.run({ command: 'agents-debug' } as never)
   expect(text).toContain('waits: shell b1')
   await $.prompt.submit(notice('b1', 'completed') as never)
   const after = await $.ui.mount({ ...BAND, surface: 'desktop' })
-  expect(await after.find({ type: 'Text', text: /esperando/ })).toBeUndefined()
+  expect(await after.find({ type: 'Text', text: /waiting/ })).toBeUndefined()
   await after.unmount()
 })
 
@@ -366,7 +366,7 @@ test('a subagent waiting on sleep 240 shows elapsed over 240 s with ✦, not ove
   const ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
   expect(await ui.find({ type: 'Text', text: /≈8%/ })).toBeDefined()
   expect(await ui.find({ type: 'Text', text: /^✦$/ })).toBeDefined()
-  expect(await ui.find({ type: 'Text', text: /más de lo previsto/ })).toBeUndefined()
+  expect(await ui.find({ type: 'Text', text: /over estimate/ })).toBeUndefined()
   await ui.unmount()
 })
 

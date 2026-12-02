@@ -36,7 +36,7 @@ const SPAWN = {
   fork: false,
 } as const
 
-const PANE_PROPS = { title: 'Agentes', isFocused: false, bodyColumns: 60, placement: 'dock', scroll: { offset: 0, bodyRows: 12 }, view: {} }
+const PANE_PROPS = { title: 'Agents', isFocused: false, bodyColumns: 60, placement: 'dock', scroll: { offset: 0, bodyRows: 12 }, view: {} }
 
 test('icons follow the agent type, with or without the plugin prefix', () => {
   expect(iconOf('Explore')).toBe('⌕')
@@ -110,7 +110,7 @@ test('a running agent shows its live tool, then folds into one summary line', as
   expect(logs).toEqual([])
   // Running agents live in their cards only: nothing on the status line.
   expect(statuses.filter(text => text !== undefined)).toEqual([])
-  // While it runs, its chat row draws nothing: the Agentes pane holds its card.
+  // While it runs, its chat row draws nothing: the Agents pane holds its card.
   const row = await $.ui.mount({ ...ROW, surface: 'vscode' })
   expect(await row.find({ type: 'Text' })).toBeUndefined()
   await row.unmount()
@@ -120,7 +120,7 @@ test('a running agent shows its live tool, then folds into one summary line', as
       component: 'Pane',
       requestId: 'agents',
       surface,
-      props: { title: 'Agentes', isFocused: false, bodyColumns: 60, placement: 'dock', scroll: { offset: 0, bodyRows: 12 }, view: {} },
+      props: { title: 'Agents', isFocused: false, bodyColumns: 60, placement: 'dock', scroll: { offset: 0, bodyRows: 12 }, view: {} },
     } as never)
     expect((await ui.find({ type: 'Text', text: /^Explore$/ }))?.text).toBe('Explore')
     expect((await ui.find({ type: 'Text', text: /haiku/ }))?.text).toMatch(/^haiku-5-5 · \d+s$/)
@@ -175,7 +175,7 @@ test('a workflow agent gets no Haiku mission call', async ($, on) => {
   expect(missions).toBe(1)
 })
 
-test('while the Agentes pane is placed, running agents live there only; the chat shows them once ended', async ($, on) => {
+test('while the Agents pane is placed, running agents live there only; the chat shows them once ended', async ($, on) => {
   on('agent.spawn', () => ({ model: 'claude-sonnet-5-5', agentId: 'a1' }))
   on('tool.call', () => ({ result: 'ok' }))
   on('turn.complete', () => ({ text: '' }))
@@ -195,7 +195,7 @@ test('while the Agentes pane is placed, running agents live there only; the chat
     component: 'Pane',
     requestId: 'agents',
     surface: 'vscode',
-    props: { title: 'Agentes', isFocused: false, bodyColumns: 60, placement: 'inline', scroll: { offset: 0, bodyRows: 12 }, view: {} },
+    props: { title: 'Agents', isFocused: false, bodyColumns: 60, placement: 'inline', scroll: { offset: 0, bodyRows: 12 }, view: {} },
   } as const
 
   await $.agent.spawn({ ...SPAWN, subagentType: 'performance-analyst' })
@@ -224,7 +224,7 @@ test('while the Agentes pane is placed, running agents live there only; the chat
   expect(panes).not.toContain('close agents')
   const gone = await $.ui.mount(PANE as never)
   expect(await gone.find({ type: 'Text', text: /^100%$/ })).toBeUndefined()
-  expect(await gone.find({ type: 'Text', text: /Claude · listo/ })).toBeDefined()
+  expect(await gone.find({ type: 'Text', text: /Claude · done/ })).toBeDefined()
   await gone.unmount()
   const ended = await $.ui.mount({ ...ROW, surface: 'vscode', props: { ...ROW.props, isRunning: false } })
   expect((await ended.find({ type: 'Text', text: /1 command/ }))?.text).toBe('  1 call · 1 command')
@@ -254,7 +254,7 @@ test('an agent without a task list gets a Haiku estimate in the pane', async ($,
     component: 'Pane',
     requestId: 'agents',
     surface: 'vscode',
-    props: { title: 'Agentes', isFocused: false, bodyColumns: 60, placement: 'dock', scroll: { offset: 0, bodyRows: 12 }, view: {} },
+    props: { title: 'Agents', isFocused: false, bodyColumns: 60, placement: 'dock', scroll: { offset: 0, bodyRows: 12 }, view: {} },
   } as never)
   expect((await pane.find({ type: 'Text', text: /%/ }))?.text).toBe('≈40% · <1 min')
   await pane.unmount()
@@ -342,7 +342,7 @@ test('pane texts are cut to the room the surface really has, so a narrow panel i
       component: 'Pane',
       requestId: 'agents',
       surface,
-      props: { title: 'Agentes', isFocused: false, bodyColumns: 40, placement: 'inline', scroll: { offset: 0, bodyRows: 12 }, view: {} },
+      props: { title: 'Agents', isFocused: false, bodyColumns: 40, placement: 'inline', scroll: { offset: 0, bodyRows: 12 }, view: {} },
     } as never)
   // A terminal draws one character per cell: no line is longer than the pane.
   const terminal = await mount('terminal')
@@ -414,7 +414,7 @@ test('a mission with no measurable end (a watcher) shows no percentage', async (
     component: 'Pane',
     requestId: 'agents',
     surface: 'vscode',
-    props: { title: 'Agentes', isFocused: false, bodyColumns: 60, placement: 'dock', scroll: { offset: 0, bodyRows: 12 }, view: {} },
+    props: { title: 'Agents', isFocused: false, bodyColumns: 60, placement: 'dock', scroll: { offset: 0, bodyRows: 12 }, view: {} },
   } as never)
   expect((await pane.find({ type: 'Text', text: /^pr-watcher$/ }))?.text).toBe('pr-watcher')
   expect(await pane.find({ type: 'Text', text: /%/ })).toBeUndefined()
@@ -535,7 +535,7 @@ test('a finished agent is remembered apart from waits and gives a similar one it
   // Past the typical time it says so, and stays under 100%.
   await clock.advance(71_000)
   const late = await paneOf($)
-  expect((await late.find({ type: 'Text', text: /%/ }))?.text).toBe('≈99% · más de lo previsto')
+  expect((await late.find({ type: 'Text', text: /%/ }))?.text).toBe('≈99% · over estimate')
   await late.unmount()
   // Haiku saw the brief and the similar run together (it gave no minutes: the median stands).
   const asked = prompts.filter(prompt => prompt.includes('<similar_tasks>') && !prompt.includes('<elapsed>') && prompt.includes('Find session creation code'))

@@ -13,7 +13,7 @@ export const GOOD = '1. Leer el código — 2 min\n2. Escribir el cambio — 5 m
 /** A 4-step, 10 min plan started at 0. */
 export const fresh = (): PlanState => newPlan(parsePlan(GOOD) ?? [], 10 * MIN, 0, 0)
 
-export const PANE_PROPS = { title: 'Agentes', isFocused: false, bodyColumns: 60, placement: 'dock', scroll: { offset: 0, bodyRows: 12 }, view: {} }
+export const PANE_PROPS = { title: 'Agents', isFocused: false, bodyColumns: 60, placement: 'dock', scroll: { offset: 0, bodyRows: 12 }, view: {} }
 
 export const SPAWN = {
   tool_use_id: 'tu1',
@@ -158,7 +158,7 @@ export function resetReplies() {
 /** The plan header text of the first running card (`<step> N% · ~T`), or undefined. */
 export async function headerOf($: Parameters<TestBody>[0]): Promise<string | undefined> {
   const pane = await paneOf($)
-  const head = await pane.find({ type: 'Text', text: /\d+% · (~\d+ min|<1 min|finalizando)$/ })
+  const head = await pane.find({ type: 'Text', text: /\d+% · (~\d+ min|<1 min|finishing)$/ })
   await pane.unmount()
   return head?.text
 }

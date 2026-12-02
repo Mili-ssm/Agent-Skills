@@ -52,7 +52,7 @@ export const STATE_COLOR: Record<CardState, { hex: string; theme: string }> = {
   running: { hex: '#c76f52', theme: '#d8836a' },
   waiting: { hex: '#4f8fd8', theme: '#6ba3e6' },
   completed: { hex: '#3fb950', theme: 'success' },
-  // Claude's 'listo' card stays until the next prompt: grey, so a finished request does not draw the eye.
+  // Claude's 'done' card stays until the next prompt: grey, so a finished request does not draw the eye.
   // The line in a dark, muted green (green, not grey), quieter than the context's (#5f9e6e); the diamond and ✓ keep the success green.
   idle: { hex: '#2f6b3f', theme: 'success' },
   failed: { hex: '#f85149', theme: 'error' },
@@ -178,10 +178,10 @@ function runHeader(ui: Elements, run: AgentRun & ReaskFields, now: number, label
       : run.todo !== undefined && run.todo.total > 0
       ? `${run.todo.done}/${run.todo.total}`
       : plan !== undefined
-        ? // A plan never says "más de lo previsto": an overdue step is re-estimated instead, and the longer label broke the header line.
-          `${plan.percent}% · ${plan.isWrappingUp ? 'finalizando' : formatRemaining(plan.leftMs)}`
+        ? // A plan never says "over estimate": an overdue step is re-estimated instead, and the longer label broke the header line.
+          `${plan.percent}% · ${plan.isWrappingUp ? 'finishing' : formatRemaining(plan.leftMs)}`
         : isRunning && estimate !== undefined
-        ? `≈${estimate}%${run.isOverdue === true || (run.etaMs !== undefined && now - run.startedAt > run.etaMs + OVERDUE_GRACE_MS) ? ' · más de lo previsto' : left === undefined ? '' : ` · ${left}`}`
+        ? `≈${estimate}%${run.isOverdue === true || (run.etaMs !== undefined && now - run.startedAt > run.etaMs + OVERDUE_GRACE_MS) ? ' · over estimate' : left === undefined ? '' : ` · ${left}`}`
         : ''
   return (
     <Box key={`${run.id}-head`} flexDirection="column">
@@ -228,7 +228,7 @@ function runHeader(ui: Elements, run: AgentRun & ReaskFields, now: number, label
 /** The cards to draw in two groups: the main agent's wait apart, and the subagents (running, then waiting ones). */
 export type Cards = { main: AgentRun[]; agents: AgentRun[] }
 
-/** Main card first, then a dim "Agentes" line across the width with the subagent count right after the word, then their cards. */
+/** Main card first, then a dim "Agents" line across the width with the subagent count right after the word, then their cards. */
 export function cardGroups(ui: Elements, cards: Cards, now: number, frame: string, maxChars: number) {
   const { Text } = ui
   const draw = (run: AgentRun) => liveCard(ui, run, now, frame, maxChars)
@@ -236,7 +236,7 @@ export function cardGroups(ui: Elements, cards: Cards, now: number, frame: strin
     ...cards.main.map(draw),
     cards.agents.length > 0 ? (
       <Text key="agents-divider" dimColor wrap="truncate">
-        {`── Agentes ${cards.agents.length} ${'─'.repeat(Math.max(1, maxChars - 14 - String(cards.agents.length).length))}`}
+        {`── Agents ${cards.agents.length} ${'─'.repeat(Math.max(1, maxChars - 13 - String(cards.agents.length).length))}`}
       </Text>
     ) : null,
     ...cards.agents.map(draw),
@@ -321,7 +321,7 @@ function liveCard(ui: Elements, run: AgentRun, now: number, frame: string, maxCh
   const detail = isWaitCard(run)
     ? clip(waitLine(run.mission, call), maxChars - 2)
     : since !== undefined
-      ? `◐ pensando… ${formatDuration(now - since)}`
+      ? `◐ thinking… ${formatDuration(now - since)}`
       : (call ?? clip(run.mission ?? run.description, maxChars - 2))
   return (
     // One borderless card per agent. Stretched by the pane, not sized: minWidth 0 lets it shrink below a long
@@ -356,7 +356,7 @@ export async function agentCard(
   const { Box } = ui
   const now = await $.clock.now()
 
-  // Running agents live in the "Agentes" pane only; once stopped, the folded card stays on its own row,
+  // Running agents live in the "Agents" pane only; once stopped, the folded card stays on its own row,
   // and a line at the bottom of the chat says it ended (VS Code does not let a mod redraw its notices).
   const card = (run: AgentRun) => (run.status === 'running' ? <Box key={run.id} /> : finishedCard(ui, run, now, mark))
 

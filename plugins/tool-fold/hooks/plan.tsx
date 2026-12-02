@@ -451,7 +451,7 @@ export async function askReplan(
 }
 
 /**
- * Log line of a plan check, for `/agents-debug`: `plan check <kind> terminado=sí|no|? evidencia="…" said=N → advanced|kept|grown`.
+ * Log line of a plan check, for `/agents-debug`: `plan check <kind> done=yes|no|? evidence="…" said=N → advanced|kept|grown`.
  * `said` is how many of the agent's text blocks the prompt carried (0 across planned runs means the host sends none).
  */
 export const logPlanCheck = (
@@ -464,5 +464,5 @@ export const logPlanCheck = (
   extra: string = '',
 ): void =>
   logReestimate(
-    `${id} plan check ${kind} terminado=${verdict?.done === undefined ? '?' : verdict.done ? 'sí' : 'no'} evidencia=${JSON.stringify((verdict?.evidence ?? '').slice(0, 60))} said=${said} → ${outcome} step=${Math.min(plan.done + 1, plan.steps.length)}/${plan.steps.length} factor=${plan.factor.toFixed(2)}${extra}`,
+    `${id} plan check ${kind} done=${verdict?.done === undefined ? '?' : verdict.done ? 'yes' : 'no'} evidence=${JSON.stringify((verdict?.evidence ?? '').slice(0, 60))} said=${said} → ${outcome} step=${Math.min(plan.done + 1, plan.steps.length)}/${plan.steps.length} factor=${plan.factor.toFixed(2)}${extra}`,
   )

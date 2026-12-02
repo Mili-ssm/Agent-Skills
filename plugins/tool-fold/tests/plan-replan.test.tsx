@@ -71,7 +71,7 @@ const FIVE_TITLES = ['Leer el código', 'Escribir el cambio', 'Probar', 'Corregi
 async function shownCount($: Parameters<TestBody>[0]): Promise<number | undefined> {
   const pane = await paneOf($)
   const head = await pane.find({ type: 'Text', text: new RegExp(`^(${FIVE_TITLES.join('|')}) \\d+% · `) })
-  const wrapping = await pane.find({ type: 'Text', text: /^\d+% · finalizando$/ })
+  const wrapping = await pane.find({ type: 'Text', text: /^\d+% · finishing$/ })
   await pane.unmount()
   if (wrapping !== undefined) {
     return FIVE_TITLES.length
@@ -281,7 +281,7 @@ test('overrun replay: a last step 15 min past its estimate with Haiku always say
   expect(checks).toBeLessThanOrEqual(8)
   // Replans follow advances only: a stalled step never replans.
   expect(kinds.filter(kind => kind === 'H').length).toBe(repliesBefore)
-  expect((await logSince($, before)).some(line => /plan check overdue terminado=no .*→ grown/.test(line))).toBe(true)
+  expect((await logSince($, before)).some(line => /plan check overdue done=no .*→ grown/.test(line))).toBe(true)
 })
 
 test('M1: an overdue check answered sí without new calls still grows the step, and so does one that throws', async ($, on) => {
@@ -293,14 +293,14 @@ test('M1: an overdue check answered sí without new calls still grows the step, 
   // No call at all: a sí cannot advance (G1), and the overdue step (2 min) grows instead.
   await run(clock, 3 * MIN)
   expect(kinds.join('')).toMatch(/^C/)
-  expect((await logSince($, before)).some(line => /plan check overdue terminado=sí .*→ grown/.test(line))).toBe(true)
+  expect((await logSince($, before)).some(line => /plan check overdue done=yes .*→ grown/.test(line))).toBe(true)
   expect((await logSince($, before)).some(line => /plan step 1 kept: no new calls/.test(line))).toBe(true)
   expect(await headerOf($)).toMatch(/^Leer el código \d+% · ~(\d+) min$/)
   // A thrown check on an overdue step grows it as well.
   const mid = await logOf($)
   checkReply.fails = true
   await run(clock, 6 * MIN)
-  expect((await logSince($, mid)).some(line => /plan check overdue terminado=\? .*→ grown/.test(line))).toBe(true)
+  expect((await logSince($, mid)).some(line => /plan check overdue done=\? .*→ grown/.test(line))).toBe(true)
 })
 
 test('M3: a sí whose evidence is ninguna, or shares no word with the calls, does not advance', async ($, on) => {
@@ -314,7 +314,7 @@ test('M3: a sí whose evidence is ninguna, or shares no word with the calls, doe
   await clock.advance(61_000)
   await settle()
   expect(await headerOf($)).toMatch(/^Leer el código /)
-  expect((await logSince($, before)).some(line => /terminado=sí .*→ kept.*evidence not in the calls/.test(line))).toBe(true)
+  expect((await logSince($, before)).some(line => /done=yes .*→ kept.*evidence not in the calls/.test(line))).toBe(true)
   await $.tool.call(readCall('g2'))
   await settle()
   checkReply.text = 'evidence: I will plan, edit and verify\ndone: yes'

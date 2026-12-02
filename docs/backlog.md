@@ -117,7 +117,7 @@ Owner order: refactor → effect measurement (2026-11-26) → seamless stage 3 (
 | medium | — | Mod API drift (`$.model.complete` may answer with no `text`; 151 type warnings): done 2026-12-01, released in tool-fold 0.2.0 ([plan § Follow-ups](superpowers/plans/2026-12-01-tool-fold-handback-and-split.md#follow-ups)) |
 | medium | — | Owner request 2026-12-01. Done, released in tool-fold 0.3.0 (2026-12-01, #277): one row per finished subagent; pending: its live check in VS Code. Also done: sibling-plan pruning tested; import cycles accepted; per-tick slowdown measured, negligible in production ([plan](superpowers/plans/2026-12-01-tool-fold-one-row-and-debt.md)) |
 | low | Q8, D9 | Done 2026-12-01, released in tool-fold 0.2.0: `plan.test.tsx` and `waiting.test.tsx` split into 7 files by behavior; README restructured ([plan](superpowers/plans/2026-12-01-tool-fold-handback-and-split.md)) |
-| medium | — | Spanish and English interface (owner request 2026-12-02): design under review, nothing built; proposed before its directory listing | L | Open |
+| medium | — | Language (owner request 2026-12-02; [ADR 0046](adr/0046-tool-fold-labels-are-english-and-phrases-follow-the-user.md)): implemented on `feat/tool-fold-english` (English labels, Haiku phrases follow `language` or the latest prompt); live check and stored-data review pending; proposed before its directory listing | L | Open |
 
 ## Mod `plan-progress`
 

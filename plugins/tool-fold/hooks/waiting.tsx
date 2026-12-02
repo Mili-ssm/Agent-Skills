@@ -87,13 +87,13 @@ export function estimateKey(kind: WaitKind, input: Record<string, unknown>): str
 export function waitLabel(kind: WaitKind, input: Record<string, unknown>): string {
   const text = (name: string): string => (typeof input[name] === 'string' ? (input[name] as string).trim() : '')
   const command = kind === 'agent' ? '' : commandOf(text('command'))
-  return clip((text('description') || command.split('\n')[0] || text('subagent_type') || 'tarea').trim(), 120)
+  return clip((text('description') || command.split('\n')[0] || text('subagent_type') || 'task').trim(), 120)
 }
 
 /** The agent a wait names: its type (`Explore`), else its description. */
 const agentName = (input: Record<string, unknown>): string => {
   const text = (name: string): string => (typeof input[name] === 'string' ? (input[name] as string).trim() : '')
-  return clip((text('subagent_type').replace(/^[\w-]+:/, '') || text('description') || 'agente').trim(), 60)
+  return clip((text('subagent_type').replace(/^[\w-]+:/, '') || text('description') || 'agent').trim(), 60)
 }
 
 /**
@@ -545,8 +545,8 @@ async function cycleRuns($: EngineInterface, now: number, model: string): Promis
   const elapsedMs = Math.max(0, (isBusy ? now : (cycle.endedAt ?? now)) - cycle.startedAt)
   const phrase = isBusy ? (cycle.doing ?? (cycle.prompt === '' ? null : cycle.prompt)) : cycle.conclusion
   const main = await mainInfo($, cycle, now, formatDuration, phrase, isBusy ? '▸' : '✓')
-  const mission = phrase ?? (isBusy ? 'trabajando' : '')
-  const base = { id: 'wait-main', toolUseId: 'wait-main', type: isBusy ? 'Claude · trabajando' : 'Claude · listo', description: mission, mission, model, startedAt: cycle.startedAt, elapsedMs, main, current: [], recent: [], counts: {} }
+  const mission = phrase ?? (isBusy ? 'working' : '')
+  const base = { id: 'wait-main', toolUseId: 'wait-main', type: isBusy ? 'Claude · working' : 'Claude · done', description: mission, mission, model, startedAt: cycle.startedAt, elapsedMs, main, current: [], recent: [], counts: {} }
   if (!isBusy) {
     return [{ ...base, status: 'done', durationMs: elapsedMs, isLingering: true, isWorking: true }]
   }
@@ -555,7 +555,7 @@ async function cycleRuns($: EngineInterface, now: number, model: string): Promis
 }
 
 /**
- * The main agent's wait as runs the agent card draws (label "Claude · esperando" idle, "Claude · en segundo plano" while a turn runs, the wait as its mission and live
+ * The main agent's wait as runs the agent card draws (label "Claude · waiting" idle, "Claude · in background" while a turn runs, the wait as its mission and live
  * call, the estimate as its percentage): empty when nothing is waited on; labelled by whether the main loop is idle. Never writes.
  */
 export async function waitingRuns($: EngineInterface): Promise<(AgentRun & ReaskFields)[]> {
@@ -571,10 +571,12 @@ export async function waitingRuns($: EngineInterface): Promise<(AgentRun & Reask
   const agents = list.filter(task => task.kind === 'agent')
   const procs = list.filter(task => task.kind !== 'agent')
   // What the wait says: the agents (one by name, else how many), then the processes the same way.
-  const agentPart = agents.length === 0 ? '' : agents.length === 1 ? `a ${agents[0]?.name ?? agents[0]?.label}` : `a ${agents.length} agentes`
+  const agentPart = agents.length === 0 ? '' : agents.length === 1 ? `${agents[0]?.name ?? agents[0]?.label}` : `${agents.length} agents`
   // The label is the mission; the detail only says what kind of process runs, never the mission's words again.
-  const procPart = procs.length === 0 ? '' : procs.length === 1 ? `${procs[0]?.kind === 'monitor' ? 'monitor' : 'bash'} en segundo plano` : `${procs.length} procesos en segundo plano`
-  const detail = agentPart === '' ? procPart.replace(' en segundo plano', ' · en segundo plano') : `esperando ${agentPart}${procPart === '' ? '' : ` · ${procPart}`}`
+  const procName = procs.length === 1 ? (procs[0]?.kind === 'monitor' ? 'monitor' : 'bash') : `${procs.length} background processes`
+  const procPart = procs.length === 0 ? '' : procs.length === 1 ? `${procName} in background` : procName
+  const procAlone = procs.length === 1 ? `${procName} · in background` : procName
+  const detail = agentPart === '' ? procAlone : `waiting for ${agentPart}${procPart === '' ? '' : ` · ${procPart}`}`
   // The process that ends the wait (latest estimated end) gives the estimate; agents carry their own cards' estimates.
   const endOf = (task: WaitTask): number => task.startedAt + (task.etaMs ?? 0)
   const driver = procs.reduce<WaitTask | undefined>((best, task) => (best === undefined || endOf(task) > endOf(best) ? task : best), undefined)
@@ -593,7 +595,7 @@ export async function waitingRuns($: EngineInterface): Promise<(AgentRun & Reask
       id: 'wait-main',
       toolUseId: 'wait-main',
       // Same card and place while a turn runs: only the label changes, so nothing jumps.
-      type: idle === null ? 'Claude · en segundo plano' : 'Claude · esperando',
+      type: idle === null ? 'Claude · in background' : 'Claude · waiting',
       description: mission,
       mission,
       model,
@@ -657,7 +659,7 @@ export async function agentWaitRuns($: EngineInterface, agents: readonly AgentRu
     const driverElapsed = Math.max(0, now - driver.startedAt)
     const left = leftOf(driverElapsed, driver.etaMs)
     const fraction = progressOf(driverElapsed, driver.etaMs, (driver as Task).anchor)
-    const detail = procs.length === 1 ? `esperando · ${driver.label} en segundo plano` : `esperando · ${procs.length} procesos`
+    const detail = procs.length === 1 ? `waiting · ${driver.label} in background` : `waiting · ${procs.length} background processes`
     const { estimate: _estimate, etaMs: _etaMs, etaSource: _etaSource, todo: _todo, isOpenEnded: _open, plan: _plan, ...own } = run
     cards.push({
       ...own,

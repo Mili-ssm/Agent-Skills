@@ -26,18 +26,18 @@ test('the main card is drawn first in its own group, then a divider, then the ag
   for (const surface of ['pane', 'desktop'] as const) {
     const ui = surface === 'pane' ? await $.ui.mount(PANE as never) : await $.ui.mount({ ...BAND, surface: 'desktop' })
     const texts = (await ui.findAll({ type: 'Text' })).map(item => item.text)
-    const main = texts.findIndex(text => /Claude · esperando/.test(text))
-    const divider = texts.findIndex(text => /^── Agentes \d+ ─+$/.test(text))
+    const main = texts.findIndex(text => /Claude · waiting/.test(text))
+    const divider = texts.findIndex(text => /^── Agents \d+ ─+$/.test(text))
     const agent = texts.findIndex(text => /^Explore$/.test(text))
     expect(main).toBeGreaterThanOrEqual(0)
     expect(divider).toBeGreaterThan(main)
     expect(agent).toBeGreaterThan(divider)
     await ui.unmount()
   }
-  // The work ends: only the agent shows, under the Agentes line with its count.
+  // The work ends: only the agent shows, under the Agents line with its count.
   await $.prompt.submit(notice('b1', 'completed') as never)
   const alone = await $.ui.mount(PANE as never)
-  expect((await alone.find({ type: 'Text', text: /── Agentes/ }))?.text).toMatch(/^── Agentes 1 ─+$/)
+  expect((await alone.find({ type: 'Text', text: /── Agents/ }))?.text).toMatch(/^── Agents 1 ─+$/)
   expect(await alone.find({ type: 'Text', text: /^Explore$/ })).toBeDefined()
   await alone.unmount()
 })
@@ -49,12 +49,12 @@ test('the main card persists across a main turn start: only the label switches',
   await $.turn.complete(done)
   await clock.advance(5000)
   let ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
-  expect(await ui.find({ type: 'Text', text: /Claude · esperando/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /Claude · waiting/ })).toBeDefined()
   await ui.unmount()
   await $.turn.start({ text: 'wake', turnId: 't2' })
   ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
-  expect(await ui.find({ type: 'Text', text: /Claude · esperando/ })).toBeUndefined()
-  expect(await ui.find({ type: 'Text', text: /Claude · en segundo plano/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /Claude · waiting/ })).toBeUndefined()
+  expect(await ui.find({ type: 'Text', text: /Claude · in background/ })).toBeDefined()
   expect(await ui.find({ type: 'Text', text: /Run the bench/ })).toBeDefined()
   await ui.unmount()
   // The clock keeps running through the turn.
@@ -63,7 +63,7 @@ test('the main card persists across a main turn start: only the label switches',
   await $.prompt.submit(notice('b1', 'completed') as never)
   await clock.advance(5000)
   ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
-  expect(await ui.find({ type: 'Text', text: /Claude · (esperando|en segundo plano)/ })).toBeUndefined()
+  expect(await ui.find({ type: 'Text', text: /Claude · (waiting|in background)/ })).toBeUndefined()
   await ui.unmount()
 })
 
@@ -99,7 +99,7 @@ test('a background agent stays running after its Agent call returns and while pa
   // The main card counts the agent and the agent's card shows its process estimate.
   await clock.advance(30_000)
   const ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
-  expect(await ui.find({ type: 'Text', text: /esperando a check-runner/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /waiting for check-runner/ })).toBeDefined()
   await ui.unmount()
   // Woken by the command's end, then its last turn completes.
   await $.turn.start({ text: notice('b1', 'completed').text, turnId: 's2', agentId: 'a1' })
@@ -144,7 +144,7 @@ test('the main card while a turn runs: orange with no estimate, blue with backgr
   expect(prompts).toHaveLength(0)
   await clock.advance(60_000)
   let ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
-  const name = await ui.find({ type: 'Text', text: /Claude · trabajando/ })
+  const name = await ui.find({ type: 'Text', text: /Claude · working/ })
   expect(name).toBeDefined()
   // No time inference: no percentage, orange, with the prompt as detail until a call arrives.
   expect(await ui.find({ type: 'Text', text: /≈/ })).toBeUndefined()
@@ -161,22 +161,22 @@ test('the main card while a turn runs: orange with no estimate, blue with backgr
   await $.turn.complete({ ...done, turnId: 't1' })
   await clock.advance(2000)
   ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
-  expect(await ui.find({ type: 'Text', text: /Claude · listo/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /Claude · done/ })).toBeDefined()
   expect(await ui.find({ type: 'Text', text: /^✓$/ })).toBeDefined()
   expect((await ui.find({ type: 'Text', text: /^◆$/ }))?.props.color).toBe('success')
   await ui.unmount()
   expect(saved['turn-samples']).toBeUndefined()
   await clock.advance(600_000)
   ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
-  expect(await ui.find({ type: 'Text', text: /Claude · listo/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /Claude · done/ })).toBeDefined()
   // The header time stopped when Claude went idle.
   expect((await ui.find({ type: 'Text', text: /opus-5-5/ }))?.text).toBe('opus-5-5 · 1m 30s')
   await ui.unmount()
   // The owner's next prompt starts a new cycle: working again, from zero.
   await $.prompt.submit({ text: 'Now the lexer', wait: false, origin: { kind: 'composer' } } as never)
   ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
-  expect(await ui.find({ type: 'Text', text: /Claude · listo/ })).toBeUndefined()
-  expect(await ui.find({ type: 'Text', text: /Claude · trabajando/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /Claude · done/ })).toBeUndefined()
+  expect(await ui.find({ type: 'Text', text: /Claude · working/ })).toBeDefined()
   expect((await ui.find({ type: 'Text', text: /opus-5-5/ }))?.text).toBe('opus-5-5 · 0s')
   await ui.unmount()
 })
@@ -193,7 +193,7 @@ test('the header time spans the whole request: across the turn and the wait', as
   await $.turn.complete(done)
   await clock.advance(192_000)
   const ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
-  expect(await ui.find({ type: 'Text', text: /Claude · esperando/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /Claude · waiting/ })).toBeDefined()
   // 60 s working + 192 s waiting since the prompt, not the wait's own 192 s.
   expect((await ui.find({ type: 'Text', text: /opus-5-5/ }))?.text).toBe('opus-5-5 · 4m 12s')
   await ui.unmount()
@@ -246,7 +246,7 @@ test('the stats line: context first with icon and color, calls, skills, cycle ag
   // (the main card's own model dot comes first, then the stats line's, then the agent cards')
   expect((await ui.findAll({ type: 'Text', text: /^●$/ })).map(dot => dot.props.color).slice(1, 3)).toEqual(['#d97aaa', '#46b0b8'])
   // The only agent count outside the stats line is the divider's (cards shown).
-  expect(all.filter(text => /agent/i.test(text) && !text.includes('Σ') && !/^── Agentes/.test(text) && !/^\s*agents?$|^ \d+ agents?$/.test(text))).toEqual([])
+  expect(all.filter(text => /agent/i.test(text) && !text.includes('Σ') && !/^── Agents/.test(text) && !/^\s*agents?$|^ \d+ agents?$/.test(text))).toEqual([])
   await ui.unmount()
 })
 
@@ -273,13 +273,13 @@ test('with background work the blue card replaces the working one in the same pl
   await $.tool.call(BENCH)
   await clock.advance(5000)
   const ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
-  expect(await ui.find({ type: 'Text', text: /Claude · en segundo plano/ })).toBeDefined()
-  expect(await ui.find({ type: 'Text', text: /Claude · trabajando/ })).toBeUndefined()
+  expect(await ui.find({ type: 'Text', text: /Claude · in background/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /Claude · working/ })).toBeUndefined()
   expect((await ui.find({ type: 'Text', text: /^◆$/ }))?.props.color).toBe('#6ba3e6')
   await ui.unmount()
   await $.turn.complete(done)
   const after = await $.ui.mount({ ...BAND, surface: 'desktop' })
-  expect(await after.find({ type: 'Text', text: /Claude · esperando/ })).toBeDefined()
+  expect(await after.find({ type: 'Text', text: /Claude · waiting/ })).toBeDefined()
   expect(await after.find({ type: 'Text', text: /^100%$/ })).toBeUndefined()
   await after.unmount()
 })
@@ -294,7 +294,7 @@ test('a turn shorter than 20 s is not remembered', async ($, on) => {
   expect(saved['turn-samples']).toBeUndefined()
 })
 
-test('the main card is listo once the main loop is idle, with no settle timer, after a command and a compaction fork', async ($, on) => {
+test('the main card is done once the main loop is idle, with no settle timer, after a command and a compaction fork', async ($, on) => {
   const clock = engine(on, {}, { backgroundTaskId: undefined })
   haiku(on, 'minutes: 2')
   await $.prompt.submit({ text: 'como va esto?', wait: false, origin: { kind: 'composer' } } as never)
@@ -304,7 +304,7 @@ test('the main card is listo once the main loop is idle, with no settle timer, a
   // The turn ends; the settle timer never gets to fire.
   await $.turn.complete({ ...done, turnId: 't1', answer: 'ok' })
   let ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
-  expect(await ui.find({ type: 'Text', text: /Claude · listo/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /Claude · done/ })).toBeDefined()
   await ui.unmount()
   // A command and a compaction fork (an agent id no list names) do not reopen the cycle.
   await $.command.run({ command: 'agents-debug', args: '', origin: { kind: 'composer' } } as never)
@@ -313,14 +313,14 @@ test('the main card is listo once the main loop is idle, with no settle timer, a
   await clock.advance(5000)
   await clock.advance(60_000)
   ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
-  expect(await ui.find({ type: 'Text', text: /Claude · listo/ })).toBeDefined()
-  expect(await ui.find({ type: 'Text', text: /Claude · trabajando/ })).toBeUndefined()
+  expect(await ui.find({ type: 'Text', text: /Claude · done/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /Claude · working/ })).toBeUndefined()
   await ui.unmount()
   const out = await $.command.run({ command: 'agents-debug', args: '', origin: { kind: 'composer' } } as never)
   expect(JSON.stringify(out)).toContain('cycle: busySince=')
 })
 
-test('an engine-listed agent this mod lost is adopted as a main wait (blue); when the engine stops listing it the card is listo and the cycle ended', async ($, on) => {
+test('an engine-listed agent this mod lost is adopted as a main wait (blue); when the engine stops listing it the card is done and the cycle ended', async ($, on) => {
   const clock = engine(on, {}, { backgroundTaskId: undefined })
   haiku(on, 'none')
   let listed = true
@@ -332,8 +332,8 @@ test('an engine-listed agent this mod lost is adopted as a main wait (blue); whe
   await $.turn.complete({ ...done, turnId: 't1', answer: 'ok' })
   await clock.advance(20_000)
   let ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
-  expect(await ui.find({ type: 'Text', text: /Claude · (esperando|en segundo plano)/ })).toBeDefined()
-  expect(await ui.find({ type: 'Text', text: /Claude · trabajando/ })).toBeUndefined()
+  expect(await ui.find({ type: 'Text', text: /Claude · (waiting|in background)/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /Claude · working/ })).toBeUndefined()
   await ui.unmount()
   expect(await waitsOf($)).toBe('waits: agent ghost')
   const out = (await $.command.run({ command: 'agents-debug', args: '', origin: { kind: 'composer' } } as never)).text
@@ -341,7 +341,7 @@ test('an engine-listed agent this mod lost is adopted as a main wait (blue); whe
   listed = false
   await clock.advance(3000)
   ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
-  expect(await ui.find({ type: 'Text', text: /Claude · listo/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /Claude · done/ })).toBeDefined()
   await ui.unmount()
   const after = (await $.command.run({ command: 'agents-debug', args: '', origin: { kind: 'composer' } } as never)).text
   expect(after).toContain('settling=false')
@@ -369,8 +369,8 @@ test('the main card waiting on one agent names it once', async ($, on) => {
   await clock.advance(2000)
   const ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
   const texts = (await ui.findAll({ type: 'Text' })).map(item => item.text)
-  expect(texts.filter(text => /esperando a implementer/.test(text))).toEqual(['  esperando a implementer'])
-  expect(texts.some(text => /implementer · esperando/.test(text))).toBe(false)
+  expect(texts.filter(text => /waiting for implementer/.test(text))).toEqual(['  waiting for implementer'])
+  expect(texts.some(text => /implementer · waiting/.test(text))).toBe(false)
   await ui.unmount()
 })
 

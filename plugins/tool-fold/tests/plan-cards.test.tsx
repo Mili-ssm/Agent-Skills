@@ -249,7 +249,7 @@ test('scriptOf tells inline bodies, script files and plain commands apart', () =
   expect(scriptOf('cargo test')).toBeUndefined()
 })
 
-test('a plan card never says "más de lo previsto", even past the run estimate', async ($, on) => {
+test('a plan card never says "over estimate", even past the run estimate', async ($, on) => {
   const clock = engine(on, GOOD, [])
   await $.agent.spawn(SPAWN)
   await new Promise(resolve => setTimeout(resolve, 20))
@@ -257,34 +257,34 @@ test('a plan card never says "más de lo previsto", even past the run estimate',
   await clock.advance(15 * MIN)
   await new Promise(resolve => setTimeout(resolve, 20))
   const pane = await $.ui.mount({ plugin: 'tool-fold', component: 'Pane', requestId: 'agents', surface: 'vscode', props: PANE_PROPS } as never)
-  expect(await pane.find({ type: 'Text', text: /\d+% · (~\d+ min|finalizando)$/ })).toBeDefined()
-  expect(await pane.find({ type: 'Text', text: /más de lo previsto/ })).toBeUndefined()
+  expect(await pane.find({ type: 'Text', text: /\d+% · (~\d+ min|finishing)$/ })).toBeDefined()
+  expect(await pane.find({ type: 'Text', text: /over estimate/ })).toBeUndefined()
   await pane.unmount()
 })
 
-test('thinking: the card says pensando… after 10 s with no call, a new call replaces it, no calls yet shows none', async ($, on) => {
+test('thinking: the card says thinking… after 10 s with no call, a new call replaces it, no calls yet shows none', async ($, on) => {
   const clock = plannedEngine(on, [], [])
   await start($, clock)
   // Never made a call: the usual detail, however long it waits.
   await clock.advance(30_000)
   const idle = await paneOf($)
-  expect(await idle.find({ type: 'Text', text: /pensando/ })).toBeUndefined()
+  expect(await idle.find({ type: 'Text', text: /thinking/ })).toBeUndefined()
   await idle.unmount()
   await $.tool.call(readCall('t1'))
   await settle()
   await clock.advance(9000)
   const soon = await paneOf($)
-  expect(await soon.find({ type: 'Text', text: /pensando/ })).toBeUndefined()
+  expect(await soon.find({ type: 'Text', text: /thinking/ })).toBeUndefined()
   await soon.unmount()
   await clock.advance(3000)
   await settle()
   const thinking = await paneOf($)
-  expect((await thinking.find({ type: 'Text', text: /pensando/ }))?.text).toMatch(/^ *◐ pensando… 1\ds$/)
+  expect((await thinking.find({ type: 'Text', text: /thinking/ }))?.text).toMatch(/^ *◐ thinking… 1\ds$/)
   await thinking.unmount()
   await $.tool.call(readCall('t2'))
   await settle()
   const after = await paneOf($)
-  expect(await after.find({ type: 'Text', text: /pensando/ })).toBeUndefined()
+  expect(await after.find({ type: 'Text', text: /thinking/ })).toBeUndefined()
   await after.unmount()
 })
 

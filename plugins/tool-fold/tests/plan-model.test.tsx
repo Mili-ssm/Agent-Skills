@@ -100,7 +100,7 @@ test('a count that jumps splits the time evenly and the factor stays in 1 to 3 (
   expect(applyCount(jump as PlanState, 1, 8 * MIN, 0)).toBeUndefined()
 })
 
-test('done may reach y/y while running: "finalizando", never 0 min, bar under 100%, no more checks', () => {
+test('done may reach y/y while running: "finishing", never 0 min, bar under 100%, no more checks', () => {
   const plan = applyCount(fresh(), 9, 8 * MIN, 0) as PlanState
   expect(plan.done).toBe(4)
   const view = planView({ plan, startedAt: 0 }, 9 * MIN)

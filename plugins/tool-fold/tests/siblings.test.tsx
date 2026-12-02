@@ -93,7 +93,7 @@ async function pair($: Parameters<TestBody>[0], clock: ReturnType<typeof mock.cl
   return titles($)
 }
 
-const PANE = { plugin: 'tool-fold', component: 'Pane', requestId: 'agents', surface: 'vscode', props: { title: 'Agentes', isFocused: false, bodyColumns: 80, placement: 'dock', scroll: { offset: 0, bodyRows: 12 }, view: {} } } as never
+const PANE = { plugin: 'tool-fold', component: 'Pane', requestId: 'agents', surface: 'vscode', props: { title: 'Agents', isFocused: false, bodyColumns: 80, placement: 'dock', scroll: { offset: 0, bodyRows: 12 }, view: {} } } as never
 
 /** The plan headers of the pane, one per run with a plan, as `<step title> · ~N min`. */
 async function titles($: Parameters<TestBody>[0]): Promise<string[]> {

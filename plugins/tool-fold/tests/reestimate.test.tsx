@@ -205,7 +205,7 @@ const SPAWN = {
   background: true,
   fork: false,
 } as never
-const PANE = { plugin: 'tool-fold', component: 'Pane', requestId: 'agents', surface: 'vscode', props: { title: 'Agentes', isFocused: false, bodyColumns: 60, placement: 'dock', scroll: { offset: 0, bodyRows: 12 }, view: {} } } as never
+const PANE = { plugin: 'tool-fold', component: 'Pane', requestId: 'agents', surface: 'vscode', props: { title: 'Agents', isFocused: false, bodyColumns: 60, placement: 'dock', scroll: { offset: 0, bodyRows: 12 }, view: {} } } as never
 
 function engine(on: Parameters<TestBody>[1], saved: Record<string, unknown>, answer: (prompt: string) => Promise<string> | string) {
   on('agent.spawn', () => ({ model: 'claude-sonnet-5-5', agentId: 'a1' }))

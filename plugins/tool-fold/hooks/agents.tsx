@@ -14,7 +14,7 @@ import { languageRule } from './language'
 import { agentWaitRuns, dropOwnedWaits, endAgentWait, hasOwnedWaits, onAgentSpawn, resume, waitDebug, waitingRuns } from './waiting'
 import { noticeDebug } from './notices'
 
-// The "Agentes" pane: running agents live there while it is placed; the chat keeps one line each.
+// The "Agents" pane: running agents live there while it is placed; the chat keeps one line each.
 const DOCK = 'agents'
 
 // What the band above the prompt saw on its latest draws, newest last, for `/agents-debug`: on Desktop nothing else
@@ -173,7 +173,7 @@ export const registerAgents: Register = (on, options) => {
     const started = await next(e)
     // Earlier versions kept running agents on the status line: clear what one left there.
     $.ui.status(undefined)
-    await $.command.register({ name: 'agents-dock', description: 'Show running agents in the "Agentes" pane' })
+    await $.command.register({ name: 'agents-dock', description: 'Show running agents in the "Agents" pane' })
     await $.command.register({ name: 'agents-debug', description: 'tool-fold: what the agent band and pane see here' })
     // A reload may drop runs or waits an older version kept: the pane title must count what is there now.
     await retitleDock($).catch(() => undefined)
@@ -214,7 +214,7 @@ export const registerAgents: Register = (on, options) => {
   on('command.run', { command: 'agents-dock' }, async $ => {
     await openDock($)
     const isPlaced = await readDocked($)
-    return { text: isPlaced ? 'Agentes pane opened.' : 'The pane could not be placed here; agents stay in the chat.' }
+    return { text: isPlaced ? 'Agents pane opened.' : 'The pane could not be placed here; agents stay in the chat.' }
   }).catch(($, e, next) => next(e))
 
   // The person (or the engine) closed the pane: running agents draw in full in the chat again.
@@ -266,7 +266,7 @@ export const registerAgents: Register = (on, options) => {
     return next(e)
   })
 
-  // The "Agentes" pane: every running agent's live card, as the chat draws it, oldest first.
+  // The "Agents" pane: every running agent's live card, as the chat draws it, oldest first.
   on('ui.render', { component: 'Pane', requestId: 'agents' }, async ($, e) => {
     const ui = $.ui.resolve(e)
     const { Box, Text } = ui
@@ -504,10 +504,10 @@ export async function endAgentTurn(
   return true
 }
 
-/** Opens the "Agentes" pane and records whether a surface placed it. Never throws. */
+/** Opens the "Agents" pane and records whether a surface placed it. Never throws. */
 async function openDock($: EngineInterface): Promise<void> {
-  // The surface draws the title bar; a fixed title never retitles (that blinked), the count sits on the Agentes line.
-  const title = 'Agentes'
+  // The surface draws the title bar; a fixed title never retitles (that blinked), the count sits on the Agents line.
+  const title = 'Agents'
   const opened = await $.ui.open({ id: DOCK, title }).catch(() => ({ isPlaced: false }))
   await setDocked($, opened.isPlaced)
 }

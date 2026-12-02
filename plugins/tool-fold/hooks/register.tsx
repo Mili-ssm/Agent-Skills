@@ -408,7 +408,7 @@ export const register: Register = (on, options) => {
 
     const groupOpen = memberOf(isOpen, { requestId: run.id })
     const isGroupOpen = await read($, groupOpen)
-    // A running agent lives in the "Agentes" pane: its row in the chat stays empty until it ends.
+    // A running agent lives in the "Agents" pane: its row in the chat stays empty until it ends.
     const isShown = isGroupOpen && !isLive
     if (run.calls[0]?.id !== e.props.tool_use_id) {
       // A later call of the group: shown only while the group is unfolded, under it.

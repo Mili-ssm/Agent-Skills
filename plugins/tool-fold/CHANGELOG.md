@@ -4,6 +4,10 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 
 ## [Unreleased]
 
+### Changed
+
+- Labels are English (`Claude · working`, `finishing`, `over estimate`, `thinking…`, the `Agents` pane); Haiku's phrases follow the `language` setting or your latest prompt. No migration needed: a command's cached phrase keeps the language it was written in.
+
 ### Added
 
 - The manifest states the MIT license, and the README links to [PRIVACY.md](https://github.com/Mili-ssm/Agent-Skills/blob/main/PRIVACY.md): what the plugin reads, stores and sends.

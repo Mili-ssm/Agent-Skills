@@ -45,17 +45,17 @@ test('the main agent card shows once the turn ends, counts up, and goes with the
   await $.tool.call(BENCH)
   // The turn still runs, but the wait is open: the card shows, labelled as background work.
   let ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
-  expect(await ui.find({ type: 'Text', text: /Claude · en segundo plano/ })).toBeDefined()
-  expect(await ui.find({ type: 'Text', text: /Claude · esperando/ })).toBeUndefined()
+  expect(await ui.find({ type: 'Text', text: /Claude · in background/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /Claude · waiting/ })).toBeUndefined()
   await ui.unmount()
 
   await $.turn.complete(done)
   await clock.advance(72_000)
   ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
-  expect(await ui.find({ type: 'Text', text: /Claude · esperando/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /Claude · waiting/ })).toBeDefined()
   expect(await ui.find({ type: 'Text', text: /opus-5-5/ })).toBeDefined()
   expect(await ui.find({ type: 'Text', text: /Run the bench/ })).toBeDefined()
-  expect(await ui.find({ type: 'Text', text: /bash · en segundo plano/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /bash · in background/ })).toBeDefined()
   expect(await ui.findAll({ type: 'Text', text: /Run the bench/ })).toHaveLength(1)
   // No sample yet: the elapsed time sits by the model, no percentage on the right.
   expect((await ui.find({ type: 'Text', text: /opus-5-5/ }))?.text).toBe('opus-5-5 · 1m 12s')
@@ -63,7 +63,7 @@ test('the main agent card shows once the turn ends, counts up, and goes with the
   await ui.unmount()
   // VS Code (the surface some app panels report) carries the main agent's card in its band too.
   const vscodeUi = await $.ui.mount({ ...BAND, surface: 'vscode' })
-  expect(await vscodeUi.find({ type: 'Text', text: /Claude · esperando/ })).toBeDefined()
+  expect(await vscodeUi.find({ type: 'Text', text: /Claude · waiting/ })).toBeDefined()
   // The clock moves the card.
   await clock.advance(3000)
   expect((await vscodeUi.find({ type: 'Text', text: /opus-5-5/ }))?.text).toBe('opus-5-5 · 1m 15s')
@@ -71,7 +71,7 @@ test('the main agent card shows once the turn ends, counts up, and goes with the
 
   // The pane lists it as it lists any running agent.
   const pane = await $.ui.mount(PANE as never)
-  expect(await pane.find({ type: 'Text', text: /Claude · esperando/ })).toBeDefined()
+  expect(await pane.find({ type: 'Text', text: /Claude · waiting/ })).toBeDefined()
   expect(await pane.find({ type: 'Text', text: /Run the bench/ })).toBeDefined()
   await pane.unmount()
 
@@ -79,13 +79,13 @@ test('the main agent card shows once the turn ends, counts up, and goes with the
   await $.prompt.submit(notice('b1', 'completed') as never)
   // The wait is gone and the cycle is idle: the card stays as the done one, green, until the next prompt.
   ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
-  expect(await ui.find({ type: 'Text', text: /Claude · listo/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /Claude · done/ })).toBeDefined()
   expect((await ui.find({ type: 'Text', text: /^◆$/ }))?.props.color).toBe('success')
   await ui.unmount()
   await clock.advance(60_000)
   ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
-  expect(await ui.find({ type: 'Text', text: /Claude · listo/ })).toBeDefined()
-  expect(await ui.find({ type: 'Text', text: /esperando/ })).toBeUndefined()
+  expect(await ui.find({ type: 'Text', text: /Claude · done/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /waiting/ })).toBeUndefined()
   await ui.unmount()
 })
 
@@ -116,15 +116,15 @@ test('a new turn hides the card, a monitor event keeps its wait, and a killed ta
   await clock.advance(5000)
   let ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
   expect(await ui.find({ type: 'Text', text: /Watch CI/ })).toBeDefined()
-  expect(await ui.find({ type: 'Text', text: /monitor · en segundo plano/ })).toBeDefined()
-  expect(await ui.find({ type: 'Text', text: /Claude · esperando/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /monitor · in background/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /Claude · waiting/ })).toBeDefined()
   await ui.unmount()
 
   // An event line wakes the model: new turn, no card; it ends, the card is back.
   await $.prompt.submit(notice('m1') as never)
   await $.turn.start({ text: '', turnId: 't2' })
   ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
-  expect(await ui.find({ type: 'Text', text: /esperando/ })).toBeUndefined()
+  expect(await ui.find({ type: 'Text', text: /waiting/ })).toBeUndefined()
   await ui.unmount()
   await $.turn.complete({ ...done, turnId: 't2' })
   ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
@@ -134,7 +134,7 @@ test('a new turn hides the card, a monitor event keeps its wait, and a killed ta
   await clock.advance(10_000)
   await $.prompt.submit(notice('m1', 'killed') as never)
   ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
-  expect(await ui.find({ type: 'Text', text: /esperando/ })).toBeUndefined()
+  expect(await ui.find({ type: 'Text', text: /waiting/ })).toBeUndefined()
   await ui.unmount()
   expect(saved['wait-durations:monitor:watch ci']).toBeUndefined()
 })
@@ -159,8 +159,8 @@ test('a background agent is waited on until its turn ends', async ($, on) => {
   await $.turn.complete(done)
   await clock.advance(2000)
   let ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
-  expect(await ui.find({ type: 'Text', text: /Claude · esperando/ })).toBeDefined()
-  expect(await ui.find({ type: 'Text', text: /esperando a Explore/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /Claude · waiting/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /waiting for Explore/ })).toBeDefined()
   // Even with a history, the wait on an agent has no right datum: the agent's own card carries it.
   expect(await ui.find({ type: 'Text', text: /≈/ })).toBeUndefined()
   await ui.unmount()
@@ -177,15 +177,15 @@ test('a background agent is waited on until its turn ends', async ($, on) => {
     fork: false,
   } as never)
   ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
-  expect(await ui.find({ type: 'Text', text: /esperando a 2 agentes/ })).toBeDefined()
-  expect(await ui.find({ type: 'Text', text: /esperando a Explore/ })).toBeUndefined()
+  expect(await ui.find({ type: 'Text', text: /waiting for 2 agents/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /waiting for Explore/ })).toBeUndefined()
   await ui.unmount()
   await $.turn.complete({ ...done, agentId: 'a2', turnId: 's2' })
 
   await $.turn.complete({ ...done, agentId: 'a1', turnId: 's1' })
   await clock.advance(5000)
   ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
-  expect(await ui.find({ type: 'Text', text: /esperando/ })).toBeUndefined()
+  expect(await ui.find({ type: 'Text', text: /waiting/ })).toBeUndefined()
   await ui.unmount()
 })
 
@@ -224,13 +224,13 @@ test('the main agent card comes first, stands out, and shows the time left', asy
   for (const surface of ['desktop', 'pane'] as const) {
     const ui = surface === 'pane' ? await $.ui.mount(PANE as never) : await $.ui.mount({ ...BAND, surface: 'desktop' })
     const texts = (await ui.findAll({ type: 'Text' })).map(item => item.text)
-    const main = texts.findIndex(text => /Claude · esperando/.test(text))
+    const main = texts.findIndex(text => /Claude · waiting/.test(text))
     const other = texts.findIndex(text => /Explore/.test(text))
     expect(main).toBeGreaterThanOrEqual(0)
     expect(other).toBeGreaterThan(main)
-    const name = await ui.find({ type: 'Text', text: /Claude · esperando/ })
+    const name = await ui.find({ type: 'Text', text: /Claude · waiting/ })
     expect(name?.props.weight).toBe('bold')
-    expect(name?.text).toBe('Claude · esperando')
+    expect(name?.text).toBe('Claude · waiting')
     expect((await ui.find({ type: 'Text', text: /^◆$/ }))?.props.color).toBe('#6ba3e6')
     // 50% at 90 s: 90 s left.
     expect(await ui.find({ type: 'Text', text: /≈50% · ~2 min/ })).toBeDefined()
@@ -318,7 +318,7 @@ test('past the estimate the card says so', async ($, on) => {
   await $.turn.complete(done)
   await clock.advance(150_000)
   const ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
-  expect(await ui.find({ type: 'Text', text: /≈99% · más de lo previsto/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /≈99% · over estimate/ })).toBeDefined()
   await ui.unmount()
 })
 
@@ -331,11 +331,11 @@ test('within 15 s of the estimate the card is not overdue; past it is', async ($
   await clock.advance(70_000)
   let ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
   expect(await ui.find({ type: 'Text', text: /≈99% · <1 min/ })).toBeDefined()
-  expect(await ui.find({ type: 'Text', text: /más de lo previsto/ })).toBeUndefined()
+  expect(await ui.find({ type: 'Text', text: /over estimate/ })).toBeUndefined()
   await ui.unmount()
   await clock.advance(6_000)
   ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
-  expect(await ui.find({ type: 'Text', text: /≈99% · más de lo previsto/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /≈99% · over estimate/ })).toBeDefined()
   await ui.unmount()
 })
 
