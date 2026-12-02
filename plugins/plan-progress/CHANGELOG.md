@@ -4,6 +4,12 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 
 ## [Unreleased]
 
+## [0.1.4] - 2026-12-02
+
+### Changed
+
+- Fixed three type warnings reported by `claude plugin validate`; nothing changes for users.
+
 ## [0.1.3] - 2026-12-02
 
 ### Added

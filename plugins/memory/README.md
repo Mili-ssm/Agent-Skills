@@ -34,7 +34,7 @@ State: **measured** = a trial or gate recorded on the linked page; **not measure
 | Compaction hooks (`PreCompact`, `PostCompact`) | implemented, not measured | [hooks](docs/hooks-and-subagents.md#compaction-hooks) |
 | Codex support | implemented; Codex runner for settle and corroborate experimental (settle trial 2026-11-27; corroborate one live run, unmeasured) | [codex](docs/codex.md) |
 
-Planned, not built: a remote backup for the store history. Sibling updates for integrate (links, evidence lines, contradiction pairs) were closed on 2026-12-02 without building: a check of the existing notes found no need.
+Planned, not built: a remote backup for the store history. Sibling updates for integrate (links, evidence lines, contradiction pairs) were closed on 2026-12-02 without building: a check of 359 pairs of notes that share a synthesis part verified no contradiction.
 
 ## Requirements
 
