@@ -6,7 +6,7 @@ Status: not started · Date: 2026-12-02 · Decision: [ADR 0047](../../adr/0047-m
 
 **Out of scope:** session start (stage 1b, after the start-text limit is ruled on), `mem remember --parent`, children and `workspace.toml` beyond `parents = false`.
 
-Before task 1: `pre-mortem` on this plan. After each task: the project's checks and a review; nothing may change for a project without parents.
+Before task 1: `pre-mortem` on this plan, and an inventory of the background passes (settle, integrate, auto-curation), which the design did not read. The numbers marked proposed in the design (100 ms budget; the file cap has none yet) are set there. After each task: the project's checks and a review; nothing may change for a project without parents.
 
 ### Task 1: Parent resolver
 
@@ -16,23 +16,23 @@ Check: one test per row of the layout table (monorepo, nested repository, folder
 ### Task 2: Origin folder and trust
 
 `memories/model.py`, `memories/parse.py`: `Memory` gains its origin folder; its scope stays `project`, because the symlink guards depend on it. A parent record that git tracks, or whose git check fails, is marked `from repository`, and the mark is printed in search and show.
-Check: a tracked parent lesson, an untracked one and one in a repository with a broken git config; the mark appears in search and show output and no rule line loads for any of them.
+Check: a tracked parent lesson and one whose git check fails show the mark in search and show; an untracked one does not. Loading as rules is stage 1b.
 
 ### Task 3: Search and show
 
-`mem search` prints own, parents, global, nearest parent first, at most three per scope; `mem show m:<handle>` falls back to parents, the project first. Output of a project without parents is byte-identical.
-Check: golden outputs with and without parents; a handle held in several scopes opens the nearest; `--project` and `--scope` keep their meaning; search p95 within 20 ms of the baseline measured on a copy of a real store.
+`mem search` prints own, parents, global, nearest parent first, three per scope as today, each parent row labelled with its folder name; `mem show m:<handle>` falls back to parents, the project first. Output of a project without parents is byte-identical.
+Check: golden outputs with and without parents; a handle held in several scopes opens the nearest; `--project` keeps its meaning; `--scope project` means own records only (parents are excluded), `memories` includes them; search p95 within 20 ms of the baseline on a fixture with a real parent of about 400 memories.
 
 ### Task 4: No writes, no echo
 
-Writers, `mem rules`, curation and background passes keep the two scopes and refuse a parent handle naming its folder. `mem-capture` lists the parents' claims in `recorded.txt` as `(parent)` without a handle and drops an echo. The sighting key of a project is the key of its topmost loaded ancestor, so parent and child count as one project for `GLOBAL_MIN_PROJECTS`.
+Writers, `mem rules`, curation and background passes keep the two scopes and refuse a parent handle naming its folder. `mem-capture` lists the parents' claims in `recorded.txt` as `(parent)` without a handle and drops an echo. A project and the ancestors it loads count as one project for `GLOBAL_MIN_PROJECTS`; two siblings under one parent stay two (a single key per topmost ancestor would merge them). How the merge is stored, since the key is a hash, is settled in this task.
 Check: `confirm`, `forget`, `merge`, `curate --done` on a parent handle change nothing; a capture run with an echo writes no record and counts no sighting; a general lesson seen in parent and child is not established; the two callers of `MEM_PROJECT` (capture, corroborate) use the same key.
 
 ### Task 5: Usage log, skill and docs
 
 The usage log records, per returned memory, its scope and project key. The `memory` skill says search covers parent folders; `plugins/memory/docs/` gains a short page; CHANGELOG line. The memory plugin pins the new memory-cli version. Release memory-cli, then this plugin.
-Check: host tests; `validate.py`; one trigger eval case of the `memory` skill if its description changes.
+Check: host tests; `validate.py`; one trigger eval case of the `memory` skill if its description changes; a test that a parent hit is logged with its scope and project key.
 
 ### Kill criteria
 
-Those of ADR 0047 § Revisit if, read after two weeks; fewer than 20 searches in projects with parents means "no evidence".
+Those of ADR 0047 § Revisit if. The safety ones (a write, an echo, an unmarked tracked record) stop and revert at once; only the count of searches waits two weeks (fewer than 20 in projects with parents means "no evidence").
