@@ -4,6 +4,8 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 
 ## [Unreleased]
 
+## [1.8.1] - 2026-12-02
+
 ### Added
 
 - An icon for the plugin listing (`.claude-plugin/icon.png`).
