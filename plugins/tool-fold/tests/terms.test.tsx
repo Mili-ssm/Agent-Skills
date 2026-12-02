@@ -103,11 +103,12 @@ test('unrelated summaries stay below the listing threshold', () => {
 
 test('keywords line: present, absent, malformed', () => {
   expect(keywordsLine('minutos: 4\nclaves: Rewrite, test,  refactor ,review')).toEqual(['rewrite', 'test', 'refactor', 'review'])
-  expect(keywordsLine('minutos: 4')).toBeUndefined()
-  expect(keywordsLine('minutos: 4\nclaves:')).toBeUndefined()
-  expect(keywordsLine('minutos: 4\nclaves: , ,;;')).toBeUndefined()
-  expect(keywordsLine('minutos: 4\nclaves: aa, bb, cc, dd, ee, ff, gg, hh, ii, jj')).toHaveLength(8)
-  expect(keywordsLine('minutos: 4\nkeywords: test')).toBeUndefined()
+  expect(keywordsLine('minutes: 4')).toBeUndefined()
+  expect(keywordsLine('minutes: 4\nkeywords:')).toBeUndefined()
+  expect(keywordsLine('minutes: 4\nkeywords: , ,;;')).toBeUndefined()
+  expect(keywordsLine('minutes: 4\nkeywords: aa, bb, cc, dd, ee, ff, gg, hh, ii, jj')).toHaveLength(8)
+  expect(keywordsLine('minutes: 4\nkeywords: Rewrite, test')).toEqual(['rewrite', 'test'])
+  expect(keywordsLine('minutes: 4\nkeywords:')).toBeUndefined()
 })
 
 const replying = (text: string, seen: { maxTokens?: number; prompt?: string } = {}) =>
@@ -124,12 +125,12 @@ const replying = (text: string, seen: { maxTokens?: number; prompt?: string } = 
 test('the first ask hands over the keywords of the reply; the minutes line alone still works', async () => {
   const got: string[][] = []
   const seen: { maxTokens?: number; prompt?: string } = {}
-  expect(await askMinutes(replying('minutos: 6\nclaves: rewrite, test', seen), { text: 't', similar: [], onKeywords: k => got.push(k) })).toBe(360_000)
+  expect(await askMinutes(replying('minutes: 6\nkeywords: rewrite, test', seen), { text: 't', similar: [], onKeywords: k => got.push(k) })).toBe(360_000)
   expect(got).toEqual([['rewrite', 'test']])
-  expect(seen.prompt).toContain('claves:')
+  expect(seen.prompt).toContain('keywords:')
   expect(seen.maxTokens).toBeGreaterThan(20)
-  expect(await askMinutes(replying('minutos: 6'), { text: 't', similar: [], onKeywords: k => got.push(k) })).toBe(360_000)
-  expect(await askMinutes(replying('minutos: 6\nclaves: ;;'), { text: 't', similar: [], onKeywords: k => got.push(k) })).toBe(360_000)
+  expect(await askMinutes(replying('minutes: 6'), { text: 't', similar: [], onKeywords: k => got.push(k) })).toBe(360_000)
+  expect(await askMinutes(replying('minutes: 6\nkeywords: ;;'), { text: 't', similar: [], onKeywords: k => got.push(k) })).toBe(360_000)
   expect(got).toHaveLength(1)
 })
 
@@ -137,9 +138,9 @@ test('a re-ask asks for no keywords and keeps its token cap', async () => {
   const seen: { maxTokens?: number; prompt?: string } = {}
   const again = { elapsedMs: 600_000, previousMs: 480_000, kind: 'overdue' as const }
   let called = false
-  await askMinutes(replying('minutos: 3\nclaves: xx, yy', seen), { text: 't', similar: [], again, onKeywords: () => (called = true) })
+  await askMinutes(replying('minutes: 3\nkeywords: xx, yy', seen), { text: 't', similar: [], again, onKeywords: () => (called = true) })
   expect(called).toBe(false)
-  expect(seen.prompt).not.toContain('claves:')
+  expect(seen.prompt).not.toContain('keywords:')
   expect(seen.maxTokens).toBe(20)
 })
 
@@ -173,23 +174,23 @@ test('rename, spec and build do not merge with move, test and implement', () => 
 })
 
 test('keywords line: trailing punctuation is stripped; a cut reply loses its last keyword', () => {
-  expect(keywordsLine('minutos: 4\nclaves: rewrite, test, typescript.')).toEqual(['rewrite', 'test', 'typescript'])
-  expect(keywordsLine('minutos: 4\nclaves: "rewrite", (test), typescript!')).toEqual(['rewrite', 'test', 'typescript'])
-  expect(keywordsLine('minutos: 4\nclaves: rewrite, test, typesc', true)).toEqual(['rewrite', 'test'])
-  expect(keywordsLine('minutos: 4\nclaves: typesc', true)).toBeUndefined()
+  expect(keywordsLine('minutes: 4\nkeywords: rewrite, test, typescript.')).toEqual(['rewrite', 'test', 'typescript'])
+  expect(keywordsLine('minutes: 4\nkeywords: "rewrite", (test), typescript!')).toEqual(['rewrite', 'test', 'typescript'])
+  expect(keywordsLine('minutes: 4\nkeywords: rewrite, test, typesc', true)).toEqual(['rewrite', 'test'])
+  expect(keywordsLine('minutes: 4\nkeywords: typesc', true)).toBeUndefined()
 })
 
 test('a cut first-ask reply drops its last keyword', async () => {
   const got: string[][] = []
-  const cut = { model: { complete: async () => ({ isAnswered: true, text: 'minutos: 4\nclaves: rewrite, test, typesc', usage: { output_tokens: 60 + 2048 } }) } } as never
+  const cut = { model: { complete: async () => ({ isAnswered: true, text: 'minutes: 4\nkeywords: rewrite, test, typesc', usage: { output_tokens: 60 + 2048 } }) } } as never
   await askMinutes(cut, { text: 't', similar: [], onKeywords: k => got.push(k) })
   expect(got).toEqual([['rewrite', 'test']])
 })
 
 test('a first ask without onKeywords keeps the one-line prompt and its token cap', async () => {
   const seen: { maxTokens?: number; prompt?: string } = {}
-  expect(await askMinutes(replying('minutos: 6\nclaves: rewrite', seen), { text: 't', similar: [] })).toBe(360_000)
-  expect(seen.prompt).not.toContain('claves:')
+  expect(await askMinutes(replying('minutes: 6\nkeywords: rewrite', seen), { text: 't', similar: [] })).toBe(360_000)
+  expect(seen.prompt).not.toContain('keywords:')
   expect(seen.maxTokens).toBe(20)
 })
 

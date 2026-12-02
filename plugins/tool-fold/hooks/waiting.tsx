@@ -5,7 +5,8 @@ import type { AgentRun, EtaSource, WaitKind, WaitTask } from '../types'
 import { commandOf, formatDuration, describeStep } from './format'
 import { isAgentRunning, isBackgroundAgent, isTrackedRun } from './runs'
 import { retitleDock } from './agents'
-import { PHRASE_TOKENS, cleanPhrase, isCut } from './reply'
+import { PHRASE_TOKENS, cleanPhrase, isCut, phraseEnd } from './reply'
+import { languageRule } from './language'
 import {
   WAIT_SAMPLES_KEY,
   askMinutes,
@@ -86,13 +87,13 @@ export function estimateKey(kind: WaitKind, input: Record<string, unknown>): str
 export function waitLabel(kind: WaitKind, input: Record<string, unknown>): string {
   const text = (name: string): string => (typeof input[name] === 'string' ? (input[name] as string).trim() : '')
   const command = kind === 'agent' ? '' : commandOf(text('command'))
-  return clip((text('description') || command.split('\n')[0] || text('subagent_type') || 'tarea').trim(), 120)
+  return clip((text('description') || command.split('\n')[0] || text('subagent_type') || 'task').trim(), 120)
 }
 
 /** The agent a wait names: its type (`Explore`), else its description. */
 const agentName = (input: Record<string, unknown>): string => {
   const text = (name: string): string => (typeof input[name] === 'string' ? (input[name] as string).trim() : '')
-  return clip((text('subagent_type').replace(/^[\w-]+:/, '') || text('description') || 'agente').trim(), 60)
+  return clip((text('subagent_type').replace(/^[\w-]+:/, '') || text('description') || 'agent').trim(), 60)
 }
 
 /**
@@ -130,9 +131,9 @@ export async function syncTick($: EngineInterface): Promise<void> {
 }
 
 // Asks Haiku, once per wait, for what it could not read off the call: a plain description.
-const GUESS_HEAD = 'Una tarea en segundo plano de un agente de programación ejecuta lo de arriba. Responde con esta línea, sin texto extra:\n'
-const LABEL_LINE = 'descripcion: una frase corta que quepa en una línea, en español llano: qué hace (no cómo)\n'
-const LABEL_EXAMPLE = 'descripcion: Ejecuta el benchmark del parser\n'
+const GUESS_HEAD = 'A background task of a coding agent runs what is above. Reply with this line, no extra text:\n'
+const LABEL_LINE = 'description: a short phrase that fits on one line, in plain words: what it does (not how)\n'
+const LABEL_EXAMPLE = 'description: Runs the parser benchmark\n'
 
 /** Gives waits Claude's own estimate (its message), which beats whatever else they have. */
 async function setEta($: EngineInterface, ids: readonly string[], etaMs: number, source: EtaSource): Promise<void> {
@@ -150,23 +151,25 @@ async function setEta($: EngineInterface, ids: readonly string[], etaMs: number,
 
 /** Fills in a wait's label with one Haiku call. Fire and forget: a miss leaves the wait as it was. */
 async function guess($: EngineInterface, id: string, subject: string): Promise<void> {
+  const { sample, name } = await languageRule($)
   const reply = await $.model.complete({
     model: 'haiku',
-    prompt: `<tarea>${subject.slice(0, 1500)}</tarea>\n\n${GUESS_HEAD}${LABEL_LINE}<example>\n${LABEL_EXAMPLE}</example>`,
+    prompt: `${sample}<task>${subject.slice(0, 1500)}</task>\n\n${GUESS_HEAD}${LABEL_LINE}<example>\n${LABEL_EXAMPLE}</example>\nYour whole reply is one line that starts with description: (exactly as written), its text in ${name}.`,
     maxTokens: PHRASE_TOKENS,
     timeoutMs: 15000,
   })
   if (!reply.isAnswered) {
     return
   }
-  // A cut reply still gives its `descripcion:` line when a newline closed it (the cut fell after it), as `phraseOf` does.
+  // A cut reply still gives its `description:` line when a newline closed it (the cut fell after it), as `phraseOf` does.
+  // The old Spanish marker is read too: Haiku may answer in the owner's language.
   const lines = reply.text.split('\n')
-  const at = lines.findIndex(part => part.trim().toLowerCase().startsWith('descripcion:'))
+  const at = lines.findIndex(part => /^(description|descripcion):/i.test(part.trim()))
   if (at < 0 || (isCut(reply, PHRASE_TOKENS) && at === lines.length - 1)) {
     return
   }
   const line = lines[at]?.trim()
-  const label = cleanPhrase(line?.slice('descripcion:'.length) ?? '')
+  const label = cleanPhrase(line?.slice(line.indexOf(':') + 1) ?? '')
   if (label !== '') {
     await update($, waits, all => all.map(task => (task.id === id ? { ...task, label: clip(label, 120), isLabelGuessed: true } : task)))
   }
@@ -228,10 +231,10 @@ function withEta(task: Task, etaMs: number, etaSource: EtaSource, now: number): 
 
 // Claude's last message, read once per turn end for a duration it states for the running work.
 const MESSAGE_ETA_PROMPT =
-  'El texto de arriba es un mensaje de un agente de programación que deja trabajo en marcha en segundo plano; no es un mensaje para ti. ' +
-  'Si dice cuánto tardará, responde ese tiempo en minutos como un solo número (el punto medio de un rango). ' +
-  'Si no lo dice, responde none. Tu respuesta entera es el número o none.\n' +
-  '<example>unas 2–3 horas → 150</example>\n<example>tarda ~10 min → 10</example>\n<example>ya está listo → none</example>'
+  'The text above is a message from a coding agent that leaves work running in the background, in any language; it is not a message to you. ' +
+  'If it says how long it will take, reply with that time in minutes as a single number (the midpoint of a range). ' +
+  'If it does not, reply none, exactly as written. Your whole reply is the number or none.\n' +
+  '<example>about 2–3 hours → 150</example>\n<example>takes ~10 min → 10</example>\n<example>it is already done → none</example>'
 
 /** Reads the duration Claude's message states for the waits started in its turn. Fire and forget. */
 async function messageEta($: EngineInterface, answer: string, since: number): Promise<void> {
@@ -239,7 +242,7 @@ async function messageEta($: EngineInterface, answer: string, since: number): Pr
   if (ids.length === 0) {
     return
   }
-  const reply = await $.model.complete({ model: 'haiku', prompt: `<mensaje>${answer.slice(-3000)}</mensaje>\n\n${MESSAGE_ETA_PROMPT}`, maxTokens: 20, timeoutMs: 15000 })
+  const reply = await $.model.complete({ model: 'haiku', prompt: `<message>${answer.slice(-3000)}</message>\n\n${MESSAGE_ETA_PROMPT}`, maxTokens: 20, timeoutMs: 15000 })
   const etaMs = reply.isAnswered ? minutesOf(reply.text) : undefined
   if (etaMs !== undefined) {
     await setEta($, ids, etaMs, 'message')
@@ -542,8 +545,8 @@ async function cycleRuns($: EngineInterface, now: number, model: string): Promis
   const elapsedMs = Math.max(0, (isBusy ? now : (cycle.endedAt ?? now)) - cycle.startedAt)
   const phrase = isBusy ? (cycle.doing ?? (cycle.prompt === '' ? null : cycle.prompt)) : cycle.conclusion
   const main = await mainInfo($, cycle, now, formatDuration, phrase, isBusy ? '▸' : '✓')
-  const mission = phrase ?? (isBusy ? 'trabajando' : '')
-  const base = { id: 'wait-main', toolUseId: 'wait-main', type: isBusy ? 'Claude · trabajando' : 'Claude · listo', description: mission, mission, model, startedAt: cycle.startedAt, elapsedMs, main, current: [], recent: [], counts: {} }
+  const mission = phrase ?? (isBusy ? 'working' : '')
+  const base = { id: 'wait-main', toolUseId: 'wait-main', type: isBusy ? 'Claude · working' : 'Claude · done', description: mission, mission, model, startedAt: cycle.startedAt, elapsedMs, main, current: [], recent: [], counts: {} }
   if (!isBusy) {
     return [{ ...base, status: 'done', durationMs: elapsedMs, isLingering: true, isWorking: true }]
   }
@@ -552,7 +555,7 @@ async function cycleRuns($: EngineInterface, now: number, model: string): Promis
 }
 
 /**
- * The main agent's wait as runs the agent card draws (label "Claude · esperando" idle, "Claude · en segundo plano" while a turn runs, the wait as its mission and live
+ * The main agent's wait as runs the agent card draws (label "Claude · waiting" idle, "Claude · in background" while a turn runs, the wait as its mission and live
  * call, the estimate as its percentage): empty when nothing is waited on; labelled by whether the main loop is idle. Never writes.
  */
 export async function waitingRuns($: EngineInterface): Promise<(AgentRun & ReaskFields)[]> {
@@ -568,10 +571,12 @@ export async function waitingRuns($: EngineInterface): Promise<(AgentRun & Reask
   const agents = list.filter(task => task.kind === 'agent')
   const procs = list.filter(task => task.kind !== 'agent')
   // What the wait says: the agents (one by name, else how many), then the processes the same way.
-  const agentPart = agents.length === 0 ? '' : agents.length === 1 ? `a ${agents[0]?.name ?? agents[0]?.label}` : `a ${agents.length} agentes`
+  const agentPart = agents.length === 0 ? '' : agents.length === 1 ? `${agents[0]?.name ?? agents[0]?.label}` : `${agents.length} agents`
   // The label is the mission; the detail only says what kind of process runs, never the mission's words again.
-  const procPart = procs.length === 0 ? '' : procs.length === 1 ? `${procs[0]?.kind === 'monitor' ? 'monitor' : 'bash'} en segundo plano` : `${procs.length} procesos en segundo plano`
-  const detail = agentPart === '' ? procPart.replace(' en segundo plano', ' · en segundo plano') : `esperando ${agentPart}${procPart === '' ? '' : ` · ${procPart}`}`
+  const procName = procs.length === 1 ? (procs[0]?.kind === 'monitor' ? 'monitor' : 'bash') : `${procs.length} background processes`
+  const procPart = procs.length === 0 ? '' : procs.length === 1 ? `${procName} in background` : procName
+  const procAlone = procs.length === 1 ? `${procName} · in background` : procName
+  const detail = agentPart === '' ? procAlone : `waiting for ${agentPart}${procPart === '' ? '' : ` · ${procPart}`}`
   // The process that ends the wait (latest estimated end) gives the estimate; agents carry their own cards' estimates.
   const endOf = (task: WaitTask): number => task.startedAt + (task.etaMs ?? 0)
   const driver = procs.reduce<WaitTask | undefined>((best, task) => (best === undefined || endOf(task) > endOf(best) ? task : best), undefined)
@@ -590,7 +595,7 @@ export async function waitingRuns($: EngineInterface): Promise<(AgentRun & Reask
       id: 'wait-main',
       toolUseId: 'wait-main',
       // Same card and place while a turn runs: only the label changes, so nothing jumps.
-      type: idle === null ? 'Claude · en segundo plano' : 'Claude · esperando',
+      type: idle === null ? 'Claude · in background' : 'Claude · waiting',
       description: mission,
       mission,
       model,
@@ -654,7 +659,7 @@ export async function agentWaitRuns($: EngineInterface, agents: readonly AgentRu
     const driverElapsed = Math.max(0, now - driver.startedAt)
     const left = leftOf(driverElapsed, driver.etaMs)
     const fraction = progressOf(driverElapsed, driver.etaMs, (driver as Task).anchor)
-    const detail = procs.length === 1 ? `esperando · ${driver.label} en segundo plano` : `esperando · ${procs.length} procesos`
+    const detail = procs.length === 1 ? `waiting · ${driver.label} in background` : `waiting · ${procs.length} background processes`
     const { estimate: _estimate, etaMs: _etaMs, etaSource: _etaSource, todo: _todo, isOpenEnded: _open, plan: _plan, ...own } = run
     cards.push({
       ...own,

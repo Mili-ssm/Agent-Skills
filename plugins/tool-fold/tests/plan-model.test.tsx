@@ -1,5 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 import { activitySummary, estimateOf, recentCalls } from '../hooks/format'
+import { forgetRequest, rememberRequest } from '../hooks/language'
 import {
   PLAN_ENABLED,
   PLAN_MIN_MS,
@@ -60,10 +61,10 @@ test('activitySummary counts since the start and since the step began; recentCal
   const run = { counts: { read: 5, list: 1, search: 2, edit: 4, run: 3 }, created: 1, testRuns: 2 }
   const plan = { ...fresh(), countsAtStep: { reads: 6, edits: 1, created: 0, commands: 1, tests: 0, calls: 8 } }
   expect(activitySummary(run, fresh())).toBe(
-    'desde el inicio: 8 lecturas, 3 ediciones, 1 creados, 3 comandos, 2 pruebas\ndesde el paso actual: 8 lecturas, 3 ediciones, 1 creados, 3 comandos, 2 pruebas',
+    'since the start: 8 reads, 3 edits, 1 created, 3 commands, 2 tests\nsince the current step: 8 reads, 3 edits, 1 created, 3 commands, 2 tests',
   )
   expect(activitySummary(run, plan)).toBe(
-    'desde el inicio: 8 lecturas, 3 ediciones, 1 creados, 3 comandos, 2 pruebas\ndesde el paso actual: 2 lecturas, 2 ediciones, 1 creados, 2 comandos, 2 pruebas',
+    'since the start: 8 reads, 3 edits, 1 created, 3 commands, 2 tests\nsince the current step: 2 reads, 2 edits, 1 created, 2 commands, 2 tests',
   )
   const history = Array.from({ length: 10 }, (_, i) => ({ what: `llamada ${i}`, ms: 2000, ok: i !== 9 }))
   const lines = recentCalls({ history }, 0).split('\n')
@@ -99,7 +100,7 @@ test('a count that jumps splits the time evenly and the factor stays in 1 to 3 (
   expect(applyCount(jump as PlanState, 1, 8 * MIN, 0)).toBeUndefined()
 })
 
-test('done may reach y/y while running: "finalizando", never 0 min, bar under 100%, no more checks', () => {
+test('done may reach y/y while running: "finishing", never 0 min, bar under 100%, no more checks', () => {
   const plan = applyCount(fresh(), 9, 8 * MIN, 0) as PlanState
   expect(plan.done).toBe(4)
   const view = planView({ plan, startedAt: 0 }, 9 * MIN)
@@ -147,6 +148,39 @@ test('parsePlan and parseReplan read an optional "listo cuando" criterion, cut a
   expect(parseReplan('ninguno', 3, 6)).toEqual([])
   // The criterion reaches the plan's steps.
   expect(critPlan().steps.map(step => step.criterion)).toEqual(['se leyeron los archivos', 'se editó el módulo', 'las pruebas pasaron', undefined])
+})
+
+test('parsePlan reads English and translated markers and minute words (Task 4)', () => {
+  const tail = '\n2. B — 1 min\n3. C — 1 min'
+  for (const unit of ['2 min', '2 minutes', '2 minutos', '2 min.']) {
+    expect(parsePlan(`1. A — ${unit}${tail}`)?.[0]).toEqual({ title: 'A', minutes: 2 })
+  }
+  expect(parsePlan(`1. A — 1 minute${tail}`)?.[0]?.minutes).toBe(1)
+  for (const marker of ['done when', 'listo cuando', 'fertig wenn']) {
+    expect(parsePlan(`1. A — 2 min — ${marker}: x was read${tail}`)?.[0]).toEqual({ title: 'A', minutes: 2, criterion: 'x was read' })
+  }
+  // The marker is short: a long clause before a colon is not one, and the title never swallows a dash segment.
+  expect(parsePlan(`1. A — 2 min — ${'w'.repeat(30)}: x${tail}`)).toBeUndefined()
+  expect(parsePlan(`1. A — 2 min — done when: x — 3 min${tail}`)?.[0]?.title).toBe('A')
+  expect(parseReplan('3. Test — 4 minutes — done when: tests pass\n4. Report — 1 minute', 3, 6)).toEqual([
+    { title: 'Test', minutes: 4, criterion: 'tests pass' },
+    { title: 'Report', minutes: 1 },
+  ])
+})
+
+test('parseVerdict and isGrounded read both spellings (Task 4)', () => {
+  expect(parseVerdict('evidence: ✓ Runs the tests\ndone: yes')).toEqual({ done: true, evidence: '✓ Runs the tests' })
+  expect(parseVerdict('**Done:** No\nevidence: none')).toEqual({ done: false, evidence: 'none' })
+  expect(parseVerdict('done: sí\nevidencia: Edita a.ts')).toEqual({ done: true, evidence: 'Edita a.ts' })
+  expect(parseVerdict('terminado: si\nevidence: Edita a.ts')).toEqual({ done: true, evidence: 'Edita a.ts' })
+  expect(parseVerdict('done: maybe')).toEqual({})
+  // The words also appear in the calls, so only the whole-word rule makes them ungrounded.
+  const calls = '- 2s ✓ Greps for none, ninguno and ninguna'
+  for (const none of ['none', 'None.', 'ninguno', 'ninguna', '']) {
+    expect(isGrounded(none, calls)).toBe(false)
+  }
+  // Only the whole evidence being the word counts as none.
+  expect(isGrounded('none of the tests', 'none of the tests passed')).toBe(true)
 })
 
 test('parseVerdict reads evidencia and terminado by key over the first 4 lines, in any order, bold ignored', () => {
@@ -282,30 +316,29 @@ test('callPointsAhead matches a later step by its criterion words too', () => {
   expect(callPointsAhead(plan, 'Lee los archivos del módulo')).toBe(false)
 })
 
-test('askDone: evidence-first prompt without the previous step or the calendar, said only when given, 120 tokens', async () => {
+test('askDone: evidence-first prompt without minutes or elapsed time, said only when given, 120 tokens', async () => {
   let seen: { prompt: string; maxTokens: number; timeoutMs?: number } = { prompt: '', maxTokens: 0 }
   const $ = askerOf(ask => {
     seen = ask as typeof seen
-    return 'evidencia: ✓ Read a.md\nterminado: sí'
+    return 'evidence: ✓ Read a.md\ndone: yes'
   })
   const plan = critPlan()
   const out = await askDone($, { mission: 'Migrar', plan, elapsedMs: 3 * MIN, activity: 'A', calls: '- 1s ✓ Read a.md', id: 'a1' })
   expect(out).toEqual({ done: true, evidence: '✓ Read a.md' })
   expect(seen.maxTokens).toBe(120)
   expect(seen.timeoutMs).toBe(15000)
-  expect(seen.prompt.startsWith('Un agente de programación')).toBe(true)
-  expect(seen.prompt).not.toContain('<paso_anterior>')
-  expect(seen.prompt).not.toContain('calendario')
-  expect(seen.prompt).not.toMatch(/falta:|paso: N/)
-  expect(seen.prompt).not.toContain('<dice_el_agente>\n')
-  expect(seen.prompt).toContain('<paso_actual>1. Leer el código · listo cuando: se leyeron los archivos</paso_actual>')
-  expect(seen.prompt).toContain('<paso_siguiente>2. Escribir el cambio · listo cuando: se editó el módulo</paso_siguiente>')
-  expect(seen.prompt).toContain('terminado: sí</example>')
-  expect(seen.prompt).toContain('terminado: no</example>')
-  expect(seen.prompt).not.toContain('<pensando>')
-  await askDone($, { mission: 'Migrar', plan, elapsedMs: 3 * MIN, activity: 'A', calls: '- B', said: 'Voy a editar', thinking: 'pensando desde hace 20s (sin herramientas)', id: 'a1' })
-  expect(seen.prompt).toContain('<dice_el_agente>\nVoy a editar\n</dice_el_agente>')
-  expect(seen.prompt).toContain('<pensando>pensando desde hace 20s (sin herramientas)</pensando>')
+  expect(seen.prompt.startsWith('A coding agent')).toBe(true)
+  // No minutes or elapsed time reach the judge (they anchored it in v2): the 3 min elapsed and the steps' estimates stay out.
+  expect(seen.prompt).not.toMatch(/\d+ min|elapsed|planned/)
+  expect(seen.prompt).not.toContain('<agent_says>\n')
+  expect(seen.prompt).toContain('<current_step>1. Leer el código · done when: se leyeron los archivos</current_step>')
+  expect(seen.prompt).toContain('<next_step>2. Escribir el cambio · done when: se editó el módulo</next_step>')
+  expect(seen.prompt).toContain('done: yes</example>')
+  expect(seen.prompt).toContain('done: no</example>')
+  expect(seen.prompt).not.toContain('<thinking>')
+  await askDone($, { mission: 'Migrar', plan, elapsedMs: 3 * MIN, activity: 'A', calls: '- B', said: 'Voy a editar', thinking: 'thinking for 20s (no tools)', id: 'a1' })
+  expect(seen.prompt).toContain('<agent_says>\nVoy a editar\n</agent_says>')
+  expect(seen.prompt).toContain('<thinking>thinking for 20s (no tools)</thinking>')
   // Unreadable and unanswered replies give undefined.
   expect(await askDone(askerOf(() => 'no sé'), { mission: 'M', plan, elapsedMs: 0, activity: 'A', calls: '-', id: 'a1' })).toBeUndefined()
 })
@@ -323,10 +356,51 @@ test('askPlan asks for criteria a call can show, 400 tokens, and shows the real 
   const out = await askPlan($, { text: 'Migrar', totalMs: 12 * MIN, id: 'a1', similar })
   expect(out?.map(step => step.criterion)).toEqual(['se leyeron los archivos', 'se editó el módulo', 'las pruebas pasaron', undefined])
   expect(seen.maxTokens).toBe(400)
-  expect(seen.prompt).toContain('listo cuando')
-  expect(seen.prompt).toContain('1. implementer: Migrar servicios — 14 min (pasos reales: Leer 2 · Implementar 6 · Probar 5 · Informar 1)')
-  expect(seen.prompt).toContain('2. implementer: Otra cosa — 5 min</tareas_parecidas>')
-  expect(seen.prompt).toMatch(/<example>[^]*listo cuando[^]*<\/example>/)
+  expect(seen.prompt).toContain('done when')
+  expect(seen.prompt).toContain('1. implementer: Migrar servicios — 14 min (real steps: Leer 2 · Implementar 6 · Probar 5 · Informar 1)')
+  expect(seen.prompt).toContain('2. implementer: Otra cosa — 5 min</similar_tasks>')
+  expect(seen.prompt).toMatch(/<example>[^]*done when[^]*<\/example>/)
+})
+
+test('askPlan prompt: English markers kept as written, titles and criteria in the language rule, sample before the task', async () => {
+  const prompts: string[] = []
+  const $ = askerOf(ask => {
+    prompts.push(ask.prompt)
+    return CRIT
+  })
+  forgetRequest()
+  await askPlan($, { text: 'Migrar', totalMs: 12 * MIN, id: 'a1', similar: [] })
+  const plain = prompts[0] ?? ''
+  expect(plain).toContain('N. <title of up to 6 words> — M min — done when: <criterion of up to 12 words>')
+  expect(plain).toContain('stay exactly as written')
+  expect(plain).toContain('titles and criteria are in English')
+  expect(plain).not.toMatch(/listo cuando|Divide en|<tarea>|duracion_total/)
+  // The examples say nothing about the language of the titles.
+  expect(plain).not.toMatch(/<example>[^]*language[^]*<\/example>/)
+  // The rule comes again as the very last line, after the data.
+  expect(plain.endsWith('Write every title and every criterion in English; keep the numbers, "min" and "done when:" exactly as written.')).toBe(true)
+  rememberRequest('Migra los servicios al nuevo esquema')
+  await askPlan($, { text: 'Migrar', totalMs: 12 * MIN, id: 'a1', similar: [] })
+  forgetRequest()
+  const sampled = prompts[1] ?? ''
+  expect(sampled.startsWith('<language_sample>Migra los servicios al nuevo esquema</language_sample>')).toBe(true)
+  expect(sampled).toContain('titles and criteria are in the language of <language_sample>')
+  expect(sampled.indexOf('<language_sample>')).toBeLessThan(sampled.indexOf('<task>'))
+})
+
+test('askDone prompt: the evidence is quoted verbatim and never translated; markers stay as written', async () => {
+  let seen = ''
+  const $ = askerOf(ask => {
+    seen = ask.prompt
+    return 'evidence: none\ndone: no'
+  })
+  await askDone($, { mission: 'Migrar', plan: critPlan(), elapsedMs: MIN, activity: 'A', calls: '- 1s ✓ Read a.md', id: 'a1' })
+  expect(seen).toMatch(/Quote a call verbatim[^\n]*never translate it/)
+  expect(seen).toContain('evidence: <short quote')
+  expect(seen).toContain('done: yes|no')
+  expect(seen).toContain('stay exactly as written')
+  expect(seen).toContain('<next_step>')
+  expect(seen).not.toMatch(/terminado|evidencia|ninguna|Un agente/)
 })
 
 // --- Integration: a long agent's card says `<step> N% · ~time`. ---

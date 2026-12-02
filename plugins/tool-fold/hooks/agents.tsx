@@ -9,11 +9,12 @@ import { asked, translationStats, translationFails, describeCommand } from './co
 import { AGENT_SAMPLES_KEY, reestimateLog, median, recordSample, LINGER_MS } from './estimates'
 import { callPointsAhead, PLAN_ENABLED, stepTimes } from './plan'
 import { onCycleSpawn } from './cycle'
-import { PHRASE_TOKENS, phraseOf } from './reply'
+import { PHRASE_TOKENS, phraseEnd, phraseOf } from './reply'
+import { languageRule } from './language'
 import { agentWaitRuns, dropOwnedWaits, endAgentWait, hasOwnedWaits, onAgentSpawn, resume, waitDebug, waitingRuns } from './waiting'
 import { noticeDebug } from './notices'
 
-// The "Agentes" pane: running agents live there while it is placed; the chat keeps one line each.
+// The "Agents" pane: running agents live there while it is placed; the chat keeps one line each.
 const DOCK = 'agents'
 
 // What the band above the prompt saw on its latest draws, newest last, for `/agents-debug`: on Desktop nothing else
@@ -28,9 +29,9 @@ const beneath = (trace: readonly { plugin: string; outcome: string }[]): string 
 
 // Asks Haiku for the mission line: what the agent was asked, as a person would say it.
 const MISSION_PROMPT =
-  'El texto de arriba es el encargo dado a un agente, no un mensaje para ti. Di qué se le ha pedido hacer, en una frase corta ' +
-  'que quepa en una línea, en español llano y sin tecnicismos innecesarios. Tu respuesta entera es esa frase, sin comillas ni punto final.\n' +
-  '<example>Revisar los tests del módulo de pagos</example>\n<example>Buscar dónde se define la configuración de logs</example>'
+  'The text above is the brief given to an agent, not a message to you. Say what it was asked to do, in one short phrase ' +
+  'that fits on one line, in plain words without needless jargon, no quotes or final period.\n' +
+  '<example>Reviews the tests of the payments module</example>\n<example>Finds where the log settings are defined</example>\n'
 
 // Durations remembered per agent type across sessions ($.store, a local file): no model call reads them.
 const REMEMBERED = 10
@@ -75,9 +76,10 @@ async function syncTick($: EngineInterface): Promise<void> {
 
 /** Asks Haiku for the run's mission line and stores it; a miss leaves the description. */
 async function writeMission($: EngineInterface, agentId: string, prompt: string): Promise<void> {
+  const { sample, name } = await languageRule($)
   const reply = await $.model.complete({
     model: 'haiku',
-    prompt: `<encargo>${prompt.slice(0, 4000)}</encargo>\n\n${MISSION_PROMPT}`,
+    prompt: `${sample}<brief>${prompt.slice(0, 4000)}</brief>\n\n${MISSION_PROMPT}${phraseEnd(name)}`,
     maxTokens: PHRASE_TOKENS,
     timeoutMs: 20000,
   })
@@ -146,7 +148,7 @@ export const registerAgents: Register = (on, options) => {
       }
       await setClock($, startedAt)
       await syncTick($)
-      await openDockUnlessDesktop($)
+      await openDockOnTerminal($)
       if (isNew) {
         await lookUpSimilar($, id, e.subagentType, e.description, e.workflow === undefined ? e.prompt : undefined)
       }
@@ -171,14 +173,14 @@ export const registerAgents: Register = (on, options) => {
     const started = await next(e)
     // Earlier versions kept running agents on the status line: clear what one left there.
     $.ui.status(undefined)
-    await $.command.register({ name: 'agents-dock', description: 'Show running agents in the "Agentes" pane' })
+    await $.command.register({ name: 'agents-dock', description: 'Show running agents in the "Agents" pane' })
     await $.command.register({ name: 'agents-debug', description: 'tool-fold: what the agent band and pane see here' })
     // A reload may drop runs or waits an older version kept: the pane title must count what is there now.
     await retitleDock($).catch(() => undefined)
     await syncTick($)
     await resume($).catch(() => undefined)
     if ((await readRuns($)).some(run => run.status === 'running')) {
-      await openDockUnlessDesktop($)
+      await openDockOnTerminal($)
     }
 
     return started
@@ -212,7 +214,7 @@ export const registerAgents: Register = (on, options) => {
   on('command.run', { command: 'agents-dock' }, async $ => {
     await openDock($)
     const isPlaced = await readDocked($)
-    return { text: isPlaced ? 'Agentes pane opened.' : 'The pane could not be placed here; agents stay in the chat.' }
+    return { text: isPlaced ? 'Agents pane opened.' : 'The pane could not be placed here; agents stay in the chat.' }
   }).catch(($, e, next) => next(e))
 
   // The person (or the engine) closed the pane: running agents draw in full in the chat again.
@@ -227,7 +229,7 @@ export const registerAgents: Register = (on, options) => {
   // stay empty while they run). Desktop does not tell the engine when the person closes its docked pane (`ui.close`
   // never comes, `$.ui.panes()` still says shown), so the band never waits on the pane; `/agents-dock` adds it.
   // The band is shared: other mods' cards stack below, from `next(e)`.
-  // VS Code draws like Desktop: its pane's title bar cannot be removed, so the pane is not auto-opened there and the
+  // VS Code and mobile draw like Desktop: VS Code's pane title bar cannot be removed, so the pane is not auto-opened there and the
   // band holds the main card and the subagents (chat rows stay empty while they run); the terminal band draws none.
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
     // The pane already draws these cards where it is up (Desktop never reports its pane closed: no pane check there).
@@ -264,7 +266,7 @@ export const registerAgents: Register = (on, options) => {
     return next(e)
   })
 
-  // The "Agentes" pane: every running agent's live card, as the chat draws it, oldest first.
+  // The "Agents" pane: every running agent's live card, as the chat draws it, oldest first.
   on('ui.render', { component: 'Pane', requestId: 'agents' }, async ($, e) => {
     const ui = $.ui.resolve(e)
     const { Box, Text } = ui
@@ -304,7 +306,7 @@ export async function startAgentCall(
   }
   const step: Step = { id: toolUseId, ...describeStep(tool, input), status: 'running', startedAt: await $.clock.now() }
   await patch($, agentId, run => ({ ...run, current: [...run.current, step] }))
-  // Only a Bash call's own description is Spanish-or-natural text to match on; a useless one waits for its translation.
+  // Only a Bash call's own description is natural text to match on; a useless one waits for its phrase.
   if (step.kind === 'run' && step.detail !== undefined && !isUselessDescription(step.detail, typeof input.command === 'string' ? input.command : '')) {
     await hintPlan($, agentId, step.detail, step.startedAt ?? 0)
   }
@@ -502,10 +504,10 @@ export async function endAgentTurn(
   return true
 }
 
-/** Opens the "Agentes" pane and records whether a surface placed it. Never throws. */
+/** Opens the "Agents" pane and records whether a surface placed it. Never throws. */
 async function openDock($: EngineInterface): Promise<void> {
-  // The surface draws the title bar; a fixed title never retitles (that blinked), the count sits on the Agentes line.
-  const title = 'Agentes'
+  // The surface draws the title bar; a fixed title never retitles (that blinked), the count sits on the Agents line.
+  const title = 'Agents'
   const opened = await $.ui.open({ id: DOCK, title }).catch(() => ({ isPlaced: false }))
   await setDocked($, opened.isPlaced)
 }
@@ -517,13 +519,15 @@ export async function retitleDock($: EngineInterface): Promise<void> {
   }
 }
 
-/** Opens the pane, except where every surface is Desktop or VS Code: there the band above the prompt holds the agents. */
-async function openDockUnlessDesktop($: EngineInterface): Promise<void> {
-  const surfaces = await $.session.surfaces().catch(() => [])
-  if (surfaces.length > 0 && surfaces.every(surface => surface === 'desktop' || surface === 'vscode')) {
-    return
+/**
+ * Opens the pane only where a terminal draws: the band above the prompt holds the agents on Desktop, VS Code and mobile
+ * and the terminal's band draws none. A phone following a VS Code session (surfaces `vscode, mobile`) must not open it.
+ */
+async function openDockOnTerminal($: EngineInterface): Promise<void> {
+  const surfaces: readonly string[] = await $.session.surfaces().catch(() => [])
+  if (surfaces.includes('terminal')) {
+    await openDock($)
   }
-  await openDock($)
 }
 
 /** Closes the pane once no agent runs: they all sit in the chat again. Never throws. */

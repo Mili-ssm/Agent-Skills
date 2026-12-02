@@ -4,6 +4,14 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 
 ## [Unreleased]
 
+### Changed
+
+- Labels are English (`Claude · working`, `finishing`, `over estimate`, `thinking…`, the `Agents` pane); Haiku's phrases follow the `language` setting or your latest prompt (Spanish and English are named; a sample of the prompt goes only while neither was recognized; an unrecognized prompt keeps the language already recognized). No migration needed: a command's cached phrase keeps the language it was written in.
+
+### Fixed
+
+- The "Agents" pane no longer opens beside the chat in VS Code or Desktop while a phone follows the session: agent cards stay above the prompt. The pane opens on its own only where a terminal draws; `/agents-dock` still opens it anywhere.
+
 ### Added
 
 - The manifest states the MIT license, and the README links to [PRIVACY.md](https://github.com/Mili-ssm/Agent-Skills/blob/main/PRIVACY.md): what the plugin reads, stores and sends.

@@ -15,7 +15,7 @@ export const byCall = atom({ plugin: 'tool-fold', key: 'byCall' } as const, [], 
 // The clock the live elapsed times read: only running cards and the spinner block subscribe,
 // so its tick redraws them alone (an invalidate would redraw every row this plugin hooks).
 const clock = atom({ plugin: 'tool-fold', key: 'now' } as const, 0)
-// Whether the "Agentes" pane is placed (see `DOCK` in agents.tsx).
+// Whether the "Agents" pane is placed (see `DOCK` in agents.tsx).
 const docked = atom({ plugin: 'tool-fold', key: 'docked' } as const, false)
 
 // The state scan reads an atom only where this file defines it: other files go through these accessors.

@@ -38,8 +38,12 @@ test('similar past runs give the estimate and the ⟲ icon; unrelated ones are i
   expect(await ui.find({ type: 'Text', text: /≈50%/ })).toBeDefined()
   expect(await ui.find({ type: 'Text', text: /^⟲$/ })).toBeDefined()
   expect((await ui.find({ type: 'Text', text: /^⟲$/ }))?.props.dimColor).toBe(true)
-  // Similar runs found: no pick call, and the guess asks no minutes.
-  expect(prompts.every(prompt => !prompt.includes('<anteriores>'))).toBe(true)
+  // The first Haiku call is the minutes ask that lists the similar runs (no separate pick call); the second is the 50% re-ask.
+  expect(prompts).toHaveLength(2)
+  expect(prompts[0]).toContain('<similar_tasks>')
+  expect(prompts[0]).toContain('1. Run the cargo bench release — 3 min')
+  expect(prompts[0]).not.toContain('Compile the viewer')
+  expect(prompts[1]).toContain('Estimate how many minutes REMAIN')
   await ui.unmount()
 })
 
@@ -56,7 +60,7 @@ test('Haiku gets the text and the similar runs (top five, most similar first) in
     ],
   })
   const prompts: string[] = []
-  haiku(on, 'minutos: 2', prompts)
+  haiku(on, 'minutes: 2', prompts)
   await $.turn.start({ text: '', turnId: 't1' })
   await $.tool.call(BENCH)
   await $.turn.complete(done)
@@ -79,13 +83,13 @@ test('Haiku gets the text and the similar runs (top five, most similar first) in
 test('with a stated duration Haiku sees it and its answer shows ✦; without similar runs the prompt says none', async ($, on) => {
   const clock = engine(on)
   const prompts: string[] = []
-  haiku(on, 'minutos: 6', prompts)
+  haiku(on, 'minutes: 6', prompts)
   await $.turn.start({ text: '', turnId: 't1' })
   await $.tool.call({ tool: 'Bash', command: 'sleep 300', description: 'Wait for the deploy', run_in_background: true } as never)
   await $.turn.complete(done)
   await clock.advance(1000)
-  expect(prompts[0]).toContain('<duracion_indicada>5 min</duracion_indicada>')
-  expect(prompts[0]).toContain('<tareas_parecidas>none</tareas_parecidas>')
+  expect(prompts[0]).toContain('<stated_duration>5 min</stated_duration>')
+  expect(prompts[0]).toContain('<similar_tasks>none</similar_tasks>')
   const ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
   expect(await ui.find({ type: 'Text', text: /^✦$/ })).toBeDefined()
   await ui.unmount()
@@ -94,7 +98,7 @@ test('with a stated duration Haiku sees it and its answer shows ✦; without sim
 test('past the estimate Haiku is asked again for the minutes that remain, throttled to 30 s; the total is elapsed + remaining', async ($, on) => {
   const clock = engine(on)
   const prompts: string[] = []
-  let answer = 'minutos: 1'
+  let answer = 'minutes: 1'
   on('model.complete', (_, e) => {
     const prompt = String((e as { prompt?: string }).prompt)
     // The cycle's own phrase calls (what Claude does now, the conclusion) are not the estimate calls these tests count.
@@ -102,32 +106,32 @@ test('past the estimate Haiku is asked again for the minutes that remain, thrott
       prompts.push(prompt)
     }
     // The 50% / 80% re-asks (a wait has no progress) get no answer here: this test follows the overdue ones.
-    const isProgress = prompt.includes('sin información de avance')
+    const isProgress = prompt.includes('no progress information')
     return { value: (isProgress ? { isAnswered: false, reason: 'empty-reply', usage: { input_tokens: 0, output_tokens: 0, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 } } : { isAnswered: true, text: answer, usage: { input_tokens: 0, output_tokens: 0, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 } }) }
   })
   await $.turn.start({ text: 'go', turnId: 't1' })
   await $.tool.call(BENCH)
   await $.turn.complete(done)
-  const reasks = () => prompts.filter(prompt => prompt.includes('ya superó su estimación anterior'))
+  const reasks = () => prompts.filter(prompt => prompt.includes('has already passed its previous estimate'))
   await clock.advance(70_000)
   expect(reasks()).toHaveLength(0)
   // Overdue at 60 s plus the 15 s grace: the first overdue ask is not held by the throttle; the 1 min Haiku answers remains, so the total is 75 s + 60 s.
   await clock.advance(6000)
   expect(reasks()).toHaveLength(1)
-  expect(reasks()[0]).toContain('lleva 1.3 min')
+  expect(reasks()[0]).toContain('has been running 1.3 min')
   expect(reasks()[0]).toContain('(1 min)')
-  expect(reasks()[0]).toContain('<estimacion_anterior>1 min</estimacion_anterior>')
-  expect(reasks()[0]).not.toContain('<porcentaje>')
+  expect(reasks()[0]).toContain('<previous_estimate>1 min</previous_estimate>')
+  expect(reasks()[0]).not.toContain('<percent>')
   await clock.advance(1000)
   const ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
-  expect(await ui.find({ type: 'Text', text: /más de lo previsto/ })).toBeUndefined()
+  expect(await ui.find({ type: 'Text', text: /over estimate/ })).toBeUndefined()
   expect(await ui.find({ type: 'Text', text: /≈\d+%/ })).toBeDefined()
   await ui.unmount()
   // No more overdue asks while it is within the new estimate (135 s + 15 s).
   await clock.advance(60_000)
   expect(reasks()).toHaveLength(1)
   // Overdue again: asked again, at most every 30 s.
-  answer = 'minutos: 10'
+  answer = 'minutes: 10'
   await clock.advance(40_000)
   expect(reasks()).toHaveLength(2)
   const { text } = await $.command.run({ command: 'agents-debug' } as never)
@@ -148,7 +152,7 @@ test('waiting card: icon, datum and line share the blue hex; two owned processes
       return { value: { isAnswered: false, reason: 'empty-reply', usage: { input_tokens: 0, output_tokens: 0, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 } } }
     }
     prompts.push(prompt)
-    return { value: { isAnswered: true, text: prompt.includes('sleep 600') ? 'minutos: 10' : 'minutos: 1', usage: { input_tokens: 0, output_tokens: 0, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 } } }
+    return { value: { isAnswered: true, text: prompt.includes('sleep 600') ? 'minutes: 10' : 'minutes: 1', usage: { input_tokens: 0, output_tokens: 0, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 } } }
   })
   await $.turn.start({ text: 'go', turnId: 't1' })
   await $.agent.spawn({ description: 'Run checks', prompt: 'p', subagentType: 'agent-skills:check-runner', background: false } as never)
@@ -157,7 +161,7 @@ test('waiting card: icon, datum and line share the blue hex; two owned processes
   await $.turn.complete({ ...done, agentId: 'a1' })
   await clock.advance(30_000)
   const ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
-  expect(await ui.find({ type: 'Text', text: /esperando · 2 procesos/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /waiting · 2 background processes/ })).toBeDefined()
   // The 600 s process ends last: 30 s of 600 s is 5%, not the short one's 50%.
   const datum = await ui.find({ type: 'Text', text: /≈5%/ })
   expect(datum).toBeDefined()
@@ -166,7 +170,7 @@ test('waiting card: icon, datum and line share the blue hex; two owned processes
   expect((await ui.findAll({ type: 'Svg' })).some(svg => String(svg.props.source).includes('#4f8fd8'))).toBe(true)
   await ui.unmount()
   // The short wait is overdue at 60 s; the first ask comes at the first tick past the 15 s grace.
-  const reasks = () => prompts.filter(prompt => prompt.includes('<estimacion_anterior>'))
+  const reasks = () => prompts.filter(prompt => prompt.includes('<previous_estimate>'))
   await clock.advance(44_000)
   expect(reasks()).toHaveLength(0)
   await clock.advance(2000)
@@ -175,7 +179,7 @@ test('waiting card: icon, datum and line share the blue hex; two owned processes
 
 test('a Haiku guess shows the ? icon', async ($, on) => {
   const clock = engine(on)
-  haiku(on, 'minutos: 4')
+  haiku(on, 'minutes: 4')
   await $.turn.start({ text: 'go', turnId: 't1' })
   await $.tool.call(BENCH)
   await $.turn.complete(done)
@@ -195,6 +199,10 @@ test("Claude's own estimate from its message overrides similar runs and shows �
   await clock.advance(75 * 60_000)
   const ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
   expect(prompts.some(prompt => prompt.includes('Calculo unas 2–3 horas'))).toBe(true)
+  const message = prompts.find(prompt => prompt.includes('<message>')) ?? ''
+  expect(message).toContain('<message>Lanzado. Calculo unas 2–3 horas.</message>')
+  expect(message).toContain('reply none')
+  expect(message).not.toMatch(/mensaje|responde|Tu respuesta/)
   // 75 of 150 minutes.
   expect(await ui.find({ type: 'Text', text: /≈50%/ })).toBeDefined()
   expect(await ui.find({ type: 'Text', text: /^✦$/ })).toBeDefined()
@@ -246,30 +254,30 @@ test('several waits make one main card; the process with the latest end gives th
   await $.turn.complete(done)
   await clock.advance(90_000)
   const ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
-  expect(await ui.findAll({ type: 'Text', text: /Claude · esperando/ })).toHaveLength(1)
-  expect(await ui.find({ type: 'Text', text: /esperando a check-runner · bash en segundo plano/ })).toBeDefined()
+  expect(await ui.findAll({ type: 'Text', text: /Claude · waiting/ })).toHaveLength(1)
+  expect(await ui.find({ type: 'Text', text: /waiting for check-runner · bash in background/ })).toBeDefined()
   expect(await ui.find({ type: 'Text', text: /agent-skills:/ })).toBeUndefined()
   expect(await ui.find({ type: 'Text', text: /≈50%/ })).toBeDefined()
   await ui.unmount()
 })
 
-test('the band draws no wait card where the Agentes pane is placed; Desktop keeps it', async ($, on) => {
+test('the band draws no wait card where the Agents pane is placed; Desktop keeps it', async ($, on) => {
   const clock = engine(on)
-  on('ui.panes', () => ({ value: [{ id: 'agents', title: 'Agentes · 1', isShown: true, hasFocus: false, isPlaced: true }] }) as never)
+  on('ui.panes', () => ({ value: [{ id: 'agents', title: 'Agents · 1', isShown: true, hasFocus: false, isPlaced: true }] }) as never)
   on('ui.log', () => ({ value: undefined }))
   await $.turn.start({ text: 'go', turnId: 't1' })
   await $.tool.call(BENCH)
   await $.turn.complete(done)
   await clock.advance(1000)
   const vscode = await $.ui.mount({ ...BAND, surface: 'vscode' })
-  expect(await vscode.find({ type: 'Text', text: /esperando/ })).toBeUndefined()
+  expect(await vscode.find({ type: 'Text', text: /waiting/ })).toBeUndefined()
   await vscode.unmount()
   const desktop = await $.ui.mount({ ...BAND, surface: 'desktop' })
-  expect(await desktop.find({ type: 'Text', text: /Claude · esperando/ })).toBeDefined()
+  expect(await desktop.find({ type: 'Text', text: /Claude · waiting/ })).toBeDefined()
   await desktop.unmount()
 })
 
-test('the pane title is fixed: the count sits on the Agentes line', async ($, on) => {
+test('the pane title is fixed: the count sits on the Agents line', async ($, on) => {
   const clock = engine(on)
   on('agent.spawn', () => ({ model: 'claude-sonnet-5-5', agentId: 'a1' }))
   const titles: string[] = []
@@ -285,7 +293,7 @@ test('the pane title is fixed: the count sits on the Agentes line', async ($, on
   await $.turn.complete(done)
   await clock.advance(1000)
   // A fixed title never retitles (that blinked); the count is drawn on the divider.
-  expect(new Set(titles)).toEqual(new Set(['Agentes']))
+  expect(new Set(titles)).toEqual(new Set(['Agents']))
 })
 
 test('a subagent that ends its turn with a background process keeps its card, waiting, until the process ends', async ($, on) => {
@@ -302,18 +310,18 @@ test('a subagent that ends its turn with a background process keeps its card, wa
   // The main turn still runs and the main agent waits on nothing: only the subagent's card shows.
   const ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
   expect(await ui.find({ type: 'Text', text: /^check-runner$/ })).toBeDefined()
-  expect(await ui.find({ type: 'Text', text: /esperando · sleep 240 en segundo plano/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /waiting · sleep 240 in background/ })).toBeDefined()
   // Waiting on its process, the card swaps the runner's icon for the sleep icon.
   expect(await ui.find({ type: 'Text', text: /^◷$/ })).toBeDefined()
   expect(await ui.find({ type: 'Text', text: /^▶$/ })).toBeUndefined()
-  expect(await ui.find({ type: 'Text', text: /Claude · esperando/ })).toBeUndefined()
+  expect(await ui.find({ type: 'Text', text: /Claude · waiting/ })).toBeUndefined()
   await ui.unmount()
   // The main agent has no wait of its own.
   const { text } = await $.command.run({ command: 'agents-debug' } as never)
   expect(text).toContain('waits: shell b1')
   await $.prompt.submit(notice('b1', 'completed') as never)
   const after = await $.ui.mount({ ...BAND, surface: 'desktop' })
-  expect(await after.find({ type: 'Text', text: /esperando/ })).toBeUndefined()
+  expect(await after.find({ type: 'Text', text: /waiting/ })).toBeUndefined()
   await after.unmount()
 })
 
@@ -358,7 +366,7 @@ test('a subagent waiting on sleep 240 shows elapsed over 240 s with ✦, not ove
   const ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
   expect(await ui.find({ type: 'Text', text: /≈8%/ })).toBeDefined()
   expect(await ui.find({ type: 'Text', text: /^✦$/ })).toBeDefined()
-  expect(await ui.find({ type: 'Text', text: /más de lo previsto/ })).toBeUndefined()
+  expect(await ui.find({ type: 'Text', text: /over estimate/ })).toBeUndefined()
   await ui.unmount()
 })
 

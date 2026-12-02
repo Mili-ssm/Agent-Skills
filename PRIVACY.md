@@ -28,6 +28,9 @@ No option turns its model calls off; uninstall the mod to stop them. Text goes t
 | Tool names and labels | The summary of a group of calls |
 | An agent's task, action history, messages and thinking | Mission line, progress, step plan and its checks |
 | A wait's subject; names and durations of similar past work | Labels and estimates |
+| A sample of your latest prompt: at most 300 characters, `<` and `>` removed, only when `language` is not set and your prompt is not recognized as Spanish or English (recognition runs on your machine and only the name is sent; a short or unusual prompt in either language may not be recognized) | The language of each phrase, plan and label |
+
+When it applies, the sample goes with each phrase, plan and label call. It is kept in memory only, and forgotten on reload.
 
 **Stored** through the plugin store of Claude Code, across sessions: at most 50 entries per kind of work (agent type and description or wait label, duration, time, keywords, step titles) and 10 durations per agent type. A wait label is the call's description; without one, Haiku's label, the first line of the command or the agent type, up to 120 characters, so a secret typed there can stay on disk.
 

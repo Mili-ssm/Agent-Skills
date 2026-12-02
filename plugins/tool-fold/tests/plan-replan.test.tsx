@@ -1,6 +1,7 @@
 import { expect, mock, test } from 'claude-code/testing'
 import type { TestBody } from 'claude-code/testing'
 import { stepTitleChars } from '../hooks/cards'
+import { forgetRequest, rememberRequest } from '../hooks/language'
 import {
   applyCount,
   applyReplan,
@@ -49,14 +50,14 @@ function replayEngine(on: Parameters<TestBody>[1], answer: (prompt: string) => s
   on('model.complete', (_, e) => {
     const prompt = String((e as { prompt?: string }).prompt)
     const usage = { input_tokens: 0, output_tokens: 0, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 }
-    if (prompt.includes('<paso_siguiente>')) {
+    if (prompt.includes('<next_step>')) {
       prompts.push(prompt)
     }
-    const text = prompt.includes('<duracion_total>')
+    const text = prompt.includes('<total_duration>')
       ? FIVE
-      : prompt.includes('<tareas_parecidas>')
-        ? 'minutos: 155'
-        : prompt.includes('<paso_siguiente>')
+      : prompt.includes('<similar_tasks>')
+        ? 'minutes: 155'
+        : prompt.includes('<next_step>')
           ? answer(prompt)
           : '?'
     return { value: { isAnswered: true, text, usage } }
@@ -70,7 +71,7 @@ const FIVE_TITLES = ['Leer el código', 'Escribir el cambio', 'Probar', 'Corregi
 async function shownCount($: Parameters<TestBody>[0]): Promise<number | undefined> {
   const pane = await paneOf($)
   const head = await pane.find({ type: 'Text', text: new RegExp(`^(${FIVE_TITLES.join('|')}) \\d+% · `) })
-  const wrapping = await pane.find({ type: 'Text', text: /^\d+% · finalizando$/ })
+  const wrapping = await pane.find({ type: 'Text', text: /^\d+% · finishing$/ })
   await pane.unmount()
   if (wrapping !== undefined) {
     return FIVE_TITLES.length
@@ -133,6 +134,9 @@ test('parseReplan reads the steps after the current one, ninguno, and a list res
   ])
   expect(parseReplan('ninguno', 3, 6)).toEqual([])
   expect(parseReplan('**Ninguno.**', 3, 6)).toEqual([])
+  expect(parseReplan('none', 3, 6)).toEqual([])
+  expect(parseReplan('**None.**', 3, 6)).toEqual([])
+  expect(parseReplan('None\n3. A — 1 min', 3, 6)).toBeUndefined()
   expect(parseReplan(' **Ninguno** \n', 3, 6)).toEqual([])
   // Numbering that is neither `from` nor 1, a gap, too many lines, ninguno with lines, prose.
   expect(parseReplan('3. Probar — 4 min\n4. Informar — 1 min', 2, 6)).toBeUndefined()
@@ -199,19 +203,46 @@ test('askReplan sends the history, the steps done and the criteria, says minutes
   const out = await askReplan($, { mission: 'Migrar', plan, elapsedMs: 4 * MIN, history: '- 2s ✓ Read a.md', id: 'a1' })
   expect(out).toHaveLength(2)
   expect(seen.maxTokens).toBe(400)
-  expect(seen.prompt).toContain('reparto')
-  expect(seen.prompt).toContain('<historial>\n- 2s ✓ Read a.md\n</historial>')
-  expect(seen.prompt).toMatch(/<pasos_hechos>\n1\. Leer el código · previsto 2 min · real 3 min\n<\/pasos_hechos>/)
-  expect(seen.prompt).toContain('<paso_actual>2. Escribir el cambio')
-  expect(seen.prompt).toMatch(/<pasos_pendientes>\n3\. Probarlo · reparto .* min\n4\. Documentar/)
-  expect(seen.prompt.startsWith('Un agente de programación')).toBe(true)
+  expect(seen.prompt).toContain('split')
+  expect(seen.prompt).toContain('<history>\n- 2s ✓ Read a.md\n</history>')
+  expect(seen.prompt).toMatch(/<done_steps>\n1\. Leer el código · planned 2 min · actual 3 min\n<\/done_steps>/)
+  expect(seen.prompt).toContain('<current_step>2. Escribir el cambio')
+  expect(seen.prompt).toMatch(/<pending_steps>\n3\. Probarlo · split .* min\n4\. Documentar/)
+  expect(seen.prompt.startsWith('A coding agent')).toBe(true)
   expect(seen.prompt).toContain('<example>')
-  expect(seen.prompt).toContain('ninguno</example>')
+  expect(seen.prompt).toContain('none</example>')
   const bad = await askReplan(askerOf(() => 'no sé') , { mission: 'Migrar', plan, elapsedMs: 4 * MIN, history: '', id: 'a1' })
   expect(bad).toBeUndefined()
 })
 
 // --- Replan wiring: a separate Haiku call after an applied check. ---
+
+test('askReplan prompt: English markers kept as written, titles and criteria in the language rule, sample before the data', async () => {
+  const prompts: string[] = []
+  const $ = askerOf(ask => {
+    prompts.push(ask.prompt)
+    return 'none'
+  })
+  const plan = applyCount(fresh(), 1, 3 * MIN, 3 * MIN) as PlanState
+  forgetRequest()
+  try {
+    await askReplan($, { mission: 'Migrar', plan, elapsedMs: 4 * MIN, history: '', id: 'a1' })
+    const plain = prompts[0] ?? ''
+    expect(plain).toContain('N. <title of up to 6 words> — M min — done when: <criterion visible in tool calls>, numbered from 3')
+    expect(plain).toContain('stay exactly as written')
+    expect(plain).toContain('titles and criteria are in English')
+    expect(plain.endsWith('Write every title and every criterion in English; keep the numbers, "min", "done when:" and none exactly as written.')).toBe(true)
+    expect(plain).not.toMatch(/listo cuando|ninguno|Reescribe|<mision>/)
+    rememberRequest('Migra los servicios al nuevo esquema')
+    await askReplan($, { mission: 'Migrar', plan, elapsedMs: 4 * MIN, history: '', id: 'a1' })
+    const sampled = prompts[1] ?? ''
+    expect(sampled.startsWith('<language_sample>')).toBe(true)
+    expect(sampled).toContain('titles and criteria are in the language of <language_sample>')
+    expect(sampled.indexOf('<language_sample>')).toBeLessThan(sampled.indexOf('<mission>'))
+  } finally {
+    forgetRequest()
+  }
+})
 
 test('overrun replay: a last step 15 min past its estimate with Haiku always saying no grows in code, never replans, the percent never drops', async ($, on) => {
   resetReplies()
@@ -251,7 +282,7 @@ test('overrun replay: a last step 15 min past its estimate with Haiku always say
   expect(checks).toBeLessThanOrEqual(8)
   // Replans follow advances only: a stalled step never replans.
   expect(kinds.filter(kind => kind === 'H').length).toBe(repliesBefore)
-  expect((await logSince($, before)).some(line => /plan check overdue terminado=no .*→ grown/.test(line))).toBe(true)
+  expect((await logSince($, before)).some(line => /plan check overdue done=no .*→ grown/.test(line))).toBe(true)
 })
 
 test('M1: an overdue check answered sí without new calls still grows the step, and so does one that throws', async ($, on) => {
@@ -263,14 +294,14 @@ test('M1: an overdue check answered sí without new calls still grows the step, 
   // No call at all: a sí cannot advance (G1), and the overdue step (2 min) grows instead.
   await run(clock, 3 * MIN)
   expect(kinds.join('')).toMatch(/^C/)
-  expect((await logSince($, before)).some(line => /plan check overdue terminado=sí .*→ grown/.test(line))).toBe(true)
+  expect((await logSince($, before)).some(line => /plan check overdue done=yes .*→ grown/.test(line))).toBe(true)
   expect((await logSince($, before)).some(line => /plan step 1 kept: no new calls/.test(line))).toBe(true)
   expect(await headerOf($)).toMatch(/^Leer el código \d+% · ~(\d+) min$/)
   // A thrown check on an overdue step grows it as well.
   const mid = await logOf($)
   checkReply.fails = true
   await run(clock, 6 * MIN)
-  expect((await logSince($, mid)).some(line => /plan check overdue terminado=\? .*→ grown/.test(line))).toBe(true)
+  expect((await logSince($, mid)).some(line => /plan check overdue done=\? .*→ grown/.test(line))).toBe(true)
 })
 
 test('M3: a sí whose evidence is ninguna, or shares no word with the calls, does not advance', async ($, on) => {
@@ -280,14 +311,14 @@ test('M3: a sí whose evidence is ninguna, or shares no word with the calls, doe
   const before = await logOf($)
   await $.tool.call(readCall('g1'))
   await settle()
-  checkReply.text = 'evidencia: ninguna\nterminado: sí'
+  checkReply.text = 'evidence: none\ndone: yes'
   await clock.advance(61_000)
   await settle()
   expect(await headerOf($)).toMatch(/^Leer el código /)
-  expect((await logSince($, before)).some(line => /terminado=sí .*→ kept.*evidence not in the calls/.test(line))).toBe(true)
+  expect((await logSince($, before)).some(line => /done=yes .*→ kept.*evidence not in the calls/.test(line))).toBe(true)
   await $.tool.call(readCall('g2'))
   await settle()
-  checkReply.text = 'evidencia: leeré, implementaré y probaré\nterminado: sí'
+  checkReply.text = 'evidence: I will plan, edit and verify\ndone: yes'
   await clock.advance(61_000)
   await settle()
   expect(await headerOf($)).toMatch(/^Leer el código /)
@@ -321,10 +352,10 @@ test('a step change replans from the plan the check produced: the next pending s
   await clock.advance(60_000)
   await settle()
   expect(kinds.join('')).toBe('CH')
-  const replan = prompts.find(prompt => prompt.includes('<historial>')) ?? ''
-  expect(replan).toContain('<paso_actual>2. Escribir el cambio')
-  expect(replan).toMatch(/<pasos_hechos>\n1\. Leer el código · previsto 2 min · real 1 min\n<\/pasos_hechos>/)
-  expect(replan).toMatch(/<pasos_pendientes>\n3\. Probarlo · reparto \S+ min\n4\. Documentar/)
+  const replan = prompts.find(prompt => prompt.includes('<history>')) ?? ''
+  expect(replan).toContain('<current_step>2. Escribir el cambio')
+  expect(replan).toMatch(/<done_steps>\n1\. Leer el código · planned 2 min · actual 1 min\n<\/done_steps>/)
+  expect(replan).toMatch(/<pending_steps>\n3\. Probarlo · split \S+ min\n4\. Documentar/)
   expect(await headerOf($)).toMatch(/^Escribir el cambio \d+% · /)
   // The next step shown is the replanned one.
   checkReply.text = YES

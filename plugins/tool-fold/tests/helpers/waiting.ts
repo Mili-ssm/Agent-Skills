@@ -10,13 +10,13 @@ export const notice = (taskId: string, status?: string) => ({
   origin: { kind: 'task-notification' },
 })
 
-// The "Agentes" pane as VS Code mounts it.
+// The "Agents" pane as VS Code mounts it.
 export const PANE = {
   plugin: 'tool-fold',
   component: 'Pane',
   requestId: 'agents',
   surface: 'vscode',
-  props: { title: 'Agentes', isFocused: false, bodyColumns: 60, placement: 'inline', scroll: { offset: 0, bodyRows: 12 }, view: {} },
+  props: { title: 'Agents', isFocused: false, bodyColumns: 60, placement: 'inline', scroll: { offset: 0, bodyRows: 12 }, view: {} },
 } as const
 
 export const SPAWN_FG = {
@@ -62,7 +62,7 @@ export const haiku = (on: Parameters<TestBody>[1], text: string, prompts: string
       return { value: { isAnswered: false, reason: 'empty-reply', usage: { input_tokens: 0, output_tokens: 0, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 } } }
     }
     prompts.push(prompt)
-    if (!reestimates && prompt.includes('<estimacion_anterior>')) {
+    if (!reestimates && prompt.includes('<previous_estimate>')) {
       return { value: { isAnswered: false, reason: 'empty-reply', usage: { input_tokens: 0, output_tokens: 0, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 } } }
     }
     return { value: { isAnswered: true, text, usage: { input_tokens: 0, output_tokens: 0, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 } } }
