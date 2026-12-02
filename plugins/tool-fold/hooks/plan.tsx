@@ -354,7 +354,8 @@ export async function askPlan($: EngineInterface, ask: { text: string; totalMs: 
     `The markers (the numbers, "min" and "done when:") stay exactly as written; titles and criteria are in ${name}.\n` +
     '<example>With the task "fix the pagination bug" and 6 min in total, the reply is:\n1. Locate the cause — 2 min — done when: the pagination code was read\n2. Fix and test — 3 min — done when: the file was edited and the tests passed\n3. Report the result — 1 min — done when: the final report is written</example>\n' +
     '<example>With the task "migrate the database" and 25 min in total, the reply is:\n1. Read the current schema — 3 min — done when: the schema files were read\n2. Plan the migration — 3 min — done when: the plan document was created\n3. Write the scripts — 8 min — done when: the migration scripts were created\n4. Test with real data — 9 min — done when: the migration command finished successfully\n5. Report — 2 min — done when: the final report is written</example>\n\n' +
-    `<task>${ask.text.slice(0, 1500)}</task>\n<total_duration>${fmtMin(ask.totalMs)}</total_duration>\n<similar_tasks>${runs}</similar_tasks>`
+    `<task>${ask.text.slice(0, 1500)}</task>\n<total_duration>${fmtMin(ask.totalMs)}</total_duration>\n<similar_tasks>${runs}</similar_tasks>\n` +
+    `The examples are in English only to show the format. Write every title and every criterion in ${name}; keep the numbers, "min" and "done when:" exactly as written.`
   const reply = await $.model.complete({ model: 'haiku', prompt, maxTokens: 400, timeoutMs: 15000 })
   const text = reply.isAnswered ? reply.text : undefined
   const steps = text === undefined ? undefined : parsePlan(text)
@@ -438,7 +439,8 @@ export async function askReplan(
     `<current_step>${plan.done + 1}. ${current?.title ?? ''} · planned ${fmtMin(plan.stepEstMs)} · running ${fmtMin(into)} · left ${fmtMin(Math.max(0, plan.stepEndAt - ask.elapsedMs))}</current_step>\n` +
     `<pending_steps>\n${pending.length === 0 ? 'none' : pending.join('\n')}\n</pending_steps>\n` +
     `<history>\n${ask.history}\n</history>\n` +
-    '\nReply only with the lines N. title — M min — done when: criterion, or the word none if the current step is the last one.'
+    '\nReply only with the lines N. title — M min — done when: criterion, or the word none if the current step is the last one.\n' +
+    `The examples are in English only to show the format. Write every title and every criterion in ${name}; keep the numbers, "min", "done when:" and none exactly as written.`
   const reply = await $.model.complete({ model: 'haiku', prompt, maxTokens: 400, timeoutMs: 15000 })
   const text = reply.isAnswered ? reply.text : undefined
   const steps = text === undefined ? undefined : parseReplan(text, plan.done + 2, max)

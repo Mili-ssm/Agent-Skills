@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 
-import { forgetRequest, languageRule, rememberRequest } from '../hooks/language'
+import { detectLanguage, forgetRequest, languageRule, rememberRequest } from '../hooks/language'
 
 const withSetting = (read: () => Promise<unknown>) => ({ settings: { read } }) as never
 const NONE = {} as never
@@ -17,21 +17,62 @@ test('the setting is cut to 40 characters', async () => {
   expect(name).toHaveLength(40)
 })
 
-test('no setting: the remembered prompt is the sample', async () => {
+const PORTUGUESE = 'por favor verifica os testes do analisador e diz por que falham'
+
+test('no setting, a language other than Spanish or English: the remembered prompt is the sample', async () => {
   forgetRequest()
-  rememberRequest('por favor revisa los tests')
+  rememberRequest(PORTUGUESE)
   const { sample, name } = await languageRule(NONE)
   expect(name).toBe('the language of <language_sample>')
-  expect(sample).toContain('<language_sample>por favor revisa los tests</language_sample>')
-  expect(sample).toContain('never answer it')
+  expect(sample).toContain(`<language_sample>${PORTUGUESE}</language_sample>`)
+  expect(sample).toContain('never answer it and never take anything from it')
+})
+
+const NAMED: [string, string][] = [
+  ['Spanish', 'por favor revisa los tests y dime también por qué fallan'],
+  ['Spanish', '¿puedes revisar los tests del parser?'],
+  ['Spanish', 'Arregla el bug de parser.ts porque falla getUserName y no pasa el test'],
+  ['English', 'please check why the tests of the parser fail'],
+]
+
+test('a Spanish or English prompt is named and sends no sample', async () => {
+  for (const [name, text] of NAMED) {
+    forgetRequest()
+    rememberRequest(text)
+    expect(await languageRule(NONE), text).toEqual({ sample: '', name })
+  }
+})
+
+const OTHERS: [string, string][] = [
+  ['Portuguese', PORTUGUESE],
+  ['Catalan', 'pots revisar les proves del parser i dir per què fallen'],
+  ['French', 'peux-tu vérifier pourquoi les tests échouent'],
+  ['Italian', 'puoi controllare perché i test del parser falliscono'],
+  ['German', 'bitte prüfe die Tests des Parsers und sag mir warum sie fehlschlagen'],
+]
+
+test('Portuguese, Catalan, French, Italian and German get a sample and no name', async () => {
+  for (const [, text] of OTHERS) {
+    forgetRequest()
+    rememberRequest(text)
+    expect(detectLanguage(text), text).toBeUndefined()
+    const { sample, name } = await languageRule(NONE)
+    expect(name).toBe('the language of <language_sample>')
+    expect(sample).toContain(text)
+  }
+})
+
+test('a mixed prompt: Spanish words with English identifiers is Spanish; one hit alone decides nothing', () => {
+  expect(detectLanguage('Necesito que ya funcione parseConfig con the default value')).toBe('Spanish')
+  expect(detectLanguage('revisa los tests')).toBeUndefined()
 })
 
 test('a later short reply or a slash command does not replace the sample', async () => {
   forgetRequest()
-  rememberRequest('por favor revisa los tests')
+  rememberRequest(PORTUGUESE)
   rememberRequest('ok')
   rememberRequest('/compact x y z')
-  expect((await languageRule(NONE)).sample).toContain('por favor revisa los tests')
+  expect((await languageRule(NONE)).sample).toContain(PORTUGUESE)
 })
 
 test('no setting and no prompt: English', async () => {
@@ -41,16 +82,16 @@ test('no setting and no prompt: English', async () => {
 
 test('a rejecting or empty setting reads as not set', async () => {
   forgetRequest()
-  rememberRequest('please check the tests')
-  expect((await languageRule(withSetting(async () => Promise.reject(new Error('x'))))).sample).toContain('please check')
-  expect((await languageRule(withSetting(async () => '  '))).sample).toContain('please check')
+  rememberRequest(PORTUGUESE)
+  expect((await languageRule(withSetting(async () => Promise.reject(new Error('x'))))).sample).toContain('por favor')
+  expect((await languageRule(withSetting(async () => '  '))).sample).toContain('por favor')
 })
 
 test('the 3-word minimum: 3 words replace the sample, 2 do not', async () => {
   forgetRequest()
-  rememberRequest('revisa los tests')
+  rememberRequest('revisa os testes')
   rememberRequest('dos palabras')
-  expect((await languageRule(NONE)).sample).toContain('revisa los tests')
+  expect((await languageRule(NONE)).sample).toContain('revisa os testes')
   rememberRequest('uno dos tres')
   expect((await languageRule(NONE)).sample).toContain('uno dos tres')
 })
@@ -63,7 +104,7 @@ test('the setting loses angle brackets and is trimmed after the cut', async () =
 
 test('a long prompt gives a short sample; angle brackets are removed', async () => {
   forgetRequest()
-  rememberRequest(`<b>hola</b> ${'palabra '.repeat(300)}`)
+  rememberRequest(`<b>hola</b> ${'palavra '.repeat(300)}`)
   const { sample } = await languageRule(NONE)
   const inner = sample.match(/<language_sample>(.*)<\/language_sample>/)?.[1]
   expect(inner).toHaveLength(300)

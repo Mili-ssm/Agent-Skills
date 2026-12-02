@@ -231,6 +231,7 @@ test('askReplan prompt: English markers kept as written, titles and criteria in 
     expect(plain).toContain('N. <title of up to 6 words> — M min — done when: <criterion visible in tool calls>, numbered from 3')
     expect(plain).toContain('stay exactly as written')
     expect(plain).toContain('titles and criteria are in English')
+    expect(plain.endsWith('Write every title and every criterion in English; keep the numbers, "min", "done when:" and none exactly as written.')).toBe(true)
     expect(plain).not.toMatch(/listo cuando|ninguno|Reescribe|<mision>/)
     rememberRequest('Migra los servicios al nuevo esquema')
     await askReplan($, { mission: 'Migrar', plan, elapsedMs: 4 * MIN, history: '', id: 'a1' })

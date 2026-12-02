@@ -8,7 +8,7 @@ declare const setTimeout: (handler: (value: unknown) => void, ms: number) => unk
 const flush = () => new Promise(resolve => setTimeout(resolve, 20))
 
 const USAGE = { input_tokens: 0, output_tokens: 0, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 }
-const SAMPLE = 'por favor revisa los tests del parser'
+const SAMPLE = 'por favor verifica os testes do analisador e diz por que falham'
 const SPAWN = { tool_use_id: 'tu1', prompt: 'Review the parser tests', description: 'Review tests', subagentType: 'Explore', provider: { plugin: 'engine', tier: 'core' }, parentModel: 'claude-opus-5-5', background: false, fork: false } as never
 
 /** The engine beneath the mod, with a Haiku that answers `text` to every call and records each prompt. */
@@ -76,11 +76,30 @@ test('every phrase prompt is English, puts the owner sample before the data and 
   }
   for (const prompt of [...phrases, ...labels]) {
     expect(prompt).not.toMatch(/español|Responde|llano/)
-    const end = labels.includes(prompt) ? 'Your whole reply is that one line, its text in the language of <language_sample>.' : 'Your whole reply is that phrase, in the language of <language_sample>.'
+    const end = labels.includes(prompt) ? 'Your whole reply is one line that starts with description: (exactly as written), its text in the language of <language_sample>.' : 'Your whole reply is that phrase, in the language of <language_sample>.'
     expect(prompt.endsWith(end)).toBe(true)
     // The sample comes first, so the instruction is what Haiku reads last.
     expect(prompt.startsWith(`<language_sample>${SAMPLE}</language_sample>`)).toBe(true)
   }
+})
+
+test('a Spanish prompt names the language: no sample reaches the phrase or label prompts', async ($, on) => {
+  forgetRequest()
+  const prompts: string[] = []
+  const clock = boot(on, prompts)
+  const text = 'por favor revisa los tests del parser y dime también por qué fallan'
+  await $.prompt.submit({ text, origin: { kind: 'composer' } } as never)
+  await $.turn.start({ text, turnId: 't1' })
+  await $.agent.spawn(SPAWN)
+  await $.tool.call({ tool: 'Bash', command: "cat > $S <<'EOF'\nbody\nEOF", run_in_background: true, tool_use_id: 'w1' } as never)
+  await $.turn.complete({ reason: 'answer', answer: '', durationMs: 1000, isAborted: false, turnId: 't1' } as never)
+  await flush()
+  await clock.advance(5000)
+  await flush()
+  const label = tagged(prompts, 'task').find(prompt => prompt.includes('description:')) ?? ''
+  expect(label.endsWith('Your whole reply is one line that starts with description: (exactly as written), its text in Spanish.')).toBe(true)
+  expect(prompts.some(prompt => prompt.includes('<language_sample>'))).toBe(false)
+  expect(tagged(prompts, 'brief').every(prompt => prompt.endsWith('in Spanish.'))).toBe(true)
 })
 
 test('a task notification does not replace the owner sample: the next prompt still holds the Spanish one', async ($, on) => {

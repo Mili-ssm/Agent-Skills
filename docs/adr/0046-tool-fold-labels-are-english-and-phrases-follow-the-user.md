@@ -37,3 +37,17 @@ Any kill criterion fires (then revert the named commit group):
 | A live phrase answers the owner's message, or 2 of 20 phrases are in the wrong language | The phrase prompts |
 | With 30 commands or more, `failed / (ok + failed)` in `/agents-debug` is above 20% | Fix or revert the phrase prompts |
 | 2 of the first 5 long agents log `plan failed:`, `plan check failed:` with a reply, or `evidence not in the calls` | The estimate and plan prompts |
+
+## Measurement 2026-12-02
+
+90 live Haiku calls (neutral directory):
+
+| Finding | Result |
+|---|---|
+| Language by sample | The brief and the tool summary copied the owner's message into the phrase almost every time (a brief saying "Review the parser tests" became "Reviews the parser tests and explains why they fail") |
+| Language by name | 0 of 18 copies; language correct both ways |
+| Plan titles, rule before the examples | English 3 of 3 whatever the owner's language |
+| Plan titles, rule repeated as the last line after the data | Correct 5 of 5 |
+| Label reply | Lost the `description:` marker once in 3 |
+
+Change: Decision 1 now names the language when the prompt is Spanish or English (local detection by function words, no text sent) and sends the sample only for other languages or when detection is unsure; the sample says its content is unrelated to the task; plan and replan prompts repeat the language rule as their last line; the label prompt asks for a reply starting with `description:`. The kill criterion on phrases that answer the owner stays.

@@ -154,7 +154,7 @@ async function guess($: EngineInterface, id: string, subject: string): Promise<v
   const { sample, name } = await languageRule($)
   const reply = await $.model.complete({
     model: 'haiku',
-    prompt: `${sample}<task>${subject.slice(0, 1500)}</task>\n\n${GUESS_HEAD}${LABEL_LINE}<example>\n${LABEL_EXAMPLE}</example>\nYour whole reply is that one line, its text in ${name}.`,
+    prompt: `${sample}<task>${subject.slice(0, 1500)}</task>\n\n${GUESS_HEAD}${LABEL_LINE}<example>\n${LABEL_EXAMPLE}</example>\nYour whole reply is one line that starts with description: (exactly as written), its text in ${name}.`,
     maxTokens: PHRASE_TOKENS,
     timeoutMs: 15000,
   })

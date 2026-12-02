@@ -377,6 +377,8 @@ test('askPlan prompt: English markers kept as written, titles and criteria in th
   expect(plain).not.toMatch(/listo cuando|Divide en|<tarea>|duracion_total/)
   // The examples say nothing about the language of the titles.
   expect(plain).not.toMatch(/<example>[^]*language[^]*<\/example>/)
+  // The rule comes again as the very last line, after the data.
+  expect(plain.endsWith('Write every title and every criterion in English; keep the numbers, "min" and "done when:" exactly as written.')).toBe(true)
   rememberRequest('Migra los servicios al nuevo esquema')
   await askPlan($, { text: 'Migrar', totalMs: 12 * MIN, id: 'a1', similar: [] })
   forgetRequest()
