@@ -1,6 +1,6 @@
 # Memory plugin: notes and memories reachable from every repository and subagent
 
-Status: accepted, stages 1 to 3, 5, 5b and 6 built · Date: 2026-11-17 · Decision: [ADR 0023](../../adr/0023-a-memory-plugin-makes-a-note-store-reachable-from-every-repository.md) · Plan: [2026-11-17-memory-plugin.md](../plans/2026-11-17-memory-plugin.md)
+Status: accepted, stages 1 to 3, 5, 5b and 6 built · Date: 2026-11-17 · Decision: [ADR 0023](../../adr/0023-a-memory-plugin-makes-a-note-store-reachable-from-every-repository.md); D1, D10 and D24 amended by [ADR 0047](../../adr/0047-memories-of-parent-folders-load-by-position.md) · Plan: [2026-11-17-memory-plugin.md](../plans/2026-11-17-memory-plugin.md)
 
 This file holds the intent, the design as first proposed, the evidence and the change impact; the plan holds the order of work and each stage's plan holds what was built and measured. Where the decisions table below differs from an earlier section, the table wins.
 
