@@ -1,6 +1,6 @@
 # Memory plugin refactor plan
 
-Status: in progress · session-end cost and the parked signal code (after the kill read, about 2026-12-01) remain; checkboxes lag the merged work, PRs #198–#217
+Status: in progress · session-end cost and the parked signal code (kill read passed 2026-12-02) remain; checkboxes lag the merged work, PRs #198–#217
 
 Date: 2026-11-23
 
@@ -27,4 +27,4 @@ Behavior-preserving refactor of `plugins/memory`, from steps 2 and 4 to 7 of the
 - [x] **Split the rest of `mem.py`** (5,924 lines) one feature per pull request, each module taking its own `cmd_*` handlers with its logic (review A5: handlers sit about 4,500 lines from their logic, so a split along the section banners would leave them behind): search, memory lifecycle, rename and unify, fetch, synthesis commands, hook commands; `mem.py` stays a facade and the parser. Record the split in ADR 0028. Also move `orphan_notes` and the due queries next to their callers. Check: pure modules import no `subprocess` or `os.environ`; a line ceiling on `mem.py`.
   - Done 2026-11-26: `mem.py` 10,502 → 1,403 lines (the parser, the dispatch and `_MOVED`); nine modules in `engine/commands/` plus `notes/search.py`, behavior and goldens unchanged ([ADR 0028](../../adr/0028-mem-commands-live-in-an-engine-commands-layer.md), [plan](done/2026-11-26-memory-mem-split.md)).
 - [ ] **Session-end cost**: measure `find_claude` in `hooks/session-end.sh` and cache or drop it if it costs more than a few milliseconds. Check: hook timing before and after (p50 and p95).
-- [ ] **Parked code**: remove or keep the signal command and `hooks/signal.sh` after the kill read (about 2026-12-01). Check: suite.
+- [ ] **Parked code**: remove or keep the signal command and `hooks/signal.sh` now that the kill read passed (2026-12-02). Check: suite.

@@ -1,21 +1,23 @@
 # Memory seamless, stage 3 remainder: sibling updates
 
-Status: waiting for its trigger (checked 2026-11-28: 0 of 20 unattached notes on covered topics, no contradicting pair reported) · Date: 2026-11-28 · Parent: [seamless plan](2026-11-17-memory-seamless.md), stage 3
+Status: demand check next (owner, 2026-12-02; not run); the tasks wait for its result · Date: 2026-11-28 · Parent: [seamless plan](2026-11-17-memory-seamless.md), stage 3
 
 **Goal:** when a note joins a synthesis part, its siblings in that part are kept in step: they gain a link to it, its evidence where it confirms them, and a contradiction pair where it disputes them, never a rewritten claim; one undo per step.
 
 **Why it waits.** The owner accepted a reduced stage 3 on 2026-11-27: the attachment path shipped (`mem synthesis integrate`, `mem-integrate`, since 0.22.0 also a `mem-auto` step) and sibling updates were deferred until notes need them. No source measures the error rate of sibling updates (seamless plan, A-MEM row), so the step is built only against real demand. The build history, rulings and limits of the shipped part are in the [stage 3 task plan](done/2026-11-26-memory-seamless-stage-3-integration.md).
 
-## Trigger (reopen when either holds)
+## Demand check (replaces the trigger, owner 2026-12-02)
 
-| Condition | How to check |
-|---|---|
-| 20 or more unattached notes on covered topics | `mem synthesis integrate --candidates` (count the `notes` of every entry) or `mem curate --notes` |
-| The owner meets two notes of one part that contradict each other with no pair in the queue | owner report |
+The old trigger, 20 unattached notes on covered topics, has not fired and is unlikely to: the automatic run attaches or sets aside each candidate. Since 2026-11-28 it ran 5 times on the owner's store and placed no note; on 2026-12-02 one candidate is left. The existing store already holds the evidence: 364 of 394 knowledge notes carry a `part_of`, 95 parts hold two or more notes, about 359 sibling pairs.
 
-Until then the automatic run keeps attaching notes, so the count can stay low; a re-check belongs to any session that touches `mem-integrate` or the backlog row.
+1. List the pairs from `part_of` (read-only).
+2. A small model labels each pair: confirms, extends, contradicts, nothing. Include seeded pairs with a known label as controls, because an earlier reference audit found 10 and 15 wrong in 100 with Haiku and 3 of 19 flagged with Sonnet (seamless plan).
+3. The main model verifies every "contradicts" and a sample of the other labels against the notes.
+4. Report to the owner. Build the tasks below if verified contradictions or missing confirmations are common enough to matter (the threshold is written here before the run); otherwise close the stage.
 
-## Tasks (outcomes; detail them when the trigger fires)
+Before any paid run: give the owner the estimated cost and a cap.
+
+## Tasks (outcomes; detail them if the demand check asks for them)
 
 - [ ] **`mem note link A B`** (old Task 3): a logged, undoable link between two notes; `mem-integrate` records both handles in its group. Check: link, undo and `mem check` tests; the group lists A and B.
 - [ ] **Note-handle sources and contradiction pairs** (old Task 4): a note handle may be the `source` of a confirm or dispute mark (resolved at write time and in `mem check`, since `notes` validators hold no store root); contradiction pairs are a frontmatter handle list like `distinct_from`, written through the logged note edit (pre-mortem amendments 4 and 5). Check: `mem check` passes on such notes; a dangling handle after a rename is reported.
