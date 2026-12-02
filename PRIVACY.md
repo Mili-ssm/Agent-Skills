@@ -28,7 +28,7 @@ No option turns its model calls off; uninstall the mod to stop them. Text goes t
 | Tool names and labels | The summary of a group of calls |
 | An agent's task, action history, messages and thinking | Mission line, progress, step plan and its checks |
 | A wait's subject; names and durations of similar past work | Labels and estimates |
-| A sample of your latest prompt: at most 300 characters, `<` and `>` removed, only when `language` is not set and your prompt is neither Spanish nor English (those two are detected on your machine and only named) | The language of each phrase, plan and label |
+| A sample of your latest prompt: at most 300 characters, `<` and `>` removed, only when `language` is not set and your prompt is not recognized as Spanish or English (recognition runs on your machine and only the name is sent; a short or unusual prompt in either language may not be recognized) | The language of each phrase, plan and label |
 
 When it applies, the sample goes with each phrase, plan and label call. It is kept in memory only, and forgotten on reload.
 

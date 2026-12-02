@@ -41,9 +41,10 @@ const countHits = (words: readonly string[], list: ReadonlySet<string>) => new S
 /** 'Spanish' or 'English' when the text clearly is, else undefined (any other language gets a sample). */
 export function detectLanguage(text: string): 'Spanish' | 'English' | undefined {
   const words = text.toLowerCase().match(/\p{L}+/gu) ?? []
-  const es = countHits(words, SPANISH)
+  // A Spanish mark counts as one hit: `año` in English code must not decide alone.
+  const es = countHits(words, SPANISH) + (/[¿¡ñ]/i.test(text) ? 1 : 0)
   const en = countHits(words, ENGLISH)
-  if (/[¿¡ñ]/.test(text) || (es >= 2 && es > en)) return 'Spanish'
+  if (es >= 2 && es > en) return 'Spanish'
   if (en >= 2 && en > es) return 'English'
   return undefined
 }

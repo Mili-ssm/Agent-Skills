@@ -148,7 +148,7 @@ Long agents show steps instead of a percent (`hooks/plan.tsx`, switched by `PLAN
 
 ### Haiku phrases for commands
 
-- **Language**: every phrase, plan and label Haiku writes follows your `language` setting; with none, the language of your latest prompt (Spanish and English are detected locally and only named; for any other language, a sample of at most 300 characters, `<` and `>` removed, goes as text never to be answered); with neither, English. Prompts of 1 or 2 words and slash commands do not change it.
+- **Language**: every phrase, plan and label Haiku writes follows your `language` setting; with none, the language of your latest recognized prompt (Spanish and English are recognized locally and only named; while neither has been recognized, a sample of at most 300 characters, `<` and `>` removed, goes as text never to be answered); with neither, English. Prompts of 1 or 2 words, slash commands and prompts that are not recognized do not change a language already recognized, so a third language after Spanish or English needs the `language` setting; a Spanish prompt that quotes a long English log reads as English until the next prompt.
 - After a reload the sample is forgotten until your next prompt (English meanwhile). A command's cached phrase keeps the language it was written in.
 - The mod's own labels (`Claude · working`, `finishing`, `over estimate`, `Agents`, ...) are English whatever the setting.
 - Words are matched only on natural-language text (a Bash call's description or Haiku's phrase for the command, cached by command text and retried once after ~5 s; if both fail the check is hinted directly, and other tools never hint).

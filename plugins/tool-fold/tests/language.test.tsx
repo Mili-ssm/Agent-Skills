@@ -127,3 +127,16 @@ test('an ambiguous prompt keeps the language already recognized', async () => {
   expect((await languageRule({} as never)).name).toBe('English')
   forgetRequest()
 })
+
+test('a Spanish letter inside English prose does not decide; a question mark plus a word does', () => {
+  expect(detectLanguage('Rename the variable año to year and update the tests')).not.toBe('Spanish')
+  expect(detectLanguage('¿revisa el parser y dime?')).toBe('Spanish')
+})
+
+test('a language detection cannot place after a Spanish prompt: Spanish stays', async () => {
+  forgetRequest()
+  rememberRequest('revisa los tests')
+  rememberRequest('peux-tu vérifier pourquoi les tests échouent')
+  expect((await languageRule({} as never)).name).toBe('Spanish')
+  forgetRequest()
+})
