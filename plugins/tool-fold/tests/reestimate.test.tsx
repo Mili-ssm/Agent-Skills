@@ -42,14 +42,14 @@ test('an unanswered reply (api error, no text) gives no minutes and no plan, as 
 
 test('a re-ask asks for the minutes that remain and the total is elapsed + remaining, capped', async () => {
   const again = { elapsedMs: 10 * MIN, previousMs: 8 * MIN, kind: 'overdue' as const }
-  expect(await askMinutes(fake('minutos: 5'), { text: 't', similar: [], again, id: 'x' })).toBe(15 * MIN)
+  expect(await askMinutes(fake('minutes: 5'), { text: 't', similar: [], again, id: 'x' })).toBe(15 * MIN)
   // Remaining 0 or prose: no answer, no clamp.
-  expect(await askMinutes(fake('minutos: 0'), { text: 't', similar: [], again })).toBeUndefined()
+  expect(await askMinutes(fake('minutes: 0'), { text: 't', similar: [], again })).toBeUndefined()
   expect(await askMinutes(fake('unos 5'), { text: 't', similar: [], again })).toBeUndefined()
   // The first ask stays the total.
-  expect(await askMinutes(fake('minutos: 5'), { text: 't', similar: [] })).toBe(5 * MIN)
+  expect(await askMinutes(fake('minutes: 5'), { text: 't', similar: [] })).toBe(5 * MIN)
   // The cap (24 h) applies to the total.
-  expect(await askMinutes(fake('minutos: 1435'), { text: 't', similar: [], again })).toBe(24 * 60 * MIN)
+  expect(await askMinutes(fake('minutes: 1435'), { text: 't', similar: [], again })).toBe(24 * 60 * MIN)
   expect(reestimateLog.at(-1)).toContain('overdue old=8 min haiku-remaining=1435 min')
 })
 
@@ -57,12 +57,13 @@ test('the minutes line reads minutes: and minutos:', async () => {
   const again = { elapsedMs: 10 * MIN, previousMs: 8 * MIN, kind: 'overdue' as const }
   expect(await askMinutes(fake('minutes: 5'), { text: 't', similar: [], again })).toBe(15 * MIN)
   expect(await askMinutes(fake('Minutes: 3,5'), { text: 't', similar: [] })).toBe(210_000)
+  expect(await askMinutes(fake('minutos: 5'), { text: 't', similar: [], again })).toBe(15 * MIN)
   expect(await askMinutes(fake('minutes: soon'), { text: 't', similar: [] })).toBeUndefined()
 })
 
 test('three re-ask wordings: progress with a real percent, progress blind, overdue; a wait never gets a percent', async () => {
   const prompts: string[] = []
-  const $ = fake('minutos: 3', prompts)
+  const $ = fake('minutes: 3', prompts)
   const base = { text: 't', similar: [], progress: 'Tasks: 2/5' }
   await askMinutes($, { ...base, again: { elapsedMs: 6 * MIN, previousMs: 10 * MIN, kind: 'progress', percent: 40 } })
   await askMinutes($, { text: 'bash', similar: [], again: { elapsedMs: 6 * MIN, previousMs: 10 * MIN, kind: 'periodic' } })
@@ -102,7 +103,7 @@ test('first ask prompts are English and keep the reply markers exactly as writte
 
 test('<progress> is cut to its own 600 characters, apart from the 1500 of <task>', async () => {
   const prompts: string[] = []
-  await askMinutes(fake('minutos: 3', prompts), {
+  await askMinutes(fake('minutes: 3', prompts), {
     text: 'x'.repeat(2000),
     similar: [],
     progress: 'p'.repeat(900),
@@ -235,10 +236,10 @@ test('a stale answer is dropped: the first ask answering after a re-estimate doe
   const clock = engine(on, saved, async prompt => {
     if (!prompt.includes('<elapsed>')) {
       await gate
-      return 'minutos: 10'
+      return 'minutes: 10'
     }
     // 45 s + 1 min = 105 s: within 20% of 90 s, so the re-estimate is ignored (and still the latest ask).
-    return 'minutos: 1'
+    return 'minutes: 1'
   })
   await $.agent.spawn(SPAWN)
   await clock.advance(46_000)
@@ -255,7 +256,7 @@ test('an agent whose estimate is stated is re-asked only once overdue', async ($
   const prompts: string[] = []
   const clock = engine(on, {}, prompt => {
     prompts.push(prompt)
-    return 'minutos: 2'
+    return 'minutes: 2'
   })
   await $.agent.spawn({ ...(SPAWN as object), description: 'Wait 2 minutes for the build' } as never)
   await clock.advance(119_000)
@@ -268,5 +269,5 @@ test('an agent whose estimate is stated is re-asked only once overdue', async ($
 
 test('a re-ask reply that keeps writing after the minutes line still counts (first line only)', async () => {
   const again = { elapsedMs: 10 * MIN, previousMs: 5 * MIN, kind: 'overdue' as const }
-  expect(await askMinutes(fake('minutos: 60\n(minutos restantes, número entero)'), { text: 't', similar: [], again, id: 'x' })).toBe(70 * MIN)
+  expect(await askMinutes(fake('minutes: 60\n(minutos restantes, número entero)'), { text: 't', similar: [], again, id: 'x' })).toBe(70 * MIN)
 })

@@ -56,7 +56,7 @@ function replayEngine(on: Parameters<TestBody>[1], answer: (prompt: string) => s
     const text = prompt.includes('<total_duration>')
       ? FIVE
       : prompt.includes('<similar_tasks>')
-        ? 'minutos: 155'
+        ? 'minutes: 155'
         : prompt.includes('<next_step>')
           ? answer(prompt)
           : '?'
@@ -225,19 +225,22 @@ test('askReplan prompt: English markers kept as written, titles and criteria in 
   })
   const plan = applyCount(fresh(), 1, 3 * MIN, 3 * MIN) as PlanState
   forgetRequest()
-  await askReplan($, { mission: 'Migrar', plan, elapsedMs: 4 * MIN, history: '', id: 'a1' })
-  const plain = prompts[0] ?? ''
-  expect(plain).toContain('N. <title of up to 6 words> — M min — done when: <criterion visible in tool calls>, numbered from 3')
-  expect(plain).toContain('stay exactly as written')
-  expect(plain).toContain('titles and criteria are in English')
-  expect(plain).not.toMatch(/listo cuando|ninguno|Reescribe|<mision>/)
-  rememberRequest('Migra los servicios al nuevo esquema')
-  await askReplan($, { mission: 'Migrar', plan, elapsedMs: 4 * MIN, history: '', id: 'a1' })
-  forgetRequest()
-  const sampled = prompts[1] ?? ''
-  expect(sampled.startsWith('<language_sample>')).toBe(true)
-  expect(sampled).toContain('titles and criteria are in the language of <language_sample>')
-  expect(sampled.indexOf('<language_sample>')).toBeLessThan(sampled.indexOf('<mission>'))
+  try {
+    await askReplan($, { mission: 'Migrar', plan, elapsedMs: 4 * MIN, history: '', id: 'a1' })
+    const plain = prompts[0] ?? ''
+    expect(plain).toContain('N. <title of up to 6 words> — M min — done when: <criterion visible in tool calls>, numbered from 3')
+    expect(plain).toContain('stay exactly as written')
+    expect(plain).toContain('titles and criteria are in English')
+    expect(plain).not.toMatch(/listo cuando|ninguno|Reescribe|<mision>/)
+    rememberRequest('Migra los servicios al nuevo esquema')
+    await askReplan($, { mission: 'Migrar', plan, elapsedMs: 4 * MIN, history: '', id: 'a1' })
+    const sampled = prompts[1] ?? ''
+    expect(sampled.startsWith('<language_sample>')).toBe(true)
+    expect(sampled).toContain('titles and criteria are in the language of <language_sample>')
+    expect(sampled.indexOf('<language_sample>')).toBeLessThan(sampled.indexOf('<mission>'))
+  } finally {
+    forgetRequest()
+  }
 })
 
 test('overrun replay: a last step 15 min past its estimate with Haiku always saying no grows in code, never replans, the percent never drops', async ($, on) => {
@@ -307,14 +310,14 @@ test('M3: a sí whose evidence is ninguna, or shares no word with the calls, doe
   const before = await logOf($)
   await $.tool.call(readCall('g1'))
   await settle()
-  checkReply.text = 'evidencia: ninguna\nterminado: sí'
+  checkReply.text = 'evidence: none\ndone: yes'
   await clock.advance(61_000)
   await settle()
   expect(await headerOf($)).toMatch(/^Leer el código /)
   expect((await logSince($, before)).some(line => /terminado=sí .*→ kept.*evidence not in the calls/.test(line))).toBe(true)
   await $.tool.call(readCall('g2'))
   await settle()
-  checkReply.text = 'evidencia: leeré, implementaré y probaré\nterminado: sí'
+  checkReply.text = 'evidence: I will plan, edit and verify\ndone: yes'
   await clock.advance(61_000)
   await settle()
   expect(await headerOf($)).toMatch(/^Leer el código /)

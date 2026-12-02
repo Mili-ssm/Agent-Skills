@@ -316,7 +316,7 @@ test('callPointsAhead matches a later step by its criterion words too', () => {
   expect(callPointsAhead(plan, 'Lee los archivos del módulo')).toBe(false)
 })
 
-test('askDone: evidence-first prompt without the previous step or the calendar, said only when given, 120 tokens', async () => {
+test('askDone: evidence-first prompt without minutes or elapsed time, said only when given, 120 tokens', async () => {
   let seen: { prompt: string; maxTokens: number; timeoutMs?: number } = { prompt: '', maxTokens: 0 }
   const $ = askerOf(ask => {
     seen = ask as typeof seen
@@ -328,9 +328,8 @@ test('askDone: evidence-first prompt without the previous step or the calendar, 
   expect(seen.maxTokens).toBe(120)
   expect(seen.timeoutMs).toBe(15000)
   expect(seen.prompt.startsWith('A coding agent')).toBe(true)
-  expect(seen.prompt).not.toContain('<previous_step>')
-  expect(seen.prompt).not.toContain('calendar')
-  expect(seen.prompt).not.toMatch(/missing:|step: N/)
+  // No minutes or elapsed time reach the judge (they anchored it in v2): the 3 min elapsed and the steps' estimates stay out.
+  expect(seen.prompt).not.toMatch(/\d+ min|elapsed|planned/)
   expect(seen.prompt).not.toContain('<agent_says>\n')
   expect(seen.prompt).toContain('<current_step>1. Leer el código · done when: se leyeron los archivos</current_step>')
   expect(seen.prompt).toContain('<next_step>2. Escribir el cambio · done when: se editó el módulo</next_step>')

@@ -551,7 +551,7 @@ test('Haiku gets the brief and the similar runs in one call and its minutes are 
     ],
   }
   const prompts: string[] = []
-  const clock = memoryEngine(on, saved, prompts, 'minutos: 1')
+  const clock = memoryEngine(on, saved, prompts, 'minutes: 1')
 
   await $.agent.spawn({ ...SPAWN, background: true })
   await new Promise(resolve => setTimeout(resolve, 20))
@@ -573,7 +573,7 @@ test('Haiku gets the brief and the similar runs in one call and its minutes are 
 
 test('an agent at 50% of its estimate asks Haiku for the minutes that remain; the answer is damped and blended', async ($, on) => {
   const prompts: string[] = []
-  const clock = memoryEngine(on, {}, prompts, 'minutos: 1')
+  const clock = memoryEngine(on, {}, prompts, 'minutes: 1')
   await $.agent.spawn({ ...SPAWN, background: true })
   await new Promise(resolve => setTimeout(resolve, 20))
   expect(prompts.filter(prompt => prompt.includes('<similar_tasks>'))).toHaveLength(1)

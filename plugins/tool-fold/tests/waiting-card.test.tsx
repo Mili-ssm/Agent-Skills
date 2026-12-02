@@ -245,7 +245,7 @@ const RAW = { tool: 'Bash', command: "cat > $S <<'EOF'\nbody\nEOF", run_in_backg
 test('with a description Haiku writes no label; a guessed estimate draws the line and time left', async ($, on) => {
   const clock = engine(on)
   const prompts: string[] = []
-  haiku(on, 'minutos: 4', prompts)
+  haiku(on, 'minutes: 4', prompts)
   await $.turn.start({ text: '', turnId: 't1' })
   await $.tool.call(BENCH)
   await $.turn.complete(done)
@@ -267,7 +267,7 @@ test(`without a description Haiku names the wait (${marker}: marker) and, in its
   const clock = engine(on)
   on('model.complete', (_, e) => {
     const prompt = String((e as { prompt?: string }).prompt)
-    const text = prompt.includes('<similar_tasks>') ? 'minutos: 10' : `${marker}: ${phrase}`
+    const text = prompt.includes('<similar_tasks>') ? 'minutes: 10' : `${marker}: ${phrase}`
     return { value: { isAnswered: true, text, usage: { input_tokens: 0, output_tokens: 0, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 } } }
   })
   await $.turn.start({ text: 'go', turnId: 't1' })
@@ -286,7 +286,7 @@ test('a long thinking reply still names the wait from its whole descripcion line
   on('model.complete', (_, e) => {
     const prompt = String((e as { prompt?: string }).prompt)
     // output_tokens counts the thinking and reached the real cap, but the descripcion line ended before the cut.
-    const text = prompt.includes('<similar_tasks>') ? 'minutos: 10' : `descripcion: Escribe el script de prueba\n${'El script prepara los datos y '.repeat(12)}y`
+    const text = prompt.includes('<similar_tasks>') ? 'minutes: 10' : `description: Escribe el script de prueba\n${'El script prepara los datos y '.repeat(12)}y`
     return { value: { isAnswered: true, text, usage: { input_tokens: 0, output_tokens: 80 + 2048, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 } } }
   })
   await $.turn.start({ text: 'go', turnId: 't1' })
@@ -312,7 +312,7 @@ test('a recorded median wins over the guess', async ($, on) => {
 
 test('past the estimate the card says so', async ($, on) => {
   const clock = engine(on)
-  haiku(on, 'minutos: 1', [], false)
+  haiku(on, 'minutes: 1', [], false)
   await $.turn.start({ text: 'go', turnId: 't1' })
   await $.tool.call(BENCH)
   await $.turn.complete(done)
@@ -324,7 +324,7 @@ test('past the estimate the card says so', async ($, on) => {
 
 test('within 15 s of the estimate the card is not overdue; past it is', async ($, on) => {
   const clock = engine(on)
-  haiku(on, 'minutos: 1', [], false)
+  haiku(on, 'minutes: 1', [], false)
   await $.turn.start({ text: 'go', turnId: 't1' })
   await $.tool.call(BENCH)
   await $.turn.complete(done)

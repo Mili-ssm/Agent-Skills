@@ -139,7 +139,7 @@ test('the main card while a turn runs: orange with no estimate, blue with backgr
   const saved: Record<string, unknown> = {}
   const clock = engine(on, saved)
   const prompts: string[] = []
-  haiku(on, 'minutos: 2', prompts)
+  haiku(on, 'minutes: 2', prompts)
   await $.turn.start({ text: 'Refactor the parser module', turnId: 't1' })
   expect(prompts).toHaveLength(0)
   await clock.advance(60_000)
@@ -185,7 +185,7 @@ const USAGE = (model: string, input: number) => ({ model, input_tokens: input, o
 
 test('the header time spans the whole request: across the turn and the wait', async ($, on) => {
   const clock = engine(on)
-  haiku(on, 'minutos: 10')
+  haiku(on, 'minutes: 10')
   await $.prompt.submit({ text: 'Run the benchmarks', wait: false, origin: { kind: 'composer' } } as never)
   await $.turn.start({ text: 'Run the benchmarks', turnId: 't1' })
   await clock.advance(60_000)
@@ -268,7 +268,7 @@ test('context icon by quarters and color by use; agent dots by family', () => {
 
 test('with background work the blue card replaces the working one in the same place', async ($, on) => {
   const clock = engine(on)
-  haiku(on, 'minutos: 2')
+  haiku(on, 'minutes: 2')
   await $.turn.start({ text: 'Run the benchmarks', turnId: 't1' })
   await $.tool.call(BENCH)
   await clock.advance(5000)
@@ -296,7 +296,7 @@ test('a turn shorter than 20 s is not remembered', async ($, on) => {
 
 test('the main card is listo once the main loop is idle, with no settle timer, after a command and a compaction fork', async ($, on) => {
   const clock = engine(on, {}, { backgroundTaskId: undefined })
-  haiku(on, 'minutos: 2')
+  haiku(on, 'minutes: 2')
   await $.prompt.submit({ text: 'como va esto?', wait: false, origin: { kind: 'composer' } } as never)
   await $.turn.start({ text: 'como va esto?', turnId: 't1' })
   await clock.advance(10_000)

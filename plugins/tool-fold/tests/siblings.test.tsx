@@ -52,7 +52,7 @@ const flush = async () => {
 type Holds = { plan?: Gate; secondEstimate?: Gate }
 
 /** Haiku answers the estimate with 10 min (a plan is then asked) and each plan ask with the next of `plans` (a non-string fails the call); `holds.plan` keeps the plan answers pending until the test opens its gate, `holds.secondEstimate` the second run's estimate. */
-function engine(on: Parameters<TestBody>[1], plans: unknown[], minutes: string[] = ['minutos: 10'], holds: Holds = {}) {
+function engine(on: Parameters<TestBody>[1], plans: unknown[], minutes: string[] = ['minutes: 10'], holds: Holds = {}) {
   let spawned = 0
   const counts = { estimates: 0 }
   const asks: string[] = []
@@ -105,7 +105,7 @@ async function titles($: Parameters<TestBody>[0]): Promise<string[]> {
 }
 
 test('a sibling spawned 10 s later reuses the plan, rescaled to its own estimate', async ($, on) => {
-  const { clock, asks } = engine(on, [PLAN_A, PLAN_B], ['minutos: 10', 'minutos: 20'])
+  const { clock, asks } = engine(on, [PLAN_A, PLAN_B], ['minutes: 10', 'minutes: 20'])
   const heads = await pair($, clock, 10_000)
   expect(asks).toHaveLength(1)
   // Same steps, the second run's own 20 min instead of the sibling's 10.
@@ -115,7 +115,7 @@ test('a sibling spawned 10 s later reuses the plan, rescaled to its own estimate
 
 test('the sibling plan is shared while the first ask is still in flight, not only once answered', async ($, on) => {
   const plan = gate()
-  const { asks, counts } = engine(on, [PLAN_A, PLAN_B], ['minutos: 10'], { plan })
+  const { asks, counts } = engine(on, [PLAN_A, PLAN_B], ['minutes: 10'], { plan })
   await $.agent.spawn(spawn(1, 'Explore', BRIEF))
   await $.agent.spawn(spawn(2, 'Explore', BRIEF))
   // Both estimates are in and the first ask is pending: the second run must find it, not ask.
@@ -130,7 +130,7 @@ test('the sibling plan is shared while the first ask is still in flight, not onl
 
 test('a sibling spawned in the window asks for its own plan once the first plan is past the prune horizon', { timeoutMs: 30_000 }, async ($, on) => {
   const secondEstimate = gate()
-  const { clock, asks, counts } = engine(on, [PLAN_A, PLAN_B], ['minutos: 10'], { secondEstimate })
+  const { clock, asks, counts } = engine(on, [PLAN_A, PLAN_B], ['minutes: 10'], { secondEstimate })
   await $.agent.spawn(spawn(1, 'Explore', BRIEF))
   await until(async () => (await titles($)).length === 1)
   await clock.advance(10_000)
@@ -146,8 +146,8 @@ test('a sibling spawned in the window asks for its own plan once the first plan 
 
 // Estimates of the two runs, their gap and whether the second reuses the first plan (ratio limit 2).
 const RATIOS: [string, string, string, boolean][] = [
-  ['1.5x', 'minutos: 10', 'minutos: 15', true],
-  ['~10x', 'minutos: 6', 'minutos: 59', false],
+  ['1.5x', 'minutes: 10', 'minutes: 15', true],
+  ['~10x', 'minutes: 6', 'minutes: 59', false],
 ]
 for (const [name, first, second, reuses] of RATIOS) {
   test(`a sibling estimate ${name} the first ${reuses ? 'reuses' : 'does not reuse'} its plan`, async ($, on) => {

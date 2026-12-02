@@ -91,9 +91,12 @@ test('a call that reads like a later step hints a check; the 5 min ceiling still
 
 test('a German title sharing no term with a call leaves the plan unhinted; the 5 min check still runs', () => {
   const plan = newPlan([{ title: 'Das Schema lesen', minutes: 30 }, { title: 'Migrationsskripte schreiben', minutes: 10 }, { title: 'Bericht erstellen', minutes: 2 }], 42 * 60_000, 0, 0)
+  // The hook sets hintAt only when a call points ahead; a call sharing a title word does hint, so the check below can fail.
+  const hinted = (text: string) => (callPointsAhead(plan, text) ? { ...plan, hintAt: 2 * 60_000 } : plan)
+  expect(callPointsAhead(plan, 'Migrationsskripte für users schreiben')).toBe(true)
+  expect(nextPlanCheck(hinted('Migrationsskripte für users schreiben'), 2 * 60_000, 2 * 60_000)).toMatchObject({ kind: 'event' })
   expect(callPointsAhead(plan, 'Writes the migration scripts for users')).toBe(false)
-  expect(plan.hintAt).toBeUndefined()
-  expect(nextPlanCheck(plan, 2 * 60_000, 2 * 60_000)).toBeUndefined()
+  expect(nextPlanCheck(hinted('Writes the migration scripts for users'), 2 * 60_000, 2 * 60_000)).toBeUndefined()
   expect(nextPlanCheck(plan, 5 * 60_000, 5 * 60_000)).toMatchObject({ kind: 'ceiling' })
 })
 

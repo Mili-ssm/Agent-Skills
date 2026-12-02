@@ -38,8 +38,12 @@ test('similar past runs give the estimate and the ⟲ icon; unrelated ones are i
   expect(await ui.find({ type: 'Text', text: /≈50%/ })).toBeDefined()
   expect(await ui.find({ type: 'Text', text: /^⟲$/ })).toBeDefined()
   expect((await ui.find({ type: 'Text', text: /^⟲$/ }))?.props.dimColor).toBe(true)
-  // Similar runs found: the only Haiku call is the minutes ask that lists them (no separate pick call).
-  expect(prompts.every(prompt => prompt.includes('<similar_tasks>'))).toBe(true)
+  // The first Haiku call is the minutes ask that lists the similar runs (no separate pick call); the second is the 50% re-ask.
+  expect(prompts).toHaveLength(2)
+  expect(prompts[0]).toContain('<similar_tasks>')
+  expect(prompts[0]).toContain('1. Run the cargo bench release — 3 min')
+  expect(prompts[0]).not.toContain('Compile the viewer')
+  expect(prompts[1]).toContain('Estimate how many minutes REMAIN')
   await ui.unmount()
 })
 
@@ -56,12 +60,13 @@ test('Haiku gets the text and the similar runs (top five, most similar first) in
     ],
   })
   const prompts: string[] = []
-  haiku(on, 'minutos: 2', prompts)
+  haiku(on, 'minutes: 2', prompts)
   await $.turn.start({ text: '', turnId: 't1' })
   await $.tool.call(BENCH)
   await $.turn.complete(done)
   // Just before the 50% re-ask of Haiku's 2 minutes.
   await clock.advance(59_000)
+  console.log(JSON.stringify(prompts.map(p => p.slice(0, 300))))
   expect(prompts).toHaveLength(1)
   expect(prompts[0]).toContain('Run the bench')
   expect(prompts[0]).toContain('cargo bench --release')
@@ -79,7 +84,7 @@ test('Haiku gets the text and the similar runs (top five, most similar first) in
 test('with a stated duration Haiku sees it and its answer shows ✦; without similar runs the prompt says none', async ($, on) => {
   const clock = engine(on)
   const prompts: string[] = []
-  haiku(on, 'minutos: 6', prompts)
+  haiku(on, 'minutes: 6', prompts)
   await $.turn.start({ text: '', turnId: 't1' })
   await $.tool.call({ tool: 'Bash', command: 'sleep 300', description: 'Wait for the deploy', run_in_background: true } as never)
   await $.turn.complete(done)
@@ -94,7 +99,7 @@ test('with a stated duration Haiku sees it and its answer shows ✦; without sim
 test('past the estimate Haiku is asked again for the minutes that remain, throttled to 30 s; the total is elapsed + remaining', async ($, on) => {
   const clock = engine(on)
   const prompts: string[] = []
-  let answer = 'minutos: 1'
+  let answer = 'minutes: 1'
   on('model.complete', (_, e) => {
     const prompt = String((e as { prompt?: string }).prompt)
     // The cycle's own phrase calls (what Claude does now, the conclusion) are not the estimate calls these tests count.
@@ -127,7 +132,7 @@ test('past the estimate Haiku is asked again for the minutes that remain, thrott
   await clock.advance(60_000)
   expect(reasks()).toHaveLength(1)
   // Overdue again: asked again, at most every 30 s.
-  answer = 'minutos: 10'
+  answer = 'minutes: 10'
   await clock.advance(40_000)
   expect(reasks()).toHaveLength(2)
   const { text } = await $.command.run({ command: 'agents-debug' } as never)
@@ -148,7 +153,7 @@ test('waiting card: icon, datum and line share the blue hex; two owned processes
       return { value: { isAnswered: false, reason: 'empty-reply', usage: { input_tokens: 0, output_tokens: 0, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 } } }
     }
     prompts.push(prompt)
-    return { value: { isAnswered: true, text: prompt.includes('sleep 600') ? 'minutos: 10' : 'minutos: 1', usage: { input_tokens: 0, output_tokens: 0, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 } } }
+    return { value: { isAnswered: true, text: prompt.includes('sleep 600') ? 'minutes: 10' : 'minutes: 1', usage: { input_tokens: 0, output_tokens: 0, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 } } }
   })
   await $.turn.start({ text: 'go', turnId: 't1' })
   await $.agent.spawn({ description: 'Run checks', prompt: 'p', subagentType: 'agent-skills:check-runner', background: false } as never)
@@ -175,7 +180,7 @@ test('waiting card: icon, datum and line share the blue hex; two owned processes
 
 test('a Haiku guess shows the ? icon', async ($, on) => {
   const clock = engine(on)
-  haiku(on, 'minutos: 4')
+  haiku(on, 'minutes: 4')
   await $.turn.start({ text: 'go', turnId: 't1' })
   await $.tool.call(BENCH)
   await $.turn.complete(done)
