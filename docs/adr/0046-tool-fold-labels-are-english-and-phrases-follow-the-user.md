@@ -40,14 +40,14 @@ Any kill criterion fires (then revert the named commit group):
 
 ## Measurement 2026-12-02
 
-90 live Haiku calls (neutral directory):
+Live Haiku calls through `claude -p`. The plan and label rows come from a first round in a directory whose path and locale may have pulled Spanish; the language rows from 90 calls in a neutral directory (locale C), with Spanish, English and German:
 
 | Finding | Result |
 |---|---|
 | Language by sample | The brief and the tool summary copied the owner's message into the phrase almost every time (a brief saying "Review the parser tests" became "Reviews the parser tests and explains why they fail") |
 | Language by name | 0 of 18 copies; language correct both ways |
-| Plan titles, rule before the examples | English 3 of 3 whatever the owner's language |
-| Plan titles, rule repeated as the last line after the data | Correct 5 of 5 |
+| Plan titles, rule before the examples | English 3 of 3 with a Spanish sample |
+| Plan titles, rule repeated as the last line after the data | Spanish 5 of 5; in the neutral round, correct in the three languages (9 of 9 per way) |
 | Label reply | Lost the `description:` marker once in 3 |
 
-Change: Decision 1 now names the language when the prompt is Spanish or English (local detection by function words, no text sent) and sends the sample only for other languages or when detection is unsure; the sample says its content is unrelated to the task; plan and replan prompts repeat the language rule as their last line; the label prompt asks for a reply starting with `description:`. The kill criterion on phrases that answer the owner stays.
+Change: Decision 1 now names the language when the prompt is Spanish or English (local detection by function words, no text sent) and sends the sample only for other languages or when detection is unsure; the sample says its content is unrelated to the task; plan and replan prompts repeat the language rule as their last line; the label prompt asks for a reply starting with `description:`. A prompt that detection cannot place keeps the language already recognized. The kill criterion on phrases that answer the owner stays.

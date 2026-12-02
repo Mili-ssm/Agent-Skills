@@ -64,7 +64,7 @@ test('Portuguese, Catalan, French, Italian and German get a sample and no name',
 
 test('a mixed prompt: Spanish words with English identifiers is Spanish; one hit alone decides nothing', () => {
   expect(detectLanguage('Necesito que ya funcione parseConfig con the default value')).toBe('Spanish')
-  expect(detectLanguage('revisa los tests')).toBeUndefined()
+  expect(detectLanguage('revisa parseConfig.ts')).toBeUndefined()
 })
 
 test('a later short reply or a slash command does not replace the sample', async () => {
@@ -110,4 +110,20 @@ test('a long prompt gives a short sample; angle brackets are removed', async () 
   expect(inner).toHaveLength(300)
   expect(sample).not.toContain('<b>')
   expect(sample).toContain('bhola/b')
+})
+
+test('short everyday Spanish prompts are recognized', () => {
+  for (const text of ['revisa los tests', 'sigue con la siguiente tarea', 'haz commit y push', 'es algo al margen pero me he dado cuenta que en github no tenemos releases', 'creo que ha pasado algo, ahora se me separa el panel']) {
+    expect(detectLanguage(text), text).toBe('Spanish')
+  }
+})
+
+test('an ambiguous prompt keeps the language already recognized', async () => {
+  forgetRequest()
+  rememberRequest('sigue con la siguiente tarea')
+  rememberRequest('gogo tests build 3')
+  expect((await languageRule({} as never)).name).toBe('Spanish')
+  rememberRequest('please check why the build fails and tell me')
+  expect((await languageRule({} as never)).name).toBe('English')
+  forgetRequest()
 })

@@ -13,6 +13,8 @@ let request = ''
 export function rememberRequest(text: string): void {
   const t = text.trim()
   if (t.startsWith('/') || t.split(/\s+/).length < MIN_WORDS) return
+  // An ambiguous prompt keeps the language already recognized: sessions rarely change language, a wrong sample leaks.
+  if (detectLanguage(t) === undefined && detectLanguage(request) !== undefined) return
   request = t
 }
 
@@ -31,7 +33,7 @@ async function languageSetting($: EngineInterface): Promise<string> {
 }
 
 // Function words that Portuguese, Catalan, Italian, French and German do not share with the language (measured on short prompts).
-const SPANISH = new Set(['los', 'las', 'pero', 'muy', 'cómo', 'qué', 'también', 'quiero', 'puedes', 'hay', 'ahora', 'esto', 'y', 'necesito', 'gracias', 'tengo', 'estoy', 'hacer', 'ejecuta', 'arregla', 'mejor', 'ya'])
+const SPANISH = new Set(['los', 'las', 'pero', 'muy', 'cómo', 'qué', 'también', 'quiero', 'puedes', 'hay', 'ahora', 'esto', 'y', 'necesito', 'gracias', 'tengo', 'estoy', 'hacer', 'ejecuta', 'arregla', 'mejor', 'ya', 'haz', 'revisa', 'sigue', 'siguiente', 'luego', 'después', 'eso', 'donde', 'dónde', 'cuando', 'cuándo', 'creo', 'dime', 'tienes', 'tenemos', 'hemos', 'debería', 'cuenta', 'otra', 'otro', 'sin', 'hasta', 'entonces', 'quita', 'ningún', 'ninguna', 'nuestro', 'nuestra'])
 const ENGLISH = new Set(['the', 'and', 'of', 'is', 'this', 'that', 'with', 'please', 'why', 'you', 'what', 'can', 'are', 'for', 'not', 'how', 'fix', 'my'])
 
 const countHits = (words: readonly string[], list: ReadonlySet<string>) => new Set(words.filter(w => list.has(w))).size
