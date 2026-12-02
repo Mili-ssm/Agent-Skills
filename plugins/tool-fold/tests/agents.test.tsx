@@ -239,7 +239,7 @@ test('an agent without a task list gets a Haiku estimate in the pane', async ($,
   let estimates = 0
   on('model.complete', (_, e) => {
     // Only the progress estimates count here (they carry the estimate's rules), not the mission line.
-    estimates += String(e.system ?? '').includes('Estimas cuánto lleva hecho') ? 1 : 0
+    estimates += String(e.system ?? '').includes('You estimate how far a coding agent has got') ? 1 : 0
     return { value: { isAnswered: true, text: '40', usage: { input_tokens: 1, output_tokens: 1, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 } } }
   })
   const clock = mock.clock(on)
@@ -383,13 +383,13 @@ test('the estimate reads the mission, elapsed time and each call with its durati
     },
     600_000,
   )
-  expect(text).toContain('Referencia: agentes de este tipo suelen tardar ~8m 00s (mediana de 6)')
-  expect(text).toContain('Misión: Medir conversión de V5 frente a V7')
-  expect(text).toContain('Tiempo transcurrido: 10m 00s')
+  expect(text).toContain('Reference: agents of this type usually take ~8m 00s (median of 6)')
+  expect(text).toContain('Mission: Medir conversión de V5 frente a V7')
+  expect(text).toContain('Elapsed time: 10m 00s')
   expect(text).toContain('- 1m 35s ✓ Compila el workspace en release')
   expect(text).toContain('- 7m 00s ✓ Convierte la muestra a V7')
-  expect(text).toContain('- lleva 10s: Mide la lectura de V7')
-  expect(text).toContain('Tu estimación anterior: 40%')
+  expect(text).toContain('- running for 10s: Mide la lectura de V7')
+  expect(text).toContain('Your previous estimate: 40%')
 })
 
 test('a mission with no measurable end (a watcher) shows no percentage', async ($, on) => {
@@ -400,7 +400,7 @@ test('a mission with no measurable end (a watcher) shows no percentage', async (
   on('model.complete', (_, e) => ({
     value: {
       isAnswered: true,
-      text: String(e.system ?? '').includes('Estimas cuánto lleva hecho') ? '?' : 'Vigila el PR 42',
+      text: String(e.system ?? '').includes('You estimate how far a coding agent has got') ? '?' : 'Vigila el PR 42',
       usage: { input_tokens: 1, output_tokens: 1, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 },
     },
   }))
@@ -505,7 +505,7 @@ function memoryEngine(on: Parameters<TestBody>[1], saved: Record<string, unknown
   on('model.complete', (_, e) => {
     const prompt = String((e as { prompt?: string }).prompt)
     prompts.push(prompt)
-    const text = prompt.includes('<tareas_parecidas>') ? pick : '?'
+    const text = prompt.includes('<similar_tasks>') ? pick : '?'
     return { value: { isAnswered: true, text, usage: { input_tokens: 0, output_tokens: 0, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 } } }
   })
   return mock.clock(on)
@@ -538,7 +538,7 @@ test('a finished agent is remembered apart from waits and gives a similar one it
   expect((await late.find({ type: 'Text', text: /%/ }))?.text).toBe('≈99% · más de lo previsto')
   await late.unmount()
   // Haiku saw the brief and the similar run together (it gave no minutes: the median stands).
-  const asked = prompts.filter(prompt => prompt.includes('<tareas_parecidas>') && !prompt.includes('<ya_transcurrido>') && prompt.includes('Find session creation code'))
+  const asked = prompts.filter(prompt => prompt.includes('<similar_tasks>') && !prompt.includes('<elapsed>') && prompt.includes('Find session creation code'))
   expect(asked).toHaveLength(1)
   expect(asked[0]).toContain('1. Explore: Find session creation — 1.5 min')
 })
@@ -557,7 +557,7 @@ test('Haiku gets the brief and the similar runs in one call and its minutes are 
   await new Promise(resolve => setTimeout(resolve, 20))
   // Just before the 50% re-ask.
   await clock.advance(29_000)
-  const asks = prompts.filter(prompt => prompt.includes('<tareas_parecidas>'))
+  const asks = prompts.filter(prompt => prompt.includes('<similar_tasks>'))
   expect(asks).toHaveLength(1)
   expect(asks[0]).toContain('Find where sessions are created')
   expect(asks[0]).toContain('1. Explore: Find session creation paths — 10 min')
@@ -576,15 +576,15 @@ test('an agent at 50% of its estimate asks Haiku for the minutes that remain; th
   const clock = memoryEngine(on, {}, prompts, 'minutos: 1')
   await $.agent.spawn({ ...SPAWN, background: true })
   await new Promise(resolve => setTimeout(resolve, 20))
-  expect(prompts.filter(prompt => prompt.includes('<tareas_parecidas>'))).toHaveLength(1)
-  const again = () => prompts.filter(prompt => prompt.includes('<ya_transcurrido>'))
+  expect(prompts.filter(prompt => prompt.includes('<similar_tasks>'))).toHaveLength(1)
+  const again = () => prompts.filter(prompt => prompt.includes('<elapsed>'))
   await clock.advance(29_000)
   expect(again()).toHaveLength(0)
   await clock.advance(2000)
   expect(again()).toHaveLength(1)
-  // No task list nor %-estimate: no real percent, so no <porcentaje>; the answer is the minutes that REMAIN.
-  expect(again()[0]).not.toContain('<porcentaje>')
-  expect(again()[0]).toContain('<ya_transcurrido>0.5 min</ya_transcurrido>')
+  // No task list nor %-estimate: no real percent, so no <percent>; the answer is the minutes that REMAIN.
+  expect(again()[0]).not.toContain('<percent>')
+  expect(again()[0]).toContain('<elapsed>0.5 min</elapsed>')
   // 30 s + 1 min = 90 s differs 50% from 60 s: blended 75 s.
   const { text } = await $.command.run({ command: 'agents-debug' } as never)
   expect(text).toContain('a1 progress old=1 min haiku-remaining=1 min total=1.5 min')

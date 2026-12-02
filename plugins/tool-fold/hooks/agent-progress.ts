@@ -13,14 +13,14 @@ import { planStepsFor } from './sibling-plans'
 // the message. No phase scale: agents differ too much (a watcher has no phases); the rules cover the
 // readings that mislead, and an open-ended mission gets no number at all.
 const ESTIMATE_SYSTEM = [
-  'Estimas cuánto lleva hecho un agente de programación de su misión, a partir de lo que ya hizo.',
-  'Reglas:',
-  '- La misión dice qué cuenta como terminado; juzga cuánto de eso muestran ya sus acciones.',
-  '- Una espera larga o repetida (compilar, medir, sondear un log) no es avance por sí misma.',
-  '- Si la misma acción falla varias veces, está atascado: no subas.',
-  '- Mantente cerca de tu estimación anterior salvo un avance claro.',
-  '- Si la misión no tiene un final medible (vigilar un proceso o un PR, esperar un evento), responde ?.',
-  'Responde solo con un número entero entre 0 y 99, o con ?, sin texto.',
+  'You estimate how far a coding agent has got with its mission, from what it has already done.',
+  'Rules:',
+  '- The mission says what counts as finished; judge how much of that its actions already show.',
+  '- A long or repeated wait (building, measuring, polling a log) is not progress by itself.',
+  '- If the same action fails several times, it is stuck: do not go up.',
+  '- Stay close to your previous estimate unless there is clear progress.',
+  '- If the mission has no measurable end (watching a process or a PR, waiting for an event), reply ?.',
+  'Reply only with a whole number between 0 and 99, or with ?, no text.',
   '<example>35</example>',
 ].join('\n')
 
@@ -154,7 +154,7 @@ const replanAgain = new Set<string>()
 
 /**
  * One tick of a run with a step plan: when `nextPlanCheck` says so (overdue with backoff, an event hint, or the 5 min
- * ceiling), asks Haiku only whether the current step is done. A grounded `sí` with calls added since the last check
+ * ceiling), asks Haiku only whether the current step is done. A grounded `yes` with calls added since the last check
  * (G1) advances exactly one step; an overdue check that did not advance grows the step in code, whatever the answer
  * (also when the call failed or timed out, M1). An advance may then replan the pending steps (`replanPending`). Fire and forget.
  */
@@ -186,7 +186,7 @@ async function checkPlan($: EngineInterface, run: AgentRun & ReaskFields, now: n
         return item
       }
       const elapsedAt = at - item.startedAt
-      // M3: a `sí` whose evidence is `ninguna` or shares no word with the calls is the agent's announced plan, not work done.
+      // M3: a `yes` whose evidence is `none` or shares no word with the calls is the agent's announced plan, not work done.
       const isProven = verdict?.done === true && isGrounded(verdict.evidence, callsText)
       const done = isProven ? applyDone(current, elapsedAt, at, historyGrew) : undefined
       let next: PlanState | undefined
@@ -222,7 +222,7 @@ async function checkPlan($: EngineInterface, run: AgentRun & ReaskFields, now: n
     activity: activitySummary(run, plan),
     calls: callsText,
     ...(said === '' ? {} : { said }),
-    ...(since === undefined ? {} : { thinking: `pensando desde hace ${formatDuration(now - since)} (sin herramientas)` }),
+    ...(since === undefined ? {} : { thinking: `thinking for ${formatDuration(now - since)} (no tools)` }),
     id: run.id,
   })
     .then(apply)
@@ -369,18 +369,18 @@ export function estimateInput(run: AgentRun, now: number): string {
     .map(call => `- ${formatDuration(call.ms)} ${call.ok ? '✓' : '✗'} ${call.what}`)
     .join('\n')
   const live = run.current
-    .map(step => `- lleva ${formatDuration(now - (step.startedAt ?? now))}: ${step.detail ?? step.label}`)
+    .map(step => `- running for ${formatDuration(now - (step.startedAt ?? now))}: ${step.detail ?? step.label}`)
     .join('\n')
   return [
-    `Misión: ${run.mission ?? run.description}`,
-    `Tiempo transcurrido: ${formatDuration(now - run.startedAt)}`,
+    `Mission: ${run.mission ?? run.description}`,
+    `Elapsed time: ${formatDuration(now - run.startedAt)}`,
     run.typical === undefined
       ? ''
-      : `Referencia: agentes de este tipo suelen tardar ~${formatDuration(run.typical.ms)} (mediana de ${run.typical.of})`,
-    `Hecho: ${countsLine(run) || 'nada aún'}`,
-    `Historial (de más antigua a más reciente, con duración):\n${history || '- (ninguna terminada)'}`,
-    `En curso:\n${live || '- (entre acciones)'}`,
-    run.estimate === undefined ? '' : `Tu estimación anterior: ${run.estimate}%`,
+      : `Reference: agents of this type usually take ~${formatDuration(run.typical.ms)} (median of ${run.typical.of})`,
+    `Done: ${countsLine(run) || 'nothing yet'}`,
+    `History (oldest to newest, with duration):\n${history || '- (none finished)'}`,
+    `In progress:\n${live || '- (between actions)'}`,
+    run.estimate === undefined ? '' : `Your previous estimate: ${run.estimate}%`,
   ]
     .filter(Boolean)
     .join('\n\n')

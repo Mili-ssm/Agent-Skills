@@ -127,7 +127,7 @@ test('the first ask hands over the keywords of the reply; the minutes line alone
   const seen: { maxTokens?: number; prompt?: string } = {}
   expect(await askMinutes(replying('minutos: 6\nclaves: rewrite, test', seen), { text: 't', similar: [], onKeywords: k => got.push(k) })).toBe(360_000)
   expect(got).toEqual([['rewrite', 'test']])
-  expect(seen.prompt).toContain('claves:')
+  expect(seen.prompt).toContain('keywords:')
   expect(seen.maxTokens).toBeGreaterThan(20)
   expect(await askMinutes(replying('minutos: 6'), { text: 't', similar: [], onKeywords: k => got.push(k) })).toBe(360_000)
   expect(await askMinutes(replying('minutos: 6\nclaves: ;;'), { text: 't', similar: [], onKeywords: k => got.push(k) })).toBe(360_000)
@@ -140,7 +140,7 @@ test('a re-ask asks for no keywords and keeps its token cap', async () => {
   let called = false
   await askMinutes(replying('minutos: 3\nclaves: xx, yy', seen), { text: 't', similar: [], again, onKeywords: () => (called = true) })
   expect(called).toBe(false)
-  expect(seen.prompt).not.toContain('claves:')
+  expect(seen.prompt).not.toContain('keywords:')
   expect(seen.maxTokens).toBe(20)
 })
 
@@ -190,7 +190,7 @@ test('a cut first-ask reply drops its last keyword', async () => {
 test('a first ask without onKeywords keeps the one-line prompt and its token cap', async () => {
   const seen: { maxTokens?: number; prompt?: string } = {}
   expect(await askMinutes(replying('minutos: 6\nclaves: rewrite', seen), { text: 't', similar: [] })).toBe(360_000)
-  expect(seen.prompt).not.toContain('claves:')
+  expect(seen.prompt).not.toContain('keywords:')
   expect(seen.maxTokens).toBe(20)
 })
 

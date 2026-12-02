@@ -38,8 +38,8 @@ test('similar past runs give the estimate and the ⟲ icon; unrelated ones are i
   expect(await ui.find({ type: 'Text', text: /≈50%/ })).toBeDefined()
   expect(await ui.find({ type: 'Text', text: /^⟲$/ })).toBeDefined()
   expect((await ui.find({ type: 'Text', text: /^⟲$/ }))?.props.dimColor).toBe(true)
-  // Similar runs found: no pick call, and the guess asks no minutes.
-  expect(prompts.every(prompt => !prompt.includes('<anteriores>'))).toBe(true)
+  // Similar runs found: the only Haiku call is the minutes ask that lists them (no separate pick call).
+  expect(prompts.every(prompt => prompt.includes('<similar_tasks>'))).toBe(true)
   await ui.unmount()
 })
 
@@ -84,8 +84,8 @@ test('with a stated duration Haiku sees it and its answer shows ✦; without sim
   await $.tool.call({ tool: 'Bash', command: 'sleep 300', description: 'Wait for the deploy', run_in_background: true } as never)
   await $.turn.complete(done)
   await clock.advance(1000)
-  expect(prompts[0]).toContain('<duracion_indicada>5 min</duracion_indicada>')
-  expect(prompts[0]).toContain('<tareas_parecidas>none</tareas_parecidas>')
+  expect(prompts[0]).toContain('<stated_duration>5 min</stated_duration>')
+  expect(prompts[0]).toContain('<similar_tasks>none</similar_tasks>')
   const ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
   expect(await ui.find({ type: 'Text', text: /^✦$/ })).toBeDefined()
   await ui.unmount()
@@ -102,22 +102,22 @@ test('past the estimate Haiku is asked again for the minutes that remain, thrott
       prompts.push(prompt)
     }
     // The 50% / 80% re-asks (a wait has no progress) get no answer here: this test follows the overdue ones.
-    const isProgress = prompt.includes('sin información de avance')
+    const isProgress = prompt.includes('no progress information')
     return { value: (isProgress ? { isAnswered: false, reason: 'empty-reply', usage: { input_tokens: 0, output_tokens: 0, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 } } : { isAnswered: true, text: answer, usage: { input_tokens: 0, output_tokens: 0, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 } }) }
   })
   await $.turn.start({ text: 'go', turnId: 't1' })
   await $.tool.call(BENCH)
   await $.turn.complete(done)
-  const reasks = () => prompts.filter(prompt => prompt.includes('ya superó su estimación anterior'))
+  const reasks = () => prompts.filter(prompt => prompt.includes('has already passed its previous estimate'))
   await clock.advance(70_000)
   expect(reasks()).toHaveLength(0)
   // Overdue at 60 s plus the 15 s grace: the first overdue ask is not held by the throttle; the 1 min Haiku answers remains, so the total is 75 s + 60 s.
   await clock.advance(6000)
   expect(reasks()).toHaveLength(1)
-  expect(reasks()[0]).toContain('lleva 1.3 min')
+  expect(reasks()[0]).toContain('has been running 1.3 min')
   expect(reasks()[0]).toContain('(1 min)')
-  expect(reasks()[0]).toContain('<estimacion_anterior>1 min</estimacion_anterior>')
-  expect(reasks()[0]).not.toContain('<porcentaje>')
+  expect(reasks()[0]).toContain('<previous_estimate>1 min</previous_estimate>')
+  expect(reasks()[0]).not.toContain('<percent>')
   await clock.advance(1000)
   const ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
   expect(await ui.find({ type: 'Text', text: /más de lo previsto/ })).toBeUndefined()
@@ -166,7 +166,7 @@ test('waiting card: icon, datum and line share the blue hex; two owned processes
   expect((await ui.findAll({ type: 'Svg' })).some(svg => String(svg.props.source).includes('#4f8fd8'))).toBe(true)
   await ui.unmount()
   // The short wait is overdue at 60 s; the first ask comes at the first tick past the 15 s grace.
-  const reasks = () => prompts.filter(prompt => prompt.includes('<estimacion_anterior>'))
+  const reasks = () => prompts.filter(prompt => prompt.includes('<previous_estimate>'))
   await clock.advance(44_000)
   expect(reasks()).toHaveLength(0)
   await clock.advance(2000)
@@ -195,6 +195,10 @@ test("Claude's own estimate from its message overrides similar runs and shows �
   await clock.advance(75 * 60_000)
   const ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
   expect(prompts.some(prompt => prompt.includes('Calculo unas 2–3 horas'))).toBe(true)
+  const message = prompts.find(prompt => prompt.includes('<message>')) ?? ''
+  expect(message).toContain('<message>Lanzado. Calculo unas 2–3 horas.</message>')
+  expect(message).toContain('reply none')
+  expect(message).not.toMatch(/mensaje|responde|Tu respuesta/)
   // 75 of 150 minutes.
   expect(await ui.find({ type: 'Text', text: /≈50%/ })).toBeDefined()
   expect(await ui.find({ type: 'Text', text: /^✦$/ })).toBeDefined()

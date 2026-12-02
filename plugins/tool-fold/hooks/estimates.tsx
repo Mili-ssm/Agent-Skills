@@ -179,11 +179,11 @@ export type MinutesAsk = {
   progress?: string
   /** The item's id, for the re-estimate log. */
   id?: string
-  /** A first ask also gets canonical English keywords of the work (one `claves:` line); called with them when the reply has them. */
+  /** A first ask also gets canonical English keywords of the work (one `keywords:` line); called with them when the reply has them. */
   onKeywords?: (keywords: string[]) => void
 }
 
-// Characters of `<progreso>`, apart from the 1500 of `<tarea>`.
+// Characters of `<progress>`, apart from the 1500 of `<task>`.
 export const PROGRESS_CHARS = 600
 
 /**
@@ -286,61 +286,61 @@ export const logReestimate = (line: string): void => {
 }
 
 // Closes every re-ask prompt, after the data.
-const TRAILER = '\n\nResponde solo con la línea minutos: N (minutos restantes, número entero).'
+const TRAILER = '\n\nReply only with the line minutes: N (remaining minutes, a whole number), the marker exactly as written.'
 
 const fmtMin = (ms: number): string => `${Math.round((ms / 60000) * 10) / 10} min`
 
 const HEAD_OVERDUE = (previous: string, elapsed: string): string =>
-  `Una tarea en segundo plano de un agente de programación ya superó su estimación anterior (${previous}) y lleva ${elapsed}. ` +
-  'La estimación anterior fue demasiado baja: no la repitas. Estima cuántos minutos FALTAN a partir de ahora, sin contar lo ya transcurrido. ' +
-  'Usa tareas_parecidas. Responde solo con esta línea:\nminutos: N\n' +
-  '<example>Con 12 min transcurridos y estimación anterior de 8 min, la respuesta es:\nminutos: 5</example>'
+  `A background task of a coding agent has already passed its previous estimate (${previous}) and has been running ${elapsed}. ` +
+  'The previous estimate was too low: do not repeat it. Estimate how many minutes REMAIN from now on, not counting the time already elapsed. ' +
+  'Use <similar_tasks>. Reply only with this line, the marker exactly as written:\nminutes: N\n' +
+  '<example>With 12 min elapsed and a previous estimate of 8 min, the reply is:\nminutes: 5</example>'
 
 // A black box (a background shell, or an agent with no real percent): no percent, only the clock and the references.
 const HEAD_BLIND = (elapsed: string): string =>
-  `Una tarea en segundo plano (sin información de avance) lleva ${elapsed}. ` +
-  'Estima cuántos minutos FALTAN para terminar, sin contar lo ya transcurrido. ' +
-  'Tu mejor referencia son tareas_parecidas y, si hay, duracion_indicada y <progreso>; sin tareas_parecidas, parte de la estimación anterior. Responde solo con esta línea:\nminutos: N\n' +
-  '<example>Con 6 min transcurridos, la respuesta es:\nminutos: 7</example>'
+  `A background task (no progress information) has been running ${elapsed}. ` +
+  'Estimate how many minutes REMAIN until it finishes, not counting the time already elapsed. ' +
+  'Your best reference is <similar_tasks> and, if present, <stated_duration> and <progress>; with no <similar_tasks>, start from the previous estimate. Reply only with this line, the marker exactly as written:\nminutes: N\n' +
+  '<example>With 6 min elapsed, the reply is:\nminutes: 7</example>'
 
 const HEAD_PROGRESS = (elapsed: string, percent: number): string =>
-  `Una tarea en segundo plano de un agente de programación lleva ${elapsed} y va por ${percent}%. ` +
-  'Estima cuántos minutos FALTAN para terminar, sin contar lo ya transcurrido. ' +
-  'Si el porcentaje es mayor que 0, FALTAN ≈ transcurrido × (100 − porcentaje) / porcentaje; corrígelo con tareas_parecidas y <progreso> (tareas y llamadas recientes). Con 0%, usa tareas_parecidas. ' +
-  'La estimación anterior es solo una pista. Responde solo con esta línea:\nminutos: N\n' +
-  '<example>Con 6 min transcurridos y 40%, la respuesta es:\nminutos: 9</example>'
+  `A background task of a coding agent has been running ${elapsed} and is at ${percent}%. ` +
+  'Estimate how many minutes REMAIN until it finishes, not counting the time already elapsed. ' +
+  'If the percent is above 0, REMAINING ≈ elapsed × (100 − percent) / percent; correct it with <similar_tasks> and <progress> (recent tasks and calls). With 0%, use <similar_tasks>. ' +
+  'The previous estimate is only a hint. Reply only with this line, the marker exactly as written:\nminutes: N\n' +
+  '<example>With 6 min elapsed and 40%, the reply is:\nminutes: 9</example>'
 
 /**
  * Asks Haiku (one call) for the minutes a piece of work takes: it sees the text and the similar past runs together.
- * Reads `minutos: N` strictly. A first ask answers the total; a re-ask (`again`) answers the minutes that REMAIN, in the
+ * Reads `minutes: N` strictly. A first ask answers the total; a re-ask (`again`) answers the minutes that REMAIN, in the
  * progress / periodic or the overdue wording, and the total returned is elapsed + remaining (capped). Undefined when it does not answer well.
  */
 export async function askMinutes($: EngineInterface, ask: MinutesAsk): Promise<number | undefined> {
   const runs = ask.similar.length === 0 ? 'none' : `\n${ask.similar.map((run, index) => `${index + 1}. ${run.summary} — ${fmtMin(run.durationMs)}`).join('\n')}`
   const { again } = ask
   const data =
-    `<tarea>${ask.text.slice(0, 1500)}</tarea>\n` +
-    (ask.statedMs === undefined ? '' : `<duracion_indicada>${fmtMin(ask.statedMs)}</duracion_indicada>\n`) +
-    `<tareas_parecidas>${runs}</tareas_parecidas>\n` +
-    (again === undefined ? '' : `<ya_transcurrido>${fmtMin(again.elapsedMs)}</ya_transcurrido>\n`) +
-    (again?.kind === 'overdue' || again?.percent === undefined ? '' : `<porcentaje>${again.percent}%</porcentaje>\n`) +
-    (ask.progress === undefined || ask.progress === '' ? '' : `<progreso>${ask.progress.slice(0, PROGRESS_CHARS)}</progreso>\n`)
+    `<task>${ask.text.slice(0, 1500)}</task>\n` +
+    (ask.statedMs === undefined ? '' : `<stated_duration>${fmtMin(ask.statedMs)}</stated_duration>\n`) +
+    `<similar_tasks>${runs}</similar_tasks>\n` +
+    (again === undefined ? '' : `<elapsed>${fmtMin(again.elapsedMs)}</elapsed>\n`) +
+    (again?.kind === 'overdue' || again?.percent === undefined ? '' : `<percent>${again.percent}%</percent>\n`) +
+    (ask.progress === undefined || ask.progress === '' ? '' : `<progress>${ask.progress.slice(0, PROGRESS_CHARS)}</progress>\n`)
   let prompt: string
   if (again === undefined) {
-    const intro = `${data}\nUna tarea en segundo plano de un agente de programación ejecuta lo de arriba. Estima cuántos minutos tardará en total.`
+    const intro = `${data}\nA background task of a coding agent runs what is above. Estimate how many minutes it will take in total.`
     prompt =
       ask.onKeywords === undefined
-        ? `${intro} Responde solo con esta línea:\nminutos: N\n<example>minutos: 4</example>`
-        : `${intro} Responde solo con dos líneas:\nminutos: N\nclaves: 5 a 8 palabras clave en inglés (minúsculas, separadas por comas) que nombren el tipo de trabajo\n<example>minutos: 4\nclaves: rewrite, test, refactor, review, typescript</example>`
+        ? `${intro} Reply only with this line, the marker exactly as written:\nminutes: N\n<example>minutes: 4</example>`
+        : `${intro} Reply only with two lines, the markers exactly as written:\nminutes: N\nkeywords: 5 to 8 keywords in English (lowercase, comma-separated) that name the kind of work\n<example>minutes: 4\nkeywords: rewrite, test, refactor, review, typescript</example>`
   } else if (again.kind === 'overdue') {
-    prompt = `${HEAD_OVERDUE(fmtMin(again.previousMs), fmtMin(again.elapsedMs))}\n\n${data}<estimacion_anterior>${fmtMin(again.previousMs)}</estimacion_anterior>${TRAILER}`
+    prompt = `${HEAD_OVERDUE(fmtMin(again.previousMs), fmtMin(again.elapsedMs))}\n\n${data}<previous_estimate>${fmtMin(again.previousMs)}</previous_estimate>${TRAILER}`
   } else {
     const head = again.percent === undefined ? HEAD_BLIND(fmtMin(again.elapsedMs)) : HEAD_PROGRESS(fmtMin(again.elapsedMs), again.percent)
-    prompt = `${head}\n\n${data}<estimacion_anterior>${fmtMin(again.previousMs)}</estimacion_anterior>${TRAILER}`
+    prompt = `${head}\n\n${data}<previous_estimate>${fmtMin(again.previousMs)}</previous_estimate>${TRAILER}`
   }
   const maxTokens = again === undefined && ask.onKeywords !== undefined ? 60 : 20
   const reply = await $.model.complete({ model: 'haiku', prompt, maxTokens, timeoutMs: 15000 })
-  // Only the first line counts: Haiku often keeps writing after `minutos: N` (and hits maxTokens), which once dropped
+  // Only the first line counts: Haiku often keeps writing after `minutes: N` (and hits maxTokens), which once dropped
   // every re-ask and froze cards at 99%. A complete first line is a complete answer.
   const firstLine = (reply.isAnswered ? reply.text : '').trim().split('\n')[0] ?? ''
   const ms = reply.isAnswered ? minutesLine(firstLine) : undefined

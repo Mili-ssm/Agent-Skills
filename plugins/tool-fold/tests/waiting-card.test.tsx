@@ -267,7 +267,7 @@ test(`without a description Haiku names the wait (${marker}: marker) and, in its
   const clock = engine(on)
   on('model.complete', (_, e) => {
     const prompt = String((e as { prompt?: string }).prompt)
-    const text = prompt.includes('<tareas_parecidas>') ? 'minutos: 10' : `${marker}: ${phrase}`
+    const text = prompt.includes('<similar_tasks>') ? 'minutos: 10' : `${marker}: ${phrase}`
     return { value: { isAnswered: true, text, usage: { input_tokens: 0, output_tokens: 0, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 } } }
   })
   await $.turn.start({ text: 'go', turnId: 't1' })
@@ -286,7 +286,7 @@ test('a long thinking reply still names the wait from its whole descripcion line
   on('model.complete', (_, e) => {
     const prompt = String((e as { prompt?: string }).prompt)
     // output_tokens counts the thinking and reached the real cap, but the descripcion line ended before the cut.
-    const text = prompt.includes('<tareas_parecidas>') ? 'minutos: 10' : `descripcion: Escribe el script de prueba\n${'El script prepara los datos y '.repeat(12)}y`
+    const text = prompt.includes('<similar_tasks>') ? 'minutos: 10' : `descripcion: Escribe el script de prueba\n${'El script prepara los datos y '.repeat(12)}y`
     return { value: { isAnswered: true, text, usage: { input_tokens: 0, output_tokens: 80 + 2048, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 } } }
   })
   await $.turn.start({ text: 'go', turnId: 't1' })

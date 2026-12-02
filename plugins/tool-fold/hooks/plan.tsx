@@ -3,6 +3,7 @@ import type { EngineInterface } from 'claude-code'
 import type { PlanState, PlanStep, WaitSample } from '../types'
 
 import { MAX_PERCENT, OVERDUE_GRACE_MS, logReestimate } from './estimates'
+import { languageRule } from './language'
 import { literalWordsOf, termsOf } from './terms'
 
 // Step-based progress for long agent cards. Isolated: agents.tsx calls it behind `PLAN_ENABLED`; rollback is that constant
@@ -110,7 +111,7 @@ export function parseVerdict(text: string): { done?: boolean; evidence?: string 
 
 /**
  * Whether a verdict's evidence rests on the calls: not `none`/`ninguna`/empty, and sharing a word (3+ letters) with the
- * `<llamadas>` text. The agent's opening narration ("leeré, editaré y probaré") is no evidence (M3).
+ * `<calls>` text. The agent's opening narration ("leeré, editaré y probaré") is no evidence (M3).
  */
 export function isGrounded(evidence: string | undefined, calls: string): boolean {
   if (evidence === undefined || /^\W*(?:none|ningun[ao]?)\W*$/i.test(evidence.trim())) {
@@ -333,24 +334,27 @@ export function stepTimes(plan: PlanState, endElapsedMs: number): { title: strin
 
 const fmtMin = (ms: number): string => `${Math.round((ms / 60000) * 10) / 10} min`
 
-/** A similar run as Haiku sees it: summary, duration and, when stored, its real steps (`Leer 2 · Probar 5`, minutes rounded). */
+/** A similar run as Haiku sees it: summary, duration and, when stored, its real steps (`Read 2 · Test 5`, minutes rounded). */
 function similarLine(run: WaitSample, index: number): string {
-  const steps = run.steps === undefined || run.steps.length === 0 ? '' : ` (pasos reales: ${run.steps.map(step => `${clipTitle(step.title, 30)} ${Math.max(1, Math.round(step.ms / 60000))}`).join(' · ')})`
+  const steps = run.steps === undefined || run.steps.length === 0 ? '' : ` (real steps: ${run.steps.map(step => `${clipTitle(step.title, 30)} ${Math.max(1, Math.round(step.ms / 60000))}`).join(' · ')})`
   return `${index + 1}. ${run.summary} — ${fmtMin(run.durationMs)}${steps}`
 }
 
 /** Asks Haiku (one call) to split the work into 3 to 6 steps with minutes and a criterion; undefined (and logged) when the reply is not a valid plan. */
 export async function askPlan($: EngineInterface, ask: { text: string; totalMs: number; id: string; similar: readonly WaitSample[] }): Promise<ParsedStep[] | undefined> {
   const runs = ask.similar.length === 0 ? 'none' : `\n${ask.similar.map(similarLine).join('\n')}`
+  const { sample, name } = await languageRule($)
   const prompt =
-    'Divide en 3 a 6 pasos, en orden, el trabajo de un agente de programación; estima los minutos de cada paso (la suma debe ser parecida a duracion_total) y di cuándo está terminado. ' +
-    'Si hay tareas_parecidas, imita su reparto de tiempo y sus pasos reales. ' +
-    'Cada paso es una fase con resultado visible (leer, planificar, editar, probar, informar), no un archivo ni un comando; omite las fases que la tarea no necesita. ' +
-    'El criterio "listo cuando" debe poder verse en las llamadas de herramientas: un archivo editado o creado, un comando o una prueba ejecutados con éxito, un informe escrito; nunca una intención ni un estado interno. ' +
-    'Responde solo con una línea por paso, con el formato N. <título de hasta 6 palabras> — M min — listo cuando: <criterio de hasta 12 palabras>, sin texto extra ni negritas.\n' +
-    '<example>Con la tarea "corregir el error de paginación" y 6 min en total, la respuesta es:\n1. Localizar la causa — 2 min — listo cuando: se leyó el código de paginación\n2. Corregir y probar — 3 min — listo cuando: se editó el archivo y las pruebas pasaron\n3. Informar del resultado — 1 min — listo cuando: el informe final está escrito</example>\n' +
-    '<example>Con la tarea "migrar la base de datos" y 25 min en total, la respuesta es:\n1. Leer el esquema actual — 3 min — listo cuando: se leyeron los archivos del esquema\n2. Planificar la migración — 3 min — listo cuando: se creó el documento del plan\n3. Escribir los scripts — 8 min — listo cuando: se crearon los scripts de migración\n4. Probar con datos reales — 9 min — listo cuando: el comando de migración terminó con éxito\n5. Informar — 2 min — listo cuando: el informe final está escrito</example>\n\n' +
-    `<tarea>${ask.text.slice(0, 1500)}</tarea>\n<duracion_total>${fmtMin(ask.totalMs)}</duracion_total>\n<tareas_parecidas>${runs}</tareas_parecidas>`
+    sample +
+    'Split the work of a coding agent into 3 to 6 steps, in order; estimate the minutes of each step (the sum must be close to <total_duration>) and say when it is done. ' +
+    'If there are <similar_tasks>, imitate their time split and their real steps. ' +
+    'Each step is a phase with a visible result (read, plan, edit, test, report), not a file or a command; leave out the phases the task does not need. ' +
+    'The "done when" criterion must be visible in the tool calls: a file edited or created, a command or test run successfully, a report written; never an intention or an internal state. ' +
+    'Reply only with one line per step, in the format N. <title of up to 6 words> — M min — done when: <criterion of up to 12 words>, no extra text or bold. ' +
+    `The markers (the numbers, "min" and "done when:") stay exactly as written; titles and criteria are in ${name}.\n` +
+    '<example>With the task "fix the pagination bug" and 6 min in total, the reply is:\n1. Locate the cause — 2 min — done when: the pagination code was read\n2. Fix and test — 3 min — done when: the file was edited and the tests passed\n3. Report the result — 1 min — done when: the final report is written</example>\n' +
+    '<example>With the task "migrate the database" and 25 min in total, the reply is:\n1. Read the current schema — 3 min — done when: the schema files were read\n2. Plan the migration — 3 min — done when: the plan document was created\n3. Write the scripts — 8 min — done when: the migration scripts were created\n4. Test with real data — 9 min — done when: the migration command finished successfully\n5. Report — 2 min — done when: the final report is written</example>\n\n' +
+    `<task>${ask.text.slice(0, 1500)}</task>\n<total_duration>${fmtMin(ask.totalMs)}</total_duration>\n<similar_tasks>${runs}</similar_tasks>`
   const reply = await $.model.complete({ model: 'haiku', prompt, maxTokens: 400, timeoutMs: 15000 })
   const text = reply.isAnswered ? reply.text : undefined
   const steps = text === undefined ? undefined : parsePlan(text)
@@ -363,7 +367,7 @@ export async function askPlan($: EngineInterface, ask: { text: string; totalMs: 
 }
 
 /**
- * Asks Haiku (one call) whether the current step is done: evidence first, then `terminado: sí|no`. No minutes, no
+ * Asks Haiku (one call) whether the current step is done: evidence first, then `done: yes|no`. No minutes, no
  * previous answer and no calendar are shown (they anchored the judge in v2). Undefined (and logged) when neither part reads.
  */
 export async function askDone(
@@ -374,24 +378,26 @@ export async function askDone(
   const current = plan.steps[plan.done]
   const following = plan.steps[plan.done + 1]
   const lineOf = (step: PlanStep | undefined, index: number): string =>
-    step === undefined ? 'ninguno' : `${index + 1}. ${step.title}${step.criterion === undefined ? '' : ` · listo cuando: ${step.criterion}`}`
+    step === undefined ? 'none' : `${index + 1}. ${step.title}${step.criterion === undefined ? '' : ` · done when: ${step.criterion}`}`
   const prompt =
-    'Un agente de programación sigue un plan de pasos en orden. Decide si el paso actual ya está terminado, según lo que muestran <llamadas> y <actividad>. ' +
-    'Responde solo con dos líneas, la evidencia primero:\nevidencia: <cita corta de <llamadas>, o de <dice_el_agente> si <llamadas> la respalda, o ninguna>\nterminado: sí|no\n\n' +
-    'Reglas:\n' +
-    '- terminado es sí solo si puedes citar en evidencia una llamada de <llamadas> que cumple lo que dice "listo cuando" del paso actual, o que ya es trabajo propio de <paso_siguiente> (entonces el actual acabó). Sin esa cita, terminado es no.\n' +
-    '- <dice_el_agente> es lo que el agente afirma, no una prueba. Un plan anunciado ("leeré, editaré y probaré") no es evidencia.\n' +
-    '- Si dudas o no hay evidencia, responde no. No des minutos ni números.\n\n' +
-    '<example>Paso actual: Editar el módulo · listo cuando: se editó el archivo y se ejecutaron las pruebas. <llamadas> termina con "✓ Edita parser.ts" y "✓ Ejecuta las pruebas del parser". Respuesta:\nevidencia: ✓ Ejecuta las pruebas del parser\nterminado: sí</example>\n' +
-    '<example>Paso actual: Leer el código · listo cuando: se leyeron los archivos de pagos. <llamadas> solo tiene "✓ Lee config.ts" y <dice_el_agente> dice "voy a leer todo el módulo de pagos". Respuesta:\nevidencia: ninguna\nterminado: no</example>\n\n' +
-    `<mision>${ask.mission.slice(0, 1500)}</mision>\n` +
-    `<paso_actual>${lineOf(current, plan.done)}</paso_actual>\n` +
-    `<paso_siguiente>${lineOf(following, plan.done + 1)}</paso_siguiente>\n` +
-    `<actividad>\n${ask.activity}\n</actividad>\n` +
-    `<llamadas>\n${ask.calls}\n</llamadas>\n` +
-    (ask.said === undefined || ask.said === '' ? '' : `<dice_el_agente>\n${ask.said}\n</dice_el_agente>\n`) +
-    (ask.thinking === undefined ? '' : `<pensando>${ask.thinking}</pensando>\n`) +
-    '\nResponde solo con las dos líneas evidencia: y terminado:.'
+    'A coding agent follows a plan of steps in order. Decide whether the current step is already done, based on what <calls> and <activity> show. ' +
+    'Reply only with two lines, evidence first:\nevidence: <short quote from <calls>, or from <agent_says> if <calls> backs it, or none>\ndone: yes|no\n' +
+    'The markers evidence:, done:, yes, no and none stay exactly as written, in English.\n\n' +
+    'Rules:\n' +
+    '- done is yes only if you can quote as evidence a call from <calls> that meets what "done when" says for the current step, or that is already the own work of <next_step> (then the current one is over). Without that quote, done is no.\n' +
+    '- Quote a call verbatim, exactly as it appears in <calls>; never translate it, whatever the language of the calls or of the plan.\n' +
+    '- <agent_says> is what the agent claims, not proof. An announced plan ("I will read, edit and test") is not evidence.\n' +
+    '- If in doubt or there is no evidence, reply no. Give no minutes or numbers.\n\n' +
+    '<example>Current step: Edit the module · done when: the file was edited and the tests were run. <calls> ends with "✓ Edits parser.ts" and "✓ Runs the parser tests". Reply:\nevidence: ✓ Runs the parser tests\ndone: yes</example>\n' +
+    '<example>Current step: Read the code · done when: the payment files were read. <calls> only has "✓ Reads config.ts" and <agent_says> says "I am going to read the whole payments module". Reply:\nevidence: none\ndone: no</example>\n\n' +
+    `<mission>${ask.mission.slice(0, 1500)}</mission>\n` +
+    `<current_step>${lineOf(current, plan.done)}</current_step>\n` +
+    `<next_step>${lineOf(following, plan.done + 1)}</next_step>\n` +
+    `<activity>\n${ask.activity}\n</activity>\n` +
+    `<calls>\n${ask.calls}\n</calls>\n` +
+    (ask.said === undefined || ask.said === '' ? '' : `<agent_says>\n${ask.said}\n</agent_says>\n`) +
+    (ask.thinking === undefined ? '' : `<thinking>${ask.thinking}</thinking>\n`) +
+    '\nReply only with the two lines evidence: and done:.'
   const reply = await $.model.complete({ model: 'haiku', prompt, maxTokens: 120, timeoutMs: 15000 })
   const parsed = reply.isAnswered ? parseVerdict(reply.text) : {}
   if (parsed.done === undefined) {
@@ -409,27 +415,30 @@ export async function askReplan(
   const into = ask.elapsedMs - plan.stepAt
   const done = plan.steps
     .slice(0, plan.done)
-    .map((step, index) => `${index + 1}. ${step.title} · previsto ${fmtMin(step.estMs)} · real ${fmtMin(step.realMs ?? 0)}`)
+    .map((step, index) => `${index + 1}. ${step.title} · planned ${fmtMin(step.estMs)} · actual ${fmtMin(step.realMs ?? 0)}`)
   const current = plan.steps[plan.done]
   const pending = plan.steps
     .slice(plan.done + 1)
-    .map((step, index) => `${plan.done + index + 2}. ${step.title} · reparto ${fmtMin(step.estMs)}${step.criterion === undefined ? '' : ` · listo cuando: ${step.criterion}`}`)
+    .map((step, index) => `${plan.done + index + 2}. ${step.title} · split ${fmtMin(step.estMs)}${step.criterion === undefined ? '' : ` · done when: ${step.criterion}`}`)
   const max = MAX_TOTAL_STEPS - plan.done - 1
+  const { sample, name } = await languageRule($)
   const prompt =
-    'Un agente de programación sigue un plan de pasos. Reescribe solo los pasos que faltan después del paso actual (títulos, criterios y reparto de minutos), según lo que muestra <historial> y lo que tardaron los pasos hechos. ' +
-    `Responde solo con una línea por paso, con el formato N. <título de hasta 6 palabras> — M min — listo cuando: <criterio visible en llamadas de herramientas>, numeradas desde ${plan.done + 2}, sin texto extra ni negritas.\n\n` +
-    'Reglas:\n' +
-    `- Como máximo ${max} líneas. Si el paso actual es el último, responde solo la palabra ninguno.\n` +
-    '- Cada paso es una fase con resultado visible (leer, editar, probar, informar), no un archivo ni un comando.\n' +
-    '- Los minutos son un reparto entre los pasos, no un total: el programa los ajusta para que la suma no cambie. <pasos_pendientes> es solo referencia: corrígelo si el historial lo contradice. No repitas el paso actual ni pasos ya hechos.\n\n' +
-    '<example>El paso actual es el 2 de 4 (corregir el error) y quedan por hacer probar e informar. Respuesta:\n3. Probar con los casos reales — 4 min — listo cuando: el comando de pruebas terminó con éxito\n4. Informar del resultado — 1 min — listo cuando: el informe final está escrito</example>\n' +
-    '<example>El paso actual es informar y es el último. Respuesta:\nninguno</example>\n\n' +
-    `<mision>${ask.mission.slice(0, 1500)}</mision>\n` +
-    `<pasos_hechos>\n${done.length === 0 ? 'ninguno' : done.join('\n')}\n</pasos_hechos>\n` +
-    `<paso_actual>${plan.done + 1}. ${current?.title ?? ''} · previsto ${fmtMin(plan.stepEstMs)} · llevas ${fmtMin(into)} · quedan ${fmtMin(Math.max(0, plan.stepEndAt - ask.elapsedMs))}</paso_actual>\n` +
-    `<pasos_pendientes>\n${pending.length === 0 ? 'ninguno' : pending.join('\n')}\n</pasos_pendientes>\n` +
-    `<historial>\n${ask.history}\n</historial>\n` +
-    '\nResponde solo con las líneas N. título — M min — listo cuando: criterio, o la palabra ninguno si el paso actual es el último.'
+    sample +
+    'A coding agent follows a plan of steps. Rewrite only the steps that remain after the current step (titles, criteria and split of minutes), based on what <history> shows and how long the finished steps took. ' +
+    `Reply only with one line per step, in the format N. <title of up to 6 words> — M min — done when: <criterion visible in tool calls>, numbered from ${plan.done + 2}, no extra text or bold. ` +
+    `The markers (the numbers, "min", "done when:" and none) stay exactly as written; titles and criteria are in ${name}.\n\n` +
+    'Rules:\n' +
+    `- At most ${max} lines. If the current step is the last one, reply only the word none.\n` +
+    '- Each step is a phase with a visible result (read, edit, test, report), not a file or a command.\n' +
+    '- The minutes are a split between the steps, not a total: the program adjusts them so the sum does not change. <pending_steps> is only a reference: correct it if the history contradicts it. Do not repeat the current step or steps already done.\n\n' +
+    '<example>The current step is 2 of 4 (fix the bug) and testing and reporting remain. Reply:\n3. Test with the real cases — 4 min — done when: the test command finished successfully\n4. Report the result — 1 min — done when: the final report is written</example>\n' +
+    '<example>The current step is reporting and it is the last one. Reply:\nnone</example>\n\n' +
+    `<mission>${ask.mission.slice(0, 1500)}</mission>\n` +
+    `<done_steps>\n${done.length === 0 ? 'none' : done.join('\n')}\n</done_steps>\n` +
+    `<current_step>${plan.done + 1}. ${current?.title ?? ''} · planned ${fmtMin(plan.stepEstMs)} · running ${fmtMin(into)} · left ${fmtMin(Math.max(0, plan.stepEndAt - ask.elapsedMs))}</current_step>\n` +
+    `<pending_steps>\n${pending.length === 0 ? 'none' : pending.join('\n')}\n</pending_steps>\n` +
+    `<history>\n${ask.history}\n</history>\n` +
+    '\nReply only with the lines N. title — M min — done when: criterion, or the word none if the current step is the last one.'
   const reply = await $.model.complete({ model: 'haiku', prompt, maxTokens: 400, timeoutMs: 15000 })
   const text = reply.isAnswered ? reply.text : undefined
   const steps = text === undefined ? undefined : parseReplan(text, plan.done + 2, max)

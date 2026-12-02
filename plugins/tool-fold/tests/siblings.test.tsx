@@ -66,13 +66,13 @@ function engine(on: Parameters<TestBody>[1], plans: unknown[], minutes: string[]
   on('ui.log', () => ({ value: undefined }))
   on('model.complete', async (_, e) => {
     const prompt = String((e as { prompt?: string }).prompt)
-    if (prompt.includes('<duracion_total>')) {
+    if (prompt.includes('<total_duration>')) {
       asks.push(prompt)
       const next = plans[asks.length - 1]
       await holds.plan?.wait
       return typeof next === 'string' ? { value: { isAnswered: true, text: next, usage: USAGE } } : { value: { isAnswered: false, reason: 'api-error', status: 529, error: 'x', usage: USAGE } } as never
     }
-    if (prompt.includes('<tareas_parecidas>')) {
+    if (prompt.includes('<similar_tasks>')) {
       const index = counts.estimates++
       if (index === 1) {
         await holds.secondEstimate?.wait

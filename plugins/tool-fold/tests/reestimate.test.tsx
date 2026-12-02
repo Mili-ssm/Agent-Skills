@@ -63,28 +63,44 @@ test('the minutes line reads minutes: and minutos:', async () => {
 test('three re-ask wordings: progress with a real percent, progress blind, overdue; a wait never gets a percent', async () => {
   const prompts: string[] = []
   const $ = fake('minutos: 3', prompts)
-  const base = { text: 't', similar: [], progress: 'Tareas: 2/5' }
+  const base = { text: 't', similar: [], progress: 'Tasks: 2/5' }
   await askMinutes($, { ...base, again: { elapsedMs: 6 * MIN, previousMs: 10 * MIN, kind: 'progress', percent: 40 } })
   await askMinutes($, { text: 'bash', similar: [], again: { elapsedMs: 6 * MIN, previousMs: 10 * MIN, kind: 'periodic' } })
   await askMinutes($, { ...base, again: { elapsedMs: 12 * MIN, previousMs: 8 * MIN, kind: 'overdue', percent: 99 } })
   const [real, blind, overdue] = prompts as [string, string, string]
-  expect(real.startsWith('Una tarea en segundo plano de un agente de programación lleva 6 min y va por 40%.')).toBe(true)
-  expect(real).toContain('<porcentaje>40%</porcentaje>')
-  expect(real).toContain('<progreso>Tareas: 2/5</progreso>')
-  expect(real).toContain('<ya_transcurrido>6 min</ya_transcurrido>')
-  expect(real.indexOf('Estima cuántos minutos FALTAN')).toBeLessThan(real.indexOf('<tarea>'))
-  expect(blind.startsWith('Una tarea en segundo plano (sin información de avance) lleva 6 min.')).toBe(true)
-  expect(blind).not.toContain('<porcentaje>')
-  expect(blind).not.toContain('<progreso>Tareas')
-  expect(blind.endsWith('Responde solo con la línea minutos: N (minutos restantes, número entero).')).toBe(true)
-  expect(blind).toContain('<example>Con 6 min transcurridos, la respuesta es:\nminutos: 7</example>')
-  expect(blind).toContain('<ya_transcurrido>6 min</ya_transcurrido>')
-  expect(overdue).toContain('ya superó su estimación anterior (8 min) y lleva 12 min')
-  expect(overdue).not.toContain('<porcentaje>')
-  expect(overdue).toContain('<ya_transcurrido>12 min</ya_transcurrido>')
+  expect(real.startsWith('A background task of a coding agent has been running 6 min and is at 40%.')).toBe(true)
+  expect(real).toContain('<percent>40%</percent>')
+  expect(real).toContain('<progress>Tasks: 2/5</progress>')
+  expect(real).toContain('<elapsed>6 min</elapsed>')
+  expect(real.indexOf('Estimate how many minutes REMAIN')).toBeLessThan(real.indexOf('<task>'))
+  expect(blind.startsWith('A background task (no progress information) has been running 6 min.')).toBe(true)
+  expect(blind).not.toContain('<percent>')
+  expect(blind).not.toContain('<progress>Tasks')
+  expect(blind.endsWith('Reply only with the line minutes: N (remaining minutes, a whole number), the marker exactly as written.')).toBe(true)
+  expect(blind).toContain('<example>With 6 min elapsed, the reply is:\nminutes: 7</example>')
+  expect(blind).toContain('<elapsed>6 min</elapsed>')
+  expect(overdue).toContain('has already passed its previous estimate (8 min) and has been running 12 min')
+  expect(overdue).not.toContain('<percent>')
+  expect(overdue).toContain('<elapsed>12 min</elapsed>')
 })
 
-test('<progreso> is cut to its own 600 characters, apart from the 1500 of <tarea>', async () => {
+test('first ask prompts are English and keep the reply markers exactly as written', async () => {
+  const prompts: string[] = []
+  await askMinutes(fake('minutes: 3', prompts), { text: 't', similar: [] })
+  await askMinutes(fake('minutes: 3', prompts), { text: 't', similar: [], onKeywords: () => undefined })
+  const [plain, withKeywords] = prompts as [string, string]
+  expect(plain).toContain('<task>t</task>')
+  expect(plain).toContain('<similar_tasks>none</similar_tasks>')
+  expect(plain).toContain('Estimate how many minutes it will take in total.')
+  expect(plain).toContain('the marker exactly as written:\nminutes: N\n<example>minutes: 4</example>')
+  expect(withKeywords).toContain('the markers exactly as written:\nminutes: N\nkeywords: 5 to 8 keywords in English')
+  expect(withKeywords).toContain('<example>minutes: 4\nkeywords: rewrite, test, refactor, review, typescript</example>')
+  for (const prompt of prompts) {
+    expect(prompt).not.toMatch(/minutos|claves|Responde|\bEstima\b|Una tarea|tareas_parecidas/)
+  }
+})
+
+test('<progress> is cut to its own 600 characters, apart from the 1500 of <task>', async () => {
   const prompts: string[] = []
   await askMinutes(fake('minutos: 3', prompts), {
     text: 'x'.repeat(2000),
@@ -92,8 +108,8 @@ test('<progreso> is cut to its own 600 characters, apart from the 1500 of <tarea
     progress: 'p'.repeat(900),
     again: { elapsedMs: MIN, previousMs: 2 * MIN, kind: 'progress', percent: 50 },
   })
-  expect(prompts[0]).toContain(`<tarea>${'x'.repeat(1500)}</tarea>`)
-  expect(prompts[0]).toContain(`<progreso>${'p'.repeat(600)}</progreso>`)
+  expect(prompts[0]).toContain(`<task>${'x'.repeat(1500)}</task>`)
+  expect(prompts[0]).toContain(`<progress>${'p'.repeat(600)}</progress>`)
 })
 
 test('schedule: 50%, 80%, periodic gap clamped to 5-20 min, 30 s throttle, overdue after the grace', () => {
@@ -162,14 +178,14 @@ test('percent never goes down when the estimate grows: an anchor, then a line to
   expect(reanchor({}, 5 * MIN, MIN)).toBeUndefined()
 })
 
-test('an agent percent comes from a task list or the %-estimator, never from elapsed / estimate; <progreso> keeps the newest calls', () => {
+test('an agent percent comes from a task list or the %-estimator, never from elapsed / estimate; <progress> keeps the newest calls', () => {
   expect(realPercent({ todo: { done: 2, total: 5, completed: [] } })).toBe(40)
   expect(realPercent({ estimate: 35 })).toBe(35)
   expect(realPercent({})).toBeUndefined()
   const history = Array.from({ length: 40 }, (_, i) => ({ what: `Read file-${i}.ts`, ms: 1000, ok: true }))
   const text = progressText({ todo: { done: 1, total: 3, completed: [] }, history, current: [] } as never, 0)
   expect(text.length).toBeLessThanOrEqual(600)
-  expect(text.startsWith('Tareas: 1/3')).toBe(true)
+  expect(text.startsWith('Tasks: 1/3')).toBe(true)
   expect(text).toContain('file-39.ts')
   expect(text).not.toContain('file-0.ts')
   const long = progressText({ history: [{ what: `Bash ${'x\n'.repeat(350)}`, ms: 1000, ok: true }], current: [] } as never, 0)
@@ -204,7 +220,7 @@ function engine(on: Parameters<TestBody>[1], saved: Record<string, unknown>, ans
   on('ui.log', () => ({ value: undefined }))
   on('model.complete', async (_, e) => {
     const prompt = String((e as { prompt?: string }).prompt)
-    const text = prompt.includes('<tareas_parecidas>') ? await answer(prompt) : '?'
+    const text = prompt.includes('<similar_tasks>') ? await answer(prompt) : '?'
     return { value: { isAnswered: true, text, usage: USAGE } }
   })
   return mock.clock(on)
@@ -217,7 +233,7 @@ test('a stale answer is dropped: the first ask answering after a re-estimate doe
     release = resolve
   })
   const clock = engine(on, saved, async prompt => {
-    if (!prompt.includes('<ya_transcurrido>')) {
+    if (!prompt.includes('<elapsed>')) {
       await gate
       return 'minutos: 10'
     }
@@ -243,11 +259,11 @@ test('an agent whose estimate is stated is re-asked only once overdue', async ($
   })
   await $.agent.spawn({ ...(SPAWN as object), description: 'Wait 2 minutes for the build' } as never)
   await clock.advance(119_000)
-  expect(prompts.filter(prompt => prompt.includes('<ya_transcurrido>'))).toHaveLength(0)
+  expect(prompts.filter(prompt => prompt.includes('<elapsed>'))).toHaveLength(0)
   await clock.advance(20_000)
-  const again = prompts.filter(prompt => prompt.includes('<ya_transcurrido>'))
+  const again = prompts.filter(prompt => prompt.includes('<elapsed>'))
   expect(again).toHaveLength(1)
-  expect(again[0]).toContain('ya superó su estimación anterior')
+  expect(again[0]).toContain('has already passed its previous estimate')
 })
 
 test('a re-ask reply that keeps writing after the minutes line still counts (first line only)', async () => {

@@ -1,6 +1,7 @@
 import { expect, mock, test } from 'claude-code/testing'
 import type { TestBody } from 'claude-code/testing'
 import { stepTitleChars } from '../hooks/cards'
+import { forgetRequest, rememberRequest } from '../hooks/language'
 import {
   applyCount,
   applyReplan,
@@ -49,14 +50,14 @@ function replayEngine(on: Parameters<TestBody>[1], answer: (prompt: string) => s
   on('model.complete', (_, e) => {
     const prompt = String((e as { prompt?: string }).prompt)
     const usage = { input_tokens: 0, output_tokens: 0, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 }
-    if (prompt.includes('<paso_siguiente>')) {
+    if (prompt.includes('<next_step>')) {
       prompts.push(prompt)
     }
-    const text = prompt.includes('<duracion_total>')
+    const text = prompt.includes('<total_duration>')
       ? FIVE
-      : prompt.includes('<tareas_parecidas>')
+      : prompt.includes('<similar_tasks>')
         ? 'minutos: 155'
-        : prompt.includes('<paso_siguiente>')
+        : prompt.includes('<next_step>')
           ? answer(prompt)
           : '?'
     return { value: { isAnswered: true, text, usage } }
@@ -202,19 +203,42 @@ test('askReplan sends the history, the steps done and the criteria, says minutes
   const out = await askReplan($, { mission: 'Migrar', plan, elapsedMs: 4 * MIN, history: '- 2s ✓ Read a.md', id: 'a1' })
   expect(out).toHaveLength(2)
   expect(seen.maxTokens).toBe(400)
-  expect(seen.prompt).toContain('reparto')
-  expect(seen.prompt).toContain('<historial>\n- 2s ✓ Read a.md\n</historial>')
-  expect(seen.prompt).toMatch(/<pasos_hechos>\n1\. Leer el código · previsto 2 min · real 3 min\n<\/pasos_hechos>/)
-  expect(seen.prompt).toContain('<paso_actual>2. Escribir el cambio')
-  expect(seen.prompt).toMatch(/<pasos_pendientes>\n3\. Probarlo · reparto .* min\n4\. Documentar/)
-  expect(seen.prompt.startsWith('Un agente de programación')).toBe(true)
+  expect(seen.prompt).toContain('split')
+  expect(seen.prompt).toContain('<history>\n- 2s ✓ Read a.md\n</history>')
+  expect(seen.prompt).toMatch(/<done_steps>\n1\. Leer el código · planned 2 min · actual 3 min\n<\/done_steps>/)
+  expect(seen.prompt).toContain('<current_step>2. Escribir el cambio')
+  expect(seen.prompt).toMatch(/<pending_steps>\n3\. Probarlo · split .* min\n4\. Documentar/)
+  expect(seen.prompt.startsWith('A coding agent')).toBe(true)
   expect(seen.prompt).toContain('<example>')
-  expect(seen.prompt).toContain('ninguno</example>')
+  expect(seen.prompt).toContain('none</example>')
   const bad = await askReplan(askerOf(() => 'no sé') , { mission: 'Migrar', plan, elapsedMs: 4 * MIN, history: '', id: 'a1' })
   expect(bad).toBeUndefined()
 })
 
 // --- Replan wiring: a separate Haiku call after an applied check. ---
+
+test('askReplan prompt: English markers kept as written, titles and criteria in the language rule, sample before the data', async () => {
+  const prompts: string[] = []
+  const $ = askerOf(ask => {
+    prompts.push(ask.prompt)
+    return 'none'
+  })
+  const plan = applyCount(fresh(), 1, 3 * MIN, 3 * MIN) as PlanState
+  forgetRequest()
+  await askReplan($, { mission: 'Migrar', plan, elapsedMs: 4 * MIN, history: '', id: 'a1' })
+  const plain = prompts[0] ?? ''
+  expect(plain).toContain('N. <title of up to 6 words> — M min — done when: <criterion visible in tool calls>, numbered from 3')
+  expect(plain).toContain('stay exactly as written')
+  expect(plain).toContain('titles and criteria are in English')
+  expect(plain).not.toMatch(/listo cuando|ninguno|Reescribe|<mision>/)
+  rememberRequest('Migra los servicios al nuevo esquema')
+  await askReplan($, { mission: 'Migrar', plan, elapsedMs: 4 * MIN, history: '', id: 'a1' })
+  forgetRequest()
+  const sampled = prompts[1] ?? ''
+  expect(sampled.startsWith('<language_sample>')).toBe(true)
+  expect(sampled).toContain('titles and criteria are in the language of <language_sample>')
+  expect(sampled.indexOf('<language_sample>')).toBeLessThan(sampled.indexOf('<mission>'))
+})
 
 test('overrun replay: a last step 15 min past its estimate with Haiku always saying no grows in code, never replans, the percent never drops', async ($, on) => {
   resetReplies()
@@ -324,10 +348,10 @@ test('a step change replans from the plan the check produced: the next pending s
   await clock.advance(60_000)
   await settle()
   expect(kinds.join('')).toBe('CH')
-  const replan = prompts.find(prompt => prompt.includes('<historial>')) ?? ''
-  expect(replan).toContain('<paso_actual>2. Escribir el cambio')
-  expect(replan).toMatch(/<pasos_hechos>\n1\. Leer el código · previsto 2 min · real 1 min\n<\/pasos_hechos>/)
-  expect(replan).toMatch(/<pasos_pendientes>\n3\. Probarlo · reparto \S+ min\n4\. Documentar/)
+  const replan = prompts.find(prompt => prompt.includes('<history>')) ?? ''
+  expect(replan).toContain('<current_step>2. Escribir el cambio')
+  expect(replan).toMatch(/<done_steps>\n1\. Leer el código · planned 2 min · actual 1 min\n<\/done_steps>/)
+  expect(replan).toMatch(/<pending_steps>\n3\. Probarlo · split \S+ min\n4\. Documentar/)
   expect(await headerOf($)).toMatch(/^Escribir el cambio \d+% · /)
   // The next step shown is the replanned one.
   checkReply.text = YES

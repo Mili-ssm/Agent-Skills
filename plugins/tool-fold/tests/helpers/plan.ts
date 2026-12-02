@@ -28,9 +28,9 @@ export const SPAWN = {
 
 /** What the mock Haiku answers to a plan check; a test sets it. */
 // A grounded yes (the evidence names a Read call) and a no.
-export const YES = 'evidencia: ✓ Read\nterminado: sí'
+export const YES = 'evidence: ✓ Read\ndone: yes'
 
-export const NO = 'evidencia: ninguna\nterminado: no'
+export const NO = 'evidence: none\ndone: no'
 
 export const checkReply: { text: string; fails?: boolean } = { text: YES }
 
@@ -46,7 +46,7 @@ export function engine(on: Parameters<TestBody>[1], planReply: string, prompts: 
   on('model.complete', (_, e) => {
     const prompt = String((e as { prompt?: string }).prompt)
     prompts.push(prompt)
-    const text = prompt.includes('<duracion_total>') ? planReply : prompt.includes('<tareas_parecidas>') ? 'minutos: 10' : prompt.includes('<paso_siguiente>') ? checkReply.text : '?'
+    const text = prompt.includes('<total_duration>') ? planReply : prompt.includes('<similar_tasks>') ? 'minutes: 10' : prompt.includes('<next_step>') ? checkReply.text : '?'
     return { value: { isAnswered: true, text, usage: { input_tokens: 0, output_tokens: 0, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 } } }
   })
   return mock.clock(on)
@@ -76,13 +76,13 @@ export function plannedEngine(on: Parameters<TestBody>[1], phrases: string[], pr
       const text = phrases.shift() ?? ''
       return { value: text === '' ? { isAnswered: false, reason: 'empty-reply', usage } : { isAnswered: true, text, usage } }
     }
-    const text = prompt.includes('<duracion_total>') ? LONG : prompt.includes('<tareas_parecidas>') ? 'minutos: 42' : prompt.includes('<paso_siguiente>') ? checkReply.text : '?'
+    const text = prompt.includes('<total_duration>') ? LONG : prompt.includes('<similar_tasks>') ? 'minutes: 42' : prompt.includes('<next_step>') ? checkReply.text : '?'
     return { value: { isAnswered: true, text, usage } }
   })
   return mock.clock(on)
 }
 
-export const countChecks = (prompts: string[]) => prompts.filter(prompt => prompt.includes('<paso_siguiente>')).length
+export const countChecks = (prompts: string[]) => prompts.filter(prompt => prompt.includes('<next_step>')).length
 
 export async function start($: Parameters<TestBody>[0], clock: { advance(ms: number): Promise<void> }) {
   await $.agent.spawn(SPAWN)
@@ -108,7 +108,7 @@ export const replanReply: { text: string; gate?: Promise<void> } = { text: REPLA
 
 export const planReply = { text: GOOD }
 
-/** A GOOD-plan run (10 min, 4 steps): plan checks answer `checkReply`, replan prompts (`<historial>`) answer `replanReply`; `kinds` logs C (check) and H (replan) in order. */
+/** A GOOD-plan run (10 min, 4 steps): plan checks answer `checkReply`, replan prompts (`<history>`) answer `replanReply`; `kinds` logs C (check) and H (replan) in order. */
 export function replanEngine(on: Parameters<TestBody>[1], prompts: string[], kinds: string[] = [], saved: Record<string, unknown> = {}) {
   on('agent.spawn', () => ({ model: 'claude-sonnet-5-5', agentId: 'a1' }))
   on('tool.call', () => ({ result: 'ok' }))
@@ -124,23 +124,23 @@ export function replanEngine(on: Parameters<TestBody>[1], prompts: string[], kin
   on('model.complete', async (_, e) => {
     const prompt = String((e as { prompt?: string }).prompt)
     const usage = { input_tokens: 0, output_tokens: 0, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 }
-    if (prompt.includes('<historial>')) {
+    if (prompt.includes('<history>')) {
       prompts.push(prompt)
       kinds.push('H')
       await replanReply.gate
       return { value: { isAnswered: true, text: replanReply.text, usage } }
     }
-    if (prompt.includes('<duracion_total>')) {
+    if (prompt.includes('<total_duration>')) {
       prompts.push(prompt)
     }
-    if (prompt.includes('<paso_siguiente>')) {
+    if (prompt.includes('<next_step>')) {
       prompts.push(prompt)
       kinds.push('C')
       if (checkReply.fails) {
         throw new Error('check failed')
       }
     }
-    const text = prompt.includes('<duracion_total>') ? planReply.text : prompt.includes('<tareas_parecidas>') ? 'minutos: 10' : prompt.includes('<paso_siguiente>') ? checkReply.text : '?'
+    const text = prompt.includes('<total_duration>') ? planReply.text : prompt.includes('<similar_tasks>') ? 'minutes: 10' : prompt.includes('<next_step>') ? checkReply.text : '?'
     return { value: { isAnswered: true, text, usage } }
   })
   return mock.clock(on)

@@ -48,7 +48,7 @@ test('a long agent card shows the step, the whole-run percent and the time left,
   await settle()
   await clock.advance(60_000)
   await new Promise(resolve => setTimeout(resolve, 20))
-  expect(prompts.some(prompt => prompt.includes('<paso_siguiente>'))).toBe(true)
+  expect(prompts.some(prompt => prompt.includes('<next_step>'))).toBe(true)
   const later = await $.ui.mount({ plugin: 'tool-fold', component: 'Pane', requestId: 'agents', surface: 'vscode', props: PANE_PROPS } as never)
   expect(await later.find({ type: 'Text', text: /^Escribir el cambio \d+% · / })).toBeDefined()
   expect(await later.find({ type: 'Text', text: /≈/ })).toBeUndefined()
@@ -89,7 +89,15 @@ test('a call that reads like a later step hints a check; the 5 min ceiling still
   expect(nextPlanCheck(plan, 5 * 60_000, 5 * 60_000)).toMatchObject({ kind: 'ceiling' })
 })
 
-// --- Call hints: word matching only ever runs on Spanish natural text. ---
+test('a German title sharing no term with a call leaves the plan unhinted; the 5 min check still runs', () => {
+  const plan = newPlan([{ title: 'Das Schema lesen', minutes: 30 }, { title: 'Migrationsskripte schreiben', minutes: 10 }, { title: 'Bericht erstellen', minutes: 2 }], 42 * 60_000, 0, 0)
+  expect(callPointsAhead(plan, 'Writes the migration scripts for users')).toBe(false)
+  expect(plan.hintAt).toBeUndefined()
+  expect(nextPlanCheck(plan, 2 * 60_000, 2 * 60_000)).toBeUndefined()
+  expect(nextPlanCheck(plan, 5 * 60_000, 5 * 60_000)).toMatchObject({ kind: 'ceiling' })
+})
+
+// --- Call hints: word matching runs on the phrase Haiku writes, never on the raw command. ---
 
 const bash = (command: string, id: string) => ({ tool: 'Bash', command, agentId: 'a1', tool_use_id: id }) as never
 
@@ -287,7 +295,7 @@ test('thinking: a planned run hints one count check per thinking episode and tel
   await clock.advance(61_000)
   await settle()
   expect(countChecks(prompts)).toBe(1)
-  expect(prompts.filter(prompt => prompt.includes('<paso_siguiente>')).pop()).toMatch(/<pensando>pensando desde hace \d+s \(sin herramientas\)<\/pensando>/)
+  expect(prompts.filter(prompt => prompt.includes('<next_step>')).pop()).toMatch(/<thinking>thinking for \d+s \(no tools\)<\/thinking>/)
   // Same episode: no second check 1 min later, a new episode (a call, then thinking) asks again.
   await clock.advance(61_000)
   await settle()

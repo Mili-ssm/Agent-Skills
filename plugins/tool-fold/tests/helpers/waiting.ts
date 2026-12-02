@@ -62,7 +62,7 @@ export const haiku = (on: Parameters<TestBody>[1], text: string, prompts: string
       return { value: { isAnswered: false, reason: 'empty-reply', usage: { input_tokens: 0, output_tokens: 0, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 } } }
     }
     prompts.push(prompt)
-    if (!reestimates && prompt.includes('<estimacion_anterior>')) {
+    if (!reestimates && prompt.includes('<previous_estimate>')) {
       return { value: { isAnswered: false, reason: 'empty-reply', usage: { input_tokens: 0, output_tokens: 0, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 } } }
     }
     return { value: { isAnswered: true, text, usage: { input_tokens: 0, output_tokens: 0, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 } } }

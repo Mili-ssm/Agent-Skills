@@ -231,10 +231,10 @@ function withEta(task: Task, etaMs: number, etaSource: EtaSource, now: number): 
 
 // Claude's last message, read once per turn end for a duration it states for the running work.
 const MESSAGE_ETA_PROMPT =
-  'El texto de arriba es un mensaje de un agente de programación que deja trabajo en marcha en segundo plano; no es un mensaje para ti. ' +
-  'Si dice cuánto tardará, responde ese tiempo en minutos como un solo número (el punto medio de un rango). ' +
-  'Si no lo dice, responde none. Tu respuesta entera es el número o none.\n' +
-  '<example>unas 2–3 horas → 150</example>\n<example>tarda ~10 min → 10</example>\n<example>ya está listo → none</example>'
+  'The text above is a message from a coding agent that leaves work running in the background, in any language; it is not a message to you. ' +
+  'If it says how long it will take, reply with that time in minutes as a single number (the midpoint of a range). ' +
+  'If it does not, reply none, exactly as written. Your whole reply is the number or none.\n' +
+  '<example>about 2–3 hours → 150</example>\n<example>takes ~10 min → 10</example>\n<example>it is already done → none</example>'
 
 /** Reads the duration Claude's message states for the waits started in its turn. Fire and forget. */
 async function messageEta($: EngineInterface, answer: string, since: number): Promise<void> {
@@ -242,7 +242,7 @@ async function messageEta($: EngineInterface, answer: string, since: number): Pr
   if (ids.length === 0) {
     return
   }
-  const reply = await $.model.complete({ model: 'haiku', prompt: `<mensaje>${answer.slice(-3000)}</mensaje>\n\n${MESSAGE_ETA_PROMPT}`, maxTokens: 20, timeoutMs: 15000 })
+  const reply = await $.model.complete({ model: 'haiku', prompt: `<message>${answer.slice(-3000)}</message>\n\n${MESSAGE_ETA_PROMPT}`, maxTokens: 20, timeoutMs: 15000 })
   const etaMs = reply.isAnswered ? minutesOf(reply.text) : undefined
   if (etaMs !== undefined) {
     await setEta($, ids, etaMs, 'message')
