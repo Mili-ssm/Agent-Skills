@@ -461,8 +461,16 @@ def judge_cfg(rg: Rig, name: str = "j") -> rr.Judge:
 
 def check_judge_answers(base: Path) -> None:
     message = replay.Message("hello", [{"name": "Bash", "input": {"command": "ls"}}])
-    for answers, expected in ((["YES"], True), (["NO\nbecause"], False), (["maybe"], None)):
-        rg = rig(base, f"ans-{answers[0][:3]}", judge=answers)
+    for n, (answers, expected) in enumerate((
+        (["YES"], True),
+        (["NO\nbecause"], False),
+        (["NO — because"], False),
+        (["**YES**. because"], True),
+        (["maybe"], None),
+        (["YES or NO"], None),
+        (["NOT shown"], None),
+    )):
+        rg = rig(base, f"ans-{n}", judge=answers)
         cfg = judge_cfg(rg)
         assert rr.judge("q?", "owner", message, cfg) is expected, answers
         assert abs(cfg.state.spent - 0.01) < EPS and cfg.state.judge_calls[0]["answer"] is expected

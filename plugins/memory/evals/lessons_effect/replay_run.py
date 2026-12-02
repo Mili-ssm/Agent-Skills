@@ -419,6 +419,10 @@ def judge_prompt(question: str, owner_turn: str, message: Message) -> str:
     )
 
 
+# Haiku often adds its reason on the same line ("NO — ..."), whatever the prompt asks.
+_VERDICT = re.compile(r"\**(YES|NO)\**(?=\s*(?:[.,:;—-]|$))")
+
+
 def _judge_result(stdout: str) -> dict[str, Any]:
     try:
         data = json.loads(stdout)
@@ -483,7 +487,8 @@ def judge(question: str, owner_turn: str, message: Message, cfg: Judge) -> bool 
     lines = reply.strip().splitlines() if isinstance(reply, str) else []
     first = lines[0].strip() if lines else ""
     failed = result.get("is_error") is True or result.get("subtype") != "success"
-    answer = None if failed else {"YES": True, "NO": False}.get(first)
+    verdict = _VERDICT.match(first)
+    answer = None if failed or not verdict else verdict[1] == "YES"
     cfg.state.judge_calls.append({
         "point": cfg.point.name,
         "answer": answer,
