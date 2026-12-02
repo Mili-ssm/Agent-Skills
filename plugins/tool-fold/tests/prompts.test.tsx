@@ -67,15 +67,16 @@ test('every phrase prompt is English, puts the owner sample before the data and 
     ...tagged(prompts, 'brief'),
     ...tagged(prompts, 'tools'),
     ...tagged(prompts, 'latest_actions'),
-    ...tagged(prompts, 'task').filter(prompt => prompt.includes('description:')),
   ]
+  const labels = tagged(prompts, 'task').filter(prompt => prompt.includes('description:'))
   // One prompt of each kind reached Haiku.
   for (const tag of ['command', 'brief', 'tools', 'latest_actions', 'task']) {
     expect(tagged(prompts, tag).length, tag).toBeGreaterThan(0)
   }
-  for (const prompt of phrases) {
+  for (const prompt of [...phrases, ...labels]) {
     expect(prompt).not.toMatch(/español|Responde|llano/)
-    expect(prompt.endsWith('Your whole reply is that phrase, in the language of <language_sample>.')).toBe(true)
+    const end = labels.includes(prompt) ? 'Your whole reply is that one line, its text in the language of <language_sample>.' : 'Your whole reply is that phrase, in the language of <language_sample>.'
+    expect(prompt.endsWith(end)).toBe(true)
     // The sample comes first, so the instruction is what Haiku reads last.
     expect(prompt.startsWith(`<language_sample>${SAMPLE}</language_sample>`)).toBe(true)
   }

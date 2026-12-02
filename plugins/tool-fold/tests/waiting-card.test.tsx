@@ -18,6 +18,12 @@ import {
   sample,
 } from './helpers/waiting'
 
+test('a phrase is dropped for talking about the request only when it starts so', () => {
+  expect(cleanPhrase('Parses the user message format')).toBe('Parses the user message format')
+  expect(cleanPhrase('Checks what the user wants to see')).toBe('Checks what the user wants to see')
+  expect(cleanPhrase('The user asks for tests')).toBe('')
+})
+
 test('keys, labels and progress', () => {
   expect(estimateKey('shell', { command: 'cd /x && cargo bench --release -p core' })).toBe('bash:cargo bench --release -p core')
   expect(estimateKey('shell', { command: "cat > $S <<'EOF'\nbody", description: 'Write the script' })).toBe('bash:write the script')
@@ -247,7 +253,7 @@ test('with a description Haiku writes no label; a guessed estimate draws the lin
   await clock.advance(119_000)
   const ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
   expect(prompts).toHaveLength(1)
-  expect(prompts[0]).not.toContain('descripcion:')
+  expect(prompts[0]).not.toContain('description:')
   expect(await ui.find({ type: 'Text', text: /Run the bench/ })).toBeDefined()
   // 119 s of 4 minutes: 50%, 2 min left.
   expect(await ui.find({ type: 'Text', text: /≈50% · ~2 min/ })).toBeDefined()
@@ -255,11 +261,13 @@ test('with a description Haiku writes no label; a guessed estimate draws the lin
   await ui.unmount()
 })
 
-test('without a description Haiku names the wait and, in its own call, estimates its duration', async ($, on) => {
+// Both spellings of the label marker are read: the prompt asks for `description:`, Haiku may answer `descripcion:`.
+for (const [marker, phrase] of [['descripcion', 'Escribe el script de prueba'], ['description', 'Writes the test script']] as const) {
+test(`without a description Haiku names the wait (${marker}: marker) and, in its own call, estimates its duration`, async ($, on) => {
   const clock = engine(on)
   on('model.complete', (_, e) => {
     const prompt = String((e as { prompt?: string }).prompt)
-    const text = prompt.includes('<tareas_parecidas>') ? 'minutos: 10' : 'descripcion: Escribe el script de prueba'
+    const text = prompt.includes('<tareas_parecidas>') ? 'minutos: 10' : `${marker}: ${phrase}`
     return { value: { isAnswered: true, text, usage: { input_tokens: 0, output_tokens: 0, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 } } }
   })
   await $.turn.start({ text: 'go', turnId: 't1' })
@@ -267,10 +275,11 @@ test('without a description Haiku names the wait and, in its own call, estimates
   await $.turn.complete(done)
   await clock.advance(300_000)
   const ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
-  expect(await ui.find({ type: 'Text', text: /Escribe el script de prueba/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: new RegExp(phrase) })).toBeDefined()
   expect(await ui.find({ type: 'Text', text: /≈50%/ })).toBeDefined()
   await ui.unmount()
 })
+}
 
 test('a long thinking reply still names the wait from its whole descripcion line (2026-11-06)', async ($, on) => {
   const clock = engine(on)

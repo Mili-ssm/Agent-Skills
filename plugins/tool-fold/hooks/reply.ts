@@ -8,8 +8,8 @@ export function cleanPhrase(reply: string): string {
   const line = reply.split('\n').map(part => part.trim()).find(part => part !== '') ?? ''
   const phrase = line.replace(/^["'«“]+|["'»”.]+$/g, '')
   const isMeta =
-    /^(let me|let's|wait[,.!]|i (will|need|should|think)|okay|ok,|hmm|actually|word count|counting (the )?(words?|characters?)\b)/i.test(phrase) ||
-    /\b(the instruction|the request says|reply with the phrase|the user (message|asks|wants))\b/i.test(phrase)
+    /^(let me|let's|wait[,.!]|i (will|need|should|think)|okay|ok,|hmm|actually|word count|counting (the )?(words?|characters?)\b|the user (message|asks|wants)\b)/i.test(phrase) ||
+    /\b(the instruction|the request says|reply with the phrase)\b/i.test(phrase)
   return isMeta || phrase.split(/\s+/).length > 24 ? '' : phrase
 }
 
