@@ -214,7 +214,7 @@ export function cleanPhrase(reply: string): string {
 export const PHRASE_TOKENS = 80
 
 /** The usable phrase of a Haiku reply: '' when it is unanswered, cut by `maxTokens` or thinking aloud. */
-export function phraseOf(reply: { isAnswered: boolean; text: string; usage?: { output_tokens?: number } }, maxTokens = PHRASE_TOKENS): string {
+export function phraseOf(reply: ({ isAnswered: true; text: string } | { isAnswered: false }) & { usage?: { output_tokens?: number } }, maxTokens = PHRASE_TOKENS): string {
   const isCut = (reply.usage?.output_tokens ?? 0) >= maxTokens
   return reply.isAnswered && !isCut ? cleanPhrase(reply.text) : ''
 }
@@ -400,12 +400,10 @@ export const register: Register = on => {
     const percent = `${Math.round((current.done / current.total) * 100)}%`
     const title = truncate(current.title, Math.max(16, e.props.bodyColumns - 26))
     const counts = (
-      <>
-        <Text color={color}>
-          {finished ? '✓ ' : ''}
-          {current.done}/{current.total} <Text dimColor>· {percent}</Text>
-        </Text>
-      </>
+      <Text color={color}>
+        {finished ? '✓ ' : ''}
+        {current.done}/{current.total} <Text dimColor>· {percent}</Text>
+      </Text>
     )
     // Room left for the task title after the glyphs and counts.
     const room = Math.max(12, Math.min(60, e.props.bodyColumns - 12))

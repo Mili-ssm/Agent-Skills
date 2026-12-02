@@ -2,6 +2,8 @@ import { expect, test } from 'claude-code/testing'
 
 import { activeTask, bar, cleanPhrase, glyphBar, isPlanPath, parsePlan, progressSvg, withoutFences } from '../hooks/register'
 
+declare const setTimeout: (handler: (value: unknown) => void, ms: number) => unknown
+
 // A plan in the shape Superpowers' writing-plans produces.
 const PLAN = `# Login with magic links
 
