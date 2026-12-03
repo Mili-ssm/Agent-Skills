@@ -61,10 +61,12 @@ Every engine task adds its line under `## [Unreleased]` in `packages/memory-cli/
 
 ### Task 2: Hook-mode failures leave a signal
 
-- [ ] Git commits made by the engine carry a fallback identity only when the user has none (`core/store_history/git_run.py` `_GIT_FLAGS`), so a machine without `user.email` still commits.
-- [ ] When the last hook-mode `history commit` failed, the session start text says so in one line (`session/notices.py`).
-- [ ] When building the session text raises (`commands/hooks.py`, today only `logger.debug`), the hook log record carries an `error` field.
-- [ ] `mem-capture auto` and `sweep` on malformed hook JSON or a missing `transcript_path` leave a status or log line (suspicion 3 of the review: confirm first; skip with a note if they already do).
+Done 2026-12-04: engine commits aa397b4 and 7588cf1 (review round 1 fixed: per-key identity fallback, stopped merge not recorded, scrubbed reason).
+
+- [x] Git commits made by the engine carry a fallback identity only when the user has none (`core/store_history/git_run.py` `_GIT_FLAGS`), so a machine without `user.email` still commits.
+- [x] When the last hook-mode `history commit` failed, the session start text says so in one line (`session/notices.py`).
+- [x] When building the session text raises (`commands/hooks.py`, today only `logger.debug`), the hook log record carries an `error` field.
+- [x] `mem-capture auto` and `sweep` on malformed hook JSON or a missing `transcript_path` leave a status or log line (suspicion 3 of the review: confirm first; skip with a note if they already do).
 - Check: tests per bullet; the identity one runs with `GIT_CONFIG_GLOBAL=/dev/null`.
 
 ### Task 3: Search shows what matches and says what it hides
@@ -126,12 +128,14 @@ Every engine task adds its line under `## [Unreleased]` in `packages/memory-cli/
 
 ### Task 9: Launcher and hook defects
 
-- [ ] `hooks/cli.sh`: a failed or empty `mem protocol` answer is not cached as `bad`; only an answer that parsed and lacks protocol 1 is. `CLI_VERSION_RE` accepts `.devN` and `rcN` suffixes.
-- [ ] `hooks/subagent-start.sh`: the skip matches `agent_type` only; the input read is bounded like the other hooks.
-- [ ] `hooks/session-env.sh`: its steps fit the hook's 5 s `timeout`.
-- [ ] The fallback text in `hooks/session-index.sh` cannot drift from the engine's rules text: a host test compares them (it lacks the "Resuming" bullet today).
-- [ ] `docs/codex.md` states that Codex runs no `session-start-sync` and no `session-env`, and why; a host test asserts the Codex offload rewrite leaves no `memory:memory-` or `SendMessage`.
-- [ ] The low-version warning also reaches a resumed session.
+Done 2026-12-04: commits fcc3fd30 and f13ffc5d (review round 1 fixed: a failed check is cached as `fail` for the session and cleared at the next session start). Not verified: `shellcheck` (not installed), the Codex SubagentStart input shape.
+
+- [x] `hooks/cli.sh`: a failed or empty `mem protocol` answer is not cached as `bad`; only an answer that parsed and lacks protocol 1 is. `CLI_VERSION_RE` accepts `.devN` and `rcN` suffixes.
+- [x] `hooks/subagent-start.sh`: the skip matches `agent_type` only; the input read is bounded like the other hooks.
+- [x] `hooks/session-env.sh`: its steps fit the hook's 5 s `timeout`.
+- [x] The fallback text in `hooks/session-index.sh` cannot drift from the engine's rules text: a host test compares them (it lacks the "Resuming" bullet today).
+- [x] `docs/codex.md` states that Codex runs no `session-start-sync` and no `session-env`, and why; a host test asserts the Codex offload rewrite leaves no `memory:memory-` or `SendMessage`.
+- [x] The low-version warning also reaches a resumed session.
 - Check: host tests; `python3 scripts/validate.py`; a CHANGELOG line.
 
 ### Task 12: Decision records and backlog
