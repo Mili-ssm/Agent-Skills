@@ -4,6 +4,15 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 
 ## [Unreleased]
 
+### Changed
+
+- Memory end dates follow lifetimes you can set (ADR 0051, `docs/store-and-records.md` § Memory end dates). Requires the next memory-cli minor release: `uv tool upgrade memory-cli` on every machine that syncs the store, because an older engine writes dates without the new mark.
+  - Settings: a `lifetimes:` mapping in the store's `mem-store.yaml`, in `~/.config/agent-memory/settings.yaml` or in a project's `.memory/mem-project.yaml`; `mem lifetimes` shows what is in force. A setting never recomputes a stored date.
+  - By hand: `--until <date>` or `--for <N>d|none|default` on `mem remember`, `mem observe` and `mem confirm`; a date set this way is kept. Dates set by hand before this version carry no mark, so a renewal may extend them.
+  - Renewal: `mem observe`, a new sighting and `mem confirm` extend the date; a finding seen on day 80 no longer ends on day 90.
+  - Stages: a memory past its date is cold for `forget_after` days (60 by default): `mem search` still lists it, marked `cold, ended <date>`, then hides it and counts it in one line. Nothing is written or deleted by a stage.
+  - Curation: expired memories are no longer queue items and no longer make curation due; `mem curate` prints one summary line. The `memory` and `memory-curation` skills and the `memory-curator` subagent say so, and the `memory` skill tells the model to set an end with `--for` or `--until`.
+
 ## [0.28.0] - 2026-12-03
 
 ### Added

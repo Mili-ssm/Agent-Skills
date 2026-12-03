@@ -22,6 +22,21 @@ Where memories and notes live, how a folder is chosen, how to bring in an older 
 | Other projects | A local registry, filled as memories are written (`mem projects list`) | Never read by default. `mem search "<q>" --project <name>` or `--all-projects` includes them, each under its own header; the registry holds names and paths, stays on this machine and is not synced |
 | Project memories | The main worktree's `.memory/` | Kept out of git through `.git/info/exclude`, added once when the folder is created; remove that line to commit the folder. Memories a repository commits still load, but the owner confirmation in their file does not count and they are marked "from repository" |
 
+## Memory end dates
+
+A memory's end date comes from lifetimes you can set, is renewed by evidence and is never deleted by a rule (memory-cli 0.7.0 or later, [ADR 0051](../../../docs/adr/0051-memory-end-dates-follow-lifetimes-and-evidence.md)). Detail and examples: [memory-cli README, Lifetimes and end dates](https://github.com/Mili-ssm/memory-cli#lifetimes-and-end-dates).
+
+| What | How |
+|---|---|
+| Settings | A `lifetimes:` mapping (days per kind, `unconfirmed`, `lapsed`, `forget_after`; a number or `none`). Files, the more specific winning per key: the project's `.memory/mem-project.yaml` (that project's memories only), `~/.config/agent-memory/settings.yaml` (this machine), the store's `mem-store.yaml` (synced), then the built-in values. `mem lifetimes` prints what is in force and where each value comes from. A bad entry is skipped and listed there, never blocking a write |
+| A setting | Decides the date written when a date is set; changing it never recomputes a stored date |
+| By hand | `mem remember`, `mem observe` and `mem confirm` take `--until <date>` or `--for <N>d\|none\|default`. A date set this way carries `valid_until_set: manual` and no automatic rule or merge overwrites it; `--for default` takes the settings' date and drops the mark |
+| Renewal | `mem observe`, a new sighting and `mem confirm` move the date to the later of the current one and today plus the kind's lifetime, unless the mark is set |
+| Stages | Computed when read, never stored: live (no date, or not past), cold (past by at most `forget_after` days), forgotten (past by more). `mem search` lists live matches first, then cold ones marked `cold, ended <date>`, and counts hidden forgotten ones in one line (`--all-memories` shows them); session start loads live memories only. Leaving a stage is a renewal or a hand-set date |
+| Deleting | Never automatic. `mem forget` stays an explicit act and `mem restore` undoes it |
+
+Dates set by hand before 0.7.0 carry no mark, so a renewal may extend them. Upgrade every machine that syncs the store: an older engine writes dates without the mark.
+
 ## Bringing in existing notes
 
 `mem import <folder> [--dry-run] [--overwrite] [--with-sources] [--research-data]` copies the `literature/` and `knowledge/` files, the Markdown files and figures of `research/` (its data and code only with `--research-data`) and the topics of an older folder of notes into the store, reading the source only. Files that differ stay as they are and are listed, unless `--overwrite`; imported text is not checked for secrets or terms, only reported.

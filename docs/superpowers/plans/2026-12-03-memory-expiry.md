@@ -221,3 +221,4 @@ Releases (memory-cli minor, then the plugin) follow the recorded release steps a
 3. Validity intervals and supersede pointers with an "as of" query (Graphiti, claimed by its authors).
 4. Whether settle's contradiction verdicts should set `valid_until` instead of a status.
 5. The [project-in-store plan](2026-12-03-memory-project-in-store.md) proposes a `project.toml`: at its re-review, use `mem-project.yaml` (this plan's file) for project settings.
+6. Heat ranking: order by evidence recency and frequency (observations, confirmations, distinct sessions; never retrieval), decisions and constraints exempt, and renewal intervals that grow with observations; needs a paired measurement first (owner discussion 2026-12-03).
