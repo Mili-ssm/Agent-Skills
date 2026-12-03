@@ -4,6 +4,8 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 
 ## [Unreleased]
 
+## [0.28.0] - 2026-12-03
+
 ### Added
 
 - A store that is a git repository now syncs at the start of each new session (not on `clear`, `compact` or resume): a detached `mem history commit --hook --detached --point start` commits what the store holds and, for a store listed for sync, fetches, merges and pushes. It adds no wait to the start and prints nothing; nothing runs without a configured store or with `MEM_SANDBOX=1` (ADR 0050, `docs/store-and-records.md` § History). Codex does not start it yet.
