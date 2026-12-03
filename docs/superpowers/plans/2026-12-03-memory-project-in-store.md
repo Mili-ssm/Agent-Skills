@@ -206,6 +206,14 @@ A second store for work projects (R3); a sub-path for monorepos (D12); `mem trus
 2. Privacy of names in the store's history for a private remote.
 3. Claude Code's own auto memory directory pointed at the linked folder.
 
+## Deferred findings (end-of-plan experiment, 2026-12-03)
+
+| Finding | State |
+|---|---|
+| Two machines that each run a plain `mem observe` on one memory from the same base on the same day write identical bytes; git does not call a merge driver for byte-equal sides, so the merged count is one short. Same for global memories; sightings that name a session differ and are not affected | Pre-existing limit of the two-way sync (ADR 0050); not fixed here |
+| `mem search` in a project unlinked on another machine prints the "run `mem projects unlink`" hint and then `no matches` | Low; wording |
+| The refusal for an unreachable store prints two lines that both name the store path | Low; wording |
+
 ## Kill criteria (pre-mortem 2026-12-03)
 
 - A store commit under `projects/` for a repository with a remote outside the owner's patterns: remove `link-remotes`, stop.
