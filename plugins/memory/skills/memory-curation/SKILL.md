@@ -24,6 +24,7 @@ Run a pass after the current task, not in the middle of it. It may be handed to 
 | written again after being refuted | A live memory matches one that was refuted earlier | Still wrong: `mem refute <live> --because "<why>"`. A different claim after all: `mem distinct <a> <b>` |
 | newer state of the same project? | Two live state memories of one project that pair: the older line, then `-> ` the newer | Read both whole (`mem show m:<old> m:<new>`). The newer replaces the older: `mem supersede <old> <new>`. Both still hold (two systems, two parts): `mem distinct <a> <b>`. Cannot tell: leave |
 | N cold and M forgotten by date (one summary line, not an item) | Past their end date. The stage is computed when read and no decision is owed: a memory that is cold or forgotten by date costs nothing and waits | Leave it. Seen applying again: `mem observe <h>` renews it. Checked and still true: `mem confirm <h>`. A date set by hand needs `mem confirm <h> --for <N>d` (or `--for default`), because a hand-set date is kept. Stopped being true or useful: `mem forget <h>`. Wrong from the start: `mem refute <h> --because "<why>"`. `mem memories --dead` shows them with their stage. Do not renew on use alone: a cold memory may be false |
+| moved from <path>, not reviewed since <date> | A memory copied here by `mem move`: nobody has read it in its new place (ADR 0053) | Holds as written here: `mem confirm <h>`. Needs rewording for this project: write the reworded memory with `mem remember`, then `mem supersede m:<h> m:<new>` (the item goes away). Does not belong here after all: `mem restore m:<h>` undoes the move. Do not confirm unread: the move changed where it applies, not whether it is true |
 | seen 3 times or more: general enough for a global lesson? | A project memory that may be a candidate for a global lesson (a global memory is never listed: it cannot be promoted) | Would hold in any project: `mem promote <h>` prints a draft for `mem remember --global --kind lesson`; rewrite the claim in general terms with no name of a project, system, client or person, run it, then `mem promote --done <h>`. Only true here: `mem promote --no <h>` |
 | not confirmed in 90 days | An old lesson, pitfall or finding nobody confirmed | Check it against the project if that is cheap. Still true: `mem confirm <h>`. False: `mem refute <h> --because "<why>"`. Cannot tell: leave it |
 | general lesson, out of quarantine, awaiting triage | A lesson seen in two projects, released and not yet decided | Report it and leave it: a main session or the owner runs `mem triage accept <h>` or `mem triage reject <h>`, or rewords it with `mem memory edit <h> --global` first |
@@ -51,14 +52,14 @@ The background curator never runs `mem triage` (`accept`, `reject` or `hold`; th
 
 ## Project syntheses
 
-`mem curate` also lists project synthesis parts that are possibly stale, and asks for a first synthesis when a project has 5 or more memories and none. A part is a section of `.memory/syntheses/<name>.md` stamped with the commit it was written at; `mem project-synthesis add|confirm|list` and `mem show p:<name>` handle them.
+`mem curate` also lists project synthesis parts that are possibly stale, and asks for a first synthesis when a project has 5 or more memories and none. A part is a section of the project's `syntheses/<name>.md` (in `.memory/`, or in the store when the project is linked) stamped with the commit it was written at; `mem project-synthesis add|confirm|list` and `mem show p:<name>` handle them.
 
 - Kinds to names: `state` to `pending` or `plans`; `decision` and `constraint` to `conventions` or `organization`. `pitfall` and `lesson` stay memories unless they describe how the project is organized.
 - Read the code a part will describe before writing it, because a part written from memory repeats what may already be wrong.
 - Name folders in `--paths`, not many files: a folder survives renames and keeps the stamp meaningful.
 - Cite memories in the body as `m:<handle>`; never list files or line numbers, since they go stale on the next edit.
 - Possibly stale part: check its files, then `add` again with the corrected text, or `confirm` when it still holds.
-- Unreadable part file (`-- project syntheses: unreadable --`): open it and fix the reason shown, or move it out of `.memory/syntheses/`; curation skips it until then.
+- Unreadable part file (`-- project syntheses: unreadable --`): open it and fix the reason shown, or move it out of the project's `syntheses/` folder; curation skips it until then.
 - Write or confirm a part after committing the changes it describes, because the stamp is the commit (`add` and `confirm` print a note when covered files are uncommitted).
 
 ## Rules
