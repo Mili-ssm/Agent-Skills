@@ -1,6 +1,10 @@
 # Memory inside a dev container without touching the team's files
 
-Status: not started (draft, 2026-12-03) · Owner request of 2026-12-03 · Depends on the [two-way sync plan](done/2026-12-03-memory-store-two-way-sync.md) and the [project-in-store plan](2026-12-03-memory-project-in-store.md)
+Status: not started (draft, 2026-12-03) · Owner request of 2026-12-03 · Depends on the [two-way sync plan](done/2026-12-03-memory-store-two-way-sync.md) and the [project-in-store plan](done/2026-12-03-memory-project-in-store.md)
+
+> Deferred by the owner on 2026-12-03; revisit when the owner asks.
+
+> Update 2026-12-03: its dependency, the project-in-store plan, is implemented pending release; project identity by git remote and `MEM_PROJECT_ID` now exist ([ADR 0052](../../adr/0052-a-projects-memories-may-live-in-the-store-linked-by-git-remote.md)).
 
 **Re-review before executing (owner, 2026-12-03):** this plan is an outline, and the owner has little practice with dev containers. Before its first task, run stage 1 (a real container) and rewrite the rest from what it shows.
 
@@ -25,7 +29,7 @@ The container is one more machine. A personal dotfiles repository, set once in t
 2. clones the owner's store from its remote into the container's home and lists it in the `push` file (the two-way sync then keeps it in step);
 3. installs the `memory` plugin for Claude Code, and the owner's user-level `CLAUDE.md`.
 
-Project memories reach the container through the store: the project is linked ([project-in-store plan](2026-12-03-memory-project-in-store.md)) and found by its git remote, so the `/workspaces/<name>` path does not matter and no `.memory/` folder is needed in the shared workspace.
+Project memories reach the container through the store: the project is linked ([project-in-store plan](done/2026-12-03-memory-project-in-store.md)) and found by its git remote, so the `/workspaces/<name>` path does not matter and no `.memory/` folder is needed in the shared workspace.
 
 ## Variant B: the team file mounts each developer's own Claude folder (practitioner report, 2026-12-03)
 

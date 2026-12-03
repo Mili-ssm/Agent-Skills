@@ -4,7 +4,7 @@ Status: accepted · Date: 2026-12-03 · Amends 0048
 
 ## Context
 
-- ADR 0048 pushes a listed store and never fetches; its `Revisit if` names "a second machine writes to the same store". The owner asked on 2026-12-03 for safe simultaneous use from several machines, and plans to keep project memories in the store and to use it from dev containers ([plans](../superpowers/plans/2026-12-03-memory-project-in-store.md)).
+- ADR 0048 pushes a listed store and never fetches; its `Revisit if` names "a second machine writes to the same store". The owner asked on 2026-12-03 for safe simultaneous use from several machines, and plans to keep project memories in the store and to use it from dev containers ([plans](../superpowers/plans/done/2026-12-03-memory-project-in-store.md)).
 - Experiment, 2026-12-03, two clones of one bare remote, memory-cli 0.5.0: the second machine's push was `rejected` on every commit point, with a session line whose advice could not fix it; two `observe` on one memory conflicted and a hand merge kept 2 of 3 observations; a commit point that ran on top of a stopped merge or rebase committed the conflict markers and pushed them; `mem check` did not see markers and search skipped the file.
 - Pre-mortem, 2026-12-03: the owner's locale is `es_ES`, so matching git's text fails; a `git merge` cut by the 10 s limit leaves `index.lock` and a half-merged tree; git pairs similar memory files as renames.
 - Assumption: one owner uses the store; whoever can push to its remote is trusted as the owner is.
@@ -45,3 +45,7 @@ Status: accepted · Date: 2026-12-03 · Amends 0048
 - Hook log `started` without `done` on over 5% of sync runs: re-plan the time budget. An `index.lock` older than 60 s after a sync, more than once a week: back to push only (kill criterion).
 - A lost update is traced to the writer race.
 - A second person writes to the same remote (the trust assumption ends).
+
+## Review 2026-12-03
+
+The plugin's session start sync (task 7b) shipped in memory 0.28.0, and the plugin page describes the two-way sync. Limit found on 2026-12-03: two machines that write byte-identical changes to one memory are not merged by the driver, because git does not call it for identical changes.

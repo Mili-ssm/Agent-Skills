@@ -4,6 +4,49 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 
 ## [Unreleased]
 
+## [0.29.0] - 2026-12-03
+
+### Upgrading from 0.28.0
+
+The plugin 0.29.0 requires memory-cli 0.7.0. In this order:
+
+1. On every machine that syncs the store, run `uv tool install --upgrade 'memory-cli>=0.7.0'`, then update the plugin. An older engine on one machine writes end dates without the new mark and merges `projects/` files as plain text.
+2. No action needed, what changes:
+   - Observing or confirming a memory moves its end date.
+   - An ended memory is cold, then forgotten, by date.
+   - `mem curate` shows one summary line instead of expired items.
+   - Dates you set by hand before the upgrade carry no mark, so a renewal may extend them.
+3. Optional: link a project with `mem projects link`; undo it with `mem projects unlink`. To link by pattern, list remotes in `~/.config/agent-memory/link-remotes`, for example `github.com/my-org/*` and `!github.com/my-org/client-*`. Accepted risk: a repository whose every remote matches a pattern is linked even when it holds work data, and its memories, slug, aliases and normalized remotes then leave with the store when it syncs.
+4. Detail: `docs/store-and-records.md` (§ Memory end dates, § Linked projects).
+
+### Added
+
+- The session start text says when the installed `memory-cli` is older than the plugin needs (`hooks/cli-min-version`), with the exact upgrade command (`uv tool install --upgrade 'memory-cli>=<version>'`) so the model can run it; the older engine is still used. No network call: the version comes from the cached `mem protocol` answer.
+- Linked projects: a project's memories can live in the store under `projects/<slug>/`, found by the repository's git remote from any path, machine or dev container (ADR 0052, `docs/store-and-records.md` § Linked projects). Requires memory-cli 0.7.0 (see Upgrading from 0.28.0): an older engine merges `projects/` files as plain text and may stop at `diverged`.
+  - Commands: `mem projects link`, `mem projects unlink`, `mem projects list`; `--project` accepts a name, a slug or an alias.
+  - Automatic linking only for remotes that match a pattern in your own `link-remotes` file; nothing inside a repository can link it, and a project that matches no pattern stays in `.memory/`.
+  - A repository whose every remote matches a pattern is linked even when it holds work data (for example a fork of a work repository under your own account with no upstream remote): exclude it with a `!` line, or undo the link with `mem projects unlink`.
+  - The model's commands are unchanged inside a linked project; the skills say the memories may be in the store.
+
+### Changed
+
+- Parents and children, and moving a memory between them (memory-cli 0.7.0; ADR 0053). No migration: nothing changes until you use them.
+  - `mem move m:<h> --to parent|<child path>` moves one live project memory to the nearest parent or a registered child under the same handle; `mem restore m:<h>` from either side undoes it. The `memory` skill says when to move, when to `mem promote` and how to specialize a memory into several children.
+  - `mem curate` lists the moved copy as `moved from <path>, not reviewed since <date>` until you confirm it or reword it with `mem supersede`; the `memory-curation` skill says which.
+  - `mem projects children` lists the projects inside the current one; `mem search --children` reads their memories. Session start names the parents, and the children with their counts (up to 5, else one summary line).
+  - After a compaction, when the summary lists items marked "not yet recorded", the PostCompact hook now tells the model to record each with `mem remember` before it continues (unmeasured; a handoff that says `none (…)` stays silent).
+- Subagents get a new start text (ADR 0054): it names when the memory helps (an unexplained error or code, a choice the brief leaves open), says to skip what the brief already states, and asks, after any required report format, for a `worth remembering: <what>` line only for a pitfall, constraint or decision a later session needs, instead of a free-form note. The text no longer says project memories are always in `.memory/` (linked projects keep them in the store). Codex users: re-trust the changed `SubagentStart` hook.
+- Memory end dates follow lifetimes you can set (ADR 0051, `docs/store-and-records.md` § Memory end dates). Requires memory-cli 0.7.0 (see Upgrading from 0.28.0): an older engine writes dates without the new mark.
+  - Settings: a `lifetimes:` mapping in the store's `mem-store.yaml`, in `~/.config/agent-memory/settings.yaml` or in a project's `.memory/mem-project.yaml`; `mem lifetimes` shows what is in force. A setting never recomputes a stored date.
+  - By hand: `--until <date>` or `--for <N>d|none|default` on `mem remember`, `mem observe` and `mem confirm`; a date set this way is kept. Dates set by hand before this version carry no mark, so a renewal may extend them.
+  - Renewal: `mem observe`, a new sighting and `mem confirm` extend the date; a finding seen on day 80 no longer ends on day 90.
+  - Stages: a memory past its date is cold for `forget_after` days (60 by default): `mem search` still lists it, marked `cold, ended <date>`, then hides it and counts it in one line. Nothing is written or deleted by a stage.
+  - Curation: expired memories are no longer queue items and no longer make curation due; `mem curate` prints one summary line. The `memory` and `memory-curation` skills and the `memory-curator` subagent say so, and the `memory` skill tells the model to set an end with `--for` or `--until`.
+
+### Fixed
+
+- Session start and the compaction nudge say `1 memory`, `1 child` and `1 item`, and a refusal to write to a parent or a child names where to run the command and `mem move` (memory-cli 0.7.0).
+
 ## [0.28.0] - 2026-12-03
 
 ### Added
