@@ -61,7 +61,7 @@ Status: not started (draft, 2026-12-03) · Owner approved the direction on 2026-
 2. Evidence anchors (defect 6): a memory that cites a path or symbol could be flagged when `git log` shows that path changed after `last_observed`. Cost and false-positive rate unknown.
 3. Validity intervals and supersede pointers with an "as of" query (Graphiti, claimed by its authors; not read in notes).
 4. Selective forgetting was the weakest of four competencies in MemoryAgentBench (at most 28% on multi-hop; `knowledge/computing/selective-forgetting-was-the-lowest-scoring-memory-competency-in-one-benchmark.md`): whether contradiction-driven invalidation (settle) should set `valid_until` instead of a status.
-5. Interaction with the sync plan: the merge rule for `valid_until` ([two-way sync plan](2026-12-03-memory-store-two-way-sync.md) Task 3) must agree with E2 and E3.
+5. Interaction with the sync plan: the merge rule for `valid_until` ([two-way sync plan](done/2026-12-03-memory-store-two-way-sync.md) Task 3) must agree with E2 and E3.
 6. `mem stats` reports 317 live against 485 files with `status: active`: explain the difference before trusting any expiry count.
 
 ## Related candidates, not in this plan

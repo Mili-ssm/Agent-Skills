@@ -1,6 +1,6 @@
 # Memory inside a dev container without touching the team's files
 
-Status: not started (draft, 2026-12-03) · Owner request of 2026-12-03 · Depends on the [two-way sync plan](2026-12-03-memory-store-two-way-sync.md) and the [project-in-store plan](2026-12-03-memory-project-in-store.md)
+Status: not started (draft, 2026-12-03) · Owner request of 2026-12-03 · Depends on the [two-way sync plan](done/2026-12-03-memory-store-two-way-sync.md) and the [project-in-store plan](2026-12-03-memory-project-in-store.md)
 
 **Re-review before executing (owner, 2026-12-03):** this plan is an outline, and the owner has little practice with dev containers. Before its first task, run stage 1 (a real container) and rewrite the rest from what it shows.
 

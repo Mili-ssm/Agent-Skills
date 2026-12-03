@@ -1,6 +1,6 @@
 # Memory Store Two-Way Sync Implementation Plan
 
-Status: waiting (engine tasks 1–7a done 2026-12-03 on local branches; waits for the owner: push, pull request and release of `memory-cli`; then task 7b and the plugin docs) · Engine work in the `memory-cli` repository
+Status: done (2026-12-03: engine released as memory-cli 0.6.0; plugin task 7b released in memory 0.28.0; open: the deferred findings below and the first week of real use, ADR 0050 § Revisit if) · Engine work in the `memory-cli` repository
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -14,7 +14,7 @@ Status: waiting (engine tasks 1–7a done 2026-12-03 on local branches; waits fo
 
 ## Execution record (2026-12-03)
 
-Engine branch `feat/store-two-way-sync` of `memory-cli` (23 local commits on `main` 0ffd333, head eec5cd5); outer branch `feat/memory-store-sync`. Nothing pushed. Ledger with every review finding and ruling: `packages/memory-cli/.superpowers/sdd/2026-12-03-memory-store-two-way-sync/progress.md` (local, git-ignored).
+Engine branch `feat/store-two-way-sync` of `memory-cli` (23 local commits on `main` 0ffd333, head eec5cd5); outer branch `feat/memory-store-sync`. Nothing pushed. The rulings that changed the design are in the table below and in ADR 0050; the findings left open are in § Deferred findings; the per-task review ledger was local scratch and is deleted.
 
 | Task | State | Departure from the text below |
 |---|---|---|
@@ -28,6 +28,22 @@ Engine branch `feat/store-two-way-sync` of `memory-cli` (23 local commits on `ma
 Checks at the engine head eec5cd5 (2026-12-03): `uv run pytest tests -q -n auto` 3624 passed; `ruff check`, `ruff format --check` and `basedpyright` clean. Task 7 is split in this record: 7a is its engine lines (`--point`), 7b its plugin lines. The Design table and the task texts below keep the plan as approved; where they differ from this record, the record and ADR 0050 hold.
 
 Next, in order: owner's yes to push and open the pull requests (the engine is released as 0.6.0; the plugin commits wait on `feat/memory-store-sync`); release `memory` (version bump, changelog heading); the same start sync for Codex (`hooks/codex.json`, `MEM_HOST=codex`; the script already reads Codex options); list the owner's second machine and read the hook log after a week (ADR 0050 § Revisit if).
+
+## Deferred findings (low, none blocks; take one when its file is next touched)
+
+| Where (memory-cli) | Finding |
+|---|---|
+| `commands/admin.py` | `mem history bogus` lists the hidden `merge-file` among the choices |
+| `core/store_history/merge_apply.py` | A marker whose new commit was pruned only resets the index |
+| `commands/common.py` | `held back:` after `busy` may print the list of an older commit |
+| `core/store_history/merge_apply.py` | A writer's delete of a file the merge also deletes comes back until the next sync; file modes are not compared |
+| `commands/common.py` | A quiet hook run during a stopped merge writes no usage-log warning |
+| `session/notices.py`, `core/store_history/commit.py` | The stopped-merge texts name only merge and rebase; cherry-pick and revert trigger them too |
+| `notes/check.py` | The conflict-marker scan skips hidden folders, as the file-size rule does (ruled: a store tracks no notes there) |
+| `tests/core/` | `hook_records` is duplicated in `test_store_git.py` and `test_store_sync.py` |
+| `tests/capture/test_capture_auto.py` | A timing race made one release job fail (fixed in memory-cli PR 18) |
+| plugin `hooks/codex.json` | The session start sync is not wired for Codex; the script already reads Codex options |
+| plugin `hooks/cli.sh` | The launcher gates on the protocol, not on 0.6.0: with an older engine the start sync does nothing and says nothing |
 
 ## Design
 

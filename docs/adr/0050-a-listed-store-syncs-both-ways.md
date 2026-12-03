@@ -36,7 +36,7 @@ Status: accepted · Date: 2026-12-03 · Amends 0048
 - Accepted risk: a memory writer takes no commit lock, so a write that lands inside the step that applies a merge (the one `read-tree` call) or inside the rollback of one (between its check of a file and its write) can be lost or undone. Closing it means every writer takes the lock.
 - Notes changed on both machines in the same lines, and memory text reworded on both, need a hand merge.
 - The plugin's session start hook needs memory-cli with `--point`, so it follows the engine release.
-- Detail for users: the engine's README, "Sync the history with a remote"; the plugin's [store and records](../../plugins/memory/docs/store-and-records.md#history) page still describes push only until task 7b updates it; plan and review record: [two-way sync plan](../superpowers/plans/2026-12-03-memory-store-two-way-sync.md).
+- Detail for users: the engine's README, "Sync the history with a remote"; the plugin's [store and records](../../plugins/memory/docs/store-and-records.md#history) page still describes push only until task 7b updates it; plan and review record: [two-way sync plan](../superpowers/plans/done/2026-12-03-memory-store-two-way-sync.md).
 
 ## Revisit if
 
