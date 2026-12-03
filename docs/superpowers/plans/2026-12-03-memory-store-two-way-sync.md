@@ -21,13 +21,13 @@ Engine branch `feat/store-two-way-sync` of `memory-cli` (23 local commits on `ma
 | 1–4 | done, reviewed, fixed | `merge_texts` takes `scope` (always `"global"` from the driver); of the derived fields a merge only clears `valid_until` of a record the union establishes (applying all of `standing_changes` overwrote the other side's `released`); byte-equal sides return ours |
 | 5 | done, two review rounds | Split in two; a merge that cannot finish is rolled back exactly (index first, then the files the merge wrote), where the text below says the commit is refused; the append rule of bodies holds for an empty base body (found by the experiment rerun) |
 | 6 | done | Diverged line reworded ("the same file in ways mem cannot merge"); a third line names a stopped merge or rebase |
-| 7 | engine part done (`--point start|end`) | 7b, the plugin's session start hook, waits for the engine release: the plugin's host tests run against the published `memory-cli` |
-| 8 | ADR 0050 and the engine README and changelog done | Plugin docs (`plugins/memory/docs/store-and-records.md` § History and its notices table) and the plugin changelog go with 7b |
+| 7 | done: engine part (`--point start|end`) and 7b | 7b: new script `plugins/memory/hooks/session-start-sync.sh` with its own `SessionStart` entry (`startup` only), tests in `plugins/memory/tests/hooks/test_session_start_sync.py`, pin `plugins/memory/tests/cli-version` at 0.6.0 (engine released as 0.6.0, 2026-12-03); host suite 295 passed against it; Codex wiring (`hooks/codex.json`) left unchanged: follow-up |
+| 8 | done | ADR 0050, the engine README and changelog, the plugin docs (`plugins/memory/docs/store-and-records.md` § History and its notices table) and the plugin changelog (`[Unreleased]`) |
 | added | done | `core/store_git.py` became the package `core/store_history/` (`git_run`, `merge_apply`, `commit`, `sync`), a pure refactor after it passed 1,100 lines; the budget of 25 s runs from the start of the commit point |
 
 Checks at the engine head eec5cd5 (2026-12-03): `uv run pytest tests -q -n auto` 3624 passed; `ruff check`, `ruff format --check` and `basedpyright` clean. Task 7 is split in this record: 7a is its engine lines (`--point`), 7b its plugin lines. The Design table and the task texts below keep the plan as approved; where they differ from this record, the record and ADR 0050 hold.
 
-Next, in order: owner's yes to push and open the pull requests; release `memory-cli` (version, tag); task 7b with the plugin docs and the pin in `plugins/memory/tests/cli-version`; list the owner's second machine and read the hook log after a week (ADR 0050 § Revisit if).
+Next, in order: owner's yes to push and open the pull requests (the engine is released as 0.6.0; the plugin commits wait on `feat/memory-store-sync`); release `memory` (version bump, changelog heading); the same start sync for Codex (`hooks/codex.json`, `MEM_HOST=codex`; the script already reads Codex options); list the owner's second machine and read the hook log after a week (ADR 0050 § Revisit if).
 
 ## Design
 
@@ -194,11 +194,11 @@ Order inside `sync`, under the push lock: not listed or no upstream: as today. `
 - Modify (outer repository): `plugins/memory/hooks/hooks.json` or the session start script that already runs, following the detached pattern of `plugins/memory/hooks/session-end.sh` (`timeout 30 ... history commit --hook --detached --point start`, in the background, output discarded)
 - Test: `tests/core/test_store_sync.py` (engine), `plugins/memory/tests` (the hook suite that covers `session-end.sh`)
 
-- [ ] **Step 1: Failing tests**: `mem history commit --hook --detached --point start` on clone B after A pushed leaves B with A's memory and exits 0; the session start hook returns before a remote that sleeps 5 s answers (the hook's added time under 0.5 s) and prints nothing extra; a `history commit --hook` started while the start run holds the commit lock ends with exit 0 and its changes are committed by the next point (nothing lost).
-- [ ] **Step 2: Run** both suites; expected: failures.
-- [ ] **Step 3: Implement**. The engine version the plugin requires rises with the release, not in this task.
-- [ ] **Step 4: Run** the engine suite, the plugin host suite (command in the outer `CLAUDE.md`, row "Memory plugin"), `python3 scripts/validate.py`, `claude plugin validate .`.
-- [ ] **Step 5: Commit** in each repository: `feat: sync the store at session start`.
+- [x] **Step 1: Failing tests**: `mem history commit --hook --detached --point start` on clone B after A pushed leaves B with A's memory and exits 0; the session start hook returns before a remote that sleeps 5 s answers (the hook's added time under 0.5 s) and prints nothing extra; a `history commit --hook` started while the start run holds the commit lock ends with exit 0 and its changes are committed by the next point (nothing lost).
+- [x] **Step 2: Run** both suites; expected: failures.
+- [x] **Step 3: Implement**. The engine version the plugin requires rises with the release, not in this task.
+- [x] **Step 4: Run** the engine suite, the plugin host suite (command in the outer `CLAUDE.md`, row "Memory plugin"), `python3 scripts/validate.py`, `claude plugin validate .`.
+- [x] **Step 5: Commit** in each repository: `feat: sync the store at session start`.
 
 ### Task 8: ADR 0050, docs and changelogs (written by the coordinator)
 
@@ -206,10 +206,10 @@ Order inside `sync`, under the push lock: not listed or no upstream: as today. `
 - Create: `docs/adr/0050-a-listed-store-syncs-both-ways.md` (`Amends 0048`; update the Status line of 0048)
 - Modify: `plugins/memory/docs/store-and-records.md` § History and the notices table, `packages/memory-cli/README.md` § "Push the history to a remote", both `CHANGELOG.md` files, `docs/backlog.md` (the multi-machine row; move its dates), the stage table of `docs/superpowers/plans/2026-11-17-memory-plugin.md`
 
-- [ ] **Step 1:** Write the ADR: Context (the experiment), Decision (§ Design), Alternatives (rebase; abort always; commit points only; union merge), Consequences (a network call per session; merge commits in the history; the writer race; content from the remote now enters sessions, so whoever can push to the remote can add a memory), Revisit if (a `diverged` line more than once a month; a sync cut by the 30 s limit; a lost update traced to the writer race). Kill criteria: an `observed` above the record's distinct sessions or duplicated body text in a merged record (empty the `push` list); `diverged` without a real conflict or an `index.lock` older than 60 s more than once a week (back to push only); hook log `started` without `done` on over 5% of sync runs (re-plan the time budget).
-- [ ] **Step 2:** Update the docs; state the limits: text changed on both machines needs a hand merge; notes use git's text merge. The changelog entries say that a store already listed for push starts to fetch and merge with this version, and how to stop it (remove its line).
-- [ ] **Step 3:** Run `python3 scripts/validate.py` and `claude plugin validate .`.
-- [ ] **Step 4:** Commit `docs(memory): ADR 0050, a listed store syncs both ways`.
+- [x] **Step 1:** Write the ADR: Context (the experiment), Decision (§ Design), Alternatives (rebase; abort always; commit points only; union merge), Consequences (a network call per session; merge commits in the history; the writer race; content from the remote now enters sessions, so whoever can push to the remote can add a memory), Revisit if (a `diverged` line more than once a month; a sync cut by the 30 s limit; a lost update traced to the writer race). Kill criteria: an `observed` above the record's distinct sessions or duplicated body text in a merged record (empty the `push` list); `diverged` without a real conflict or an `index.lock` older than 60 s more than once a week (back to push only); hook log `started` without `done` on over 5% of sync runs (re-plan the time budget).
+- [x] **Step 2:** Update the docs; state the limits: text changed on both machines needs a hand merge; notes use git's text merge. The changelog entries say that a store already listed for push starts to fetch and merge with this version, and how to stop it (remove its line).
+- [x] **Step 3:** Run `python3 scripts/validate.py` and `claude plugin validate .`.
+- [x] **Step 4:** Commit `docs(memory): ADR 0050, a listed store syncs both ways`.
 
 ## Closing check
 
