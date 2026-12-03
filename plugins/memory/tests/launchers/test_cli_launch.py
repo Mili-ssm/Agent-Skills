@@ -132,7 +132,6 @@ def test_the_cache_skips_the_second_check_and_a_newer_candidate_is_checked_again
         ('{"version": "9", "protocols": [2]}', 0),
         ('{"version": "9", "protocols": [10, 11]}', 0),
         ('{"version": "9", "protocols": []}', 0),
-        ("not json", 0),
     ],
 )
 def test_a_refused_candidate_exits_127_with_a_status_line(tmp_path, protocol, code):
@@ -147,15 +146,58 @@ def test_a_refused_candidate_exits_127_with_a_status_line(tmp_path, protocol, co
     assert (box.state / "cli-check").read_text(encoding="utf-8").startswith(f"{cand.parent}\tbad\t")
 
 
-@pytest.mark.parametrize(("protocol", "code"), [(PROTOCOL_OK, 2), ("", 0), ("", 1)])
-def test_a_failed_or_empty_protocol_answer_is_no_answer_and_is_not_cached(tmp_path, protocol, code):
+def _protocol_runs(box):
+    return [x for x in box.lines() if x.startswith("PROTOCOL")]
+
+
+def _session_start(box):
+    return subprocess.run(
+        ["/bin/bash", str(box.root / "hooks" / "session-index.sh")],
+        env=box.env(),
+        input="{}",
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=60,
+    )
+
+
+@pytest.mark.parametrize(
+    ("protocol", "code"),
+    [(PROTOCOL_OK, 2), ("", 0), ("", 1), ("warning: something", 0), ("not json", 0)],
+)
+def test_a_failed_check_is_cached_in_a_session_and_dropped_at_the_next_start(
+    tmp_path, protocol, code
+):
     box = make_sandbox(tmp_path)
-    fake_cli(box, box.home / "uvbin" / "mem", "uv", protocol, code)
+    cand = fake_cli(box, box.home / "uvbin" / "mem", "uv", protocol, code)  # code 2: a 0.1.0 CLI
     for _ in range(2):
         done = run_launcher(box, "mem", env=box.env())
-        assert done.returncode == EXIT_NO_CLI and "did not answer its protocol check" in done.stderr
-    assert not (box.state / "cli-check").exists()
-    assert len([x for x in box.lines() if x.startswith("PROTOCOL")]) == 2  # decided again each time
+        assert done.returncode == EXIT_NO_CLI and "failed its protocol check" in done.stderr
+        assert (
+            "checked again at the next session start" in done.stderr
+            and "Upgrade" not in done.stderr
+        )
+    assert (box.state / "cli-check").read_text(encoding="utf-8") == f"{cand.parent}\tfail\t-\n"
+    assert len(_protocol_runs(box)) == 1  # the second call used the cache
+    fake_cli(box, cand, "uv")  # healthy now, but not newer than the cache entry
+    later = (box.state / "cli-check").stat().st_mtime - 100
+    os.utime(cand, (later, later))
+    done = run_launcher(box, "mem", env=box.env())
+    assert done.returncode == EXIT_NO_CLI and len(_protocol_runs(box)) == 1  # still cached
+    _session_start(box)  # forgets the failure, then its `mem` call checks the healthy candidate
+    assert len(_protocol_runs(box)) == 2
+    assert (box.state / "cli-check").read_text(encoding="utf-8") == f"{cand.parent}\tok\t{FLOOR}\n"
+    assert not box.status()
+    assert run_launcher(box, "mem", env=box.env()).returncode == 0
+
+
+def test_a_session_start_keeps_a_refused_verdict(tmp_path):
+    box = make_sandbox(tmp_path)
+    fake_cli(box, box.home / "uvbin" / "mem", "uv", protocol_answer("9.0.0", "[2]"))
+    run_launcher(box, "mem", env=box.env())
+    _session_start(box)
+    assert (box.state / "cli-check").read_text(encoding="utf-8").split("\t")[1] == "bad"
 
 
 def test_a_refused_candidate_is_not_checked_again_until_it_changes(tmp_path):

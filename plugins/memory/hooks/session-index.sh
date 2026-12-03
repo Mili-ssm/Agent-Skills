@@ -39,6 +39,9 @@ if [ "${CLAUDE_PLUGIN_OPTION_AUTO_CAPTURE:-}" = "true" ] && [ -n "$here" ]; then
 fi
 out=""
 if [ -n "$here" ]; then
+  # A cached failed protocol check lasts one session: forget it so the launcher checks the CLI again.
+  . "$here/cli.sh" 2>/dev/null
+  type cli_forget_fail >/dev/null 2>&1 && { cli_state="$(cli_state_dir)"; [ -n "$cli_state" ] && cli_forget_fail "$cli_state"; }
   if command -v timeout >/dev/null 2>&1; then
     out="$(timeout 4 "$here/../bin/mem" session-index --hook 2>/dev/null <<<"$input")" || out=""   # bounded, like the first-run init
   else
