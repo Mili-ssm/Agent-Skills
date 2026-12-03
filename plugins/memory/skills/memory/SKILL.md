@@ -56,6 +56,8 @@ mem remember --kind pitfall --claim "One sentence, in English, that stands on it
 - A `finding` or a `state` gets an end date from its kind, and observing or confirming a memory renews it. Set one by hand only when the real end is known (a deadline, a release, a freeze): `--for <N>d` or `--until <date>`; `--for none` only for a fact that cannot lapse. A date set by hand is marked, so observing or confirming does not move it and a renewal never overwrites a deliberate choice; `--for default` returns it to the automatic date.
 - When in doubt about scope or worth, write it to the project: a curation pass decides later what moves up.
 - A temporary memory (a deadline, a freeze, a state that will end) gets `--for <N>d` when written, so it lapses by itself.
+- Exit code 3: a memory with exactly that claim exists; run the `mem confirm m:<handle>` it suggests. Exit code 4: the text holds a forbidden term or looks like a secret; rewrite it in general terms, never work around the check. Exit code 5: it mentions a term the owner wants to be asked about: ask them, and add `--owner-approved` only if they agree. Exit code 2 from a global write when neither `HOME` nor `XDG_CONFIG_HOME` is set: nothing was written; set one of them.
+- When a memory you used proved right: `mem confirm m:<handle>`. When it proved wrong: `mem refute m:<handle> --because "<why>"`.
 
 ### Move, promote, or write again
 
@@ -67,8 +69,7 @@ mem remember --kind pitfall --claim "One sentence, in English, that stands on it
 | A move was wrong | `mem restore m:<h>`, from either side | Undoes the last move; it refuses after a chain of moves or a reworded copy and says what to undo first |
 
 Only a live project memory moves, and the target must be the nearest parent or a registered child; the command says why it refuses otherwise. The copy is flagged for review in `mem curate` until it is confirmed (see ADR 0053).
-- Exit code 3: a memory with exactly that claim exists; run the `mem confirm m:<handle>` it suggests. Exit code 4: the text holds a forbidden term or looks like a secret; rewrite it in general terms, never work around the check. Exit code 5: it mentions a term the owner wants to be asked about: ask them, and add `--owner-approved` only if they agree. Exit code 2 from a global write when neither `HOME` nor `XDG_CONFIG_HOME` is set: nothing was written; set one of them.
-- When a memory you used proved right: `mem confirm m:<handle>`. When it proved wrong: `mem refute m:<handle> --because "<why>"`.
+
 
 ## Not while working
 

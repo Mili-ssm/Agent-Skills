@@ -130,6 +130,12 @@ Owner decision 2026-12-03: rewrite the SubagentStart text in this release, unmea
 - [x] Step 3: ADR 0054 with the baseline table, the measurement and the kill criterion. Measurement, one week after memory 0.29.0 is installed (backlog "Next"): from Claude Code subagent transcripts, per agent type, the read rate, and for each run that read, whether a hit gave information absent from its brief and context, and whether that information shows in its reasoning or answer (a judged read of the transcript, sampled when there are many). Kill criterion: the read rate rises but under 1 in 10 sampled reading runs shows a hit that was new and used → revert the text.
 - [x] Step 4: commit `feat(memory): subagents learn when the memory helps and name what they used`.
 
+## Release steps this plan leaves (closing reviews 2026-12-03)
+
+- [ ] After memory-cli 0.7.0 is on PyPI: set `plugins/memory/tests/cli-version` and `plugins/memory/hooks/cli-min-version` to 0.7.0 together, then run the plugin host suite against it (until then it runs against 0.6.0, so Task 7 Step 1 checked the docs against the pinned engine, not the branch).
+- [ ] With that pin, update `plugins/memory/tests/hooks/test_compact_log.py`: its BLOCK holds one "not yet recorded" item, so the 0.7.0 nudge line changes the expected output.
+- [ ] Low findings left on purpose: `superseded_by` on a moved source names its own handle (`moved_to` disambiguates); a `none: <item>` unrecorded line counts as none; a confirm with an already counted source leaves the review item.
+
 ## Kill criteria (pre-mortem)
 
 - A move round trip (move, show on both sides, restore, check from both directories) shows a lost key or an active duplicate → stop `mem move` for this release; ship Tasks 1–2 only.

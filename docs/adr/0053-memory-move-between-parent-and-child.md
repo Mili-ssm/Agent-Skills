@@ -11,7 +11,7 @@ Constraints: deleting a memory is the owner's or a curation decision (owner rule
 ## Decision
 
 - `mem move m:<handle> --to parent|<child path>` moves one live project memory to the nearest parent with a memory folder or to a registered child, from either side. The only write allowed across the parent/child boundary, with its undo.
-- The copy is the source's exact bytes plus `moved_from: <rel>/m:<handle>` and `moved_on`, under the same handle, published complete (temporary file, then a no-overwrite link; exclusive create where hard links are missing). A taken name refuses.
+- The copy keeps every frontmatter key and value of the source (unknown keys included) and its body byte for byte, plus `moved_from: <rel>/m:<handle>` and `moved_on`, under the same handle, published complete (temporary file, then a no-overwrite link; exclusive create where hard links are missing). A taken name refuses.
 - The source stays: `status: superseded`, `superseded_by`, `moved_to`, `moved_on`. Writes that resolve to it refuse and name the live place.
 - `mem restore` undoes the last hop from either side, from frontmatter only: source active again; copy `forgotten`, pointing back; nothing deleted. A copy moved on or reworded refuses; a move or an undo is never replayed from the log.
 - A move from a linked folder into a local `.memory/` refuses (the copy would not reach other machines).

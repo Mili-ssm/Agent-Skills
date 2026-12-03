@@ -28,6 +28,7 @@ Item 4d is closed: the offload tables load from session start hooks (ADR 0032). 
 4. Memory kill read: passed 2026-12-02, with gaps recorded (ADR 0023 Review 2026-12-02).
 5. Main-context token reduction ([plan](superpowers/plans/2026-11-27-main-context-token-reduction.md), ADR 0039): released 2026-11-27 as agent-skills 1.5.0 and memory 0.21.0 (#244–#246), including the Codex fix (`fork_turns: "none"`); the owner's pasted tables are refreshed. Left: the after-read on or after 2026-12-04, five working days after the release (stage 7), which also checks Codex role children for a first request under 40k input tokens; the `plan-task` workflow dry run and pilot (stage 8).
 6. Subagent memory-use analysis, one week after memory 0.29.0 is installed (about 2026-12-10): which subagents read the memory and whether a hit gave them information they lacked and used ([plan](superpowers/plans/2026-12-03-memory-move-and-release-fixes.md) task 8, ADR 0054; baseline 2026-12-03: 27% of runs read, implementer 5%).
+7. Memory move follow-ups, deferred past memory 0.29.0 ([plan](superpowers/plans/2026-12-03-memory-move-and-release-fixes.md) § Deferred, ADR 0053): one memory into several children at once (`--to` repeated, `--keep` with a working "refines" link, after curation loads parents and children); curation proposing promotion when the same lesson sits in 2 or more children; a global-to-project move.
 
 Done 2026-11-25 (branch `feat/repo-tooling`, ADR 0029): Q1, Q2, Q3, A9, A10, B9–B12; the Codex mapping now derives from `shared/models.toml`.
 
