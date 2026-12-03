@@ -6,7 +6,7 @@ Status: accepted · Date: 2026-12-03 · Amends 0023
 
 Owner rulings, 2026-12-03: lifetimes live in the store's `mem-store.yaml` with an optional per-machine override, and a project may carry its own for its memories only; a setting decides only the date written, never recalculating a stored one; forgetting and deleting are different acts and no automatic path deletes; a "cold" stage between live and forgotten is wanted; factory defaults stay (`finding` 90, `state` 30).
 
-Found in the code before the change (memory-cli 0.6.0, plan `docs/superpowers/plans/2026-12-03-memory-expiry.md`):
+Found in the code before the change (memory-cli 0.6.0, plan `docs/superpowers/plans/done/2026-12-03-memory-expiry.md`):
 
 - The two defaults and the transcript windows (30, 60 days) were constants; `observe` left `valid_until` alone, so a finding seen on day 80 still ended on day 90.
 - No field told a hand-set date from a default one, so no rule could respect it.

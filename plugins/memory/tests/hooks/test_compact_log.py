@@ -12,6 +12,8 @@ SUMMARY_CHARS = 5_000_000
 TIME_LIMIT = 2
 OUT_LIMIT = 300
 MEM = PLUGIN / "bin" / "mem"
+# memory-cli 0.7.0: the first line when the summary lists items marked "not yet recorded" (BLOCK lists one)
+NUDGE = 'The summary lists 1 item marked "not yet recorded": record each with mem remember before you continue.'
 
 BLOCK = "Earlier text\nnot yet recorded: the cache key ignores the locale\nHANDOFF\ntask: add the retry\nstate: tests written\nnext: implement backoff\nverified: unit tests pass\nunverified: staging\nplan: docs/plans/p.md\n"
 
@@ -55,7 +57,7 @@ def test_logs_one_line_without_text(tmp_path):
         tmp_path,
         {"session_id": "abc-123", "trigger": "auto", "cwd": str(proj), "compact_summary": BLOCK},
     )
-    assert r.returncode == 0 and not r.stdout
+    assert r.returncode == 0 and r.stdout.strip("\n") == NUDGE
     raw, entry = last_log(tmp_path)
     entry.pop("t")
     entry.pop("ms")
@@ -80,9 +82,9 @@ def test_a_mismatch_is_printed(tmp_path):
         {"session_id": "abc-123", "trigger": "auto", "cwd": str(proj), "compact_summary": BLOCK},
     )
     out = r.stdout.strip("\n")
-    assert (
-        r.returncode == 0 and "\n" not in out and "does not exist" in out and len(out) < OUT_LIMIT
-    )
+    lines = out.splitlines()
+    assert r.returncode == 0 and len(lines) == 2 and lines[0] == NUDGE  # the nudge comes first
+    assert "does not exist" in lines[1] and len(out) < OUT_LIMIT
     assert last_log(tmp_path)[1]["mismatches"] == 1
 
 

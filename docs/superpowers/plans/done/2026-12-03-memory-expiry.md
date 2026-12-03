@@ -1,6 +1,6 @@
 # Memory expiry: configurable lifetimes, renewal, stages
 
-Status: in progress (implemented 2026-12-03; release pending) · Engine work in the `memory-cli` repository (`packages/memory-cli`, its own git repository)
+Status: done (released 2026-12-03 in memory-cli 0.7.0 and memory 0.29.0) · Engine work in the `memory-cli` repository (`packages/memory-cli`, its own git repository)
 
 > **For agentic workers:** REQUIRED SUB-SKILL: `agent-skills:plan-loop` over superpowers:subagent-driven-development. Steps use checkbox (`- [ ]`) syntax for tracking.
 

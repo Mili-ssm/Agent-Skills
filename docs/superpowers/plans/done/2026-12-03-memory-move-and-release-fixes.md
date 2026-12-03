@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-Status: in progress · 2026-12-03 (tasks 1-8 and closing reviews done, release steps pending; draft re-reviewed; pre-mortem 2026-12-03 applied, amendments A1–A10) · blocks the memory-cli 0.7.0 and memory 0.29.0 release (owner, 2026-12-03: "Todo, incluido mem move") · mem record `m:owner-decision-2026-12-03-the-memory-cli`
+Status: done · 2026-12-03 (released in memory-cli 0.7.0 and memory 0.29.0; draft re-reviewed; pre-mortem 2026-12-03 applied, amendments A1–A10) · scope set by the owner, 2026-12-03: "Todo, incluido mem move" · mem record `m:owner-decision-2026-12-03-the-memory-cli`
 
 **Goal:** a project memory can move between a project and its parent or child project with one command and be put back, the compaction hook asks the agent to record what the summary left unrecorded, and two cosmetic and message defects are fixed, before the release.
 
@@ -132,9 +132,9 @@ Owner decision 2026-12-03: rewrite the SubagentStart text in this release, unmea
 
 ## Release steps this plan leaves (closing reviews 2026-12-03)
 
-- [ ] After memory-cli 0.7.0 is on PyPI: set `plugins/memory/tests/cli-version` and `plugins/memory/hooks/cli-min-version` to 0.7.0 together, then run the plugin host suite against it (until then it runs against 0.6.0, so Task 7 Step 1 checked the docs against the pinned engine, not the branch).
-- [ ] With that pin, update `plugins/memory/tests/hooks/test_compact_log.py`: its BLOCK holds one "not yet recorded" item, so the 0.7.0 nudge line changes the expected output.
-- [ ] Low findings left on purpose: `superseded_by` on a moved source names its own handle (`moved_to` disambiguates); a `none: <item>` unrecorded line counts as none; a confirm with an already counted source leaves the review item.
+- [x] After memory-cli 0.7.0 is on PyPI: set `plugins/memory/tests/cli-version` and `plugins/memory/hooks/cli-min-version` to 0.7.0 together, then run the plugin host suite against it (until then it runs against 0.6.0, so Task 7 Step 1 checked the docs against the pinned engine, not the branch).
+- [x] With that pin, update `plugins/memory/tests/hooks/test_compact_log.py`: its BLOCK holds one "not yet recorded" item, so the 0.7.0 nudge line changes the expected output.
+- [x] Low findings left on purpose: `superseded_by` on a moved source names its own handle (`moved_to` disambiguates); a `none: <item>` unrecorded line counts as none; a confirm with an already counted source leaves the review item.
 
 ## Kill criteria (pre-mortem)
 
