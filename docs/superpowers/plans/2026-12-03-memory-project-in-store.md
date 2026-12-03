@@ -1,6 +1,6 @@
 # Project memories kept in the store
 
-Status: draft, not started (2026-12-03) · Owner idea of 2026-12-03 · Depends on the [two-way sync plan](2026-12-03-memory-store-two-way-sync.md) · Engine work in the `memory-cli` repository
+Status: not started (draft, 2026-12-03) · Owner idea of 2026-12-03 · Depends on the [two-way sync plan](2026-12-03-memory-store-two-way-sync.md) · Engine work in the `memory-cli` repository
 
 **Re-review before executing (owner, 2026-12-03):** this plan is an outline. Before its first task, read it against the code and ADR 0047 again, settle the open questions with the owner, expand each stage into `### Task N` steps with `writing-plans`, and run `pre-mortem`.
 

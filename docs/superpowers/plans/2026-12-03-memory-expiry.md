@@ -1,6 +1,6 @@
 # Memory expiry: renewal, configurable lifetimes, softer end
 
-Status: draft, not started (2026-12-03) · Owner approved the direction on 2026-12-03 · Engine work in the `memory-cli` repository
+Status: not started (draft, 2026-12-03) · Owner approved the direction on 2026-12-03 · Engine work in the `memory-cli` repository
 
 **Re-review before executing (owner, 2026-12-03):** this plan is an outline. Before its first task, read it against the code again, expand each stage into `### Task N` steps with `writing-plans`, run `pre-mortem`, and add what the open questions and § To explore have settled by then.
 

@@ -1,5 +1,7 @@
 # Memory Store Two-Way Sync Implementation Plan
 
+Status: in progress (approved by the owner 2026-12-03, pre-mortem applied; task 1 next) · Engine work in the `memory-cli` repository
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** A store listed for push stays consistent when two machines write to it: each commit point and each session start fetches, merges and pushes, and a conflict it cannot merge is aborted and reported, never committed.
