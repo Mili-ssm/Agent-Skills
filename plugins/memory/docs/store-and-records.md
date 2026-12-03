@@ -34,6 +34,8 @@ A project can keep its memories in the store under `projects/<slug>/` instead of
 | Stays local | `.memory/` of an unlinked project (work projects); the registry; curation marks and logs. Under `MEM_SANDBOX=1` nothing is linked or resolved |
 | Failure | A path the registry flags as linked whose store cannot be read refuses; it never writes `.memory/` |
 
+> ⚠️ A repository whose every remote matches a pattern is linked even when it holds work data, for example a fork of a work repository under the owner's own account with no upstream remote (accepted risk, ADR 0052). Exclude it with a `!` line; undo a link with `mem projects unlink`.
+
 ## Memory end dates
 
 A memory's end date comes from lifetimes you can set, is renewed by evidence and is never deleted by a rule (memory-cli 0.7.0 or later, [ADR 0051](../../../docs/adr/0051-memory-end-dates-follow-lifetimes-and-evidence.md)). Detail and examples: [memory-cli README, Lifetimes and end dates](https://github.com/Mili-ssm/memory-cli#lifetimes-and-end-dates).
