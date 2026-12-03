@@ -8,7 +8,7 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 
 The plugin 0.29.0 requires memory-cli 0.7.0. In this order:
 
-1. On every machine that syncs the store, run `uv tool install memory-cli==0.7.0` (or `uv tool upgrade memory-cli`), then update the plugin. An older engine on one machine writes end dates without the new mark and merges `projects/` files as plain text.
+1. On every machine that syncs the store, run `uv tool install --upgrade 'memory-cli>=0.7.0'`, then update the plugin. An older engine on one machine writes end dates without the new mark and merges `projects/` files as plain text.
 2. No action needed, what changes:
    - Observing or confirming a memory moves its end date.
    - An ended memory is cold, then forgotten, by date.
