@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-Status: in progress · 2026-12-03 (tasks 1-5 and 8 done; draft re-reviewed; pre-mortem 2026-12-03 applied, amendments A1–A10) · blocks the memory-cli 0.7.0 and memory 0.29.0 release (owner, 2026-12-03: "Todo, incluido mem move") · mem record `m:owner-decision-2026-12-03-the-memory-cli`
+Status: in progress · 2026-12-03 (tasks 1-8 done, closing reviews pending; draft re-reviewed; pre-mortem 2026-12-03 applied, amendments A1–A10) · blocks the memory-cli 0.7.0 and memory 0.29.0 release (owner, 2026-12-03: "Todo, incluido mem move") · mem record `m:owner-decision-2026-12-03-the-memory-cli`
 
 **Goal:** a project memory can move between a project and its parent or child project with one command and be put back, the compaction hook asks the agent to record what the summary left unrecorded, and two cosmetic and message defects are fixed, before the release.
 
@@ -108,16 +108,16 @@ Status: in progress · 2026-12-03 (tasks 1-5 and 8 done; draft re-reviewed; pre-
 
 **Files:** `packages/memory-cli/README.md` (command list: `mem move`, restore of a move), `packages/memory-cli/CHANGELOG.md` `## [Unreleased]` (Added: `mem move`, move undo, review item, compaction nudge; Fixed: singular counts, unrecorded "none (…)", refusal text).
 
-- [ ] Step 1: write the entries for users (impact; migration: none).
-- [ ] Step 2: `uv run pytest -q -n auto` and `uv run -q --python 3.12 --group dev pytest tests -q -n auto -p no:cacheprovider`, `ruff check memory_cli tests`, `ruff format --check memory_cli tests`, `basedpyright`: all clean.
-- [ ] Step 3: commit `docs: mem move and the compaction nudge in README and changelog`.
+- [x] Step 1: write the entries for users (impact; migration: none).
+- [x] Step 2: `uv run pytest -q -n auto` and `uv run -q --python 3.12 --group dev pytest tests -q -n auto -p no:cacheprovider`, `ruff check memory_cli tests`, `ruff format --check memory_cli tests`, `basedpyright`: all clean.
+- [x] Step 3: commit `docs: mem move and the compaction nudge in README and changelog`.
 
 ### Task 7: Plugin docs and ADR (Agent-Skills repository)
 
 **Files:** `plugins/memory/skills/memory/SKILL.md` (when to use `mem move` vs `mem promote`; specialize = move + remember; temporary memories with `--for <N>d`; undo with `mem restore`), `plugins/memory/skills/memory-curation/SKILL.md` (the moved-copy item: confirm or reword), `plugins/memory/docs/hooks-and-subagents.md` (PostCompact speaks in three cases), `plugins/memory/README.md` (command list), `plugins/memory/CHANGELOG.md` `## [Unreleased]`, new `docs/adr/0053-memory-move-between-parent-and-child.md` (Decision: the one write allowed across the parent/child boundary, self-describing frontmatter, derived review; Alternatives: manual copy, multi-target, stored flag; Revisit if: the deferred items are asked for, or the nudge fires falsely in `hooks/log.jsonl`; the nudge is a model-facing line shipped unmeasured, kill criterion below).
 
-- [ ] Step 1: write; run `python3 scripts/validate.py`, `claude plugin validate .`, and the plugin host suite (CLAUDE.md § Commands) against the branch engine.
-- [ ] Step 2: commit `docs(memory): mem move, the compaction nudge and ADR 0053`.
+- [x] Step 1: write; run `python3 scripts/validate.py`, `claude plugin validate .`, and the plugin host suite (CLAUDE.md § Commands) against the branch engine.
+- [x] Step 2: commit `docs(memory): mem move, the compaction nudge and ADR 0053`.
 
 ### Task 8: Subagent memory text: when to search, and say what helped (Agent-Skills repository)
 
