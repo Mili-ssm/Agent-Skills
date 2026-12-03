@@ -1,6 +1,6 @@
 # 0048 `memory-cli` pushes a store's history, only for a store its user listed
 
-Status: accepted · Date: 2026-12-02
+Status: accepted · Date: 2026-12-02 · Amended by 0050
 
 ## Context
 
