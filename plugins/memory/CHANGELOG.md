@@ -4,6 +4,8 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 
 ## [Unreleased]
 
+## [0.29.0] - 2026-12-03
+
 ### Upgrading from 0.28.0
 
 The plugin 0.29.0 requires memory-cli 0.7.0. In this order:

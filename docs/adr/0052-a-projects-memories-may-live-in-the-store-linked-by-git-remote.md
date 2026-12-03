@@ -4,7 +4,7 @@ Status: accepted · Date: 2026-12-03 · Amends 0023, 0047
 
 ## Context
 
-Owner rulings (2026-12-03): a project's memories can live in the store and are read only on request or from inside that project; one store, linking opt-in per project; a link is made by an explicit command or by the owner's own remote patterns, never unasked; the purposes are one project synced across machines and dev containers. Plan: [project memories in the store](../superpowers/plans/2026-12-03-memory-project-in-store.md).
+Owner rulings (2026-12-03): a project's memories can live in the store and are read only on request or from inside that project; one store, linking opt-in per project; a link is made by an explicit command or by the owner's own remote patterns, never unasked; the purposes are one project synced across machines and dev containers. Plan: [project memories in the store](../superpowers/plans/done/2026-12-03-memory-project-in-store.md).
 
 Before: a project's identity was its path (`<project>/.memory/`, [0023](0023-a-memory-plugin-makes-a-note-store-reachable-from-every-repository.md), [0047](0047-memories-of-parent-folders-load-by-position.md)). The same repository at another path, on another machine or in a container saw nothing, and the registry held paths only.
 

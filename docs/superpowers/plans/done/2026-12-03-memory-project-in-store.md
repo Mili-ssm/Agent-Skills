@@ -1,6 +1,6 @@
 # Project memories kept in the store
 
-Status: in progress (implemented 2026-12-03; release pending) · Depends on the [two-way sync plan](done/2026-12-03-memory-store-two-way-sync.md) and stacks on the [expiry plan](2026-12-03-memory-expiry.md) · Engine work in the `memory-cli` repository
+Status: done (released 2026-12-03 in memory-cli 0.7.0 and memory 0.29.0) · Depends on the [two-way sync plan](2026-12-03-memory-store-two-way-sync.md) and stacks on the [expiry plan](2026-12-03-memory-expiry.md) · Engine work in the `memory-cli` repository
 
 > **For agentic workers:** REQUIRED SUB-SKILL: `agent-skills:plan-loop` over superpowers:subagent-driven-development. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -194,7 +194,7 @@ A second store for work projects (R3); a sub-path for monorepos (D12); `mem trus
 
 ### Task 7: Agent-Skills docs, ADR and plugin text
 
-**Files (Agent-Skills, branch `feat/memory-project-in-store` from `feat/memory-expiry`):** new ADR (next free number; amends 0023 and 0047 where it changes path identity), `plugins/memory/docs/store-and-records.md`, the `memory` skill's lines on `--project`, plugin hooks or scripts that name `.memory` directly (grep; fix or report), `plugins/memory/CHANGELOG.md`, `docs/backlog.md`, the [dev containers plan](2026-12-03-memory-dev-containers.md) (its dependency is met).
+**Files (Agent-Skills, branch `feat/memory-project-in-store` from `feat/memory-expiry`):** new ADR (next free number; amends 0023 and 0047 where it changes path identity), `plugins/memory/docs/store-and-records.md`, the `memory` skill's lines on `--project`, plugin hooks or scripts that name `.memory` directly (grep; fix or report), `plugins/memory/CHANGELOG.md`, `docs/backlog.md`, the [dev containers plan](../2026-12-03-memory-dev-containers.md) (its dependency is met).
 
 - [x] **Step 1:** write them.
 - [x] **Step 2:** `python3 scripts/port.py`, `python3 scripts/validate.py`, `claude plugin validate .`.
