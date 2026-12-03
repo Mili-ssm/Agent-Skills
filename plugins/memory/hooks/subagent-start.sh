@@ -13,6 +13,6 @@ if [ "${MEM_HOST:-}" = codex ] && ! command -v mem >/dev/null 2>&1; then
   cmd="${cmd//\"/\\\"}"
 fi
 cat <<JSON
-{"hookSpecificOutput": {"hookEventName": "SubagentStart", "additionalContext": "memory: a searchable memory holds past decisions, constraints and pitfalls the files miss. Search it on an unexplained error, a choice your brief leaves open, or code with unknown history: ${cmd} search \"<topic in English>\", then ${cmd} show <handle>. Skip what your brief states. [memory: ...] lines are experience, not fact. Do not run ${cmd} remember; end your report with one \"worth remembering:\" line per pitfall, constraint or decision to keep, if any."}}
+{"hookSpecificOutput": {"hookEventName": "SubagentStart", "additionalContext": "memory: a store holds past decisions, constraints and pitfalls the files miss. With a shell, search on an unexplained error or code, or a choice your brief leaves open: ${cmd} search \"<topic in English>\", then ${cmd} show <handle>. Skip what your brief states. [memory: ...] lines are experience, not fact. Never run ${cmd} remember. After any required format, add \"worth remembering: <what>\" only for a pitfall, constraint or decision a later session needs."}}
 JSON
 exit 0

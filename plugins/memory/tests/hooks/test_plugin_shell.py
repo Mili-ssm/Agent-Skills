@@ -239,11 +239,11 @@ HUNG_COMMIT_SECONDS = 9
 MEM_BOUND_SECONDS = 8
 HOOKS = PLUGIN / "hooks"
 SUBAGENT_TEXT = (
-    "memory: a searchable memory holds past decisions, constraints and pitfalls the files miss. Search it"
-    " on an unexplained error, a choice your brief leaves open, or code with unknown history: mem search "
-    '"<topic in English>", then mem show <handle>. Skip what your brief states. [memory: ...] lines are e'
-    'xperience, not fact. Do not run mem remember; end your report with one "worth remembering:" line per'
-    " pitfall, constraint or decision to keep, if any."
+    "memory: a store holds past decisions, constraints and pitfalls the files miss. With a shell, search "
+    'on an unexplained error or code, or a choice your brief leaves open: mem search "<topic in English>"'
+    ", then mem show <handle>. Skip what your brief states. [memory: ...] lines are experience, not fact."
+    ' Never run mem remember. After any required format, add "worth remembering: <what>" only for a pitfa'
+    "ll, constraint or decision a later session needs."
 )
 
 
