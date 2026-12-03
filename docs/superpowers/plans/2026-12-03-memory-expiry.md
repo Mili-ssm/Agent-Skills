@@ -108,11 +108,11 @@ Status: in progress (re-reviewed 2026-12-03 against memory-cli 0.6.0; owner ruli
   - `load(env, store, project, scope) -> Lifetimes` (reads the paths, cap 4 KiB per file, an unreadable or oversized file is a problem)
 - `model.UNCONFIRMED_DAYS` stays as the name other modules import, set from `BUILTIN` or the reverse, one definition; `LAPSED_DAYS` gets one definition here and both old modules import it.
 
-- [ ] **Step 1: failing tests**: built-in table equals D2; `parse` accepts `lifetimes: {finding: 30, lesson: none}`; skips and reports `finding: 0`, `finding: -3`, `finding: 40000`, `finding: [1]`, `colour: 3`, `unconfirmed: none`, `finding: yes`, `finding: 1.5`, `finding: "30"`, `finding:` (null), a document that is a list, invalid YAML; `merged` takes each key from the highest layer that has it and records its source name; `settings_paths` leaves the project file out for scope `global`; `load` reports a file over 4 KiB; `forget_after` below `lapsed` adds a problem (Review Focus 4).
-- [ ] **Step 2:** run them, expect failures on the missing module.
-- [ ] **Step 3:** implement; pure except `load`.
-- [ ] **Step 4:** tests pass; import-graph test passes (`memories/lifetimes.py` imports only `model` and `core.config`).
-- [ ] **Step 5:** commit `feat(lifetimes): settings for memory lifetimes in store, user and project files`.
+- [x] **Step 1: failing tests**: built-in table equals D2; `parse` accepts `lifetimes: {finding: 30, lesson: none}`; skips and reports `finding: 0`, `finding: -3`, `finding: 40000`, `finding: [1]`, `colour: 3`, `unconfirmed: none`, `finding: yes`, `finding: 1.5`, `finding: "30"`, `finding:` (null), a document that is a list, invalid YAML; `merged` takes each key from the highest layer that has it and records its source name; `settings_paths` leaves the project file out for scope `global`; `load` reports a file over 4 KiB; `forget_after` below `lapsed` adds a problem (Review Focus 4).
+- [x] **Step 2:** run them, expect failures on the missing module.
+- [x] **Step 3:** implement; pure except `load`.
+- [x] **Step 4:** tests pass; import-graph test passes (`memories/lifetimes.py` imports only `model` and `core.config`).
+- [x] **Step 5:** commit `feat(lifetimes): settings for memory lifetimes in store, user and project files`.
 
 ### Task 2: Written dates and standing read the settings; `mem lifetimes`
 
@@ -125,11 +125,11 @@ Status: in progress (re-reviewed 2026-12-03 against memory-cli 0.6.0; owner ruli
 - Consumes: Task 1.
 - Produces: `write_memory(..., lifetimes: Lifetimes = ...)` through `WriteOptions`; `standing_changes(before, after, today, lifetimes: Lifetimes | None = None)`; `common.lifetimes_for(args, scope: str, project: Path | None = None) -> Lifetimes` (`project` names the project folder when it is not the current one; loads once per command, scope and project, prints the problems once on stderr when the command writes a date).
 
-- [ ] **Step 1: failing tests**: with store text `lifetimes: {finding: 30}` a new finding ends `today + 30`; `lesson: 365` gives a lesson a date; `finding: none` writes none; a project file overrides the store for a project memory and not for a global one (R2); an unconfirmed transcript memory uses `unconfirmed`; capture and corroboration use `lapsed`; with no file every date equals today's behavior; `mem lifetimes` prints each key, its value and its source, then the problems, exit 0.
-- [ ] **Step 2:** run, expect failures.
-- [ ] **Step 3:** implement; the merge driver keeps calling `standing_changes` without settings (it only asks whether the date is dropped).
-- [ ] **Step 4:** affected tests, then the whole suite.
-- [ ] **Step 5:** commit `feat(lifetimes): new memories and standing dates use the settings; mem lifetimes`.
+- [x] **Step 1: failing tests**: with store text `lifetimes: {finding: 30}` a new finding ends `today + 30`; `lesson: 365` gives a lesson a date; `finding: none` writes none; a project file overrides the store for a project memory and not for a global one (R2); an unconfirmed transcript memory uses `unconfirmed`; capture and corroboration use `lapsed`; with no file every date equals today's behavior; `mem lifetimes` prints each key, its value and its source, then the problems, exit 0.
+- [x] **Step 2:** run, expect failures.
+- [x] **Step 3:** implement; the merge driver keeps calling `standing_changes` without settings (it only asks whether the date is dropped).
+- [x] **Step 4:** affected tests, then the whole suite.
+- [x] **Step 5:** commit `feat(lifetimes): new memories and standing dates use the settings; mem lifetimes`.
 
 ### Task 3: Manual dates and the manual mark
 
@@ -140,12 +140,12 @@ Status: in progress (re-reviewed 2026-12-03 against memory-cli 0.6.0; owner ruli
 **Interfaces:**
 - Produces: `commands/memory.py` `_end_choice(args, kind: str, today, lifetimes) -> tuple[bool, date | None, str | None]` (whether an end was chosen, the date, the mark `"manual"` or None); front matter key `valid_until_set` with the single value `manual`, written right after `valid_until`.
 
-- [ ] **Step 0:** move the parsers of `remember`, `observe` and `confirm` from `mem.py` into a `parser_add_*` function of `commands/memory.py`, behavior unchanged, and lower `CEILING` in `tests/architecture/test_mem_line_ceiling.py` to the new line count; commit `refactor: memory command parsers move out of mem.py`.
-- [ ] **Step 1: failing tests**: `--for 45d` writes `today + 45` and the mark; `--for none` writes no date and the mark; `--for default` writes the settings' date and no mark; `--until 2027-01-01` writes the date and the mark on all three commands; `--until` with `--for` exits 2; `--for 0d`, `--for 3w`, `--for -1d` exit 2 with a message naming the accepted forms; the existing refusal for an unconfirmed transcript record covers `--for` and `--until` too; a record with an unknown `valid_until_set` value is reported by the parser as other bad fields are. Merge (D8): one side sets a manual date, the other observes or renews: the manual date and the mark; one side `--for none`, the other renews: no date, marked; both marked: cleared wins, else later, marked; one side `--for default` (mark removed), the other untouched: no mark; an established transcript record keeps a marked date and loses an unmarked one, in `standing_changes` too.
-- [ ] **Step 2:** run, expect failures.
-- [ ] **Step 3:** implement.
-- [ ] **Step 4:** affected tests, whole suite.
-- [ ] **Step 5:** commit `feat(expiry): relative and marked manual end dates`.
+- [x] **Step 0:** move the parsers of `remember`, `observe` and `confirm` from `mem.py` into a `parser_add_*` function of `commands/memory.py`, behavior unchanged, and lower `CEILING` in `tests/architecture/test_mem_line_ceiling.py` to the new line count; commit `refactor: memory command parsers move out of mem.py`.
+- [x] **Step 1: failing tests**: `--for 45d` writes `today + 45` and the mark; `--for none` writes no date and the mark; `--for default` writes the settings' date and no mark; `--until 2027-01-01` writes the date and the mark on all three commands; `--until` with `--for` exits 2; `--for 0d`, `--for 3w`, `--for -1d` exit 2 with a message naming the accepted forms; the existing refusal for an unconfirmed transcript record covers `--for` and `--until` too; a record with an unknown `valid_until_set` value is reported by the parser as other bad fields are. Merge (D8): one side sets a manual date, the other observes or renews: the manual date and the mark; one side `--for none`, the other renews: no date, marked; both marked: cleared wins, else later, marked; one side `--for default` (mark removed), the other untouched: no mark; an established transcript record keeps a marked date and loses an unmarked one, in `standing_changes` too.
+- [x] **Step 2:** run, expect failures.
+- [x] **Step 3:** implement.
+- [x] **Step 4:** affected tests, whole suite.
+- [x] **Step 5:** commit `feat(expiry): relative and marked manual end dates`.
 
 ### Task 4: Renewal on observe, sighting and confirm
 
@@ -158,11 +158,11 @@ Status: in progress (re-reviewed 2026-12-03 against memory-cli 0.6.0; owner ruli
 - Carried over from Task 2 (its report): the confirm paths (`_confirm_owner`, `_confirm_observe`, the merge-pair `standing_changes`) and the real capture and corroboration runs (`entry/capture.py`, `corroborate/run.py`) still use the built-in table: load the settings there, so `unconfirmed` and `lapsed` reach every run.
 - Produces: `write.renewed(memory: Memory, today: date, lifetimes: Lifetimes) -> dict` (the `valid_until` change of D7, empty when nothing changes); `observe(memory, today, lifetimes: Lifetimes | None = None)`; `add_sighting(..., lifetimes=...)` through its options.
 
-- [ ] **Step 1: failing tests**: a finding written on day 0 and observed on day 80 ends on day 170; observed on day 10 keeps day 100 (`max`); a manual-marked record keeps its date and its "no date" (Review Focus 2); a lesson with no date and `lesson: 365` in the settings gains `today + 365` when observed, and none with the built-in table; a settings change after the write does not move the date until the observation (Review Focus 5); an already counted source that changes nothing renews nothing; a transcript record follows `standing_changes` only; `confirm --until` still wins over renewal in the same call.
-- [ ] **Step 2:** run, expect failures.
-- [ ] **Step 3:** implement.
-- [ ] **Step 4:** affected tests, whole suite.
-- [ ] **Step 5:** commit `feat(expiry): observing or confirming a memory renews its end date`.
+- [x] **Step 1: failing tests**: a finding written on day 0 and observed on day 80 ends on day 170; observed on day 10 keeps day 100 (`max`); a manual-marked record keeps its date and its "no date" (Review Focus 2); a lesson with no date and `lesson: 365` in the settings gains `today + 365` when observed, and none with the built-in table; a settings change after the write does not move the date until the observation (Review Focus 5); an already counted source that changes nothing renews nothing; a transcript record follows `standing_changes` only; `confirm --until` still wins over renewal in the same call.
+- [x] **Step 2:** run, expect failures.
+- [x] **Step 3:** implement.
+- [x] **Step 4:** affected tests, whole suite.
+- [x] **Step 5:** commit `feat(expiry): observing or confirming a memory renews its end date`.
 
 ### Task 5: Stages in search and listings
 
@@ -175,11 +175,11 @@ Status: in progress (re-reviewed 2026-12-03 against memory-cli 0.6.0; owner ruli
 - Consumes: Task 1.
 - Produces: `stages.stage(memory: Memory, today: date, lifetimes: Lifetimes) -> Literal["live", "cold", "forgotten"] | None` (None for an unreadable, refuted or superseded record); `match_memories(..., lifetimes: Lifetimes | None = None)` returning live then cold matches unless `include_dead`.
 
-- [ ] **Step 1: failing tests**: `stage` on each row of D9, with the day of the date, the day after, day `forget_after` and the day after it, `forget_after: none`, and `status: forgotten`; search prints a cold match after the live ones as `cold, ended <date>` inside the same limit; a forgotten match is hidden and adds `1 forgotten memories match: add --all-memories`, keeping today's exit code for no matches; `--all-memories` prints it and no line; an unconfirmed global record that search hides today stays hidden; session start still loads live only; `mem memories --dead` names the stage; a settings change moves the stage with no file change (Review Focus 5).
-- [ ] **Step 2:** run, expect failures.
-- [ ] **Step 3:** implement; `is_live` stays as it is for every other caller.
-- [ ] **Step 4:** affected tests, whole suite.
-- [ ] **Step 5:** commit `feat(expiry): cold and forgotten stages, computed when a memory is read`.
+- [x] **Step 1: failing tests**: `stage` on each row of D9, with the day of the date, the day after, day `forget_after` and the day after it, `forget_after: none`, and `status: forgotten`; search prints a cold match after the live ones as `cold, ended <date>` inside the same limit; a forgotten match is hidden and adds `1 forgotten memories match: add --all-memories`, keeping today's exit code for no matches; `--all-memories` prints it and no line; an unconfirmed global record that search hides today stays hidden; session start still loads live only; `mem memories --dead` names the stage; a settings change moves the stage with no file change (Review Focus 5).
+- [x] **Step 2:** run, expect failures.
+- [x] **Step 3:** implement; `is_live` stays as it is for every other caller.
+- [x] **Step 4:** affected tests, whole suite.
+- [x] **Step 5:** commit `feat(expiry): cold and forgotten stages, computed when a memory is read`.
 
 ### Task 6: Curation summary and recovery messages
 
@@ -190,27 +190,27 @@ Status: in progress (re-reviewed 2026-12-03 against memory-cli 0.6.0; owner ruli
 **Interfaces:**
 - Consumes: Tasks 4–5.
 
-- [ ] **Step 1: failing tests**: `mem curate` prints one line with the cold and forgotten counts and `mem memories --dead`, and no item per expired memory; expired memories alone do not make curation due; `mem observe` on a cold or forgotten unmarked record renews it and prints its new end date; on a manual-marked one it prints that the date is manual and names `--for` and `--until` (Review Focus 2); `mem forget` and `mem restore` behave as before.
-- [ ] **Step 2:** run, expect failures.
-- [ ] **Step 3:** implement.
-- [ ] **Step 4:** affected tests, whole suite.
-- [ ] **Step 5:** commit `feat(curate): expired memories are a summary, not a queue`.
+- [x] **Step 1: failing tests**: `mem curate` prints one line with the cold and forgotten counts and `mem memories --dead`, and no item per expired memory; expired memories alone do not make curation due; `mem observe` on a cold or forgotten unmarked record renews it and prints its new end date; on a manual-marked one it prints that the date is manual and names `--for` and `--until` (Review Focus 2); `mem forget` and `mem restore` behave as before.
+- [x] **Step 2:** run, expect failures.
+- [x] **Step 3:** implement.
+- [x] **Step 4:** affected tests, whole suite.
+- [x] **Step 5:** commit `feat(curate): expired memories are a summary, not a queue`.
 
 ### Task 7: Engine docs and changelog
 
 **Files:** `packages/memory-cli/README.md`, `CHANGELOG.md`
 
-- [ ] **Step 1:** README: a section "Lifetimes and end dates" (settings files with one example each, precedence, `mem lifetimes`, `--for`, the manual mark, renewal, the three stages and how to leave one). CHANGELOG `[Unreleased]`: what changes for a user on upgrade (observations now move dates; an expired memory shows in search as cold for `forget_after` days, then is hidden; nothing is written or deleted by a stage; dates set by hand before this version carry no mark, so a renewal may extend them; upgrade every machine that syncs the store).
-- [ ] **Step 2:** every command and flag named in the text exists (`mem <cmd> --help`).
-- [ ] **Step 3:** commit `docs: lifetimes, renewal and stages`.
+- [x] **Step 1:** README: a section "Lifetimes and end dates" (settings files with one example each, precedence, `mem lifetimes`, `--for`, the manual mark, renewal, the three stages and how to leave one). CHANGELOG `[Unreleased]`: what changes for a user on upgrade (observations now move dates; an expired memory shows in search as cold for `forget_after` days, then is hidden; nothing is written or deleted by a stage; dates set by hand before this version carry no mark, so a renewal may extend them; upgrade every machine that syncs the store).
+- [x] **Step 2:** every command and flag named in the text exists (`mem <cmd> --help`).
+- [x] **Step 3:** commit `docs: lifetimes, renewal and stages`.
 
 ### Task 8: Agent-Skills docs, ADR and release notes
 
 **Files (Agent-Skills repository, branch `feat/memory-expiry` from `dev`):** new ADR (next free number; `Amends 0023`, and 0023's status line), `plugins/memory/docs/store-and-records.md`, `plugins/memory/docs/curation-and-settling.md`, the `memory` and `memory-curation` skills where they name `--valid-until` or the expired queue, `plugins/memory/CHANGELOG.md`, `plugins/memory/tests/cli-version` after the engine release, `docs/backlog.md`, the stage plan's state table.
 
-- [ ] **Step 1:** write them (load `decision-records`, `docs-principles`, `prompt-engineering` first; a skill `description` is not changed, so no eval).
-- [ ] **Step 2:** `python3 scripts/validate.py`, `claude plugin validate .`, the host suite against the released engine.
-- [ ] **Step 3:** commit.
+- [x] **Step 1:** write them (load `decision-records`, `docs-principles`, `prompt-engineering` first; a skill `description` is not changed, so no eval).
+- [x] **Step 2:** `python3 scripts/validate.py`, `claude plugin validate .`, the host suite against the released engine.
+- [x] **Step 3:** commit.
 
 Releases (memory-cli minor, then the plugin) follow the recorded release steps and need the owner's go-ahead at the push, the tag and the publication.
 
