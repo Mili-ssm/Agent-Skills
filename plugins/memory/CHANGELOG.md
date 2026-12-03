@@ -4,6 +4,13 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 
 ## [Unreleased]
 
+### Added
+
+- Linked projects: a project's memories can live in the store under `projects/<slug>/`, found by the repository's git remote from any path, machine or dev container (ADR 0052, `docs/store-and-records.md` § Linked projects). Requires the next memory-cli minor release: `uv tool upgrade memory-cli` on every machine that syncs the store before you link a project, because an older engine merges `projects/` files as plain text and may stop at `diverged`.
+  - Commands: `mem projects link`, `mem projects unlink`, `mem projects list`; `--project` accepts a name, a slug or an alias.
+  - Automatic linking only for remotes that match a pattern in your own `link-remotes` file; nothing inside a repository can link it, and a project that matches no pattern stays in `.memory/`.
+  - The model's commands are unchanged inside a linked project; the skills, the session start and the subagent text say the memories may be in the store.
+
 ### Changed
 
 - Memory end dates follow lifetimes you can set (ADR 0051, `docs/store-and-records.md` § Memory end dates). Requires the next memory-cli minor release: `uv tool upgrade memory-cli` on every machine that syncs the store, because an older engine writes dates without the new mark.

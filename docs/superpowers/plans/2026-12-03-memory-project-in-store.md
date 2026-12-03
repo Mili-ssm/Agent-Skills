@@ -99,11 +99,11 @@ A second store for work projects (R3); a sub-path for monorepos (D12); `mem trus
   - `matches_pattern(remote: str, patterns: Sequence[str]) -> bool` (`fnmatch` over the normalized remote; blank and `#` lines ignored)
   - `PROJECTS_DIR = "projects"`, `LINK_REMOTES_FILE = "link-remotes"`
 
-- [ ] **Step 1: failing tests**: the three URL forms of D3 and `HTTPS://GitHub.com/O/R/`, a local path, an empty string, `file:///x`, a URL with a port; a token never appears in the result; slug cases (`github.com/mili-ssm/agent-skills` → `mili-ssm-agent-skills`, no remote → folder name, odd characters dropped, empty → `project`); `read_links` on a store with two links, a folder without the key, an unreadable file, an oversized file; `find_by_remote` clash order; `find_by_name` by slug and alias; `write_link` keeps `lifetimes:`; `matches_pattern` with `github.com/mili-ssm/*`.
-- [ ] **Step 2:** run, expect failures.
-- [ ] **Step 3:** implement; pure except `read_links` and `write_link`.
-- [ ] **Step 4:** tests, architecture tests.
-- [ ] **Step 5:** commit `feat(projects): link identity by normalized remote`.
+- [x] **Step 1: failing tests**: the three URL forms of D3 and `HTTPS://GitHub.com/O/R/`, a local path, an empty string, `file:///x`, a URL with a port; a token never appears in the result; slug cases (`github.com/mili-ssm/agent-skills` → `mili-ssm-agent-skills`, no remote → folder name, odd characters dropped, empty → `project`); `read_links` on a store with two links, a folder without the key, an unreadable file, an oversized file; `find_by_remote` clash order; `find_by_name` by slug and alias; `write_link` keeps `lifetimes:`; `matches_pattern` with `github.com/mili-ssm/*`.
+- [x] **Step 2:** run, expect failures.
+- [x] **Step 3:** implement; pure except `read_links` and `write_link`.
+- [x] **Step 4:** tests, architecture tests.
+- [x] **Step 5:** commit `feat(projects): link identity by normalized remote`.
 
 ### Task 2: The store's history and checks cover `projects/`
 
@@ -114,11 +114,11 @@ A second store for work projects (R3); a sub-path for monorepos (D12); `mem trus
 **Interfaces:**
 - Produces: attributes `memories/*.md merge=mem-memory` and `projects/*/*.md merge=mem-memory`; driver line `<python> -I -m memory_cli.mem history merge-file %O %A %B %P`; `_merge_file` uses scope `project` for a path under `projects/`, `global` otherwise, and still accepts three arguments; `sync.covers_projects(store: Path) -> bool` (this clone's attributes hold the second line).
 
-- [ ] **Step 1: failing tests**: the attributes file holds both lines and is rewritten once when it holds only the old one; two clones each observing the same memory under `projects/x/` end with the summed `observed` (real git, as the existing two-clone tests); a three-argument call works; note rules ignore files under `projects/`; the memory rules report a conflict marker, an oversized file and an unparseable record under `projects/x/`; the link scan skips `projects/`.
-- [ ] **Step 2:** run, expect failures.
-- [ ] **Step 3:** implement.
-- [ ] **Step 4:** affected tests, whole suite.
-- [ ] **Step 5:** commit `feat(projects): the store's merge driver and checks cover projects/`.
+- [x] **Step 1: failing tests**: the attributes file holds both lines and is rewritten once when it holds only the old one; two clones each observing the same memory under `projects/x/` end with the summed `observed` (real git, as the existing two-clone tests); a three-argument call works; note rules ignore files under `projects/`; the memory rules report a conflict marker, an oversized file and an unparseable record under `projects/x/`; the link scan skips `projects/`.
+- [x] **Step 2:** run, expect failures.
+- [x] **Step 3:** implement.
+- [x] **Step 4:** affected tests, whole suite.
+- [x] **Step 5:** commit `feat(projects): the store's merge driver and checks cover projects/`.
 
 ### Task 3: The resolver
 
@@ -130,11 +130,11 @@ A second store for work projects (R3); a sub-path for monorepos (D12); `mem trus
 - Consumes: Task 1.
 - Produces: `locations.remotes_of(project: Path) -> tuple[str, ...]` (normalized, origin first; empty without a remote or on a git failure or timeout); `locations.linked(project: Path, env: Mapping[str, str], store: Path | None = None) -> Link | None` (D4; `store` None resolves the store as `global_memories_root` does); `locations.memory_folder(project, env, store=None) -> Path` (D4, D4b, D11; raises `LinkUnreachableError` with the reason; cached per process by project, store and the env keys it reads; `locations.forget_resolution()` clears the cache); `register_project` keeps unknown keys (D14).
 
-- [ ] **Step 1: failing tests**: a repository cloned at two paths with one link resolves both to `store/projects/<slug>`; ssh and https remotes match; a worktree resolves through its main worktree; a fork with another owner does not match; `MEM_PROJECT_ID` is honoured without a remote and when the remotes include the link's, and ignored otherwise; a registry `link:` resolves a repository without a remote and survives `register_project`; no link gives `.memory/`; a link marked `unlinked` gives `.memory/`; `MEM_SANDBOX=1` gives `.memory/`; a `link:` key inside the repository's own `.memory/mem-project.yaml` is ignored (Review Focus 4); registry flag set and store missing, or link folder gone: `LinkUnreachableError`, and no `.memory/` is created (Review Focus 5); a git timeout gives no remotes and no crash.
-- [ ] **Step 2:** run, expect failures.
-- [ ] **Step 3:** implement.
-- [ ] **Step 4:** affected tests, architecture tests.
-- [ ] **Step 5:** commit `feat(projects): a resolver finds a project's memory folder, linked or local`.
+- [x] **Step 1: failing tests**: a repository cloned at two paths with one link resolves both to `store/projects/<slug>`; ssh and https remotes match; a worktree resolves through its main worktree; a fork with another owner does not match; `MEM_PROJECT_ID` is honoured without a remote and when the remotes include the link's, and ignored otherwise; a registry `link:` resolves a repository without a remote and survives `register_project`; no link gives `.memory/`; a link marked `unlinked` gives `.memory/`; `MEM_SANDBOX=1` gives `.memory/`; a `link:` key inside the repository's own `.memory/mem-project.yaml` is ignored (Review Focus 4); registry flag set and store missing, or link folder gone: `LinkUnreachableError`, and no `.memory/` is created (Review Focus 5); a git timeout gives no remotes and no crash.
+- [x] **Step 2:** run, expect failures.
+- [x] **Step 3:** implement.
+- [x] **Step 4:** affected tests, architecture tests.
+- [x] **Step 5:** commit `feat(projects): a resolver finds a project's memory folder, linked or local`.
 
 ### Task 4: Every caller goes through the resolver
 
@@ -145,11 +145,11 @@ A second store for work projects (R3); a sub-path for monorepos (D12); `mem trus
 **Interfaces:**
 - Consumes: Task 3.
 
-- [ ] **Step 1: failing tests**: the architecture test; inside a linked project `mem remember` writes into the linked folder and prints a path, `mem search`, `mem show`, `mem memories`, `mem curate`, the session start text, `mem lifetimes` (project settings from the linked folder), parents and children, project syntheses, capture and corroboration all use the linked folder; `mem search` from another folder returns none of its memories; a `LinkUnreachableError` becomes one clear stderr line and a non-zero exit in commands, and a skip with a log line in background runs.
-- [ ] **Step 2:** run, expect failures.
-- [ ] **Step 3:** implement. If the diff passes about 800 lines, stop and report: the task is then split by area.
-- [ ] **Step 4:** affected tests, whole suite.
-- [ ] **Step 5:** commit `refactor(projects): every caller reaches the memory folder through the resolver`.
+- [x] **Step 1: failing tests**: the architecture test; inside a linked project `mem remember` writes into the linked folder and prints a path, `mem search`, `mem show`, `mem memories`, `mem curate`, the session start text, `mem lifetimes` (project settings from the linked folder), parents and children, project syntheses, capture and corroboration all use the linked folder; `mem search` from another folder returns none of its memories; a `LinkUnreachableError` becomes one clear stderr line and a non-zero exit in commands, and a skip with a log line in background runs.
+- [x] **Step 2:** run, expect failures.
+- [x] **Step 3:** implement. If the diff passes about 800 lines, stop and report: the task is then split by area.
+- [x] **Step 4:** affected tests, whole suite.
+- [x] **Step 5:** commit `refactor(projects): every caller reaches the memory folder through the resolver`.
 
 ### Task 5a: `mem projects link`, `unlink`, `list`
 
@@ -162,11 +162,11 @@ A second store for work projects (R3); a sub-path for monorepos (D12); `mem trus
 - Consumes: Tasks 1–4.
 - Produces: `project_move.into_store(local: Path, folder: Path) -> MoveReport` and `project_move.back(folder: Path, local: Path) -> MoveReport` (`MoveReport`: moved, skipped as identical, renamed, left behind).
 
-- [ ] **Step 1: failing tests**: D6 and D6b case by case: link then unlink on one machine restores every file byte-equal; a second machine's link skips identical files, renames a differing memory to `-2`, leaves a differing non-memory file behind and lists it; a failure while copying leaves the source intact and a second run finishes (Review Focus 3); each refusal with its reason (tracked `.memory/`, tracking unknown, sandbox, store not writable, capture lock held, attributes not covering `projects/`); `--name`, `--alias`, `--add-remote`; slug clash gets `-2`; a repository without a remote links by registry entry; `unlink` marks the link and deletes nothing in the store; `unlink --drop` refuses an unmarked link; a second machine with the registry flag and a link marked unlinked is told to run `mem projects unlink`; `list` shows path or "no folder on this machine", slug, remotes, a remote clash and leftovers in `.memory/`; a credential in a remote never reaches a file or stderr (Review Focus 1).
-- [ ] **Step 2:** run, expect failures.
-- [ ] **Step 3:** implement.
-- [ ] **Step 4:** affected tests, whole suite.
-- [ ] **Step 5:** commit `feat(projects): link, unlink and list`.
+- [x] **Step 1: failing tests**: D6 and D6b case by case: link then unlink on one machine restores every file byte-equal; a second machine's link skips identical files, renames a differing memory to `-2`, leaves a differing non-memory file behind and lists it; a failure while copying leaves the source intact and a second run finishes (Review Focus 3); each refusal with its reason (tracked `.memory/`, tracking unknown, sandbox, store not writable, capture lock held, attributes not covering `projects/`); `--name`, `--alias`, `--add-remote`; slug clash gets `-2`; a repository without a remote links by registry entry; `unlink` marks the link and deletes nothing in the store; `unlink --drop` refuses an unmarked link; a second machine with the registry flag and a link marked unlinked is told to run `mem projects unlink`; `list` shows path or "no folder on this machine", slug, remotes, a remote clash and leftovers in `.memory/`; a credential in a remote never reaches a file or stderr (Review Focus 1).
+- [x] **Step 2:** run, expect failures.
+- [x] **Step 3:** implement.
+- [x] **Step 4:** affected tests, whole suite.
+- [x] **Step 5:** commit `feat(projects): link, unlink and list`.
 
 ### Task 5b: Automatic linking and `--project` by slug or alias
 
@@ -178,11 +178,11 @@ A second store for work projects (R3); a sub-path for monorepos (D12); `mem trus
 - Consumes: Tasks 1–5a.
 - Produces: `locations.auto_link(project, env, store) -> Link | None` (D8).
 
-- [ ] **Step 1: failing tests**: with `link-remotes` holding `github.com/mili-ssm/*`, the first foreground `mem remember` in a matching unlinked project links it, says so once on stderr, and the memory lands in the linked folder; not linked when: a second remote does not match, a `!` line excludes it, the project is a submodule, `.memory/` is tracked, `MEM_PROJECT` is set, the command is a hook or detached run, a folder with that slug already exists (one line asks for a manual link), or the command only reads; `--project <slug>` and `--project "<alias>"` read a linked project with no folder on this machine; an unknown name fails as today; corroboration counts a linked project once.
-- [ ] **Step 2:** run, expect failures.
-- [ ] **Step 3:** implement.
-- [ ] **Step 4:** affected tests, whole suite.
-- [ ] **Step 5:** commit `feat(projects): automatic linking by remote pattern; --project by slug or alias`.
+- [x] **Step 1: failing tests**: with `link-remotes` holding `github.com/mili-ssm/*`, the first foreground `mem remember` in a matching unlinked project links it, says so once on stderr, and the memory lands in the linked folder; not linked when: a second remote does not match, a `!` line excludes it, the project is a submodule, `.memory/` is tracked, `MEM_PROJECT` is set, the command is a hook or detached run, a folder with that slug already exists (one line asks for a manual link), or the command only reads; `--project <slug>` and `--project "<alias>"` read a linked project with no folder on this machine; an unknown name fails as today; corroboration counts a linked project once.
+- [x] **Step 2:** run, expect failures.
+- [x] **Step 3:** implement.
+- [x] **Step 4:** affected tests, whole suite.
+- [x] **Step 5:** commit `feat(projects): automatic linking by remote pattern; --project by slug or alias`.
 
 ### Task 6: Engine docs and changelog
 

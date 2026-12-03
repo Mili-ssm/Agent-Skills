@@ -1,6 +1,6 @@
 # 0047 Memories of parent folders load by position, children by declaration
 
-Status: accepted · Date: 2026-12-02 · Amends 0023
+Status: accepted · Date: 2026-12-02 · Amends 0023 · Amended by 0052
 
 ## Context
 

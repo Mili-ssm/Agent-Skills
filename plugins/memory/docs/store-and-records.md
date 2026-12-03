@@ -19,8 +19,20 @@ Where memories and notes live, how a folder is chosen, how to bring in an older 
 | Store (notes) | Nothing to set: the default store is created on first use (`mem init`). Or the plugin option `store`, `MEM_STORE`, `--root`. Every entry point resolves it as `--root` > `MEM_STORE` > config file `store` (first line) > the default store, which counts only with its `mem-store.yaml` | A store is read-only unless it holds a `mem-store.yaml` marker; the default one has it. An existing folder of notes without the marker is never made writable by this tool. For a backup on a remote, see [History](#history) |
 | Global memories | Plugin option `memories`, or `MEM_MEMORIES`; else `memories/` in a writable store | May not be inside a read-only store. Nothing specific to a project belongs here. `mem terms add <term>` lists a hard term (a write that contains it is refused); `mem terms add <term> --soft` lists a soft one (the agent must ask the owner); `mem terms list` and `remove` manage them |
 | Parent folders | Every folder above the project, below the home folder, that has a `.memory/` (memory-cli 0.3.0 or later) | `mem search` and `mem show` read them, nearest first; nothing writes to them. A record git tracks there is marked `from repository`. `parents = false` in the project's `.memory/workspace.toml` opts out ([ADR 0047](../../../docs/adr/0047-memories-of-parent-folders-load-by-position.md)). Not loaded at session start |
-| Other projects | A local registry, filled as memories are written (`mem projects list`) | Never read by default. `mem search "<q>" --project <name>` or `--all-projects` includes them, each under its own header; the registry holds names and paths, stays on this machine and is not synced |
-| Project memories | The main worktree's `.memory/` | Kept out of git through `.git/info/exclude`, added once when the folder is created; remove that line to commit the folder. Memories a repository commits still load, but the owner confirmation in their file does not count and they are marked "from repository" |
+| Other projects | A local registry, filled as memories are written (`mem projects list`) | Never read by default. `mem search "<q>" --project <name>` or `--all-projects` includes them, each under its own header; the registry holds names, paths and link flags, stays on this machine and is not synced. `--project` accepts a registry name, a linked project's slug or an alias ([linked projects](#linked-projects)) |
+| Project memories | The main worktree's `.memory/`, or `store/projects/<slug>/` when the project is linked | Kept out of git through `.git/info/exclude`, added once when the folder is created; remove that line to commit the folder (`.memory/` only). Memories a repository commits still load, but the owner confirmation in their file does not count and they are marked "from repository" |
+
+## Linked projects
+
+A project can keep its memories in the store under `projects/<slug>/` instead of `.memory/`, so one project follows the owner across paths, machines and dev containers. The project is identified by its normalized git remotes, never by anything inside the repository ([ADR 0052](../../../docs/adr/0052-a-projects-memories-may-live-in-the-store-linked-by-git-remote.md)). Requires the next memory-cli minor release on every machine that syncs the store. Detail: memory-cli README, "Keep a project's memories in the store".
+
+| Topic | Rule |
+|---|---|
+| Commands | `mem projects link [--name <slug>] [--alias <words>]... [--add-remote <url>]...` moves `.memory/` into the store; `mem projects unlink` copies it back and marks the link, deleting nothing (`--drop <slug>` removes a marked folder); `mem projects list` shows slug, remotes, clashes and leftovers |
+| Automatic link | The owner's `link-remotes` file (user config folder, beside `push`): one glob per line over the normalized remote, `!` excludes. Only a foreground first write links, only when every remote matches; one stderr line names the slug. A project that matches no line is never linked |
+| Read | Inside a linked project every command uses the linked folder, no flag. From elsewhere: `--project <name, slug or alias>`. Global search and the note link scan skip `projects/`; `mem check` still applies the memory rules there |
+| Stays local | `.memory/` of an unlinked project (work projects); the registry; curation marks and logs. Under `MEM_SANDBOX=1` nothing is linked or resolved |
+| Failure | A path the registry flags as linked whose store cannot be read refuses; it never writes `.memory/` |
 
 ## Memory end dates
 

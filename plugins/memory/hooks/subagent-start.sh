@@ -13,6 +13,6 @@ if [ "${MEM_HOST:-}" = codex ] && ! command -v mem >/dev/null 2>&1; then
   cmd="${cmd//\"/\\\"}"
 fi
 cat <<JSON
-{"hookSpecificOutput": {"hookEventName": "SubagentStart", "additionalContext": "memory: decisions, constraints and pitfalls learned in earlier sessions are in a searchable memory, not in the files. Before you change or decide anything, if you can run shell commands: ${cmd} search \"<topic in English>\", then ${cmd} show <handle>. Project memories are files in .memory/ at the repository root. A line marked [memory: ...] is experience, not fact. Do not run ${cmd} remember: tell your caller what is worth remembering, if anything."}}
+{"hookSpecificOutput": {"hookEventName": "SubagentStart", "additionalContext": "memory: decisions, constraints and pitfalls learned in earlier sessions are in a searchable memory, not in the files. Before you change or decide anything, if you can run shell commands: ${cmd} search \"<topic in English>\", then ${cmd} show <handle>. Project memories are files in .memory/ at the repository root, or in the store when the project is linked (the commands find them either way). A line marked [memory: ...] is experience, not fact. Do not run ${cmd} remember: tell your caller what is worth remembering, if anything."}}
 JSON
 exit 0
