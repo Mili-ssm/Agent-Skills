@@ -1,5 +1,5 @@
 {
-  "description": "Passes the store path to shell commands of the session, opens sessions and subagents with the memory text, and asks for a handoff block before a compaction and checks it after",
+  "description": "Passes the store path to shell commands of the session, opens sessions and subagents with the memory text, syncs the store at a session start, and asks for a handoff block before a compaction and checks it after",
   "hooks": {
     "SessionStart": [
       {
@@ -27,6 +27,16 @@
           {
             "type": "command",
             "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/offload-policy.sh",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "matcher": "startup",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/session-start-sync.sh",
             "timeout": 5
           }
         ]

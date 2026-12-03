@@ -4,6 +4,15 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 
 ## [Unreleased]
 
+### Added
+
+- A store that is a git repository now syncs at the start of each new session (not on `clear`, `compact` or resume): a detached `mem history commit --hook --detached --point start` commits what the store holds and, for a store listed for sync, fetches, merges and pushes. It adds no wait to the start and prints nothing; nothing runs without a configured store or with `MEM_SANDBOX=1` (ADR 0050, `docs/store-and-records.md` § History). Codex does not start it yet.
+
+### Changed
+
+- The plugin requires memory-cli 0.6.0 or later. Update the CLI: `uv tool upgrade memory-cli`.
+- A store already listed in `~/.config/agent-memory/push` now also fetches and merges the remote history, not only pushes (ADR 0050). To stop it, remove the store's line from that file; the store then stays local. The session start shows a line when the history diverged, is not in step with its remote or has a stopped merge or rebase.
+
 ## [0.27.0] - 2026-12-03
 
 ### Changed

@@ -21,7 +21,7 @@ repos:
         entry: basedpyright --warnings
         language: python
         # memory-cli: the plugin tests and evals import it; keep it equal to plugins/memory/tests/cli-version (a test checks)
-        additional_dependencies: [basedpyright==1.40.2, pyyaml, pytest, playwright, memory-cli==0.5.0]
+        additional_dependencies: [basedpyright==1.40.2, pyyaml, pytest, playwright, memory-cli==0.6.0]
         types: [python]
       - id: repo-checks
         name: validate.py, script tests, claude plugin validate

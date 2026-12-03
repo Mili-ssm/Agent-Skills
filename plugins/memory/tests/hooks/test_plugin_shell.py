@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 from memory_cli import mem
 from memory_cli.commands import hooks
-from memory_cli.core import store_git
+from memory_cli.core.store_history import commit as store_git
 from memory_cli.session import handoff
 from support.capture import FAKE, world
 from support.capture import hook as capture_hook
@@ -256,6 +256,7 @@ SUBAGENT_TEXT = (
         "subagent-start.sh",
         "pre-compact.sh",
         "post-compact.sh",
+        "session-start-sync.sh",
         "session-end.sh",
     ],
 )
@@ -601,7 +602,7 @@ def test_session_end_hook_commits_the_store(hub_root, tmp_path):
             sys.executable,  # the interpreter that has the published memory-cli
             "-c",
             (
-                f"from memory_cli.core import store_git; import pathlib; "
+                f"from memory_cli.core.store_history import commit as store_git; import pathlib; "
                 f"store_git.init(pathlib.Path({str(hub_root)!r}))"
             ),
         ],
