@@ -1,6 +1,6 @@
 # Memory Store Two-Way Sync Implementation Plan
 
-Status: in progress (approved by the owner 2026-12-03, pre-mortem applied; task 1 next) · Engine work in the `memory-cli` repository
+Status: waiting (engine tasks 1–7a done 2026-12-03 on local branches; waits for the owner: push, pull request and release of `memory-cli`; then task 7b and the plugin docs) · Engine work in the `memory-cli` repository
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -11,6 +11,23 @@ Status: in progress (approved by the owner 2026-12-03, pre-mortem applied; task 
 **Tech Stack:** Python 3.12+, git CLI, PyYAML, pytest (`slow` marker for tests that spawn the engine), Ruff, basedpyright.
 
 **Spec:** this file, § Design (owner decisions of 2026-12-03); evidence: the two-clone experiment reported in that session (push `rejected` forever; conflict markers committed and pushed on top of a half-done merge). ADR 0048 `Revisit if` ("A second machine writes to the same store") is met; Task 8 records ADR 0050.
+
+## Execution record (2026-12-03)
+
+Engine branch `feat/store-two-way-sync` of `memory-cli` (22 local commits on `main` 0ffd333, head 95eb4f7); outer branch `feat/memory-store-sync`. Nothing pushed. Ledger with every review finding and ruling: `packages/memory-cli/.superpowers/sdd/2026-12-03-memory-store-two-way-sync/progress.md` (local, git-ignored).
+
+| Task | State | Departure from the text below |
+|---|---|---|
+| 1–4 | done, reviewed, fixed | `merge_texts` takes `scope` (always `"global"` from the driver); of the derived fields a merge only clears `valid_until` of a record the union establishes (applying all of `standing_changes` overwrote the other side's `released`); byte-equal sides return ours |
+| 5 | done, two review rounds | Split in two; a merge that cannot finish is rolled back exactly (index first, then the files the merge wrote), where the text below says the commit is refused; the append rule of bodies holds for an empty base body (found by the experiment rerun) |
+| 6 | done | Diverged line reworded ("the same file in ways mem cannot merge"); a third line names a stopped merge or rebase |
+| 7 | engine part done (`--point start|end`) | 7b, the plugin's session start hook, waits for the engine release: the plugin's host tests run against the published `memory-cli` |
+| 8 | ADR 0050 and the engine README and changelog done | Plugin docs (`plugins/memory/docs/store-and-records.md` § History and its notices table) and the plugin changelog go with 7b |
+| added | done | `core/store_git.py` became the package `core/store_history/` (`git_run`, `merge_apply`, `commit`, `sync`), a pure refactor after it passed 1,100 lines; the budget of 25 s runs from the start of the commit point |
+
+Checks at the end: see § Closing check.
+
+Next, in order: owner's yes to push and open the pull requests; release `memory-cli` (version, tag); task 7b with the plugin docs and the pin in `plugins/memory/tests/cli-version`; list the owner's second machine and read the hook log after a week (ADR 0050 § Revisit if).
 
 ## Design
 
@@ -58,11 +75,11 @@ Status: in progress (approved by the owner 2026-12-03, pre-mortem applied; task 
 **Interfaces:**
 - Produces: `store_git.integration_in_progress(store: Path) -> bool` (true when `.git/MERGE_HEAD`, `.git/CHERRY_PICK_HEAD`, `.git/REVERT_HEAD`, `.git/rebase-merge` or `.git/rebase-apply` exists, or `git ls-files -u` prints anything).
 
-- [ ] **Step 1: Failing tests** `test_commit_refuses_during_a_merge`, `test_commit_refuses_during_a_rebase`, `test_push_is_skipped_during_a_merge`: build a conflict between two branches of a store, leave the merge (then the rebase) stopped, call `commit_if_changed`; assert it returns None, `report` got `"a merge or rebase is in progress: finish or abort it, then run mem history commit"`, `git rev-parse HEAD` is unchanged and `MERGE_HEAD` still exists. `push_if_ahead` returns `"other"` and the remote head is unchanged.
-- [ ] **Step 2: Run** `uv run pytest tests/core/test_store_git.py -q -k "during_a"`; expected: 3 failures.
-- [ ] **Step 3: Implement** `integration_in_progress`; `_commit` raises `GitError` with that text after taking the lock and before `_stage`; `push_if_ahead` returns `"other"` before `_plan` when it is true. `_env()` sets `LC_ALL=C` for every git call (drop the duplicate from `_push_env`); add `test_git_text_is_english_under_another_locale` (with `LANG=es_ES.UTF-8` in the environment, `_env()["LC_ALL"] == "C"`).
-- [ ] **Step 4: Run** the same command (pass), then the three checks of Global Constraints.
-- [ ] **Step 5: Commit** `fix: refuse a history commit or push during a merge or rebase`.
+- [x] **Step 1: Failing tests** `test_commit_refuses_during_a_merge`, `test_commit_refuses_during_a_rebase`, `test_push_is_skipped_during_a_merge`: build a conflict between two branches of a store, leave the merge (then the rebase) stopped, call `commit_if_changed`; assert it returns None, `report` got `"a merge or rebase is in progress: finish or abort it, then run mem history commit"`, `git rev-parse HEAD` is unchanged and `MERGE_HEAD` still exists. `push_if_ahead` returns `"other"` and the remote head is unchanged.
+- [x] **Step 2: Run** `uv run pytest tests/core/test_store_git.py -q -k "during_a"`; expected: 3 failures.
+- [x] **Step 3: Implement** `integration_in_progress`; `_commit` raises `GitError` with that text after taking the lock and before `_stage`; `push_if_ahead` returns `"other"` before `_plan` when it is true. `_env()` sets `LC_ALL=C` for every git call (drop the duplicate from `_push_env`); add `test_git_text_is_english_under_another_locale` (with `LANG=es_ES.UTF-8` in the environment, `_env()["LC_ALL"] == "C"`).
+- [x] **Step 4: Run** the same command (pass), then the three checks of Global Constraints.
+- [x] **Step 5: Commit** `fix: refuse a history commit or push during a merge or rebase`.
 
 ### Task 2: Hold back conflict markers and unreadable memories; `mem check` reports them
 
@@ -74,11 +91,11 @@ Status: in progress (approved by the owner 2026-12-03, pre-mortem applied; task 
 **Interfaces:**
 - Produces: `conflict_markers.has_markers(text: str) -> bool` (a line starting with `<<<<<<< ` and a later line starting with `>>>>>>> `); `check(root)` adds one problem per tracked text file with markers (`conflict markers left in the file`) and one per file under `memories/` whose front matter does not parse (`memory does not parse: <error>`).
 
-- [ ] **Step 1: Failing tests**: a memory file with markers in its front matter and a note with markers in its body each give one problem from `check`, `mem check` exits 1 naming the path, and `commit_if_changed(validate=invalid_changed(store))` leaves both files out of the commit and lists them in `held_back`. A fenced code block that shows `<<<<<<< HEAD` inside a note still counts (stated limit: reword the note).
-- [ ] **Step 2: Run** `uv run pytest tests/notes/test_check_conflicts.py -q`; expected: failures.
-- [ ] **Step 3: Implement**. Memory parsing reuses `memories.parse.load_memories` (`Memory.error`).
-- [ ] **Step 4: Run** (pass) and the three checks.
-- [ ] **Step 5: Commit** `fix: mem check and the history commit catch conflict markers and unreadable memories`.
+- [x] **Step 1: Failing tests**: a memory file with markers in its front matter and a note with markers in its body each give one problem from `check`, `mem check` exits 1 naming the path, and `commit_if_changed(validate=invalid_changed(store))` leaves both files out of the commit and lists them in `held_back`. A fenced code block that shows `<<<<<<< HEAD` inside a note still counts (stated limit: reword the note).
+- [x] **Step 2: Run** `uv run pytest tests/notes/test_check_conflicts.py -q`; expected: failures.
+- [x] **Step 3: Implement**. Memory parsing reuses `memories.parse.load_memories` (`Memory.error`).
+- [x] **Step 4: Run** (pass) and the three checks.
+- [x] **Step 5: Commit** `fix: mem check and the history commit catch conflict markers and unreadable memories`.
 
 ### Task 3: Three-way merge of a memory file
 
@@ -108,11 +125,11 @@ Rules, per front matter key and for the body (`b`, `o`, `t` = base, ours, theirs
 | body | the same scalar rule, except when both bodies start with the base body: base, then ours' added text, then theirs' added text |
 | any side unreadable | conflict |
 
-- [ ] **Step 1: Failing tests**, one per row, with these pinned cases: base `observed: 1`, both sides 2, result 3; sources `[a]`, ours `[a, b]`, theirs `[a, c]`, result `[a, b, c]`; `valid_until` cleared on ours and extended on theirs, result absent; claim reworded differently on both, None; both sides append a sighting note to the body, both notes kept in order; theirs with broken YAML, None; ours `status: superseded` and theirs with one more source, None; ours superseded and theirs equal to the base, ours; a transcript record with one session on each side that the union establishes has no `valid_until`; the same session and outcome logged on both sides appears once; `ours == theirs`, ours returned byte for byte; the result parses with `memories.parse` and keeps unknown keys.
-- [ ] **Step 2: Run** `uv run pytest tests/memories/test_merge3.py -q`; expected: import error.
-- [ ] **Step 3: Implement** as pure functions (no git, no file access).
-- [ ] **Step 4: Run** (pass) and the three checks.
-- [ ] **Step 5: Commit** `feat: three-way merge of a memory file`.
+- [x] **Step 1: Failing tests**, one per row, with these pinned cases: base `observed: 1`, both sides 2, result 3; sources `[a]`, ours `[a, b]`, theirs `[a, c]`, result `[a, b, c]`; `valid_until` cleared on ours and extended on theirs, result absent; claim reworded differently on both, None; both sides append a sighting note to the body, both notes kept in order; theirs with broken YAML, None; ours `status: superseded` and theirs with one more source, None; ours superseded and theirs equal to the base, ours; a transcript record with one session on each side that the union establishes has no `valid_until`; the same session and outcome logged on both sides appears once; `ours == theirs`, ours returned byte for byte; the result parses with `memories.parse` and keeps unknown keys.
+- [x] **Step 2: Run** `uv run pytest tests/memories/test_merge3.py -q`; expected: import error.
+- [x] **Step 3: Implement** as pure functions (no git, no file access).
+- [x] **Step 4: Run** (pass) and the three checks.
+- [x] **Step 5: Commit** `feat: three-way merge of a memory file`.
 
 ### Task 4: Merge driver command and its registration
 
@@ -124,11 +141,11 @@ Rules, per front matter key and for the body (`b`, `o`, `t` = base, ours, theirs
 - Consumes: `merge3.merge_texts`.
 - Produces: `mem history merge-file <base> <ours> <theirs>` (hidden from help: writes the result over `<ours>` and exits 0; on a conflict or any error it runs `git merge-file <ours> <base> <theirs>` so `<ours>` holds both versions between conflict markers, and exits 1; an empty `<base>` means no base); `store_git.ensure_merge_driver(store: Path) -> None`, which sets `merge.mem-memory.name` and `merge.mem-memory.driver` in `.git/config` to `<absolute interpreter> -I -m memory_cli.mem history merge-file %O %A %B` (shell-quoted; `-I` keeps the store folder, where git runs the driver, off the import path) and keeps the line `memories/*.md merge=mem-memory` in `.git/info/attributes`. Idempotent; a different existing value is replaced. `.merge_file_*` joins the store's ignore lines (`ensure_ignored`).
 
-- [ ] **Step 1: Failing tests** (`slow`): two branches of a store each `observe` the same memory; after `ensure_merge_driver`, `git merge-tree --write-tree -X no-renames A B` exits 0 and the file in the tree it prints has `observed: 3`; with the claim changed differently it exits 1; a hand `git merge` of that case leaves both claims between markers in the file. A `yaml.py` planted in the store root is not imported by the driver. `ensure_merge_driver` twice leaves one attributes line; a stale driver path is replaced. This test is the spike of the design: if `merge-tree` does not run the driver from `.git/info/attributes`, stop and report (kill criterion).
-- [ ] **Step 2: Run** `uv run pytest tests/core/test_merge_driver.py -q`; expected: failures.
-- [ ] **Step 3: Implement**.
-- [ ] **Step 4: Run** (pass) and the three checks.
-- [ ] **Step 5: Commit** `feat: git merge driver for memory files`.
+- [x] **Step 1: Failing tests** (`slow`): two branches of a store each `observe` the same memory; after `ensure_merge_driver`, `git merge-tree --write-tree -X no-renames A B` exits 0 and the file in the tree it prints has `observed: 3`; with the claim changed differently it exits 1; a hand `git merge` of that case leaves both claims between markers in the file. A `yaml.py` planted in the store root is not imported by the driver. `ensure_merge_driver` twice leaves one attributes line; a stale driver path is replaced. This test is the spike of the design: if `merge-tree` does not run the driver from `.git/info/attributes`, stop and report (kill criterion).
+- [x] **Step 2: Run** `uv run pytest tests/core/test_merge_driver.py -q`; expected: failures.
+- [x] **Step 3: Implement**.
+- [x] **Step 4: Run** (pass) and the three checks.
+- [x] **Step 5: Commit** `feat: git merge driver for memory files`.
 
 ### Task 5: Sync at commit points: fetch, merge, push
 
@@ -149,11 +166,11 @@ Order inside `sync`, under the push lock: not listed or no upstream: as today. `
 
 `finish_interrupted_merge`: with a `.git/mem-merging` marker whose old head is still HEAD, run the `read-tree` and `update-ref` of step 2 again and remove the marker (when `read-tree` refuses, `_commit` raises `GitError("a store merge was interrupted: run mem history commit again")` and commits nothing); a marker whose old head is not HEAD is removed. Then the push step. `_failure_word` matches `rejected` only on `[rejected]`, `non-fast-forward`, `fetch first`; `[remote rejected]` is `other`. `mem history commit` prints after `busy` the held-back paths (`held_back`), when there are any.
 
-- [ ] **Step 1: Failing tests** with clones A and B of one bare remote: (a) different memories on each: B's `sync` returns `pushed`, the remote and both clones hold both files after A syncs; (b) the same memory observed on both: `pushed`, `observed: 3`; (c) the claim changed differently: `diverged`, B's HEAD, index and working tree unchanged, marker present, B's commit kept; a later remote fix clears the marker on the next good sync; (d) a file deleted on A and observed on B: `diverged`; (e) B's working tree has an uncommitted change to a file the merge touches, run with `LANG=es_ES.UTF-8`: `busy`, the change is intact, the pending marker exists; (f) a `.git/mem-merging` marker left after `read-tree` and before `update-ref` (simulate by running step 2 up to `read-tree`): the next `commit_if_changed` finishes the merge first, HEAD is the merge commit and a later sync leaves `observed: 3`, not 4; (f2) the owner's own stopped `git merge`: `other`, untouched; (g) not listed, or `MEM_SANDBOX=1`: None and no fetch (the remote-tracking ref is unchanged); (h) fetch timeout (an `ssh://` remote with `core.sshCommand` set to a script that sleeps): `timeout`, nothing applied; (i) stderr `! [remote rejected] main -> main (pre-receive hook declined)` gives `other`; (j) two memory files with near-identical front matter, one deleted and one added on A, the deleted one observed on B: `diverged`, never a merge into the new file; (k) B only behind: fast-forward, no merge commit.
-- [ ] **Step 2: Run** `uv run pytest tests/core/test_store_sync.py -q`; expected: failures.
-- [ ] **Step 3: Implement**.
-- [ ] **Step 4: Run** (pass), then the whole suite and the three checks.
-- [ ] **Step 5: Commit** `feat: a listed store fetches and merges before it pushes`.
+- [x] **Step 1: Failing tests** with clones A and B of one bare remote: (a) different memories on each: B's `sync` returns `pushed`, the remote and both clones hold both files after A syncs; (b) the same memory observed on both: `pushed`, `observed: 3`; (c) the claim changed differently: `diverged`, B's HEAD, index and working tree unchanged, marker present, B's commit kept; a later remote fix clears the marker on the next good sync; (d) a file deleted on A and observed on B: `diverged`; (e) B's working tree has an uncommitted change to a file the merge touches, run with `LANG=es_ES.UTF-8`: `busy`, the change is intact, the pending marker exists; (f) a `.git/mem-merging` marker left after `read-tree` and before `update-ref` (simulate by running step 2 up to `read-tree`): the next `commit_if_changed` finishes the merge first, HEAD is the merge commit and a later sync leaves `observed: 3`, not 4; (f2) the owner's own stopped `git merge`: `other`, untouched; (g) not listed, or `MEM_SANDBOX=1`: None and no fetch (the remote-tracking ref is unchanged); (h) fetch timeout (an `ssh://` remote with `core.sshCommand` set to a script that sleeps): `timeout`, nothing applied; (i) stderr `! [remote rejected] main -> main (pre-receive hook declined)` gives `other`; (j) two memory files with near-identical front matter, one deleted and one added on A, the deleted one observed on B: `diverged`, never a merge into the new file; (k) B only behind: fast-forward, no merge commit.
+- [x] **Step 2: Run** `uv run pytest tests/core/test_store_sync.py -q`; expected: failures.
+- [x] **Step 3: Implement**.
+- [x] **Step 4: Run** (pass), then the whole suite and the three checks.
+- [x] **Step 5: Commit** `feat: a listed store fetches and merges before it pushes`.
 
 ### Task 6: Session start line for a diverged store
 
@@ -164,11 +181,11 @@ Order inside `sync`, under the push lock: not listed or no upstream: as today. `
 **Interfaces:**
 - Consumes: `store_git.diverged`.
 
-- [ ] **Step 1: Failing test**: with the marker, `store_due_lines` holds exactly `History: this store and its remote changed the same text: merge by hand in the store folder (git merge), then run mem history commit.` and not the pending line; without it and with an aged pending marker, the line now reads `History: the store is not in step with its remote since the last attempt: run mem history commit, it prints the cause.` (it also covers a repeated `busy`).
-- [ ] **Step 2: Run** `uv run pytest tests/session/test_session_index_due.py -q`; expected: 1 failure.
-- [ ] **Step 3: Implement** (file stat only: no git at session start).
-- [ ] **Step 4: Run** (pass) and the three checks.
-- [ ] **Step 5: Commit** `feat: session start reports a diverged store`.
+- [x] **Step 1: Failing test**: with the marker, `store_due_lines` holds exactly `History: this store and its remote changed the same text: merge by hand in the store folder (git merge), then run mem history commit.` and not the pending line; without it and with an aged pending marker, the line now reads `History: the store is not in step with its remote since the last attempt: run mem history commit, it prints the cause.` (it also covers a repeated `busy`).
+- [x] **Step 2: Run** `uv run pytest tests/session/test_session_index_due.py -q`; expected: 1 failure.
+- [x] **Step 3: Implement** (file stat only: no git at session start).
+- [x] **Step 4: Run** (pass) and the three checks.
+- [x] **Step 5: Commit** `feat: session start reports a diverged store`.
 
 ### Task 7: Detached sync at session start (plugin)
 
@@ -196,4 +213,4 @@ Order inside `sync`, under the push lock: not listed or no upstream: as today. `
 
 ## Closing check
 
-- [ ] Rerun the two-clone experiment of 2026-12-03 by hand with the new build (scenarios 1, 3, 5a, 5b): no `rejected` loop, `observed: 3`, no conflict marker reaches the remote.
+- [x] Rerun the two-clone experiment of 2026-12-03 with the new build (2026-12-03, at 03744ac): scenarios 1, 5a, 5b, a real conflict, markers in a memory and one-machine concurrency matched; the same memory observed on both machines gave `observed: 3` only with a base body, which the final fix (3f00d91) covers with an end-to-end test.
