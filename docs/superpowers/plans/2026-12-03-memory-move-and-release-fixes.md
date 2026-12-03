@@ -64,18 +64,18 @@ Status: ready to execute, 2026-12-03 (draft re-reviewed; pre-mortem 2026-12-03 a
 
 **Interfaces:** Produces `handoff.unrecorded(summary) -> int` (fixed) and one new output line of `mem compact-log --hook`.
 
-- [ ] Step 1: failing tests: `unrecorded` returns 0 for `not yet recorded: none (all recorded)`, `- not yet recorded: (nothing)`, `not yet recorded: Nothing.`, `**not yet recorded:** none`; returns 2 for two real items. `compact-log --hook` with 2 items prints, as its first line, exactly: `The summary lists 2 items marked "not yet recorded": record each with mem remember before you continue.` (1 item: `1 item`); with 0 items no such line; the existing no-block and plan lines still follow within the 300-character cut.
-- [ ] Step 2: run them, see them fail.
-- [ ] Step 3: treat a value whose first word (stripped of `*`, backticks, parentheses, punctuation) is `none` or `nothing` as no item; print the nudge line first.
-- [ ] Step 4: run the touched test folders; pass.
-- [ ] Step 5: commit `feat: the compaction hook asks to record the summary's unrecorded items`.
+- [x] Step 1: failing tests: `unrecorded` returns 0 for `not yet recorded: none (all recorded)`, `- not yet recorded: (nothing)`, `not yet recorded: Nothing.`, `**not yet recorded:** none`; returns 2 for two real items. `compact-log --hook` with 2 items prints, as its first line, exactly: `The summary lists 2 items marked "not yet recorded": record each with mem remember before you continue.` (1 item: `1 item`); with 0 items no such line; the existing no-block and plan lines still follow within the 300-character cut.
+- [x] Step 2: run them, see them fail.
+- [x] Step 3: treat a value whose first word (stripped of `*`, backticks, parentheses, punctuation) is `none` or `nothing` as no item; print the nudge line first.
+- [x] Step 4: run the touched test folders; pass.
+- [x] Step 5: commit `feat: the compaction hook asks to record the summary's unrecorded items`.
 
 ### Task 2: Singular counts and a refusal that names where to run
 
 **Files:** Modify `memory_cli/commands/projects.py` (`f"{len(live)} memories"`, total line), `memory_cli/commands/hooks.py` (`This project: {n} memories.`), `memory_cli/commands/memory.py` (`_parent_message`). Tests beside the existing ones for these outputs.
 
-- [ ] Step 1: failing tests: one live memory prints `1 memory` in `mem projects list` and `This project: 1 memory.` at session start; 2 prints `memories`; the total line of `mem projects children` says `1 child` and `1 memory` for one. A write from a child to a parent memory (and from a parent to a child memory) names where to run it and the `mem move` alternative, e.g. `mem: m:<name> belongs to the parent project <relative path>: run the command there, or move it here first with mem move`; read `_parent_message` first and keep its global-scope suffix. Project-relative path, no home path.
-- [ ] Step 2: fail. Step 3: implement (one small plural helper if none exists; `grep -rn "def plural" memory_cli` first). Step 4: pass. Step 5: commit `fix: singular counts and a parent/child refusal that names where to run`.
+- [x] Step 1: failing tests: one live memory prints `1 memory` in `mem projects list` and `This project: 1 memory.` at session start; 2 prints `memories`; the total line of `mem projects children` says `1 child` and `1 memory` for one. A write from a child to a parent memory (and from a parent to a child memory) names where to run it and the `mem move` alternative, e.g. `mem: m:<name> belongs to the parent project <relative path>: run the command there, or move it here first with mem move`; read `_parent_message` first and keep its global-scope suffix. Project-relative path, no home path.
+- [x] Step 2: fail. Step 3: implement (one small plural helper if none exists; `grep -rn "def plural" memory_cli` first). Step 4: pass. Step 5: commit `fix: singular counts and a parent/child refusal that names where to run`.
 
 ### Task 3: `mem move` (copy and mark)
 
@@ -118,6 +118,17 @@ Status: ready to execute, 2026-12-03 (draft re-reviewed; pre-mortem 2026-12-03 a
 
 - [ ] Step 1: write; run `python3 scripts/validate.py`, `claude plugin validate .`, and the plugin host suite (CLAUDE.md § Commands) against the branch engine.
 - [ ] Step 2: commit `docs(memory): mem move, the compaction nudge and ADR 0053`.
+
+### Task 8: Subagent memory text: when to search, and say what helped (Agent-Skills repository)
+
+Owner decision 2026-12-03: rewrite the SubagentStart text in this release, unmeasured, with a kill criterion; briefs stop forbidding `mem` reads (writes and experiments stay forbidden). Baseline measured 2026-12-03 over 7 days (mem `m:subagents-can-read-the-memory-the-memory-plugin`): 27% of non-memory subagent runs ran `mem` reads; implementer 5%, skeptical-reviewer 54%, pre-mortem 62%.
+
+**Files:** `plugins/memory/hooks/subagent-start.sh` (the only copy of the text; Codex path unchanged), `plugins/memory/tests/hooks/test_subagent_start.py`, `plugins/memory/tests/hooks/test_plugin_shell.py`, `plugins/memory/docs/hooks-and-subagents.md`, `plugins/memory/CHANGELOG.md`, new `docs/adr/0054-subagent-memory-text-names-when-to-search.md`. Load `prompt-engineering` before writing the text.
+
+- [ ] Step 1: new text (one paragraph, calm wording, reason first): the memory holds decisions, pitfalls and constraints from earlier sessions that files do not show; search (`mem search "<topic in English>"`, then `mem show` of one or two hits) when you meet an error you do not understand, a choice your brief does not settle, or before editing an area you do not know; do not search for what your brief already states; a line marked `[memory: ...]` is experience, not fact; if a memory changed what you did, name its handle in your report; do not run `mem remember`, tell your caller what is worth remembering. Drop the stale ".memory/ at the repository root" sentence (linked projects keep memories in the store).
+- [ ] Step 2: update the pinned constants in the two host tests; run the plugin host suite.
+- [ ] Step 3: ADR 0054 with the baseline table, the measurement (same transcript script one week after install: read rate per agent type and the share of reports that name a memory handle) and the kill criterion: read rate rises but under 5% of the reports that ran a search name a memory that changed their work → revert the text.
+- [ ] Step 4: commit `feat(memory): subagents learn when the memory helps and name what they used`.
 
 ## Kill criteria (pre-mortem)
 
