@@ -11,7 +11,7 @@ Status: accepted · Date: 2026-12-03 · Amends 0048
 
 ## Decision
 
-1. A store listed in the `push` file (ADR 0048) syncs both ways at every commit point and, detached, at session start (owner, 2026-12-03): fetch, merge the upstream, push. No new opt-in and no new command; never under `MEM_SANDBOX=1`.
+1. A store listed in the `push` file (ADR 0048) syncs both ways at every commit point (memory-cli after 0.5.0) and, detached, at session start once the plugin's hook starts that run (owner, 2026-12-03; task 7b of the plan, after the engine release): fetch, merge the upstream, push. No new opt-in and no new command; never under `MEM_SANDBOX=1`.
 2. The merge is computed away from the working tree (`git merge-tree --write-tree -X no-renames`, `commit-tree`) and applied in one locked step (`read-tree -m -u`, `update-ref`). Never a rebase, a force push or `git merge`. Every git call runs with `LC_ALL=C`; outcomes are read from exit codes, and only the cause of a failed fetch or push is named from git's English text.
 3. Memory files merge through a driver that reads the front matter (owner, 2026-12-03): counters add both increments, lists unite, dates take the rule of their field, notes that both sides appended to the body are both kept, and any other text changed differently on both sides, a status left on one side with any change on the other, or an unreadable side is a conflict. Other files use git's text merge. The driver is registered per clone (`.git/config`, `.git/info/attributes`) by every sync.
 4. A conflict applies nothing: the store keeps its commits, a marker makes the session start say so, and the owner merges by hand. A merge interrupted while it is applied is finished before the next commit, or rolled back exactly when it cannot finish.
@@ -36,12 +36,12 @@ Status: accepted · Date: 2026-12-03 · Amends 0048
 - Accepted risk: a memory writer takes no commit lock, so a write that lands inside the step that applies a merge (the one `read-tree` call) or inside the rollback of one (between its check of a file and its write) can be lost or undone. Closing it means every writer takes the lock.
 - Notes changed on both machines in the same lines, and memory text reworded on both, need a hand merge.
 - The plugin's session start hook needs memory-cli with `--point`, so it follows the engine release.
-- Detail of the fields: [store and records](../../plugins/memory/docs/store-and-records.md#history); plan and review record: [two-way sync plan](../superpowers/plans/2026-12-03-memory-store-two-way-sync.md).
+- Detail for users: the engine's README, "Sync the history with a remote"; the plugin's [store and records](../../plugins/memory/docs/store-and-records.md#history) page still describes push only until task 7b updates it; plan and review record: [two-way sync plan](../superpowers/plans/2026-12-03-memory-store-two-way-sync.md).
 
 ## Revisit if
 
-- The diverged line shows more than once a month, or without a real conflict.
+- The diverged line shows more than once a month. Without a real conflict, more than once a week: back to push only (kill criterion).
 - A merged record shows an `observed` above its distinct sessions or duplicated body text: empty the `push` list first (kill criterion).
-- Hook log `started` without `done` on over 5% of sync runs, or an `index.lock` older than 60 s after a sync.
+- Hook log `started` without `done` on over 5% of sync runs: re-plan the time budget. An `index.lock` older than 60 s after a sync, more than once a week: back to push only (kill criterion).
 - A lost update is traced to the writer race.
 - A second person writes to the same remote (the trust assumption ends).

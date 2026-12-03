@@ -4,7 +4,7 @@ Status: not started (draft, 2026-12-03) · Owner request of 2026-12-03 · Depend
 
 **Re-review before executing (owner, 2026-12-03):** this plan is an outline, and the owner has little practice with dev containers. Before its first task, run stage 1 (a real container) and rewrite the rest from what it shows.
 
-**Goal:** the owner opens a shared repository in a VS Code Dev Container and has their own Claude Code with their own memory, while nothing of theirs is added to the repository or to its `.devcontainer/devcontainer.json`.
+**Goal:** the owner opens a shared repository in a VS Code Dev Container and has their own Claude Code with their own memory, while nothing personal to them is added to the repository or to its `.devcontainer/devcontainer.json` (variant B below adds one generic line there, which the owner accepted on 2026-12-03).
 
 ## What the official documentation says (read 2026-12-03)
 

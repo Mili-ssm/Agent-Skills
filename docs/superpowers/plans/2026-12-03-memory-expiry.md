@@ -11,12 +11,12 @@ Status: not started (draft, 2026-12-03) · Owner approved the direction on 2026-
 | Fact | Where |
 |---|---|
 | Default lifetime only for `finding` (90 days) and `state` (30 days); `decision`, `constraint`, `pitfall`, `lesson` get no end date | `memories/write.py` `_DEFAULT_DAYS`, `_standing_fields` |
-| An unconfirmed transcript memory ends 30 days after its last sighting; established, it loses the date; a sighting within 60 days after the date revives it | `memories/model.py` `UNCONFIRMED_DAYS`, `sightings.standing_changes`, `corroborate/decide.py` `LAPSED_DAYS` |
+| An unconfirmed transcript memory ends 30 days after its last sighting; established, it loses the date; a sighting within 60 days after the date revives it | `memories/model.py` `UNCONFIRMED_DAYS`, `sightings.standing_changes`, `LAPSED_DAYS` (`corroborate/decide.py`, and again in `entry/capture.py`: E1 must reach both) |
 | `--until` on `remember`, `observe` and `confirm` sets the date by hand | `mem.py`, `commands/memory.py` |
 | Past the date a memory is not live: left out of search and of the session start; `mem search --dead` shows it | `memories/model.py` `is_live`, `memories/rules.py` `eligible` |
 | Nothing deletes or archives it: it waits in `mem curate` for `forget` or `confirm --until` | `commands/curate.py` |
 | `observe` raises `observed` and `last_observed` and leaves `valid_until` alone | `memories/write.py` `observe` |
-| Search ranking has no age or sighting term; session-start order uses `last_observed` only to break ties | `memories/matching.py`, `memories/rules.py` `_rank` |
+| Among memories that match a search, more sightings (`observed`) sort first, then `created`; age lowers no rank and nothing is down-ranked as its end date nears; session-start order uses `last_observed` only to break ties | `memories/matching.py` `match_memories`, `memories/rules.py` `_rank` |
 | No use is recorded (a search hit, a load, a citation) | not found in code |
 | Real store: 497 memory files, 233 with `valid_until`, 60 past it; lessons and pitfalls are 418 of 497 | counted 2026-12-03 |
 
@@ -37,7 +37,7 @@ Status: not started (draft, 2026-12-03) · Owner approved the direction on 2026-
 | E2 | A manual date stays possible everywhere (`--until <date>`), and gains a relative form (`--for 45d`, `--for none`); a manual date is marked (`valid_until_by: owner`) so no automatic renewal overwrites it | Owner request; today a later `confirm --until` is the only marker | No marker: an automatic renewal may shorten a date the owner set |
 | E3 | `observe`, a new sighting and `confirm` renew: `valid_until = max(current, today + lifetime of the kind)` unless E2 marks it | Defect 1; Copilot resets its 90 days on a vote (field research 2026-11-17, claimed practice) | Renew on retrieval too: needs the use record of E6 and risks keeping wrong memories alive because they match often |
 | E4 | Search prints one line when live results hide expired matches (`2 expired matches: add --dead`) | Defect 2, cheap | Down-rank before the date: the design spec leaves it "to be measured before it is adopted" |
-| E5 | Expired and never renewed for a grace period (default 60 days, configurable): status `forgotten` automatically, listed in the curate log, undone with `mem restore` | Defect 4; reversible | Keep the manual queue and only batch it (`mem curate apply --safe` retires them) |
+| E5 | Amends ADR 0023 (retiring a memory is a curation decision there). Expired and never renewed for a grace period (default 60 days, configurable): status `forgotten` automatically, listed in the curate log, undone with `mem restore` | Defect 4; reversible | Keep the manual queue and only batch it (`mem curate apply --safe` retires them) |
 | E6 | Record use: session start loads and search hits append to a per-machine log outside the store; curation reads it ("never loaded in 90 days") | Defects 5 and 6 need a signal other than dates; the store must not get a write per search | Counters in the record: a write and a merge conflict source per read |
 
 ## Stages (outcomes; each becomes tasks at re-review)

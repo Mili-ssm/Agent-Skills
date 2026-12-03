@@ -14,7 +14,7 @@ Status: waiting (engine tasks 1–7a done 2026-12-03 on local branches; waits fo
 
 ## Execution record (2026-12-03)
 
-Engine branch `feat/store-two-way-sync` of `memory-cli` (22 local commits on `main` 0ffd333, head 95eb4f7); outer branch `feat/memory-store-sync`. Nothing pushed. Ledger with every review finding and ruling: `packages/memory-cli/.superpowers/sdd/2026-12-03-memory-store-two-way-sync/progress.md` (local, git-ignored).
+Engine branch `feat/store-two-way-sync` of `memory-cli` (23 local commits on `main` 0ffd333, head eec5cd5); outer branch `feat/memory-store-sync`. Nothing pushed. Ledger with every review finding and ruling: `packages/memory-cli/.superpowers/sdd/2026-12-03-memory-store-two-way-sync/progress.md` (local, git-ignored).
 
 | Task | State | Departure from the text below |
 |---|---|---|
@@ -25,7 +25,7 @@ Engine branch `feat/store-two-way-sync` of `memory-cli` (22 local commits on `ma
 | 8 | ADR 0050 and the engine README and changelog done | Plugin docs (`plugins/memory/docs/store-and-records.md` § History and its notices table) and the plugin changelog go with 7b |
 | added | done | `core/store_git.py` became the package `core/store_history/` (`git_run`, `merge_apply`, `commit`, `sync`), a pure refactor after it passed 1,100 lines; the budget of 25 s runs from the start of the commit point |
 
-Checks at the end: see § Closing check.
+Checks at the engine head eec5cd5 (2026-12-03): `uv run pytest tests -q -n auto` 3624 passed; `ruff check`, `ruff format --check` and `basedpyright` clean. Task 7 is split in this record: 7a is its engine lines (`--point`), 7b its plugin lines. The Design table and the task texts below keep the plan as approved; where they differ from this record, the record and ADR 0050 hold.
 
 Next, in order: owner's yes to push and open the pull requests; release `memory-cli` (version, tag); task 7b with the plugin docs and the pin in `plugins/memory/tests/cli-version`; list the owner's second machine and read the hook log after a week (ADR 0050 § Revisit if).
 
