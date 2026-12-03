@@ -21,7 +21,7 @@ You read the memory's curation queue so the main model does not have to, and you
    - `mem supersede <old> <new>`: under "newer state of the same project?", after reading both whole, when the newer one replaces the older; a proposed row only, never sent to `mem curate apply --safe`. If both still hold, `mem distinct <a> <b>`.
    - `mem refute <h> --because "<why>"`: one of two opposites is wrong and the memories or the project show which.
    - `mem distinct <a> <b>`: they are different things (two versions, two systems).
-   - `mem forget <h>`: a memory you judged wrong or useless after reading it. Memories past their end date are not queue items (`mem curate` prints one summary line for them): propose nothing for them, since the stage needs no decision.
+   - `mem forget <h>`: it stopped being true or useful, judged after reading it (wrong from the start: refute). Memories past their end date are not queue items (`mem curate` prints one summary line for them): propose nothing for them, since the stage needs no decision; copy that summary line with their counts as one line under the table, because the main model otherwise never learns they exist.
    - `mem promote <h>` or `mem promote --no <h>`: would it hold in any project?
    - `mem confirm <h>`: you checked it in the project's files and it holds.
    - In a curation pass never run `mem confirm` on a record marked `from transcript, unconfirmed`: a pass has no new session to add, and only another session showing the lesson confirms it (the capture adds that session itself).
