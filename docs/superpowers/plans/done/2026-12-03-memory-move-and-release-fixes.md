@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-Status: done · 2026-12-03 (released in memory-cli 0.7.0 and memory 0.29.0; draft re-reviewed; pre-mortem 2026-12-03 applied, amendments A1–A10) · blocks the memory-cli 0.7.0 and memory 0.29.0 release (owner, 2026-12-03: "Todo, incluido mem move") · mem record `m:owner-decision-2026-12-03-the-memory-cli`
+Status: done · 2026-12-03 (released in memory-cli 0.7.0 and memory 0.29.0; draft re-reviewed; pre-mortem 2026-12-03 applied, amendments A1–A10) · scope set by the owner, 2026-12-03: "Todo, incluido mem move" · mem record `m:owner-decision-2026-12-03-the-memory-cli`
 
 **Goal:** a project memory can move between a project and its parent or child project with one command and be put back, the compaction hook asks the agent to record what the summary left unrecorded, and two cosmetic and message defects are fixed, before the release.
 

@@ -1,6 +1,6 @@
 # Backlog: open work by area and priority
 
-Updated: 2026-12-03 · Expires: 2026-12-17
+Updated: 2026-12-04 · Expires: 2026-12-18
 
 **Expiry rule (owner, 2026-11-25):** every edit sets `Updated` to the edit date and `Expires` to 14 days later, so the list cannot sit unmaintained. Past `Expires`, the list is stale: re-check it against its sources before acting on it, then refresh it or delete it.
 
@@ -108,10 +108,10 @@ Owner order: refactor → effect measurement (2026-11-26) → seamless stage 3 (
 | low | Seamless 3 | One home for what `mem-integrate` and `mem-settle` share (session builder, budget, constants) and for the join logic now in `commands/integrate.py` | Open; when either runner is next touched |
 | low | Stages 7, 8, 9, 10 | Remote: the opt-in push is released (memory-cli 0.4.0, memory 0.26.0, [ADR 0048](adr/0048-memory-cli-pushes-a-store-history-only-when-listed.md)); two-way sync released (memory-cli 0.6.0, memory 0.28.0, ADR 0050), see the row below; Rust decision; capture experiment; project syntheses results | Open |
 | high | — | Two-way sync of a listed store (fetch, record-level merge, push; guards against committing a half-done merge): a two-clone experiment on 2026-12-03 showed a push rejected forever and conflict markers pushed; engine work in `memory-cli` ([plan](superpowers/plans/done/2026-12-03-memory-store-two-way-sync.md)) | Done 2026-12-03: memory-cli 0.6.0 and memory 0.28.0 (ADR 0050); left: the plan's deferred findings (low) and the first week of real use (ADR 0050 § Revisit if) |
-| medium | — | Memory expiry: renewal on observe and confirm, configurable lifetimes, softer end (owner request 2026-12-03; [plan](superpowers/plans/done/2026-12-03-memory-expiry.md)) | Implemented 2026-12-03 on `feat/memory-expiry` (ADR 0051; engine on `feat/expiry` in `memory-cli`), pending release: memory-cli 0.7.0, then memory 0.29.0; pull requests Agent-Skills 308 (base `dev`) and memory-cli 19 (base `main`); the owner's go-ahead is needed at each push, tag and publication |
+| medium | — | Memory expiry: renewal on observe and confirm, configurable lifetimes, softer end (owner request 2026-12-03; [plan](superpowers/plans/done/2026-12-03-memory-expiry.md)) | Done 2026-12-03: memory-cli 0.7.0 and memory 0.29.0 (ADR 0051) |
 | low | — | Reminders or alerts tied to memory dates: considered 2026-12-03, not pursued (owner: ordinary memories already recalled pending log reviews) | Reopen if a pending item is missed |
 | low | — | Heat ranking by evidence recency and frequency, and renewal intervals that grow with observations (follow-up of the expiry plan, [§ To explore](superpowers/plans/done/2026-12-03-memory-expiry.md#to-explore-not-blocking)) | Open; only after a paired measurement supports it (ADR 0051 § Revisit if) |
-| medium | — | Project memories kept in the store, found by git remote (owner idea 2026-12-03; [plan](superpowers/plans/done/2026-12-03-memory-project-in-store.md)) | Implemented, pending release (memory-cli 0.7.0, memory 0.29.0; ADR 0052); pull requests Agent-Skills 309 (base `feat/memory-expiry`) and memory-cli 20 (base `feat/expiry`); owner questions ruled 2026-12-03 |
+| medium | — | Project memories kept in the store, found by git remote (owner idea 2026-12-03; [plan](superpowers/plans/done/2026-12-03-memory-project-in-store.md)) | Done 2026-12-03: memory-cli 0.7.0 and memory 0.29.0 (ADR 0052) |
 | low | — | Memory inside a dev container without touching the team's files (owner request 2026-12-03; [plan](superpowers/plans/2026-12-03-memory-dev-containers.md)) | Deferred by the owner 2026-12-03; revisit when the owner asks |
 | low | C52, C49 | Automatic short-form path; usefulness of a loaded lesson | No plan yet |
 | low | — | Auto short forms: one run from the installed copy | Check pending |
