@@ -45,3 +45,7 @@ Status: accepted · Date: 2026-12-03 · Amends 0048
 - Hook log `started` without `done` on over 5% of sync runs: re-plan the time budget. An `index.lock` older than 60 s after a sync, more than once a week: back to push only (kill criterion).
 - A lost update is traced to the writer race.
 - A second person writes to the same remote (the trust assumption ends).
+
+## Review 2026-12-03
+
+The plugin's session start sync (task 7b) shipped in memory 0.28.0, and the plugin page describes the two-way sync. Limit found on 2026-12-03: two machines that write byte-identical changes to one memory are not merged by the driver, because git does not call it for identical changes.

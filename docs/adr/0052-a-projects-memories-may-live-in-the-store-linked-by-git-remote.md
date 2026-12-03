@@ -42,7 +42,9 @@ Pre-mortem results that shaped the design:
 - One resolver behind every caller; nothing changes for the model inside a linked project.
 - Accepted risks: a repository whose only remote is under the owner's namespace but holds work data is linked automatically (stderr line and unlink are the answer); a fresh machine writes locally until the store is cloned; an older engine on another machine merges `projects/` files as text and may stop at `diverged` (no data lost), so every machine upgrades before a project is linked.
 - Comments in `mem-project.yaml` are lost when it is rewritten on link or unlink.
-- Requires the next memory-cli minor release.
+- Requires memory-cli 0.7.0 (memory 0.29.0).
+- Changes in [0047](0047-memories-of-parent-folders-load-by-position.md): a parent or `workspace.toml` is read from the project's memory folder, `.memory/` or the store's linked folder.
+- The subagent start text still names `.memory/` until the plugin release changes it, so a model reading it may look in the wrong folder for a linked project.
 
 ## Revisit if
 

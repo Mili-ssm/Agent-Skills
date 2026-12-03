@@ -2,6 +2,8 @@
 
 Status: not started (draft, 2026-12-03) · Owner request of 2026-12-03 · Depends on the [two-way sync plan](done/2026-12-03-memory-store-two-way-sync.md) and the [project-in-store plan](2026-12-03-memory-project-in-store.md)
 
+> Deferred by the owner on 2026-12-03; revisit when the owner asks.
+
 > Update 2026-12-03: its dependency, the project-in-store plan, is implemented pending release; project identity by git remote and `MEM_PROJECT_ID` now exist ([ADR 0052](../../adr/0052-a-projects-memories-may-live-in-the-store-linked-by-git-remote.md)).
 
 **Re-review before executing (owner, 2026-12-03):** this plan is an outline, and the owner has little practice with dev containers. Before its first task, run stage 1 (a real container) and rewrite the rest from what it shows.

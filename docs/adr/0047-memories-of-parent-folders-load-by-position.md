@@ -47,3 +47,7 @@ Tasks 1 to 6 of the [stage 1 plan](../superpowers/plans/done/2026-12-02-memory-p
 ## Review 2026-12-02: trusted repositories
 
 The owner decided that point 4 gets an exception: tracked lessons of a parent folder listed in the user's own `trusted` file (main-worktree path plus `origin` URL; trust lapses when the URL changes) may load as rules, labelled `(from trusted repository)`. Only a terminal can add an entry, and a repository cannot trust itself. Pinning a commit was not taken, so whoever can push to a trusted repository can add a lesson that loads. Not built: it comes with stage 1b; details in the [design](../superpowers/specs/2026-12-02-memory-workspaces-design.md#trusting-a-repository-owner-decision-2026-12-02).
+
+## Review 2026-12-03
+
+Parents and `workspace.toml` now resolve through the project's memory folder, linked or local ([ADR 0052](0052-a-projects-memories-may-live-in-the-store-linked-by-git-remote.md)). Children declared in `workspace.toml`, `mem trust` and `--workspace` remain unbuilt.

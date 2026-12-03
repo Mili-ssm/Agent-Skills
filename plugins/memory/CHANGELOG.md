@@ -4,9 +4,22 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 
 ## [Unreleased]
 
+### Upgrading from 0.28.0
+
+The plugin 0.29.0 requires memory-cli 0.7.0. In this order:
+
+1. On every machine that syncs the store, run `uv tool install memory-cli==0.7.0` (or `uv tool upgrade memory-cli`), then update the plugin. An older engine on one machine writes end dates without the new mark and merges `projects/` files as plain text.
+2. No action needed, what changes:
+   - Observing or confirming a memory moves its end date.
+   - An ended memory is cold, then forgotten, by date.
+   - `mem curate` shows one summary line instead of expired items.
+   - Dates you set by hand before the upgrade carry no mark, so a renewal may extend them.
+3. Optional: link a project with `mem projects link`; undo it with `mem projects unlink`. To link by pattern, list remotes in `~/.config/agent-memory/link-remotes`, for example `github.com/my-org/*` and `!github.com/my-org/client-*`. Accepted risk: a repository whose every remote matches a pattern is linked even when it holds work data, and its memories, slug, aliases and normalized remotes then leave with the store when it syncs.
+4. Detail: `docs/store-and-records.md` (§ Memory end dates, § Linked projects).
+
 ### Added
 
-- Linked projects: a project's memories can live in the store under `projects/<slug>/`, found by the repository's git remote from any path, machine or dev container (ADR 0052, `docs/store-and-records.md` § Linked projects). Requires the next memory-cli minor release: `uv tool upgrade memory-cli` on every machine that syncs the store before you link a project, because an older engine merges `projects/` files as plain text and may stop at `diverged`.
+- Linked projects: a project's memories can live in the store under `projects/<slug>/`, found by the repository's git remote from any path, machine or dev container (ADR 0052, `docs/store-and-records.md` § Linked projects). Requires memory-cli 0.7.0 (see Upgrading from 0.28.0): an older engine merges `projects/` files as plain text and may stop at `diverged`.
   - Commands: `mem projects link`, `mem projects unlink`, `mem projects list`; `--project` accepts a name, a slug or an alias.
   - Automatic linking only for remotes that match a pattern in your own `link-remotes` file; nothing inside a repository can link it, and a project that matches no pattern stays in `.memory/`.
   - A repository whose every remote matches a pattern is linked even when it holds work data (for example a fork of a work repository under your own account with no upstream remote): exclude it with a `!` line, or undo the link with `mem projects unlink`.
@@ -14,7 +27,7 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 
 ### Changed
 
-- Memory end dates follow lifetimes you can set (ADR 0051, `docs/store-and-records.md` § Memory end dates). Requires the next memory-cli minor release: `uv tool upgrade memory-cli` on every machine that syncs the store, because an older engine writes dates without the new mark.
+- Memory end dates follow lifetimes you can set (ADR 0051, `docs/store-and-records.md` § Memory end dates). Requires memory-cli 0.7.0 (see Upgrading from 0.28.0): an older engine writes dates without the new mark.
   - Settings: a `lifetimes:` mapping in the store's `mem-store.yaml`, in `~/.config/agent-memory/settings.yaml` or in a project's `.memory/mem-project.yaml`; `mem lifetimes` shows what is in force. A setting never recomputes a stored date.
   - By hand: `--until <date>` or `--for <N>d|none|default` on `mem remember`, `mem observe` and `mem confirm`; a date set this way is kept. Dates set by hand before this version carry no mark, so a renewal may extend them.
   - Renewal: `mem observe`, a new sighting and `mem confirm` extend the date; a finding seen on day 80 no longer ends on day 90.

@@ -1,6 +1,6 @@
 # Project memories kept in the store
 
-Status: in progress (re-reviewed 2026-12-03 against memory-cli `feat/expiry`; owner rulings and pre-mortem of 2026-12-03 below) · Depends on the [two-way sync plan](done/2026-12-03-memory-store-two-way-sync.md) and stacks on the [expiry plan](2026-12-03-memory-expiry.md) · Engine work in the `memory-cli` repository
+Status: in progress (implemented 2026-12-03; release pending) · Depends on the [two-way sync plan](done/2026-12-03-memory-store-two-way-sync.md) and stacks on the [expiry plan](2026-12-03-memory-expiry.md) · Engine work in the `memory-cli` repository
 
 > **For agentic workers:** REQUIRED SUB-SKILL: `agent-skills:plan-loop` over superpowers:subagent-driven-development. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -188,17 +188,17 @@ A second store for work projects (R3); a sub-path for monorepos (D12); `mem trus
 
 **Files:** `packages/memory-cli/README.md`, `CHANGELOG.md`
 
-- [ ] **Step 1:** README section "Keep a project's memories in the store": what a link is, `mem projects link`/`unlink`/`list`, the `link-remotes` file, identity and its order, what is and is not read where, what stays local (work projects), dev containers and second machines, the sandbox rule, privacy (slug, aliases and remote enter the store's history). CHANGELOG `[Unreleased]`.
-- [ ] **Step 2:** every command and flag named exists (`--help`).
-- [ ] **Step 3:** commit `docs: project memories kept in the store`.
+- [x] **Step 1:** README section "Keep a project's memories in the store": what a link is, `mem projects link`/`unlink`/`list`, the `link-remotes` file, identity and its order, what is and is not read where, what stays local (work projects), dev containers and second machines, the sandbox rule, privacy (slug, aliases and remote enter the store's history). CHANGELOG `[Unreleased]`.
+- [x] **Step 2:** every command and flag named exists (`--help`).
+- [x] **Step 3:** commit `docs: project memories kept in the store`.
 
 ### Task 7: Agent-Skills docs, ADR and plugin text
 
 **Files (Agent-Skills, branch `feat/memory-project-in-store` from `feat/memory-expiry`):** new ADR (next free number; amends 0023 and 0047 where it changes path identity), `plugins/memory/docs/store-and-records.md`, the `memory` skill's lines on `--project`, plugin hooks or scripts that name `.memory` directly (grep; fix or report), `plugins/memory/CHANGELOG.md`, `docs/backlog.md`, the [dev containers plan](2026-12-03-memory-dev-containers.md) (its dependency is met).
 
-- [ ] **Step 1:** write them.
-- [ ] **Step 2:** `python3 scripts/port.py`, `python3 scripts/validate.py`, `claude plugin validate .`.
-- [ ] **Step 3:** commit.
+- [x] **Step 1:** write them.
+- [x] **Step 2:** `python3 scripts/port.py`, `python3 scripts/validate.py`, `claude plugin validate .`.
+- [x] **Step 3:** commit.
 
 ## To explore (not blocking)
 
