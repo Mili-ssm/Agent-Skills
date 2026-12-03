@@ -213,6 +213,7 @@ A second store for work projects (R3); a sub-path for monorepos (D12); `mem trus
 | Two machines that each run a plain `mem observe` on one memory from the same base on the same day write identical bytes; git does not call a merge driver for byte-equal sides, so the merged count is one short. Same for global memories; sightings that name a session differ and are not affected | Pre-existing limit of the two-way sync (ADR 0050); not fixed here |
 | `mem search` in a project unlinked on another machine prints the "run `mem projects unlink`" hint and then `no matches` | Low; wording |
 | The refusal for an unreachable store prints two lines that both name the store path | Low; wording |
+| The subagent start hook text (`plugins/memory/hooks/subagent-start.sh`) still says project memories are files in `.memory/`; three host tests pin that text byte for byte | To change at the plugin release, with the test constants, as a deliberate prompt change |
 
 ## Kill criteria (pre-mortem 2026-12-03)
 

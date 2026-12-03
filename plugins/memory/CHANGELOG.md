@@ -10,7 +10,7 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
   - Commands: `mem projects link`, `mem projects unlink`, `mem projects list`; `--project` accepts a name, a slug or an alias.
   - Automatic linking only for remotes that match a pattern in your own `link-remotes` file; nothing inside a repository can link it, and a project that matches no pattern stays in `.memory/`.
   - A repository whose every remote matches a pattern is linked even when it holds work data (for example a fork of a work repository under your own account with no upstream remote): exclude it with a `!` line, or undo the link with `mem projects unlink`.
-  - The model's commands are unchanged inside a linked project; the skills, the session start and the subagent text say the memories may be in the store.
+  - The model's commands are unchanged inside a linked project; the skills say the memories may be in the store.
 
 ### Changed
 
