@@ -14,7 +14,7 @@ They keep the main conversation's context on the task. To have the main model de
 | `memory-synthesizer` (Haiku) | A topic and a slug | Writes one synthesis from the topic's notes, only through `mem synthesis`; stops when the topic has too few notes | Parts, notes left out, `mem check` result and the notes to attach |
 | `memory-status-checker` (Haiku) | Optionally a task or topic | Reads git, the open-work and plan documents, state memories and project syntheses; checks the written state against git since it was written | A status card with a source per line, drift (stale memories included, changed by none), next steps as written; answers follow-up questions (`SendMessage`) from what it read |
 
-The start text every other subagent receives is not given to these five: they carry their own instructions.
+Every other subagent receives a start text of at most 450 characters (`hooks/subagent-start.sh`, ADR 0054): search the memory on an unexplained error, a choice its brief leaves open or code with unknown history, skip what the brief states, never write, and end its report with one `worth remembering:` line per pitfall, constraint or decision to keep, which the caller can hand to `memory-recorder`. These five do not receive it: they carry their own instructions.
 
 ## Compaction hooks
 

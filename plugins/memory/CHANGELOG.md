@@ -28,6 +28,7 @@ The plugin 0.29.0 requires memory-cli 0.7.0. In this order:
 
 ### Changed
 
+- Subagents get a new start text (ADR 0054): it names when the memory helps (an unexplained error, a choice the brief leaves open, code with unknown history), says to skip what the brief already states, and asks for one `worth remembering:` line per pitfall, constraint or decision to keep at the end of the report, instead of a free-form note. The text no longer says project memories are always in `.memory/` (linked projects keep them in the store). Codex users: re-trust the changed `SubagentStart` hook.
 - Memory end dates follow lifetimes you can set (ADR 0051, `docs/store-and-records.md` § Memory end dates). Requires memory-cli 0.7.0 (see Upgrading from 0.28.0): an older engine writes dates without the new mark.
   - Settings: a `lifetimes:` mapping in the store's `mem-store.yaml`, in `~/.config/agent-memory/settings.yaml` or in a project's `.memory/mem-project.yaml`; `mem lifetimes` shows what is in force. A setting never recomputes a stored date.
   - By hand: `--until <date>` or `--for <N>d|none|default` on `mem remember`, `mem observe` and `mem confirm`; a date set this way is kept. Dates set by hand before this version carry no mark, so a renewal may extend them.

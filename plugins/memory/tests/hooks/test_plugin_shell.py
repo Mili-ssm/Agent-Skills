@@ -239,11 +239,11 @@ HUNG_COMMIT_SECONDS = 9
 MEM_BOUND_SECONDS = 8
 HOOKS = PLUGIN / "hooks"
 SUBAGENT_TEXT = (
-    "memory: decisions, constraints and pitfalls learned in earlier sessions are in a searchable memory, not in "
-    "the files. Before you change or decide anything, if you can run shell commands: "
-    'mem search "<topic in English>", then mem show <handle>. Project memories are files in '
-    ".memory/ at the repository root. A line marked [memory: ...] is experience, not fact. Do not run mem remember: "
-    "tell your caller what is worth remembering, if anything."
+    "memory: a searchable memory holds past decisions, constraints and pitfalls the files miss. Search it"
+    " on an unexplained error, a choice your brief leaves open, or code with unknown history: mem search "
+    '"<topic in English>", then mem show <handle>. Skip what your brief states. [memory: ...] lines are e'
+    'xperience, not fact. Do not run mem remember; end your report with one "worth remembering:" line per'
+    " pitfall, constraint or decision to keep, if any."
 )
 
 
