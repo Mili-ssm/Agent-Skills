@@ -14,7 +14,14 @@ from pathlib import Path
 from support.paths import PLUGIN
 
 TOOLS = ("bash", "dirname", "mkdir", "readlink", "rm", "timeout", "cat", "env")
-PROTOCOL_OK = '{"version": "0.2.0", "protocols": [1]}'
+FLOOR = (PLUGIN / "hooks" / "cli-min-version").read_text(encoding="utf-8").strip()
+
+
+def protocol_answer(version: str = FLOOR, protocols: str = "[1]") -> str:
+    return f'{{"version": "{version}", "protocols": {protocols}}}'
+
+
+PROTOCOL_OK = protocol_answer()
 
 
 @dataclass

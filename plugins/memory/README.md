@@ -18,6 +18,9 @@ State: **measured** = a trial or gate recorded on the linked page; **not measure
 | Notes, memories, scopes, stores, import | implemented, not measured | [store-and-records](docs/store-and-records.md) |
 | Memories of parent folders in search and show (memory-cli 0.3.0 or later) | implemented; search latency measured (ADR 0047 Review 2026-12-02), value in use not measured | [folders](docs/store-and-records.md#folders-and-how-they-are-set) |
 | Store history (git commits at four points); opt-in two-way sync with a remote at each commit point and at session start (memory-cli 0.6.0 or later) | implemented, not measured | [history](docs/store-and-records.md#history) |
+| Memory end dates: lifetimes, `--for` and `--until`, renewal on observe and confirm, cold and forgotten stages (memory-cli 0.7.0 or later, ADR 0051) | implemented, not measured | [end dates](docs/store-and-records.md#memory-end-dates) |
+| Linked projects: a project's memories in the store under `projects/<slug>/` (`mem projects`, memory-cli 0.7.0 or later, ADR 0052) | implemented, not measured | [linked projects](docs/store-and-records.md#linked-projects) |
+| Memories of child projects (`mem search --children`, `mem projects children`; session start names parents and children) and `mem move` of one memory to the parent or a child, undone with `mem restore` (memory-cli 0.7.0 or later, ADR 0053) | implemented, not measured | [memory skill](skills/memory/SKILL.md) |
 | Session start lines about the store | implemented, not measured | [store-and-records](docs/store-and-records.md#session-start-lines-about-the-store) |
 | Syntheses, project syntheses, `split` | implemented; `split` measured (2026-11-28, seeded trial, 2 of 2) | [syntheses](docs/syntheses.md) |
 | Joining loose notes to syntheses (`mem-integrate`) | implemented and measured (2026-11-27, seeded trial); sibling updates closed on 2026-12-02 | [integrate](docs/syntheses.md#joining-loose-notes-to-syntheses) |
@@ -39,7 +42,7 @@ Sibling updates for integrate (links, evidence lines, contradiction pairs) were 
 
 ## Requirements
 
-The [`memory-cli`](https://pypi.org/project/memory-cli/) package, installed once per machine with [`uv`](https://docs.astral.sh/uv/): `uv tool install memory-cli` ([ADR 0043](https://github.com/Mili-ssm/Agent-Skills/blob/main/docs/adr/0043-the-memory-engine-ships-as-the-memory-cli-package.md); version 0.2.0 or later, protocol 1). The plugin bundles no engine: every `bin/` file is a small launcher that runs the installed console script of its own name (`mem`, `mem-auto`, `mem-capture`, `mem-corroborate`, `mem-integrate`, `mem-research`, `mem-settle`, `mem-synthesize`). Without a usable CLI the launchers print one status line and exit 127, the session still starts, its text carries that line, and memory commands and capture are off. No system `python3` is needed (ADR 0035).
+The [`memory-cli`](https://pypi.org/project/memory-cli/) package, installed once per machine with [`uv`](https://docs.astral.sh/uv/): `uv tool install memory-cli` ([ADR 0043](https://github.com/Mili-ssm/Agent-Skills/blob/main/docs/adr/0043-the-memory-engine-ships-as-the-memory-cli-package.md); version 0.7.0 or later for this release, protocol 1; the floor is `hooks/cli-min-version`, and an older engine that speaks protocol 1 still runs but the session text carries one line with the upgrade command). The plugin bundles no engine: every `bin/` file is a small launcher that runs the installed console script of its own name (`mem`, `mem-auto`, `mem-capture`, `mem-corroborate`, `mem-integrate`, `mem-research`, `mem-settle`, `mem-synthesize`). Without a usable CLI the launchers print one status line and exit 127, the session still starts, its text carries that line, and memory commands and capture are off. No system `python3` is needed (ADR 0035).
 
 ## Install and update
 
@@ -75,7 +78,7 @@ Run `mem diagnostics --host codex` (or `--host claude`) for a read-only report. 
 
 ## Configuration
 
-Set options in Claude Code with `/plugin configure memory@mili-ssm`. On Codex each option is one file under `~/.config/agent-memory/`, named as the option, holding its value on the first line (e.g. `echo true > ~/.config/agent-memory/auto_capture`); the `store` and `runner` files are read by the engine itself.
+Set options in Claude Code with `/plugin configure memory@mili-ssm`. On Codex each option is one file under `~/.config/agent-memory/`, named as the option, holding its value on the first line (e.g. `echo true > ~/.config/agent-memory/auto_capture`); the `store` and `runner` files are read by the engine itself. Other files there: `push` (stores that sync with a remote), `link-remotes` (remotes linked automatically, [linked projects](docs/store-and-records.md#linked-projects)) and `settings.yaml` (lifetimes, [end dates](docs/store-and-records.md#memory-end-dates)).
 
 Plugin options take effect in the next session: a `SessionStart` hook exports them to shell commands and writes them under `$XDG_CONFIG_HOME/agent-memory/` (else `~/.config/agent-memory/`). Those files (`store`, `memories`) are yours to edit: the hook records what it wrote in `<name>.hook` and only updates or removes a file whose content matches that record, so a file you wrote or changed stays, and with no `store` option the hooks hand over the store that file names, else the default store.
 
@@ -108,7 +111,9 @@ Plugin options take effect in the next session: a `SessionStart` hook exports th
 | `mem remember` / `mem new` | Write a memory / a note |
 | `mem rules` | The lessons that load at session start |
 | `mem curate` | What needs a decision; `mem restore` undoes the last decision on a record |
+| `mem move m:<h> --to parent\|<child path>` | Move a project memory to the parent or a child; `mem restore` undoes it |
 | `mem check` / `mem review` | Check the notes / list notes due for re-reading or re-testing |
+| `mem projects list` / `mem projects children` / `mem lifetimes` | Projects and their link state / the registered projects inside this one / the lifetimes in force |
 | `mem history` / `mem history commit` | List / make a commit of the store |
 | `mem install-command` | Put `mem` on `PATH` in every tool |
 | `mem diagnostics --host codex` (or `claude`) | Read-only report on hooks and installed copy |
@@ -118,7 +123,7 @@ Plugin options take effect in the next session: a `SessionStart` hook exports th
 | What | Where | Detail |
 |---|---|---|
 | Default store | `$XDG_DATA_HOME/agent-memory/store`, else `~/.local/share/agent-memory/store` | [folders](docs/store-and-records.md#folders-and-how-they-are-set) |
-| Project memories | `.memory/` of the main worktree, kept out of git | same |
+| Project memories | `.memory/` of the main worktree, kept out of git, or `store/projects/<slug>/` when linked ([linked projects](docs/store-and-records.md#linked-projects)) | same |
 | State and logs (`<state folder>`, also called the data folder) | `$MEM_DATA`, else `$XDG_STATE_HOME/agent-memory` (default `~/.local/state/agent-memory`): `hooks/log.jsonl`, `auto/`, `settle/`, `integrate/`, `research/`, `capture/`, `corroborate/` | the page of each feature |
 | Option files (Codex, and what the hook writes) | `${XDG_CONFIG_HOME:-~/.config}/agent-memory/` | [Configuration](#configuration) |
 
