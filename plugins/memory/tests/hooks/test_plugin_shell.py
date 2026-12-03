@@ -273,6 +273,10 @@ def test_hooks_json_names_the_scripts():
         start[1]["hooks"][0]["command"].endswith("/hooks/session-index.sh")
         and start[1]["hooks"][0]["timeout"] == INDEX_HOOK_TIMEOUT
     )
+    resume = next(
+        e for e in start if e.get("matcher") == "resume"
+    )  # the low-version line reaches a resumed session
+    assert resume["hooks"][0]["command"].endswith("/hooks/session-index.sh status")
     assert cfg["SubagentStart"][0]["hooks"][0]["command"].endswith("/hooks/subagent-start.sh")
     assert (
         "PreToolUse" not in cfg
@@ -560,7 +564,9 @@ def test_session_index_without_a_cli_prints_the_status_line_then_the_fixed_rules
     assert r.returncode == 0 and not r.stderr
     status, rules = r.stdout.split("\n", 1)
     assert status.startswith("memory: the memory CLI is not installed, so memory commands")
-    assert rules.rstrip("\n") == hooks._INDEX_RULES
+    assert (
+        rules.rstrip("\n") == f"{hooks._INDEX_RULES}\n{hooks._STATUS_LINE}"
+    )  # the fallback carries the status line
 
 
 def _session_end(tmp_path, store, fake_git=None):

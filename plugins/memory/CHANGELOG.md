@@ -4,6 +4,8 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 
 ## [Unreleased]
 
+- Fixed launcher and hook defects: a crashed or empty `mem protocol` answer no longer refuses a working CLI until it is reinstalled (it is checked again at the next start); versions such as `0.8.0rc1` and `0.8.0.dev2` are accepted; subagent start skips the plugin's own subagents by their `agent_type`, not by any mention of their names; `session-env` fits its 5 s time-out; the no-CLI session text matches the engine's rules (it lacked the "Resuming" line); the old-CLI warning also reaches a resumed session (a new `resume` entry in `hooks/hooks.json`: Codex already runs its session hook on every source, and disables a plugin whose hooks changed until you re-trust it); `docs/codex.md` says which hooks Codex does not run.
+
 ## [0.29.0] - 2026-12-03
 
 ### Upgrading from 0.28.0

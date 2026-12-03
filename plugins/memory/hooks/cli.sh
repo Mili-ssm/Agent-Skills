@@ -7,7 +7,8 @@
 # Candidates: $MEM_CLI_BIN/NAME, uv's tool bin folder, then PATH. The first usable file decides: a rejected one ends the
 # search. Shell builtins only on the warm path; `NAME protocol` runs once per candidate and cache entry (cli-check).
 CLI_STATUS_MISSING='memory: the memory CLI is not installed, so memory commands and capture are off. Install it: uvx --from memory-cli mem install-command --remove; uv tool install memory-cli'
-CLI_VERSION_RE='"version"[[:space:]]*:[[:space:]]*"([0-9]+(\.[0-9]+)*)"'
+# The numeric part only: a `.devN` or `rcN` suffix is dropped here, so cli_version_lt never sees it.
+CLI_VERSION_RE='"version"[[:space:]]*:[[:space:]]*"([0-9]+(\.[0-9]+)*)(\.?(rc|dev)[0-9]+)?"'
 CLI_PROTOCOL_RE='"protocols"[[:space:]]*:[[:space:]]*\[([^]]*[^0-9])?1([^0-9][^]]*)?\]'
 
 cli_state_dir() {
@@ -87,7 +88,7 @@ cli_find() {
 # `DIR/mem` changes (an upgrade or reinstall rewrites it), so a refused CLI does not cost a run at every start.
 # The cache line is `DIR<TAB>ok|bad<TAB>VERSION` (`-` when the answer names none); sets CLI_VERSION on acceptance. A cache
 # line without the version field (written by an earlier plugin release) is checked again.
-# Returns 0 accepted, 1 refused, 2 no answer in time (not cached: a cold first start decides again next time).
+# Returns 0 accepted, 1 refused, 2 no answer (time-out, failure or empty output; not cached: the next start decides again).
 cli_verified() {
   local state="$1" dir="$2" mem="$2/mem" cache="$1/cli-check" cdir="" verdict="" cver="" out code=0 new=bad ver=-
   if [ -f "$cache" ]; then
@@ -104,8 +105,10 @@ cli_verified() {
   else
     out="$(unset MEM_REQUIRE_PROTOCOL; MEM_LAUNCHER_ACTIVE=check "$mem" protocol 2>/dev/null </dev/null)" || code=$?
   fi
-  [ "$code" -eq 124 ] && return 2
-  [ "$code" -eq 0 ] && [[ $out =~ $CLI_PROTOCOL_RE ]] && new=ok
+  # Only an answer that was produced (exit 0, not empty) is a verdict. A crash, a time-out or an empty answer is no
+  # answer: not cached, so a transient failure does not refuse a good CLI until its file changes.
+  { [ "$code" -ne 0 ] || [ -z "$out" ]; } && return 2
+  [[ $out =~ $CLI_PROTOCOL_RE ]] && new=ok
   [[ $out =~ $CLI_VERSION_RE ]] && ver="${BASH_REMATCH[1]}"
   [ "$new" = ok ] && CLI_VERSION="${ver#-}"
   (umask 077; mkdir -p "$state" && printf '%s\t%s\t%s\n' "$dir" "$new" "$ver" > "$cache") 2>/dev/null

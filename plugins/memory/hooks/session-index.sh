@@ -4,7 +4,20 @@
 # session-env.sh exports for shell commands, so the options are passed on here.
 # Always exit 0, also when mem fails: a failing hook would disturb every session. When the memory CLI is missing or
 # refused, the session text carries the launcher's status line (cli.sh); otherwise no error reaches the session.
+# The launchers leave one line in <state>/cli-status when the installed memory-cli is missing, refused, did not answer
+# or is older than hooks/cli-min-version (cli.sh); it is printed here because hooks discard stderr.
+print_cli_status() {
+  [ -n "$here" ] || return 0
+  . "$here/cli.sh" 2>/dev/null
+  if type cli_state_dir >/dev/null 2>&1; then
+    status_file="$(cli_state_dir)/cli-status"
+    [ -f "$status_file" ] && { IFS= read -r status_line < "$status_file"; [ -n "$status_line" ] && printf '%s\n' "$status_line"; }
+  fi
+  return 0
+}
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" 2>/dev/null && pwd)" || here=""
+# `session-index.sh status` (hooks.json, a resumed session): only that line, not the index again.
+[ "${1:-}" = status ] && { print_cli_status; exit 0; }
 [ "${MEM_HOST:-}" = codex ] && [ -n "$here" ] && { . "$here/codex-options.sh" 2>/dev/null; type codex_options >/dev/null 2>&1 && codex_options; }   # Codex: options from config files (ADR 0038)
 . "$here/store-env.sh" 2>/dev/null; type export_store_env >/dev/null 2>&1 && export_store_env
 [ "${CLAUDE_PLUGIN_OPTION_LOADED_RULES:-}" = "false" ] && export MEM_LOADED_RULES=off   # option loaded_rules, default on
@@ -32,29 +45,25 @@ if [ -n "$here" ]; then
     out="$("$here/../bin/mem" session-index --hook 2>/dev/null <<<"$input")" || out=""
   fi
 fi
-# The launchers leave one line here when the installed memory-cli is missing, refused or did not answer (cli.sh).
-if [ -n "$here" ]; then
-  . "$here/cli.sh" 2>/dev/null
-  if type cli_state_dir >/dev/null 2>&1; then
-    status_file="$(cli_state_dir)/cli-status"
-    [ -f "$status_file" ] && { IFS= read -r status_line < "$status_file"; [ -n "$status_line" ] && printf '%s\n' "$status_line"; }
-  fi
-fi
+print_cli_status
 if [ -n "$out" ]; then
   printf '%s\n' "$out"
 else
-  # mem did not answer (no CLI, a cold cache, a time-out): the rules still open the session, without the counts.
+  # mem did not answer (no CLI, a cold cache, a time-out): the rules still open the session, without the counts. The
+  # text is the engine's `_INDEX_RULES` plus its status line (tests/hooks/test_rules_hooks.py compares them).
   if [ "${MEM_HOST:-}" = "codex" ]; then   # Codex has no auto memory: the same rules without that clause
     cat <<'TXT'
 memory: the mem command searches notes and memories (skill: memory).
 - Before you act on this project, change something or research a topic: mem search "<topic in English>". It returns decisions, constraints and pitfalls recorded earlier that the files do not show.
 - To remember: what a later session would need (a decision, constraint, pitfall or finding) -> mem remember, in English, with --global if it holds in any project and names no business; the project's current situation -> mem remember too.
+- Resuming earlier work, or asked where things stand: read the project's state memories with `mem memories --kind state` before reading plans or the backlog yourself.
 TXT
   else
     cat <<'TXT'
 memory: the mem command searches notes and memories (skill: memory).
 - Before you act on this project, change something or research a topic: mem search "<topic in English>". It returns decisions, constraints and pitfalls recorded earlier that the files do not show.
 - To remember: preferences and personal matters -> auto memory; what a later session would need (a decision, constraint, pitfall or finding) -> mem remember, in English, with --global if it holds in any project and names no business; the project's current situation -> both.
+- Resuming earlier work, or asked where things stand: dispatch memory:memory-status-checker before reading plans or the backlog yourself.
 TXT
   fi
 fi
