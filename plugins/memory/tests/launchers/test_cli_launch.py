@@ -7,13 +7,16 @@ import subprocess
 
 import pytest
 from support.cli_launch import (
+    FLOOR,
     PROTOCOL_OK,
     fake_cli,
     fake_install,
     make_sandbox,
+    protocol_answer,
     run_launcher,
     write_script,
 )
+from support.paths import PLUGIN, TESTS
 
 pytestmark = pytest.mark.slow
 EXIT_NO_CLI = 127
@@ -116,7 +119,7 @@ def test_the_cache_skips_the_second_check_and_a_newer_candidate_is_checked_again
     run_launcher(box, "mem", env=box.env())
     assert [x for x in box.lines() if x.startswith("PROTOCOL")] == ["PROTOCOL uv active=check"]
     cache = box.state / "cli-check"
-    assert cache.read_text(encoding="utf-8") == f"{cand.parent}\tok\n"
+    assert cache.read_text(encoding="utf-8") == f"{cand.parent}\tok\t{FLOOR}\n"
     later = cache.stat().st_mtime + 100
     os.utime(cand, (later, later))
     run_launcher(box, "mem", env=box.env())
@@ -142,7 +145,7 @@ def test_a_refused_candidate_exits_127_with_a_status_line(tmp_path, protocol, co
     assert f"memory: {cand} {INCOMPATIBLE}" in done.stderr
     assert not any(x.startswith("RUN") for x in box.lines())  # the search ended at the refused one
     assert f"memory: {cand} {INCOMPATIBLE}" in box.status()
-    assert (box.state / "cli-check").read_text(encoding="utf-8") == f"{cand.parent}\tbad\n"
+    assert (box.state / "cli-check").read_text(encoding="utf-8").startswith(f"{cand.parent}\tbad\t")
 
 
 def test_a_refused_candidate_is_not_checked_again_until_it_changes(tmp_path):
@@ -209,3 +212,87 @@ def test_the_status_line_is_written_once_and_the_session_text_shows_it(tmp_path)
     )
     assert done.stdout.splitlines()[0] == status.read_text(encoding="utf-8").strip()
     assert NOT_INSTALLED in done.stdout
+
+
+def _session_text(box, env):
+    return subprocess.run(
+        ["/bin/bash", str(box.root / "hooks" / "session-index.sh")],
+        env=env,
+        input="{}",
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=60,
+    ).stdout
+
+
+def _old_line(installed):
+    return (
+        f"memory: memory-cli {installed} is installed; this plugin needs {FLOOR} or later, and commands "
+        f"the skills name may fail. Upgrade: uv tool install --upgrade 'memory-cli>={FLOOR}'"
+    )
+
+
+def test_an_engine_at_the_floor_leaves_no_version_line(tmp_path):
+    box = make_sandbox(tmp_path)
+    fake_cli(box, box.home / "uvbin" / "mem", "uv", protocol_answer(FLOOR))
+    done = run_launcher(box, "mem", env=box.env())
+    assert done.returncode == 0 and not box.status()
+
+
+def test_an_older_engine_still_runs_and_the_session_text_names_both_versions_and_the_command(
+    tmp_path,
+):
+    box = make_sandbox(tmp_path)
+    fake_cli(box, box.home / "uvbin" / "mem", "uv", protocol_answer("0.5.9"))
+    done = run_launcher(box, "mem", "search", "x", env=box.env())
+    assert done.returncode == 0 and "RUN uv search x" in box.lines()
+    run_launcher(box, "mem", "again", env=box.env())  # the warm path keeps the line, once
+    assert box.status() == _old_line("0.5.9")
+    text = _session_text(box, box.env()).splitlines()
+    assert text.count(_old_line("0.5.9")) == 1 and text[0] == _old_line("0.5.9")
+
+
+def test_a_non_protocol_1_engine_is_refused_with_the_floor_in_the_text(tmp_path):
+    box = make_sandbox(tmp_path)
+    fake_cli(box, box.home / "uvbin" / "mem", "uv", protocol_answer("9.0.0", "[2]"))
+    done = run_launcher(box, "mem", env=box.env())
+    assert done.returncode == EXIT_NO_CLI
+    assert f"needs protocol 1, memory-cli {FLOOR} or later" in done.stderr
+    assert f"'memory-cli>={FLOOR}'" in done.stderr
+
+
+@pytest.mark.parametrize(
+    ("installed", "warns"),
+    [
+        ("0.10.0", False),
+        ("0.9.0", True),
+        ("0.6", True),
+        ("0.9.5.1", False),
+        ("0.9.5", False),
+        ("1.0.0", False),
+    ],
+)
+def test_versions_compare_numerically_per_component(tmp_path, installed, warns):
+    box = make_sandbox(tmp_path)
+    (box.root / "hooks" / "cli-min-version").write_text("0.9.5\n", encoding="utf-8")
+    fake_cli(box, box.home / "uvbin" / "mem", "uv", protocol_answer(installed))
+    done = run_launcher(box, "mem", env=box.env())
+    assert done.returncode == 0
+    assert ("this plugin needs 0.9.5 or later" in box.status()) is warns
+
+
+def test_the_floor_file_matches_the_version_the_host_suite_runs_against():
+    assert (PLUGIN / "hooks" / "cli-min-version").read_text(encoding="utf-8") == (
+        TESTS / "cli-version"
+    ).read_text(encoding="utf-8")
+
+
+def test_the_warm_path_reads_the_cached_version_without_running_protocol(tmp_path):
+    box = make_sandbox(tmp_path)
+    fake_cli(box, box.home / "uvbin" / "mem", "uv", protocol_answer("0.5.0"))
+    run_launcher(box, "mem", env=box.env())
+    (box.state / "cli-status").unlink()  # the warm run must rebuild the line from the cache alone
+    run_launcher(box, "mem", env=box.env())
+    assert [x for x in box.lines() if x.startswith("PROTOCOL")] == ["PROTOCOL uv active=check"]
+    assert box.status() == _old_line("0.5.0")

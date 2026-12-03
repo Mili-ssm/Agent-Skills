@@ -2,10 +2,12 @@
 # Sourced by every bin/ launcher (ADR 0043): cli_launch NAME PLUGIN_ROOT ARGS... execs the installed memory-cli
 # console script NAME when one is found and verified, and returns otherwise, with the reason in CLI_LAST_STATUS;
 # cli_unavailable then prints it to stderr and exits 127 (there is no bundled copy).
-# A refused or missing CLI leaves one line in <state>/cli-status, which session-index.sh prints (hooks discard stderr).
+# A refused or missing CLI, or one older than hooks/cli-min-version, leaves one line in <state>/cli-status, which
+# session-index.sh prints (hooks discard stderr). An older CLI that speaks protocol 1 is still run.
 # Candidates: $MEM_CLI_BIN/NAME, uv's tool bin folder, then PATH. The first usable file decides: a rejected one ends the
 # search. Shell builtins only on the warm path; `NAME protocol` runs once per candidate and cache entry (cli-check).
 CLI_STATUS_MISSING='memory: the memory CLI is not installed, so memory commands and capture are off. Install it: uvx --from memory-cli mem install-command --remove; uv tool install memory-cli'
+CLI_VERSION_RE='"version"[[:space:]]*:[[:space:]]*"([0-9]+(\.[0-9]+)*)"'
 CLI_PROTOCOL_RE='"protocols"[[:space:]]*:[[:space:]]*\[([^]]*[^0-9])?1([^0-9][^]]*)?\]'
 
 cli_state_dir() {
@@ -23,6 +25,20 @@ cli_status() {
   [ "$old" = "$2" ] && return 0
   (umask 077; mkdir -p "$1" && printf '%s\n' "$2" > "$file") 2>/dev/null
   return 0
+}
+
+# cli_version_lt A B: succeeds when dotted version A is numerically older than B (0.9.0 < 0.10.0; missing parts are 0).
+cli_version_lt() {
+  local -a a b
+  local i x y
+  IFS=. read -r -a a <<< "$1"
+  IFS=. read -r -a b <<< "$2"
+  for ((i = 0; i < ${#a[@]} || i < ${#b[@]}; i++)); do
+    x=$((10#${a[i]:-0})); y=$((10#${b[i]:-0}))
+    [ "$x" -lt "$y" ] && return 0
+    [ "$x" -gt "$y" ] && return 1
+  done
+  return 1
 }
 
 # cli_usable CANDIDATE LAUNCHER_DIR: succeeds for an executable file that is not a plugin launcher (a bin/ folder
@@ -69,12 +85,18 @@ cli_find() {
 # cli_verified STATE DIR: the install folder's verdict, from the cache or from one `protocol` run of its `mem` (only
 # `mem` has that subcommand; the other console scripts of the install share its version). Either verdict holds until
 # `DIR/mem` changes (an upgrade or reinstall rewrites it), so a refused CLI does not cost a run at every start.
+# The cache line is `DIR<TAB>ok|bad<TAB>VERSION` (`-` when the answer names none); sets CLI_VERSION on acceptance. A cache
+# line without the version field (written by an earlier plugin release) is checked again.
 # Returns 0 accepted, 1 refused, 2 no answer in time (not cached: a cold first start decides again next time).
 cli_verified() {
-  local state="$1" dir="$2" mem="$2/mem" cache="$1/cli-check" cdir="" verdict="" out code=0 new=bad
+  local state="$1" dir="$2" mem="$2/mem" cache="$1/cli-check" cdir="" verdict="" cver="" out code=0 new=bad ver=-
   if [ -f "$cache" ]; then
-    IFS=$'\t' read -r cdir verdict < "$cache"
-    if [ "$cdir" = "$dir" ] && ! [ "$mem" -nt "$cache" ]; then [ "$verdict" = ok ]; return; fi
+    IFS=$'\t' read -r cdir verdict cver < "$cache"
+    if [ "$cdir" = "$dir" ] && ! [ "$mem" -nt "$cache" ] && { [ "$verdict" != ok ] || [ -n "$cver" ]; }; then
+      CLI_VERSION="${cver#-}"
+      [ "$verdict" = ok ]
+      return
+    fi
   fi
   [ -f "$mem" ] && [ -x "$mem" ] || return 1
   if command -v timeout >/dev/null 2>&1; then
@@ -84,7 +106,9 @@ cli_verified() {
   fi
   [ "$code" -eq 124 ] && return 2
   [ "$code" -eq 0 ] && [[ $out =~ $CLI_PROTOCOL_RE ]] && new=ok
-  (umask 077; mkdir -p "$state" && printf '%s\t%s\n' "$dir" "$new" > "$cache") 2>/dev/null
+  [[ $out =~ $CLI_VERSION_RE ]] && ver="${BASH_REMATCH[1]}"
+  [ "$new" = ok ] && CLI_VERSION="${ver#-}"
+  (umask 077; mkdir -p "$state" && printf '%s\t%s\t%s\n' "$dir" "$new" "$ver" > "$cache") 2>/dev/null
   [ "$new" = ok ]
 }
 
@@ -95,9 +119,11 @@ cli_unavailable() {
 }
 
 cli_launch() {
-  local name="$1" root="$2" state cand here
+  local name="$1" root="$2" state cand here floor=""
   shift 2
   CLI_LAST_STATUS=""
+  CLI_VERSION=""
+  [ -f "$root/hooks/cli-min-version" ] && IFS= read -r floor < "$root/hooks/cli-min-version"
   # Loop guard: the CLI is exec'd with MEM_LAUNCHER_ACTIVE=<this PID> (exec keeps it), so a launcher reached again
   # through an exec chain sees its own PID and stops. A child process has another PID: an inherited value is no loop
   # (the CLI's background sessions run bin/* from their own shells). `check` marks the protocol check: never resolve.
@@ -124,9 +150,13 @@ cli_launch() {
     0) ;;
     2) cli_status "$state" "memory: ${cand%/*}/mem did not answer its protocol check in time, so memory commands are off this time."
        return 0 ;;
-    *) cli_status "$state" "memory: $cand is not a compatible memory-cli (needs protocol 1, memory-cli 0.2.0 or later). Upgrade: uv tool install --upgrade memory-cli"
+    *) cli_status "$state" "memory: $cand is not a compatible memory-cli (needs protocol 1, memory-cli ${floor:-0.2.0} or later). Upgrade: uv tool install --upgrade 'memory-cli>=${floor:-0.2.0}'"
        return 0 ;;
   esac
-  [ -f "$state/cli-status" ] && rm -f "$state/cli-status"
+  if [ -n "$floor" ] && [ -n "$CLI_VERSION" ] && cli_version_lt "$CLI_VERSION" "$floor"; then
+    cli_status "$state" "memory: memory-cli $CLI_VERSION is installed; this plugin needs $floor or later, and commands the skills name may fail. Upgrade: uv tool install --upgrade 'memory-cli>=$floor'"
+  else
+    [ -f "$state/cli-status" ] && rm -f "$state/cli-status"
+  fi
   MEM_PLUGIN_ROOT="$(cd -P "$root" && pwd)" MEM_REQUIRE_PROTOCOL=1 MEM_LAUNCHER_ACTIVE=$$ exec "$cand" "$@"
 }

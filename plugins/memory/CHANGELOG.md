@@ -19,6 +19,7 @@ The plugin 0.29.0 requires memory-cli 0.7.0. In this order:
 
 ### Added
 
+- The session start text says when the installed `memory-cli` is older than the plugin needs (`hooks/cli-min-version`), with the exact upgrade command (`uv tool install --upgrade 'memory-cli>=<version>'`) so the model can run it; the older engine is still used. No network call: the version comes from the cached `mem protocol` answer.
 - Linked projects: a project's memories can live in the store under `projects/<slug>/`, found by the repository's git remote from any path, machine or dev container (ADR 0052, `docs/store-and-records.md` § Linked projects). Requires memory-cli 0.7.0 (see Upgrading from 0.28.0): an older engine merges `projects/` files as plain text and may stop at `diverged`.
   - Commands: `mem projects link`, `mem projects unlink`, `mem projects list`; `--project` accepts a name, a slug or an alias.
   - Automatic linking only for remotes that match a pattern in your own `link-remotes` file; nothing inside a repository can link it, and a project that matches no pattern stays in `.memory/`.
