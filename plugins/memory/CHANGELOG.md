@@ -28,6 +28,11 @@ The plugin 0.29.0 requires memory-cli 0.7.0. In this order:
 
 ### Changed
 
+- Parents and children, and moving a memory between them (memory-cli 0.7.0; ADR 0053). No migration: nothing changes until you use them.
+  - `mem move m:<h> --to parent|<child path>` moves one live project memory to the nearest parent or a registered child under the same handle; `mem restore m:<h>` from either side undoes it. The `memory` skill says when to move, when to `mem promote` and how to specialize a memory into several children.
+  - `mem curate` lists the moved copy as `moved from <path>, not reviewed since <date>` until you confirm it or reword it with `mem supersede`; the `memory-curation` skill says which.
+  - `mem projects children` lists the projects inside the current one; `mem search --children` reads their memories. Session start names the parents, and the children with their counts (up to 5, else one summary line).
+  - After a compaction, when the summary lists items marked "not yet recorded", the PostCompact hook now tells the model to record each with `mem remember` before it continues (unmeasured; a handoff that says `none (…)` stays silent).
 - Subagents get a new start text (ADR 0054): it names when the memory helps (an unexplained error or code, a choice the brief leaves open), says to skip what the brief already states, and asks, after any required report format, for a `worth remembering: <what>` line only for a pitfall, constraint or decision a later session needs, instead of a free-form note. The text no longer says project memories are always in `.memory/` (linked projects keep them in the store). Codex users: re-trust the changed `SubagentStart` hook.
 - Memory end dates follow lifetimes you can set (ADR 0051, `docs/store-and-records.md` § Memory end dates). Requires memory-cli 0.7.0 (see Upgrading from 0.28.0): an older engine writes dates without the new mark.
   - Settings: a `lifetimes:` mapping in the store's `mem-store.yaml`, in `~/.config/agent-memory/settings.yaml` or in a project's `.memory/mem-project.yaml`; `mem lifetimes` shows what is in force. A setting never recomputes a stored date.
@@ -35,6 +40,10 @@ The plugin 0.29.0 requires memory-cli 0.7.0. In this order:
   - Renewal: `mem observe`, a new sighting and `mem confirm` extend the date; a finding seen on day 80 no longer ends on day 90.
   - Stages: a memory past its date is cold for `forget_after` days (60 by default): `mem search` still lists it, marked `cold, ended <date>`, then hides it and counts it in one line. Nothing is written or deleted by a stage.
   - Curation: expired memories are no longer queue items and no longer make curation due; `mem curate` prints one summary line. The `memory` and `memory-curation` skills and the `memory-curator` subagent say so, and the `memory` skill tells the model to set an end with `--for` or `--until`.
+
+### Fixed
+
+- Session start and the compaction nudge say `1 memory`, `1 child` and `1 item`, and a refusal to write to a parent or a child names where to run the command and `mem move` (memory-cli 0.7.0).
 
 ## [0.28.0] - 2026-12-03
 

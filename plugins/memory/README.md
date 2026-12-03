@@ -20,6 +20,7 @@ State: **measured** = a trial or gate recorded on the linked page; **not measure
 | Store history (git commits at four points); opt-in two-way sync with a remote at each commit point and at session start (memory-cli 0.6.0 or later) | implemented, not measured | [history](docs/store-and-records.md#history) |
 | Memory end dates: lifetimes, `--for` and `--until`, renewal on observe and confirm, cold and forgotten stages (memory-cli 0.7.0 or later, ADR 0051) | implemented, not measured | [end dates](docs/store-and-records.md#memory-end-dates) |
 | Linked projects: a project's memories in the store under `projects/<slug>/` (`mem projects`, memory-cli 0.7.0 or later, ADR 0052) | implemented, not measured | [linked projects](docs/store-and-records.md#linked-projects) |
+| Memories of child projects (`mem search --children`, `mem projects children`; session start names parents and children) and `mem move` of one memory to the parent or a child, undone with `mem restore` (memory-cli 0.7.0 or later, ADR 0053) | implemented, not measured | [memory skill](skills/memory/SKILL.md) |
 | Session start lines about the store | implemented, not measured | [store-and-records](docs/store-and-records.md#session-start-lines-about-the-store) |
 | Syntheses, project syntheses, `split` | implemented; `split` measured (2026-11-28, seeded trial, 2 of 2) | [syntheses](docs/syntheses.md) |
 | Joining loose notes to syntheses (`mem-integrate`) | implemented and measured (2026-11-27, seeded trial); sibling updates closed on 2026-12-02 | [integrate](docs/syntheses.md#joining-loose-notes-to-syntheses) |
@@ -110,8 +111,9 @@ Plugin options take effect in the next session: a `SessionStart` hook exports th
 | `mem remember` / `mem new` | Write a memory / a note |
 | `mem rules` | The lessons that load at session start |
 | `mem curate` | What needs a decision; `mem restore` undoes the last decision on a record |
+| `mem move m:<h> --to parent\|<child path>` | Move a project memory to the parent or a child; `mem restore` undoes it |
 | `mem check` / `mem review` | Check the notes / list notes due for re-reading or re-testing |
-| `mem projects list` / `mem lifetimes` | Projects and their link state / the lifetimes in force |
+| `mem projects list` / `mem projects children` / `mem lifetimes` | Projects and their link state / the registered projects inside this one / the lifetimes in force |
 | `mem history` / `mem history commit` | List / make a commit of the store |
 | `mem install-command` | Put `mem` on `PATH` in every tool |
 | `mem diagnostics --host codex` (or `claude`) | Read-only report on hooks and installed copy |

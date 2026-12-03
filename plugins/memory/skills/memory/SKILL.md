@@ -15,7 +15,7 @@ description: Searches, reads and writes the owner's store of notes and memories 
 
 `mem search "<the topic or question in plain English words>" --handles`
 
-- It returns this project's memories, those of the folders above it (`parent: <folder>`, read-only; memory-cli 0.3.0 or later), global memories and notes, best first. The store is in English: translate the question, because a query in another language matches unrelated records.
+- It returns this project's memories, those of the parent projects above it (`parent: <folder>`, read-only; memory-cli 0.3.0 or later), global memories and notes, best first. Child projects (registered projects inside this one) are read only with `--children` (labelled `(child: <name>)`); `mem projects children` lists them with their counts. The store is in English: translate the question, because a query in another language matches unrelated records.
 - Answers come from the first few results; do not page.
 - A hit marked `cold, ended <date>` is past its end date: still found, no longer vouched for. Verify it against the project or its source before relying on it, and say it is cold when you pass it on. A line saying N memories are forgotten means matches are hidden by date: `mem search "<q>" --all-memories` shows them. A cold or hidden memory that was checked and still holds: `mem confirm m:<h>` renews it.
 - Nothing relevant: say that the memory does not cover it, then research. Do not answer as if the memory had said it.
@@ -55,6 +55,18 @@ mem remember --kind pitfall --claim "One sentence, in English, that stands on it
 - Scope, one question: **would this be true and useful in another project?** No, or it names this project's systems, people or business: the project (the default). Yes, and it names no client, company, system or data: add `--global`. Both parts in one discovery: two memories.
 - A `finding` or a `state` gets an end date from its kind, and observing or confirming a memory renews it. Set one by hand only when the real end is known (a deadline, a release, a freeze): `--for <N>d` or `--until <date>`; `--for none` only for a fact that cannot lapse. A date set by hand is marked, so observing or confirming does not move it and a renewal never overwrites a deliberate choice; `--for default` returns it to the automatic date.
 - When in doubt about scope or worth, write it to the project: a curation pass decides later what moves up.
+- A temporary memory (a deadline, a freeze, a state that will end) gets `--for <N>d` when written, so it lapses by itself.
+
+### Move, promote, or write again
+
+| The memory | Command | Why |
+|---|---|---|
+| Holds for the parent project (or for one child only), as written | `mem move m:<h> --to parent` (or `--to <child path>`; `mem projects children` lists them) | Same handle and text: the copy needs no rewording, and the source keeps a pointer to it. A parent or child memory cannot be written from here, so a move is the only way across |
+| Holds in any project (project to global) | `mem promote <h>` | The claim must be reworded without names of this project, so it is a new global memory, not a move |
+| Holds for several children | `mem move` to one, then `mem remember` in each of the others (run there) | A move has one target; a second copy would clash on the handle |
+| A move was wrong | `mem restore m:<h>`, from either side | Undoes the last move; it refuses after a chain of moves or a reworded copy and says what to undo first |
+
+Only a live project memory moves, and the target must be the nearest parent or a registered child; the command says why it refuses otherwise. The copy is flagged for review in `mem curate` until it is confirmed (see ADR 0053).
 - Exit code 3: a memory with exactly that claim exists; run the `mem confirm m:<handle>` it suggests. Exit code 4: the text holds a forbidden term or looks like a secret; rewrite it in general terms, never work around the check. Exit code 5: it mentions a term the owner wants to be asked about: ask them, and add `--owner-approved` only if they agree. Exit code 2 from a global write when neither `HOME` nor `XDG_CONFIG_HOME` is set: nothing was written; set one of them.
 - When a memory you used proved right: `mem confirm m:<handle>`. When it proved wrong: `mem refute m:<handle> --because "<why>"`.
 

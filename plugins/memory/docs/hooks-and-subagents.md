@@ -21,6 +21,6 @@ Every other subagent receives a start text of at most 450 characters (`hooks/sub
 | Hook | What it does |
 |---|---|
 | `PreCompact` | Asks the summary to end with a handoff block: task, state, next step, verified, unverified, plan file |
-| `PostCompact` | Reads the block from the summary and checks that the plan file it names exists. Logs one line per compaction to `hooks/log.jsonl` (counts, booleans, field names, the trigger and the session id; no text of the summary and no path). Speaks to the agent in two cases only: no handoff block, or the block names a plan file that does not exist |
+| `PostCompact` | Reads the block from the summary and checks that the plan file it names exists. Logs one line per compaction to `hooks/log.jsonl` (counts, booleans, field names, the trigger and the session id; no text of the summary and no path). Speaks to the agent in three cases only: no handoff block, the block names a plan file that does not exist, or the summary lists items marked "not yet recorded" (memory-cli 0.7.0 or later; it prints `The summary lists N items marked "not yet recorded": record each with mem remember before you continue.` first; a line saying `none (…)` or `none — …` is no item, so a clean handoff stays silent; ADR 0053) |
 
 `docs/studies/scripts/memory_usage.py` reads these logs.
