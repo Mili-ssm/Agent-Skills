@@ -36,7 +36,7 @@ When it applies, the sample goes with each phrase, plan and label call. It is ke
 
 ## memory
 
-The `mem` command is the separate package [memory-cli](https://github.com/Mili-ssm/memory-cli); these lines describe its version 0.4.0.
+The `mem` command is the separate package [memory-cli](https://github.com/Mili-ssm/memory-cli); these lines describe its version 0.5.0.
 
 - **Stored**: notes and memories in the store folder and in each project's `.memory/`, until you delete them; state, logs and run folders in the state folder ([locations](https://github.com/Mili-ssm/Agent-Skills/blob/main/plugins/memory/README.md#where-state-and-logs-live)). Capture keeps its newest 20 run folders, 14 days at most; research keeps its run folders 30 days. Later runs do the deleting. Git commits of the store happen only after `mem history init`; they stay on your machine unless you list the store for the push (below).
 - **Added to your session**: the memory index and, unless `loaded_rules` is off, the established lessons. They reach the model as part of your session.
