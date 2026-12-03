@@ -27,6 +27,19 @@ The container is one more machine. A personal dotfiles repository, set once in t
 
 Project memories reach the container through the store: the project is linked ([project-in-store plan](2026-12-03-memory-project-in-store.md)) and found by its git remote, so the `/workspaces/<name>` path does not matter and no `.memory/` folder is needed in the shared workspace.
 
+## Variant B: the team file mounts each developer's own Claude folder (practitioner report, 2026-12-03)
+
+A developer who works in dev containers daily, asked by the owner, mounts the host's Claude folder into the container and configures the rest inside. The owner accepts this friction (2026-12-03). The mount can be written without naming a person (`${localEnv:HOME}/.claude`), so the shared file gains one generic line and nothing of the owner's.
+
+| Consequence | State |
+|---|---|
+| Sign-in, plugins (the `memory` plugin among them) and settings come from the host and survive a rebuild | Answers open question 1 where the team accepts the line |
+| The store can ride the same mount when it lives, or is linked, under the mounted folder: no clone and no second sync inside the container; `mem` still has to be installed and told where the store is (`MEM_STORE` or its config file) | To verify in stage 1 |
+| Host and container then write the same store files: the one-machine, several-processes case, observed safe on Linux in the experiment of 2026-12-03; file locks on Docker Desktop mounts are not confirmed | To verify in stage 1 |
+| A separate mount line for the store is not proposed: a bind mount whose source is missing on a teammate's machine may fail the container build (inferred) | To verify in stage 1 |
+
+Stage 1 tries variant B first when the repository already mounts the Claude folder, else the dotfiles approach above.
+
 ## Where the friction is
 
 | Friction | Answer | State |
@@ -47,7 +60,7 @@ Project memories reach the container through the store: the project is linked ([
 
 ## Open questions for the owner
 
-1. Claude's sign-in after each rebuild: accept signing in again, or is asking the team for a named volume at `~/.claude` acceptable in some repositories?
+1. Answered 2026-12-03: a generic mount of the developer's own Claude folder in the team file is acceptable (variant B); where a team refuses it, signing in again after a rebuild is the fallback.
 2. Should the container get the whole store or only the linked project's folder (a sparse checkout)? The whole store is simpler; a sparse one keeps other projects' memories out of a container the team's tooling can read.
 
 ## To explore
