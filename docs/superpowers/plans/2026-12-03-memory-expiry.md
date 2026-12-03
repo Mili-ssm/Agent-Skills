@@ -83,7 +83,7 @@ Status: in progress (re-reviewed 2026-12-03 against memory-cli 0.6.0; owner ruli
 
 ## Review Focus
 
-1. A project's `mem-project.yaml` comes from a cloned repository (untrusted): a huge number, a negative, a bool (`finding: yes`), a float, a string, a null, a nested mapping, a non-mapping document, an alias bomb or a file over 64 KiB is skipped and reported, never a crash, a stall or a 1-day lifetime (Task 1).
+1. A project's `mem-project.yaml` comes from a cloned repository (untrusted): a huge number, a negative, a bool (`finding: yes`), a float, a string, a null, a nested mapping, a non-mapping document, an alias bomb or a file over 4 KiB is skipped and reported, never a crash, a stall or a 1-day lifetime (Task 1).
 2. A manual-marked record with a date already past, then observed: keeps its date and stage, and the command says a manual date needs `--for` or `--until` (Task 4).
 3. One machine sets a manual date while the other observes and renews: the merged record has the manual date and the mark; `--for none` on one side survives a renewal on the other (Task 3).
 4. `forget_after` below `lapsed`: `mem lifetimes` reports it; capture and corroboration still read a lapsed record that search calls forgotten (Tasks 1, 5).
@@ -105,10 +105,10 @@ Status: in progress (re-reviewed 2026-12-03 against memory-cli 0.6.0; owner ruli
   - `parse(text: str, name: str) -> tuple[dict[str, int | None], list[str]]` (valid entries, problems naming `name`)
   - `merged(layers: Sequence[tuple[str, str | None]]) -> Lifetimes` (`(name, text or None)` highest precedence first; built-in below)
   - `settings_paths(env: Mapping[str, str], store: Path | None, project: Path | None, scope: str) -> list[tuple[str, Path]]` (D2 order; the project file only for `scope == "project"`)
-  - `load(env, store, project, scope) -> Lifetimes` (reads the paths, cap 64 KiB per file, an unreadable or oversized file is a problem)
+  - `load(env, store, project, scope) -> Lifetimes` (reads the paths, cap 4 KiB per file, an unreadable or oversized file is a problem)
 - `model.UNCONFIRMED_DAYS` stays as the name other modules import, set from `BUILTIN` or the reverse, one definition; `LAPSED_DAYS` gets one definition here and both old modules import it.
 
-- [ ] **Step 1: failing tests**: built-in table equals D2; `parse` accepts `lifetimes: {finding: 30, lesson: none}`; skips and reports `finding: 0`, `finding: -3`, `finding: 40000`, `finding: [1]`, `colour: 3`, `unconfirmed: none`, `finding: yes`, `finding: 1.5`, `finding: "30"`, `finding:` (null), a document that is a list, invalid YAML; `merged` takes each key from the highest layer that has it and records its source name; `settings_paths` leaves the project file out for scope `global`; `load` reports a file over 64 KiB; `forget_after` below `lapsed` adds a problem (Review Focus 4).
+- [ ] **Step 1: failing tests**: built-in table equals D2; `parse` accepts `lifetimes: {finding: 30, lesson: none}`; skips and reports `finding: 0`, `finding: -3`, `finding: 40000`, `finding: [1]`, `colour: 3`, `unconfirmed: none`, `finding: yes`, `finding: 1.5`, `finding: "30"`, `finding:` (null), a document that is a list, invalid YAML; `merged` takes each key from the highest layer that has it and records its source name; `settings_paths` leaves the project file out for scope `global`; `load` reports a file over 4 KiB; `forget_after` below `lapsed` adds a problem (Review Focus 4).
 - [ ] **Step 2:** run them, expect failures on the missing module.
 - [ ] **Step 3:** implement; pure except `load`.
 - [ ] **Step 4:** tests pass; import-graph test passes (`memories/lifetimes.py` imports only `model` and `core.config`).
@@ -155,6 +155,7 @@ Status: in progress (re-reviewed 2026-12-03 against memory-cli 0.6.0; owner ruli
 
 **Interfaces:**
 - Consumes: Tasks 1–3.
+- Carried over from Task 2 (its report): the confirm paths (`_confirm_owner`, `_confirm_observe`, the merge-pair `standing_changes`) and the real capture and corroboration runs (`entry/capture.py`, `corroborate/run.py`) still use the built-in table: load the settings there, so `unconfirmed` and `lapsed` reach every run.
 - Produces: `write.renewed(memory: Memory, today: date, lifetimes: Lifetimes) -> dict` (the `valid_until` change of D7, empty when nothing changes); `observe(memory, today, lifetimes: Lifetimes | None = None)`; `add_sighting(..., lifetimes=...)` through its options.
 
 - [ ] **Step 1: failing tests**: a finding written on day 0 and observed on day 80 ends on day 170; observed on day 10 keeps day 100 (`max`); a manual-marked record keeps its date and its "no date" (Review Focus 2); a lesson with no date and `lesson: 365` in the settings gains `today + 365` when observed, and none with the built-in table; a settings change after the write does not move the date until the observation (Review Focus 5); an already counted source that changes nothing renews nothing; a transcript record follows `standing_changes` only; `confirm --until` still wins over renewal in the same call.
