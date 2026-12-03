@@ -12,11 +12,11 @@ Status: accepted · Date: 2026-12-03 · Amends 0048
 ## Decision
 
 1. A store listed in the `push` file (ADR 0048) syncs both ways at every commit point and, detached, at session start (owner, 2026-12-03): fetch, merge the upstream, push. No new opt-in and no new command; never under `MEM_SANDBOX=1`.
-2. The merge is computed away from the working tree (`git merge-tree --write-tree -X no-renames`, `commit-tree`) and applied in one locked step (`read-tree -m -u`, `update-ref`). Never a rebase, a force push or `git merge`. Every git call runs with `LC_ALL=C` and outcomes are read from exit codes.
-3. Memory files merge through a driver that reads the front matter (owner, 2026-12-03): counters add both increments, lists unite, dates take the rule of their field, and free text changed differently on both sides, a status left on one side with any change on the other, or an unreadable side is a conflict. Other files use git's text merge. The driver is registered per clone (`.git/config`, `.git/info/attributes`) by every sync.
+2. The merge is computed away from the working tree (`git merge-tree --write-tree -X no-renames`, `commit-tree`) and applied in one locked step (`read-tree -m -u`, `update-ref`). Never a rebase, a force push or `git merge`. Every git call runs with `LC_ALL=C`; outcomes are read from exit codes, and only the cause of a failed fetch or push is named from git's English text.
+3. Memory files merge through a driver that reads the front matter (owner, 2026-12-03): counters add both increments, lists unite, dates take the rule of their field, notes that both sides appended to the body are both kept, and any other text changed differently on both sides, a status left on one side with any change on the other, or an unreadable side is a conflict. Other files use git's text merge. The driver is registered per clone (`.git/config`, `.git/info/attributes`) by every sync.
 4. A conflict applies nothing: the store keeps its commits, a marker makes the session start say so, and the owner merges by hand. A merge interrupted while it is applied is finished before the next commit, or rolled back exactly when it cannot finish.
-5. Guards, for every store with a history: no commit or push while a merge or rebase is stopped in it; files with conflict markers and memory files that do not parse are held back and reported by `mem check`.
-6. One sync has a 25 s budget inside the 30 s of the detached commit; a step with under 2 s left is skipped and reported as `timeout`.
+5. Guards, for every store with a history: no commit or push while a merge or rebase is stopped in it; files with conflict markers and memory files that do not parse are held back and reported by `mem check`; the session start names a stopped merge or rebase.
+6. A commit point and its sync share a 25 s budget inside the 30 s of the detached commit; a step with under 2 s left is skipped and reported as `timeout`. Only the step that applies a merge is never cut: the marker recovers a kill there.
 
 ## Alternatives
 
