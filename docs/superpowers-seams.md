@@ -46,6 +46,8 @@ Paths: Superpowers files are relative to its `skills/`; agent-skills files to `p
 
 ## Seam index
 
+Seam IDs (P, E, R, D, A) are local to this file: requirement IDs R1–R5 in [requirements.md](requirements.md) are different, so other documents write "seam R1" (plan [2026-11-15](superpowers/plans/done/2026-11-15-requirements-and-seam-decisions.md)).
+
 Kind: **conflict** (contradictory instructions), **double** (the same work done twice), **fit** (complementary as written), **coupling** (one depends on the other's format), **gap** (only one side covers it).
 
 | ID | Superpowers | agent-skills | Kind | Boundary | Status |
