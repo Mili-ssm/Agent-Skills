@@ -54,11 +54,11 @@ Compatibility: minor for `memory-cli` (additive) and for the plugin (raises `cli
 
 ### Task 0: Windows smoke leg in the engine CI
 
-- [ ] `memory-cli` `ci.yml` gets a `windows-latest` leg (one Python, `continue-on-error: true`) that runs `mem --help` and the suite; its log is the work list for stage 1. Check: the leg runs and its failure list is saved in this plan.
+- [x] `memory-cli` `ci.yml` gets a `windows-latest` leg (one Python, `continue-on-error: true`) that runs `mem --help` and the suite; its log is the work list for stage 1. Check: the leg runs and its failure list is saved in this plan.
 
 ### Task 0a: Windows timing and process survival
 
-- [ ] On `windows-latest`, measure cold and warm start of `mem protocol` and of a stub `mem hook` (p50, p95 over 20 runs). Check whether a grandchild spawned with `CREATE_BREAKAWAY_FROM_JOB` (fallback without it when breakaway is denied) survives its parent's job closing (A1, A2). Check: numbers recorded here. Kill: cold start over 1.2 s after deferring heavy imports, or no detached child survives → re-plan SessionEnd (synchronous commit on Windows or commit at the next session start).
+- [x] (runner part done, results below; the tester-machine recheck stays with 0b) On `windows-latest`, measure cold and warm start of `mem protocol` and of a stub `mem hook` (p50, p95 over 20 runs). Check whether a grandchild spawned with `CREATE_BREAKAWAY_FROM_JOB` (fallback without it when breakaway is denied) survives its parent's job closing (A1, A2). Check: numbers recorded here. Kill: cold start over 1.2 s after deferring heavy imports, or no detached child survives → re-plan SessionEnd (synchronous commit on Windows or commit at the next session start).
 
 ### Task 0c: clear error instead of `ImportError` (hotfix, A11)
 
@@ -68,17 +68,31 @@ Compatibility: minor for `memory-cli` (additive) and for the plugin (raises `cli
 
 - [ ] Find one `hooks.json` entry form that runs a launcher on Linux, macOS, Windows with Git Bash and Windows without it, without errors on any of them. Candidates in order: (1) shell form `"${CLAUDE_PLUGIN_ROOT}/hooks/run" <event>` where `run` works under bash; check what PowerShell does with it when Git Bash is absent; (2) two entries, `shell: bash` and `shell: powershell`, each exiting 0 at once on the wrong OS: check the cost of a missing `pwsh` on Linux; (3) exec form with `uv` or `mem.exe`. Also check that a process the launcher detaches outlives the Claude Code exit (A1). Needs a real Claude Code on Windows (see open questions). Check: a table of form × host with observed result. Kill: no form works without Git Bash → ADR 0059 § Revisit if: Git for Windows becomes a stated requirement on Windows.
 
+### Stage 0 results (2026-12-04, `windows-latest` = Windows Server 2025, image windows-2025-vs2026, Python 3.12.10; memory-cli#23)
+
+| Probe | Result |
+|---|---|
+| Suite | Stops at `tests/conftest.py` → `memory_cli/core/jobs.py:8` `import fcntl`: no per-test work list until the lock code imports on Windows |
+| `mem --help` | Same `ModuleNotFoundError: fcntl` (with `MEM_UNSUPPORTED_OS_OK=1`) |
+| Start time, 20 runs | `python -c pass` cold 29 ms, p50 24, p95 26; `import memory_cli` p50 23; `python -m memory_cli protocol` p50 78 ms (fails at import). Runner only: a desktop with Defender may be slower, so A2 is rechecked on the tester's machine |
+| Detached grandchild after its job closes (job with KILL_ON_JOB_CLOSE) | dies without breakaway permission (cases a, c); survives with `CREATE_BREAKAWAY_FROM_JOB` and `BREAKAWAY_OK` (b) or `SILENT_BREAKAWAY_OK` (d). The probe itself already runs inside a job on the runner |
+
+Consequence: survival on Windows depends on how Claude Code and Codex configure their job, which only task 0b on a real machine shows. Stage 1 runs by subsystem, each with its POSIX and Windows implementation, locks first, because the lock import blocks every other Windows signal.
+
 ## Stage 1: engine (repository `memory-cli`)
 
-### Task 1: `core/platform/` with the POSIX implementation, callers routed
+**Order (re-review 2026-12-04):** task 1 (seam + locks, absorbing task 2), then 3, 4, 5, 6. Each lands as its own pull request; the Windows probe's failure list after each one is the next task's input.
 
-Split at re-review into 1a locks, 1b spawn and kill, 1c safe IO, 1d paths and modes (A9); kill: a sub-task diff over about 600 lines or one that edits a test assertion splits again.
+### Task 1: `core/platform/` seam and file locks on both systems (absorbs task 2)
 
-- [ ] Pure refactor: `core/platform/` (`__init__` picks `posix` or `windows`) exposes lock (exclusive, shared, non-blocking, release on close), safe open (no symlink, no FIFO hang), detached spawn kwargs, kill tree, default folders, file modes, owner check. Every call site above goes through it. An import-boundary test fails on `fcntl`, `msvcrt`, `os.killpg`, `start_new_session` outside it. Check: full suite green on Linux and macOS; lock contract assertions unchanged.
+Later tasks add safe IO (3), processes (4) and paths (5) to the same package; this task creates it with locks only, so its diff stays reviewable (A9; kill: over about 600 lines, or an edited test assertion other than a moved import, splits it again).
 
-### Task 2: Windows locks
-
-- [ ] `LockFileEx`/`UnlockFileEx` via ctypes, `LOCKFILE_FAIL_IMMEDIATELY` polled to the same deadline as POSIX; one-byte region at offset 0; explicit `UnlockFileEx` before close (Microsoft documents a delayed release otherwise, A8); released on process death. Verify that a second handle in the same process conflicts, as `flock` does on a second `open` (`core/jobs.py` `lock_held` probes) and that a shared lock works on a read-only handle (`commands/split_transaction.py`). Check: the lock contract and contention tests (rewritten to take the lock through `platform`, not raw `fcntl`) pass on all three systems.
+- [ ] **Seam.** New package `memory_cli/core/platform/`: `__init__.py` re-exports from `locks.py`; `locks.py` holds one API for every lock in the engine: open-or-create a lock file (mode 0600 on POSIX), take it exclusive or shared without blocking (raise `BlockingIOError` when held, as `fcntl.flock(... LOCK_NB)` does now), release, and a probe "is it held by anyone". POSIX branch: `fcntl.flock` exactly as today. Windows branch: `LockFileEx`/`UnlockFileEx` via ctypes on a one-byte region at offset 0, `LOCKFILE_FAIL_IMMEDIATELY`, explicit unlock before close (A8). Imports of `fcntl` and the ctypes setup happen inside the branch for the running system only, so importing the package on Windows never touches `fcntl`.
+- [ ] **Callers.** `core/write_lock.py`, `core/jobs.py` (`take_run_lock`, `lock_held`) and `commands/split_transaction.py` (`split_status` shared lock) use the seam; no behavior change on POSIX: same files, modes, waits and error types.
+- [ ] **Boundary.** An architecture test fails when `fcntl` or `msvcrt` is imported anywhere in `memory_cli/` outside `core/platform/`; it extends to `os.killpg` and `start_new_session` in task 4.
+- [ ] **Tests.** Tests that take a lock with raw `fcntl` (`tests/core/test_lock_contract.py`, `test_lock_contention.py`, `test_write_lock.py`, `test_store_git.py`, `test_store_push.py`) take it through the seam with the same assertions. New lock contract cases on both systems: a second handle in the same process conflicts (the `lock_held` probe relies on it); a shared lock on a read-only handle coexists with another shared lock and blocks an exclusive one; a lock is free after its holder process dies.
+- [ ] **Gate.** The import gate in `memory_cli/__init__.py` (task 0c) stays: the engine is not usable on Windows until tasks 3–5 land.
+- Check: full suite, Ruff and basedpyright green on Linux and macOS in CI; on the Windows probe, `tests/conftest.py` imports and the lock tests pass; the probe's new failure list is recorded here as the input of task 3.
 
 ### Task 3: Windows safe IO
 
