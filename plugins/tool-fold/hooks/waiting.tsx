@@ -334,7 +334,8 @@ export const isStale = (task: Pick<WaitTask, 'startedAt' | 'etaMs'>, now: number
 }
 
 /**
- * Each clock tick (never from render): drops an ended agent's owned wait that outlived its estimate (safety net b),
+ * Each clock tick (never from render): drops an ended agent's owned wait once the engine no longer lists the agent as
+ * working (its commands died with it), or, when the list fails, once the wait outlived its estimate (safety net b);
  * and asks Haiku again for a wait that ran past its estimate, at most once per 30 s.
  */
 async function sweep($: EngineInterface): Promise<void> {
