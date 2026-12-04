@@ -4,6 +4,10 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 
 ## [Unreleased]
 
+### Fixed
+
+- The agent band no longer keeps a finished subagent's background wait (for example after the agent hit its turn limit) and no longer re-estimates it.
+
 ## [0.4.0] - 2026-12-02
 
 ### Changed

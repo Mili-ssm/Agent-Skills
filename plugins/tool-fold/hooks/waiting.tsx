@@ -346,8 +346,18 @@ async function sweep($: EngineInterface): Promise<void> {
     await retitleDock($).catch(() => undefined)
   }
   const stale: string[] = []
+  const ended = new Set<string>()
+  const idle: WaitTask[] = []
   for (const task of all) {
-    if (task.owner !== undefined && isStale(task, now) && !(await isAgentRunning($, task.owner))) {
+    if (task.owner !== undefined && !(await isAgentRunning($, task.owner))) {
+      ended.add(task.owner)
+      idle.push(task)
+    }
+  }
+  // An owned wait whose owner ended and is no longer listed by the engine is dead: the owner's notifications never reach the main loop.
+  const alive = idle.length === 0 ? undefined : await listedWorking($)
+  for (const task of idle) {
+    if (isStale(task, now) || (alive !== undefined && !alive.has(task.owner as string))) {
       stale.push(task.id)
     }
   }
@@ -355,7 +365,7 @@ async function sweep($: EngineInterface): Promise<void> {
   await adoptListed($)
   for (const task of all as Task[]) {
     const etaMs = task.etaMs
-    if (stale.includes(task.id) || etaMs === undefined || task.askedAt === undefined || asking.has(task.id)) {
+    if (stale.includes(task.id) || (task.owner !== undefined && ended.has(task.owner)) || etaMs === undefined || task.askedAt === undefined || asking.has(task.id)) {
       continue
     }
     const elapsedMs = now - task.startedAt
@@ -494,6 +504,15 @@ export async function hasOwnedWaits($: EngineInterface, agentId: string): Promis
 }
 
 const LISTED_WORKING: ReadonlySet<string> = new Set(['pending', 'running', 'waiting'])
+
+/** Ids the engine lists as working; undefined when the lookup fails, so nothing is dropped on it. */
+async function listedWorking($: EngineInterface): Promise<Set<string> | undefined> {
+  try {
+    return new Set((await $.agent.list()).filter(info => LISTED_WORKING.has(info.status)).map(info => info.id))
+  } catch {
+    return undefined
+  }
+}
 
 /**
  * Background work the engine lists for the main loop that this mod lost track of (a reload dropped its wait) becomes

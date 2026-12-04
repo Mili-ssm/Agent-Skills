@@ -387,3 +387,61 @@ test('a background agent that handed back ends as done although the engine lists
   expect(await runsLine($)).toEqual(['runs: 0 running of 1', '  run a1 done background=true agent-skills:check-runner'])
   expect(await waitsOf($)).toBe('waits: none')
 })
+
+/** A background agent a1 that ends (turn limit) while its own shell is pending; `listing` is what the engine then lists. */
+async function endedOwner($: Parameters<TestBody>[0], on: Parameters<TestBody>[1], listing: () => unknown[], prompts: string[] = []) {
+  let isEnded = false
+  const clock = engine(on)
+  haiku(on, '10 min', prompts)
+  on('agent.spawn', () => ({ model: 'claude-sonnet-5-5', agentId: 'a1' }))
+  on('agent.list', () => ({ value: isEnded ? listing() : [] }) as never)
+  on('ui.open', () => ({ value: { isPlaced: false, reason: 'not placed' } }))
+  on('ui.panes', () => ({ value: [] }) as never)
+  on('ui.log', () => ({ value: undefined }))
+  await $.turn.start({ text: 'go', turnId: 't1' })
+  await $.agent.spawn(SPAWN)
+  await $.tool.call({ tool: 'Agent', description: 'Run checks', run_in_background: true } as never)
+  await $.turn.complete(done)
+  await $.tool.call({ tool: 'Bash', command: 'sleep 150', description: 'sleep 150', run_in_background: true, agentId: 'a1' } as never)
+  await $.turn.complete({ ...done, reason: 'max_turns', agentId: 'a1', turnId: 's1' })
+  isEnded = true
+  return clock
+}
+
+const LISTED = (status: string) => [{ id: 'a1', description: 'Run checks', type: 'agent-skills:check-runner', status }]
+
+test('a finished subagent\'s wait is dropped on the next tick when the engine no longer lists it; the band draws no card for it', async ($, on) => {
+  const clock = await endedOwner($, on, () => [])
+  expect(await runsLine($)).toEqual(['runs: 0 running of 1', '  run a1 failed background=true agent-skills:check-runner'])
+  await clock.advance(5000)
+  expect(await waitsOf($)).toBe('waits: none')
+  const ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
+  expect(await ui.find({ type: 'Text', text: /sleep 150/ })).toBeUndefined()
+  await ui.unmount()
+})
+
+test('a finished subagent\'s wait is kept while the engine lists it waiting', async ($, on) => {
+  const clock = await endedOwner($, on, () => LISTED('waiting'))
+  await clock.advance(5000)
+  expect(await waitsOf($)).toContain('shell b1')
+})
+
+test('a finished subagent\'s wait is kept when the engine list throws, until it is stale', async ($, on) => {
+  const clock = await endedOwner($, on, () => {
+    throw new Error('no list')
+  })
+  await clock.advance(5000)
+  expect(await waitsOf($)).toContain('shell b1')
+  await clock.advance(3_600_000)
+  expect(await waitsOf($)).toBe('waits: none')
+})
+
+test('no estimate is asked again for a finished subagent\'s overdue wait', async ($, on) => {
+  const prompts: string[] = []
+  const clock = await endedOwner($, on, () => LISTED('waiting'), prompts)
+  await clock.advance(5000)
+  const before = prompts.length
+  await clock.advance(400_000)
+  expect(await waitsOf($)).toContain('shell b1')
+  expect(prompts.slice(before).filter(prompt => prompt.includes('<previous_estimate>'))).toEqual([])
+})
