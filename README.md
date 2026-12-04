@@ -133,7 +133,7 @@ Delegate before pulling large sources, logs or command output into this context,
 | Searching or reading more than 3 files, or an unfamiliar codebase | `Explore` |
 | Running tests, lint, typecheck, a build or another read-only command that you expect to take over a minute or to print more than a screen of output (in the background while you keep working) | `agent-skills:check-runner` |
 | Reading any file over ~200 lines (logs, docs, PDFs, large diffs, source) to answer from it, map it, or pull out a part you cannot locate with grep | `agent-skills:summarizer` |
-| Any web search or web page | `agent-skills:researcher`, one per question, in parallel |
+| Any web search or web page, except one quick fact from a single page | `agent-skills:researcher`, one per question, in parallel |
 | Writing the code of a plan task (more than ~20 changed lines), even when it looks easy | `agent-skills:implementer`: write its brief, then review its diff instead of writing the code yourself |
 | Mechanical lint/type/test fixes after a change | `agent-skills:fixer` |
 | Verifying a changed web UI in a browser | `agent-skills:ui-verifier` |
@@ -233,7 +233,7 @@ Delegate before pulling large sources, logs or command output into this context,
 | Searching or reading more than 3 files, or an unfamiliar codebase | `explore` (built-in agent) |
 | Running tests, lint, typecheck, a build or another read-only command that you expect to take over a minute or to print more than a screen of output (in the background while you keep working) | `check-runner` |
 | Reading any file over ~200 lines (logs, docs, PDFs, large diffs, source) to answer from it, map it, or pull out a part you cannot locate with grep | `summarizer` |
-| Any web search or web page | `researcher`, one per question, in parallel |
+| Any web search or web page, except one quick fact from a single page | `researcher`, one per question, in parallel |
 | Writing the code of a plan task (more than ~20 changed lines), even when it looks easy | `implementer`: write its brief, then review its diff instead of writing the code yourself |
 | Mechanical lint/type/test fixes after a change | `fixer` |
 | Verifying a changed web UI in a browser | `ui-verifier` |
@@ -333,7 +333,7 @@ Delegate before pulling large sources, logs or command output into this context,
 | Searching or reading more than 3 files, or an unfamiliar codebase | `explorer` (built-in role) |
 | Running tests, lint, typecheck, a build or another read-only command that you expect to take over a minute or to print more than a screen of output (spawn it, keep working, and collect its result before your final answer) | `check-runner` |
 | Reading any file over ~200 lines (logs, docs, PDFs, large diffs, source) to answer from it, map it, or pull out a part you cannot locate with grep | `summarizer` |
-| Any web search or web page | `researcher`, one per question, in parallel |
+| Any web search or web page, except one quick fact from a single page | `researcher`, one per question, in parallel |
 | Writing the code of a plan task (more than ~20 changed lines), even when it looks easy | `implementer`: write its brief, then review its diff instead of writing the code yourself |
 | Mechanical lint/type/test fixes after a change | `fixer` |
 | Verifying a changed web UI in a browser | `ui-verifier` |
@@ -433,7 +433,7 @@ Delegate before pulling large sources, logs or command output into this context,
 | Searching or reading more than 3 files, or an unfamiliar codebase | a read-only subagent |
 | Running tests, lint, typecheck, a build or another read-only command that you expect to take over a minute or to print more than a screen of output (as a subagent, while you keep working) | `check-runner` |
 | Reading any file over ~200 lines (logs, docs, PDFs, large diffs, source) to answer from it, map it, or pull out a part you cannot locate with grep | `summarizer` |
-| Any web search or web page | `researcher`, one per question, in parallel |
+| Any web search or web page, except one quick fact from a single page | `researcher`, one per question, in parallel |
 | Writing the code of a plan task (more than ~20 changed lines), even when it looks easy | `implementer`: write its brief, then review its diff instead of writing the code yourself |
 | Mechanical lint/type/test fixes after a change | `fixer` |
 | Verifying a changed web UI in a browser | `ui-verifier` |
