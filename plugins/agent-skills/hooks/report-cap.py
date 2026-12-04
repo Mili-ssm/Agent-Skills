@@ -82,20 +82,24 @@ def claim(agent_id: str) -> bool:
     return True
 
 
-def assistant_entries(transcript: Path) -> int | None:
+def turns_used(transcript: Path) -> int | None:
+    """Distinct assistant message ids: one per model turn (a turn writes one entry per content block)."""
     try:
         lines = transcript.read_text(encoding="utf-8").splitlines()
     except OSError:
         return None
-    count = 0
+    ids: set[str] = set()
     for line in lines:
         try:
             entry = json.loads(line)
         except ValueError:
             continue
-        if isinstance(entry, dict) and entry.get("type") == "assistant":  # pyright: ignore[reportUnknownMemberType]
-            count += 1
-    return count
+        if not isinstance(entry, dict) or entry.get("type") != "assistant":  # pyright: ignore[reportUnknownMemberType]
+            continue
+        message = entry.get("message")  # pyright: ignore[reportUnknownMemberType, reportUnknownVariableType]
+        message_id = message.get("id") if isinstance(message, dict) else None  # pyright: ignore[reportUnknownMemberType, reportUnknownVariableType]
+        ids.add(message_id if isinstance(message_id, str) else f"line-{len(ids)}")
+    return len(ids)
 
 
 def subagent_transcript(report: Report) -> Path | None:
@@ -121,7 +125,7 @@ def parse(data: dict[str, Any]) -> Report | None:
     else:
         return None
     agent_type = data.get("agent_type")
-    if not isinstance(text, str) or not isinstance(agent_type, str):
+    if not isinstance(text, str) or not text.strip() or not isinstance(agent_type, str):
         return None
     if not agent_type.startswith(PREFIX):
         return None
@@ -144,7 +148,7 @@ def read_agent(name: str) -> tuple[int, int | None] | None:
 
 def near_turn_limit(report: Report, max_turns: int | None) -> bool:
     transcript = subagent_transcript(report)
-    used = assistant_entries(transcript) if transcript else None
+    used = turns_used(transcript) if transcript else None
     return max_turns is None or used is None or used >= max_turns - 2
 
 

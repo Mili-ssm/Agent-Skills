@@ -36,18 +36,20 @@ def plugin(tmp_path: Path) -> Path:
     return tmp_path / "plugin"
 
 
-def transcript(tmp_path: Path, agent_id: str, entries: int) -> Path:
+def transcript(tmp_path: Path, agent_id: str, turns: int) -> Path:
     """Main transcript path; writes the subagent transcript where path A derives it."""
     main = tmp_path / "session.jsonl"
     folder = tmp_path / "session" / "subagents"
     folder.mkdir(parents=True, exist_ok=True)
-    lines = [json.dumps({"type": "assistant"})] * entries + [json.dumps({"type": "user"})]
+    # a real turn writes one assistant entry per content block, all with one message id
+    block = '{"type": "assistant", "message": {"id": "msg_%d"}}'
+    lines = [block % turn for turn in range(turns) for _ in range(2)] + ['{"type": "user"}']
     (folder / f"agent-{agent_id}.jsonl").write_text("\n".join(lines), encoding="utf-8")
     return main
 
 
 def event_a(
-    text: str, tmp_path: Path, agent_id: str = "a1", entries: int = 3, **extra: Any
+    text: str, tmp_path: Path, agent_id: str = "a1", turns: int = 3, **extra: Any
 ) -> dict[str, Any]:
     return {
         "hook_event_name": "PreToolUse",
@@ -55,15 +57,15 @@ def event_a(
         "tool_input": {"message": text},
         "agent_type": AGENT,
         "agent_id": agent_id,
-        "transcript_path": str(transcript(tmp_path, agent_id, entries)),
+        "transcript_path": str(transcript(tmp_path, agent_id, turns)),
     } | extra
 
 
 def event_b(
-    text: str, tmp_path: Path, agent_id: str = "b1", entries: int = 3, **extra: Any
+    text: str, tmp_path: Path, agent_id: str = "b1", turns: int = 3, **extra: Any
 ) -> dict[str, Any]:
     path = (
-        transcript(tmp_path, agent_id, entries).with_suffix("")
+        transcript(tmp_path, agent_id, turns).with_suffix("")
         / "subagents"
         / f"agent-{agent_id}.jsonl"
     )
@@ -174,9 +176,9 @@ def test_malformed_input_is_silent(tmp_path: Path, plugin: Path, raw: str) -> No
 
 
 def test_turn_guard_at_max_turns_minus_two_is_silent(tmp_path: Path, plugin: Path) -> None:
-    assert not run(tmp_path, plugin, event_a(words(150), tmp_path, entries=MAX_TURNS - 2))
+    assert not run(tmp_path, plugin, event_a(words(150), tmp_path, turns=MAX_TURNS - 2))
     assert log_lines(tmp_path)[-1]["action"] == "turns"
-    assert run(tmp_path, plugin, event_a(words(150), tmp_path, "a2", entries=MAX_TURNS - 3))
+    assert run(tmp_path, plugin, event_a(words(150), tmp_path, "a2", turns=MAX_TURNS - 3))
 
 
 def test_missing_transcript_is_silent_and_keeps_the_marker_free(
@@ -243,3 +245,9 @@ def test_default_root_is_the_scripts_parent(tmp_path: Path) -> None:
     )
     assert result.returncode == 0
     assert log_lines(tmp_path)[0]["cap"] > 0
+
+
+def test_empty_report_is_silent_and_unlogged(tmp_path: Path, plugin: Path) -> None:
+    # in auto mode SubagentStop carries no report text: the report went through SubagentHandback
+    assert not run(tmp_path, plugin, event_b("  ", tmp_path))
+    assert not log_lines(tmp_path)
