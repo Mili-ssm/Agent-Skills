@@ -1,6 +1,6 @@
 # 0039 The main conversation budgets calls, reports and briefs
 
-Status: accepted · Date: 2026-11-27 · Amends 0013, 0017
+Status: accepted · Date: 2026-11-27 · Amends 0013, 0017 · Amended by 0058
 
 ## Context
 
@@ -64,3 +64,21 @@ Eval protocol, Sonnet main model, `--runs 2`, `--scaffold --allow-tools Bash Edi
 ## Review 2026-11-28
 
 D1 assigns the first code check in a plan-loop fix round to the fix worker. The caller retains the verdict on disputed evidence and scope. Worker handoffs should carry the evidence needed for the next decision; follow-ups should identify what changed. The effect on Codex sessions is unmeasured. In the stage 7 after-read, track repeated investigations and requests for missing evidence alongside the existing follow-up and missed-defect criteria.
+
+## Measurement 2026-12-04
+
+After-read (plan stage 7). Result: no row meets its "Keep when" target and none hits its "Revert or escalate when" trigger. The plan does not define that middle case; the ruling applied here: the text stays (nothing to revert) and the row counts as not effective. Moves were mixed: reviewer reports with a high finding rose from 15% to 27% and calls with two or more tools from 11.3% to 16.0%, while the report budget did not hold (`pre-mortem` and `Explore` unchanged, `implementer` 10% larger). For that row the stage 7 escalation "Report cap not held" applies; the owner approved it the same day (ADR 0058).
+
+Scripts `docs/studies/scripts/usage_{main_calls,dispatch_value,reviewer,main_context}.py`, default 7-day window from 2026-11-27 10:39Z: 64 main sessions and 6,696 main calls (`usage_main_calls.py`; `usage_dispatch_value.py` counts 67 sessions), 1,026 dispatches. Baselines from the plan's stage 7 table (7 days to 2026-11-27: 6,824 main calls).
+
+| Row | Baseline | 2026-12-04 | Keep when | Ruling |
+|---|---|---|---|---|
+| Call economy | single shell 60.0%; calls in runs of 3+ 44% of main calls; 2+ tools 11.3% | 55.9%; 38.2% (2,557 of 6,696); 16.0% | runs ≤ 33% or 2+ tools ≥ 20%: no | Not effective; the text stays (2+ tools moved over a fifth, so the "no figure moves" trigger does not fire) |
+| Delegation thresholds | ratio under 3: 13%; `implementer` redo 27.3% | 13%; 28.6%; median context per call 248k → 230k | ≤ 9%: no | Not effective; the text stays |
+| Report budget, landed characters (`usage_main_context.py`) | reviewer 4,750; `implementer` 2,976; `pre-mortem` 9,458; `Explore` 8,592; `researcher` 6,689 | 3,784; 3,265; 9,622; 8,566; 5,180 | each at target or 25% under baseline: no (best: reviewer −20%, `researcher` −23%) | Not effective; follow-ups 53 of 1,026 (5.2%), under the 15% trigger. Escalation item "Report cap not held" proposed |
+| Brief by reference | `implementer` brief 3,573; stop rate 4.0% | 3,427; 2.4% | ≤ 2,400: no | Not effective; the text stays (stop rate 2.4%, trigger above 6.0%) |
+| Reviewer | 6.0 dispatches per 100 main calls; high finding in 15%; 3.5 calls opening reported files | 5.27; 27%; 3.16 | ≤ 4.8 and ≤ 2.5: no | Not effective on volume; the text stays (high-finding share rose) |
+| Codex fork (stage 5) | 29 of 30 role spawns forked | not measured: needs a Codex rollout | — | Not ruled: waits for a Codex rollout |
+| Waiting (D3 text) | 1,000 text-only calls with a dispatch pending (15%) | 952 (14.2%) | ≤ 10%: no | Not effective; the text stays. Its triggers were not measured (parallel dispatch counts; no owner report of missed progress) |
+
+Limits: the windows differ in work mix (this one holds the memory 0.29.0–0.30.0 releases) and in model mix (Fable main sessions appear); figures are single readings, not distributions, so moves under a fifth may be noise.

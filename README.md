@@ -103,6 +103,8 @@ mkdir -p ~/.claude/agents && cp user-agents/Explore.md ~/.claude/agents/
 
 The cloud script turns the table hook off (`offload_policy: false`; `AGENT_SKILLS_OFFLOAD_HOOK=1` keeps it on), because the owner's account preferences already carry the table. It can also write the table for you: with `AGENT_SKILLS_OFFLOAD_POLICY=1` it writes it between two marker comments in `~/.claude/CLAUDE.md` and replaces that block on every run, so updates apply. It is off by default because account-level preferences may already carry the table, and a second copy costs context twice.
 
+**Report cap (Claude Code only, ADR 0058):** the plugin's `PreToolUse` and `SubagentStop` hooks send a worker's report back once when it runs past 1.3 times the word cap in its agent file, and the worker delivers a shorter one; `summarizer` is exempt and a worker near its turn limit is never sent back. Option `report_cap` (default on, `/plugin configure agent-skills@mili-ssm`); log: `report-cap/log.jsonl` in the plugin's data folder ([PRIVACY.md](PRIVACY.md)).
+
 ## Optional search tools (ADR 0024)
 
 Some agents use two search tools when the machine has them and fall back to Grep, Glob and `grep` otherwise, so nothing breaks without them. The Copilot and Codex ports drop the `fff` tools.
