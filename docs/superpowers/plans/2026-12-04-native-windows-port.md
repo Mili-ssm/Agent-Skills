@@ -98,7 +98,9 @@ Result (2026-12-04, memory-cli#24, commits ebda665 and ebce014): Linux and macOS
 
 ### Task 3: Windows safe IO
 
-- [ ] Refuse only symlinks and junctions (`st_reparse_tag` `IO_REPARSE_TAG_SYMLINK` or `MOUNT_POINT`), never other reparse points: OneDrive placeholders are reparse points and must stay readable (A6); no FIFO case on Windows; every `os.replace` (in `safe_io` and the five other sites) goes through one helper that retries a bounded number of times on `PermissionError` (sharing violation). Check: `test_safe_io` and symlink-refusal tests pass on Windows, creating links where the runner allows and skipping with a stated reason where it does not.
+- [x] Refuse only symlinks and junctions (`st_reparse_tag` `IO_REPARSE_TAG_SYMLINK` or `MOUNT_POINT`), never other reparse points: OneDrive placeholders are reparse points and must stay readable (A6); no FIFO case on Windows; every `os.replace` (in `safe_io` and the five other sites) goes through one helper that retries a bounded number of times on `PermissionError` (sharing violation). Check: `test_safe_io` and symlink-refusal tests pass on Windows, creating links where the runner allows and skipping with a stated reason where it does not.
+
+Result (2026-12-04, memory-cli#25, commits 03e8408 and ed514ab): seam `core/platform/files.py` (`open_nofollow`, `open_read`, `is_link`, `replace`); the boundary test also catches `os.replace` and one-argument `.replace(` calls. Windows probe before the fix round: 3741 passed, 681 failed, 37 errors; symlink refusal and replace retry pass on Windows. Remaining causes: `os.getuid`/`geteuid` 130 and `os.fchmod` (absent on Windows before Python 3.13) 35 → task 5; `signal.SIGHUP` 49 → task 4; `time.tzset`, `fork`, `#!/bin/sh` fakes about 34 → task 6; CRLF 4 → task 5. A held temp descriptor in `memories/move.py` (`fchmod` before `fdopen`) caused WinError 32 and is fixed.
 
 ### Task 4: Windows processes
 
