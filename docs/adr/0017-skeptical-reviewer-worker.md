@@ -140,3 +140,16 @@ B1b (backlog): the description and README row also name the process review ("or,
 | `neg-*` (5 cases) | 10/10 silent | 10/10 silent | — | — |
 
 `-with-policy` drops 2 of 6 against `main`, so the description change is reverted (Eval protocol step 3); the README row goes with it. The case is noisy (`main` scored 1/6 on 2026-11-28 and 5/6 today), so a retry should rerun both sides at 6 more than once before ruling. B1b stays open in the backlog; the body still accepts process reviews (Measurement 2026-11-26, P1).
+
+## Measurement 2026-12-04, B1b retry
+
+B1b again, as the 2026-12-01 measurement asked: both sides at 6 runs, twice, alternating `main` and branch. Branch `fix/b1b-reviewer-description` at cec6a282 (the 2026-12-01 wording, tightened by 26 characters so the Antigravity port stays within its 1024-character description limit); `main` = `origin/main` a3e893a6 in a worktree. Sonnet main, `--scaffold --allow-tools Bash Edit Write`; spend 6.93 USD.
+
+| Case | `main`, run 1 + run 2 | B1b, run 1 + run 2 | Last record |
+|---|---|---|---|
+| `offload-skeptical-reviewer-with-hook` | 6/6 + 5/6 = 11/12 | 5/6 + 5/6 = 10/12 | 5/6 both sides (2026-12-01) |
+| `offload-skeptical-reviewer-with-policy` | 3/6 + 3/6 = 6/12 | 4/6 + 5/6 = 9/12 | 5/6 `main`, 3/6 B1b (2026-12-01) |
+| `offload-skeptical-reviewer-quality` | — | 2/2 | 2/2 |
+| `neg-*` (5 cases) | — | 10/10 silent | 10/10 |
+
+No case drops 2 or more of 6 against `main` in either run, so B1b is kept (Eval protocol step 3). Across the two dates `-with-policy` scored 1/6 to 5/6 on unchanged `main`, so single 6-run comparisons of this case do not separate wording effects from noise; the kept change rests on four runs with no drop beyond one.

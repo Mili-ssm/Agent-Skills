@@ -4,6 +4,10 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 
 ## [Unreleased]
 
+### Changed
+
+- `skeptical-reviewer`'s description and README row now also name the process review (the steps a task took, with their evidence) and closing a task run against a plan or checklist, so the main conversation dispatches it for that too. Measurement: ADR 0017 Measurement 2026-12-04.
+
 ## [1.8.1] - 2026-12-02
 
 ### Added
