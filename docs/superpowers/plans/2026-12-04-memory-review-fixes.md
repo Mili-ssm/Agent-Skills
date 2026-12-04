@@ -1,6 +1,6 @@
 # Memory review fixes: defects, presented information, memory-cli debt
 
-Status: built, awaiting the owner's release (2026-12-04) · Owner request and rulings of 2026-12-04 · Source: a four-part review of `memory` 0.29.0 and `memory-cli` 0.7.0 run on 2026-12-04 (hook text, command output, plugin–engine boundary defects, engine debt); its findings were verified against the code before this plan.
+Status: waiting (2026-12-04: built on local branches; the owner releases) · Owner request and rulings of 2026-12-04 · Source: a four-part review of `memory` 0.29.0 and `memory-cli` 0.7.0 run on 2026-12-04 (hook text, command output, plugin–engine boundary defects, engine debt); its findings were verified against the code before this plan.
 
 **Goal:** every confirmed defect fixed, the text the hooks and commands show made denser and less noisy, and the engine's duplicated knowledge removed.
 
