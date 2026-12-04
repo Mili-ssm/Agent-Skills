@@ -47,17 +47,17 @@ Released in 0.9.0 (2026-11-23); off by default (`rules_layout` unset is `flat`).
 
 ```
 memory: lessons learned in earlier sessions. Apply them with judgment: follow one unless you have a reason not to, and mention a skipped one only when it matters to the user.
-- Invented rule 1 (the user vouched for it)
-- Invented rule 2 (held in 2 projects)
-3 more lessons by topic: testing 2, process 1 (mem rules --more <topic>, when a topic fits your task)
+- Invented rule 1
+- Invented rule 2 (held in 2 projects, last 2026-11-28)
+More lessons (mem rules --more <topic>): testing 2, process 1
 ```
 
 | Term | Meaning |
 | --- | --- |
-| Loaded rule | A lesson's short form followed by its standing, `(held in N projects)` for a global lesson, `(held in N sessions)` for a project one, `(the user vouched for it)`. The standing is computed from the record, never written by a model |
+| Loaded rule | A lesson's short form followed by its standing, `(held in N projects, last DATE)` for a global lesson, `(held in N sessions, last DATE)` for a project one; a lesson the user vouched for carries no mark (the preamble says unmarked lessons were confirmed by the user). The standing is computed from the record, never written by a model |
 | Short form | One line of at most 120 characters, kept in the record (`--short`), checked by code against the claim (hedge kept, no absolute word added, no link, no "owner"); a model's is marked unread until `mem rules --read` |
 | Topic | One or two lowercase words of at most 24 characters (`--topic`), used to group what did not load |
-| Index line | The line after the rules: how many more lessons there are, by topic, ending with `(mem rules --more <topic>, when a topic fits your task)`. At most 1600 characters |
+| Index line | The line after the rules: how many more lessons there are, by topic: `More lessons (mem rules --more <topic>): testing 2, process 1`, with a topic's `when ...` heading only for a topic not shown above. At most 1600 characters |
 | Load state | Absent: the lesson competes for a place. `index` (`--index-only`): never among the rules, counted in the index line. `no` (`--no-load`): nowhere. `--load` removes the field |
 
 **What loads:** a lesson of origin `transcript` that is live, established (not in quarantine), has a valid short form and is not `no` or `index`. A global lesson must also be past triage (`mem triage accept <h>`) or confirmed by the owner; a project lesson needs two sessions or the owner's confirmation. No limit on the number of rules, at most 3200 characters of rule lines. A project lesson that was generalized never loads twice: when its global twin can itself load and competes for a place, only the twin loads; when the twin awaits triage, has no short form, is index only or is off, the project lesson loads in its own project.

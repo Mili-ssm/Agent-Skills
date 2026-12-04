@@ -16,7 +16,8 @@ description: Searches, reads and writes the owner's store of notes and memories 
 `mem search "<the topic or question in plain English words>" --handles`
 
 - It returns this project's memories, those of the parent projects above it (`parent: <folder>`, read-only; memory-cli 0.3.0 or later), global memories and notes, best first. Child projects (registered projects inside this one) are read only with `--children` (labelled `(child: <name>)`); `mem projects children` lists them with their counts. The store is in English: translate the question, because a query in another language matches unrelated records.
-- Answers come from the first few results; do not page.
+- Answers come from the first few results; do not page. A line `-- N more memories match in <scope>; show them with: mem search ...` follows the 3 memories shown per scope: run its command only when the task needs more than those 3.
+- Notes scoring under half the top note's score are hidden; a stderr line says how many, and `--all-notes` lists them (only when the notes shown lack the answer). Other stderr lines name query terms no note holds and a note that alone holds a term: reword the query or open that note. `--detail paths` also lists `m:<handle>` lines for matching memories.
 - A hit marked `cold, ended <date>` is past its end date: still found, no longer vouched for. Verify it against the project or its source before relying on it, and say it is cold when you pass it on. A line saying N memories are forgotten means matches are hidden by date: `mem search "<q>" --all-memories` shows them. A cold or hidden memory that was checked and still holds: `mem confirm m:<h>` renews it.
 - Nothing relevant: say that the memory does not cover it, then research. Do not answer as if the memory had said it.
 - Notes not enough (you need the source of a figure, the reasons behind a practice, when it does not apply): `mem search "<q>" --deep` adds papers, documents and syntheses. Use it when the task needs that depth, not by default.
@@ -26,17 +27,19 @@ description: Searches, reads and writes the owner's store of notes and memories 
 
 ## Open
 
-`mem show <handle>... --section conclusion` gives the conclusion of the first one to three results in one call. `mem show <handle>` reads a record whole; for a long one, `mem show <handle> --outline --ranges` and then one line range. A note that shows `part of: s:<handle>#<section>` has a longer version: open that part only when the note is not enough.
+`mem show <handle>... --section conclusion` gives the conclusion of the first one to three results in one call. `mem show <handle>` reads a record whole (a unique prefix of an `m:` handle is enough; a missing record prints one line naming `mem search "<words>"`); for a long one, `mem show <handle> --outline --ranges` and then one line range. A note that shows `part of: s:<handle>#<section>` has a longer version: open that part only when the note is not enough.
 
 A `p:` part (project synthesis) marked possibly stale is a hint to check the files, not a fact.
 
-A line marked `[memory: …]` is something seen or decided once, in one context: experience, not an established fact. Weigh its date and how often it was observed, and keep that label and date when you pass it on. A note is a general statement with its source and confidence; treat `medium` and `low` as hypotheses.
+A line marked `[memory: …]` is something seen or decided once, in one context: experience, not an established fact. Its bracket gives the kind, how often it was observed, `created <date>` and, when an end date is still ahead, `until <date>`. Weigh those dates and that count, and keep that label and date when you pass it on. A note is a general statement with its source and confidence; treat `medium` and `low` as hypotheses.
 
 `[disputed]` on a note is a claim a source contradicts: check it before relying on it. `web, unconfirmed` in a memory's bracket is a web finding no second source has confirmed yet. `from transcript, unconfirmed` is a lesson proposed from one session's record: it is confirmed only when another session shows the same lesson, never by `mem confirm` alone.
 
 ## Remember
 
 Write one when the work produced something a later session would otherwise have to rediscover; skip routine outcomes.
+
+A write that exits 6 ("busy": another command holds the store's write lock) wrote nothing: run it again once.
 
 A summary line marked "not yet recorded" was never saved: record it now before you go on: one memory, run `mem remember` yourself; two or more, or raw logs or a diff to mine, hand them to the `memory-recorder` subagent.
 

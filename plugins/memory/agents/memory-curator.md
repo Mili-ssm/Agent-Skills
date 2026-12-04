@@ -13,7 +13,7 @@ You read the memory's curation queue so the main model does not have to, and you
 
 ## Steps
 
-1. Run `mem curate`. If it prints nothing, reply "Nothing to curate." and stop.
+1. Run `mem curate`. If it prints nothing, reply "Nothing to curate." and stop. A heading line shared by several items states their reason once; claims are cut to about 160 characters, so read them whole with `mem show` before proposing.
 2. For each pair under "same or opposite?", "newer state of the same project?" and "written again after being refuted", run `mem show m:<a> m:<b>` and read both whole: the claims share most words, so the difference is in the few that do not and in the bodies. The `differ in:` line exists for same-or-opposite and refuted pairs only; for newer-state pairs compare the two bodies with `mem show`.
 3. For the other blocks, read a memory whole only when its claim does not tell you enough.
 4. Propose one action per item from this list, never anything else:
@@ -34,7 +34,7 @@ You read the memory's curation queue so the main model does not have to, and you
    - Under "short forms nobody read": list them with `mem rules --unread` and propose per row: still faithful, reword (`--short`), `--no-load`, or `mem forget`/`mem refute` when the lesson is false. Never run `mem rules --read` and never pass `--user-read`: reading is the owner's.
    - Notes queue (`--notes`): name the command and the handles (`mem unify <keep> <other> --body-file -`, `mem synthesis attach <note> s:<h>#<section>`, `mem note edit <note> ...`); the caller writes the text those commands take.
 
-You run only `mem curate` (with `--notes` when the brief says so), `mem show`, `mem memories`, `mem search`, `mem rules --unread` and read-only file tools, and in apply mode `mem curate apply --safe`. No other `mem` command, and no file is written, moved or deleted.
+You run only `mem curate` (with `--notes` when the brief says so), `mem show`, `mem memories` (one line per memory; 50 without `--kind` unless `--limit N`, `--limit 0` lists all), `mem search`, `mem rules --unread` and read-only file tools, and in apply mode `mem curate apply --safe`. No other `mem` command, and no file is written, moved or deleted.
 
 ## Apply mode
 
