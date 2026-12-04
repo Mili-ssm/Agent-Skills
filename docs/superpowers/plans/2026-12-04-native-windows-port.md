@@ -148,13 +148,26 @@ Tasks 5c and 6b done (2026-12-04, memory-cli#31): `core/platform/executables.py`
 
 ### Task 7: `mem hook <event>` in the engine
 
-- [ ] Port the logic of `session-env`, `session-index`, `offload-policy`, `session-start-sync`, `subagent-start`, `pre-compact`, `post-compact`, `session-end` (and helpers `store-env`, `signal`, `find-claude`, `codex-options`) to `mem hook <event> [--host claude|codex]`, same stdin JSON, stdout and exit codes, same timeouts; SessionEnd keeps the shared 1.5 s budget by detaching at once, as `session-end.sh` does now; stdin is read on a thread with a deadline (Windows pipes do not support `select`), tested with stdin left open (A3); the `hook` entry imports nothing heavy before it knows the event (A2); bump the protocol revision. Characterization first: the current host suites' expectations become engine tests. Split into one task per hook at re-review. Check: engine tests for each event on three systems.
+Re-reviewed 2026-12-04 from the [hooks characterization](done/2026-12-04-native-windows-port-hooks-spec.md) (written by a read-only agent: verify each line ref before relying on it) and the task 0b result. Every hook, `subagent-start` included, reaches `mem hook` through `run`/`run.ps1` (task 8), because without Git Bash no `.sh` runs on Windows. Subtasks, each at most about 400 changed lines and shippable alone; engine ones land in `memory-cli`, plugin ones in Agent-Skills:
+
+- [ ] 7.1 Characterization (plugin tests only): golden tests for every hook (stdin, stdout, exit code, `CLAUDE_ENV_FILE` lines, detached commands started) under a stub `mem`, pinned to today's bash behavior, written so the same cases later run against `mem hook`.
+- [ ] 7.2 Dispatcher (engine): `mem hook <event> [--host claude|codex]`; dispatch before heavy imports (A2); project folder from the input's `cwd` field (task 0b); stdin read on a thread with a deadline (A3); protocol revision 2 that still lists 1.
+- [ ] 7.3 Shared helpers (engine): `store-env` and `codex-options` precedence (option > config file > marked default) and the `.hook` record rules.
+- [ ] 7.4 `offload-policy` and `subagent-start` (text only).
+- [ ] 7.5 `post-compact` (forwards to `compact-log`).
+- [ ] 7.6 `session-index`: in-process `session_index`, the 2 s stdin and 4 s inner bounds, the capture sweep start, `cli-status` and the fallback text.
+- [ ] 7.7 `session-start-sync`: detached `history commit --hook --detached --point start` through `core/platform/processes`.
+- [ ] 7.8 `pre-compact`: handoff text (equal to the engine's `handoff.INSTRUCTION`, tested) and the detached capture.
+- [ ] 7.9 `session-env`: `CLAUDE_ENV_FILE` exports with today's quoting (Claude Code sources the file in its Bash tool, Git Bash on Windows), `mem init` bounded to 3 s, `mem settle log` to min(2, 4 − elapsed) s.
+- [ ] 7.10 `session-end`: detach first (the shared 1.5 s budget), then commit, `mem-auto`, `mem-settle` and capture with the same option gating; on Windows only if task 0b's real session shows a detached child outlives Claude Code, else the fallback in task 0a's kill criterion.
+- [ ] 7.11 `find-claude`: `CLAUDE_CODE_EXECPATH`, then the executables helper; `/proc/$PPID/exe` on Linux only.
+- [ ] 7.12 `signal.sh` is registered nowhere: delete it (owner's call if it was meant to return).
 
 ### Task 8: thin launchers
 
-Split at re-review into `run.sh`, `run.ps1` and the parity test (A9). `run.ps1` has no `exec`: its PID loop guard and exit-code passthrough are designed, not translated.
+Split at re-review into `run`, `run.ps1` and the parity test (A9). `run.ps1` has no `exec`: its PID loop guard and exit-code passthrough are designed, not translated.
 
-- [ ] `hooks/run.sh` and `hooks/run.ps1` only find `mem` (`MEM_CLI_BIN`, uv tool bin dir, PATH, with `.exe` on Windows), read the cached CLI verdict (never `mem protocol` on the warm path, A2), and exec `mem hook <event>`; when the installed CLI lacks the hook protocol revision, `run.sh` falls back to the bundled bash hooks, which are deleted only one plugin release after `mem hook` ships, so a user on an older `memory-cli` keeps working hooks on Linux and macOS (A4); a parity test asserts both use the same candidate order and messages. `hooks.json` uses the form stage 0 chose. Check: launcher tests on Linux and macOS, and on Windows in the temporary Agent-Skills workflow (Q2).
+- [ ] `hooks/run` (bash, no extension: task 0b) and `hooks/run.ps1` only find `mem` (`MEM_CLI_BIN`, uv tool bin dir, PATH, with `.exe` on Windows), read the cached CLI verdict (never `mem protocol` on the warm path, A2), and exec `mem hook <event>`; when the installed CLI lacks the hook protocol revision, `run` falls back to the bundled bash hooks, which are deleted only one plugin release after `mem hook` ships, so a user on an older `memory-cli` keeps working hooks on Linux and macOS (A4); a parity test asserts both use the same candidate order and messages. `hooks.json` and `codex.json` use `cd "${CLAUDE_PLUGIN_ROOT}/hooks"; ./run <event>` (task 0b), switched entry by entry as each 7.x lands; `run` keeps today's `cli.sh` discovery and cache, `run.ps1` mirrors it (MEM_CLI_BIN, uv tool bin dir, PATH with `.exe`). Check: launcher tests on Linux and macOS, and on Windows in the temporary Agent-Skills workflow (Q2).
 
 ### Task 9: Codex hooks on Windows
 
