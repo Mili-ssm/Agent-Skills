@@ -10,7 +10,7 @@ Status: accepted · Date: 2026-12-04 · Amends 0039
 
 ## Decision
 
-`agent-skills` ships `hooks/report-cap.py`, registered for `PreToolUse` on `SubagentHandback` (path A, auto mode) and `SubagentStop` (path B, other modes). For an `agent-skills:` agent whose file states `cap="N words`, a report over 1.3 × N words (tokens holding a word character) is sent back once per `agent_id` with the instruction to deliver within N words, keep paths, numbers and quotes, and end with `Left out:`. Exempt: `summarizer` (verbatim extracts), agents without a cap, a worker within two turns of its `maxTurns`. Every error fails open. Option `report_cap`, default on; silent inside `claude plugin eval` unless `EVAL_REPORT_CAP_HOOK=on`. One log line per decision in `report-cap/log.jsonl` of the plugin's data folder, without report text. Claude Code only.
+`agent-skills` ships `hooks/report-cap.py`, registered for `PreToolUse` on `SubagentHandback` (path A, auto mode) and `SubagentStop` (path B, other modes). For an `agent-skills:` agent whose file states `cap="N words`, a report over 1.3 × N words (tokens holding a word character) is sent back once per `agent_id` (markers are deleted after a day, so an agent resumed later can be returned once more) with the instruction to deliver within N words, keep paths, numbers and quotes, and end with `Left out:`. Exempt: `summarizer` (verbatim extracts), agents without a cap, a worker within two turns of its `maxTurns`. Every error fails open. Option `report_cap`, default on; silent inside `claude plugin eval` unless `EVAL_REPORT_CAP_HOOK=on`. One log line per decision in `report-cap/log.jsonl` of the plugin's data folder, without report text. Claude Code only.
 
 ## Alternatives
 
@@ -21,8 +21,8 @@ Status: accepted · Date: 2026-12-04 · Amends 0039
 ## Consequences
 
 - An over-cap worker writes its report twice; the main conversation re-reads the shorter one.
-- A `SendMessage` follow-up keeps the `agent_id`, so it is never returned.
-- Relies on undocumented behavior: the subagent transcript path `<transcript>/subagents/agent-<agent_id>.jsonl` and the turn count by distinct assistant `message.id`; when either fails the hook delivers unchanged. Whether Claude Code applies a default turn limit to an agent without `maxTurns` (`pre-mortem`) is not verified.
+- A `SendMessage` follow-up keeps the `agent_id`: it is returned only when no earlier report of that agent was.
+- Relies on undocumented behavior: the subagent transcript path `<transcript>/subagents/agent-<agent_id>.jsonl` and the turn count by distinct assistant `message.id`; when either fails the hook delivers unchanged. An agent without `maxTurns` (`pre-mortem`) gets no turn guard; whether Claude Code applies a hidden default limit, so that a return could land on a last turn, is not verified.
 
 ## Measurement 2026-12-04
 

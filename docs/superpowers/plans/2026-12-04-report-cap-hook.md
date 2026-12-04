@@ -13,7 +13,7 @@ Docs (code.claude.com `hooks.md`, `sub-agents.md`, `tools-reference.md`, read 20
 | Fact | Source | Consequence |
 |---|---|---|
 | In auto mode a subagent delivers through `SubagentHandback`; a `PreToolUse` deny on it (reason shown to the worker) makes the worker deliver again, and the main sees no notice: 119 → 39, 131 → 29, 120 → 24 words, foreground and background, two in parallel | spike | Path A |
-| Outside auto mode, `SubagentStop` `last_assistant_message` holds the report; `decision: "block"` makes the worker answer again (125 → 45 words), the second stop has `stop_hook_active: true`, and the main receives the short one with no notice | spike (`acceptEdits`) | Path B. In auto mode `last_assistant_message` is empty, so path B stays quiet there |
+| Outside auto mode, `SubagentStop` `last_assistant_message` holds the report; `decision: "block"` makes the worker answer again (125 → 45 words), the second stop has `stop_hook_active: true`, and the main receives the short one with no notice | spike (`acceptEdits`) | Path B. In auto mode `last_assistant_message` was empty in the spike but held the report in the live smoke, where `SubagentStop` fired before `SubagentHandback`; the shared marker keeps it to one return |
 | `agent_type` is the plugin-scoped name (`spike:writer`, so `agent-skills:<name>`); parallel dispatches get distinct `agent_id`s; a `SendMessage` resume keeps the same `agent_id` | spike | Once-per-`agent_id` means a follow-up is never returned (accepted) |
 | `PreToolUse` input has only the main `transcript_path`; the subagent's transcript sits at `<transcript_path without .jsonl>/subagents/agent-<agent_id>.jsonl`; `SubagentStop` gives it as `agent_transcript_path` | spike, undocumented layout | The turn guard reads it; a missing file means no return |
 | Plugin agents ignore a `hooks` frontmatter field; an `async` hook cannot block | docs | The hook lives in `hooks/hooks.json`, synchronous |
@@ -26,7 +26,7 @@ Docs (code.claude.com `hooks.md`, `sub-agents.md`, `tools-reference.md`, read 20
 | Words = whitespace tokens that contain a word character (`\w`); table pipes, `---` and bullets do not count | Whitespace split inflates table-heavy reports by about 20% (pre-mortem: 339 vs 281 on ADR 0039's table) |
 | The cap is read from the agent's own file (`cap="N words` in its rendered `shared:report-budget` block), under `${CLAUDE_PLUGIN_ROOT}/agents/<name>.md`. No cap found → no action | One home per fact |
 | Covered: `agent-skills:` agents with a cap, except `summarizer` (its `extract` mode is exempt from the word cap and copies text verbatim; `maxTurns: 12` leaves no spare turn). `memory` agents and `Explore` are out of v1 | A return must never garble a verbatim extract; smallest change the after-read can judge |
-| Turn guard: no return when the subagent transcript shows `maxTurns − 2` or more assistant entries (`maxTurns` from the agent's frontmatter), or when the transcript or `maxTurns` cannot be read | A return on the last turn would lose the report (pre-mortem story 2); assistant entries over-count turns, which errs toward delivering |
+| Turn guard: no return when the subagent transcript shows `maxTurns − 2` or more assistant entries (`maxTurns` from the agent's frontmatter), or when the transcript cannot be read; an agent without `maxTurns` (`pre-mortem`) has no turn limit, so no guard (unverified: a hidden default limit) | A return on the last turn would lose the report (pre-mortem story 2); assistant entries over-count turns, which errs toward delivering |
 | Fail open: any error, missing field, unreadable file or unwritable marker → exit 0 with no output | A lost report costs more than a long one |
 | Log one JSONL line per decision to `${CLAUDE_PLUGIN_DATA}/report-cap/log.jsonl` (else the system temp dir): time, path (A/B), `agent_type`, SHA-256 of `agent_id` (12 hex), words, cap, action (`returned`, `under`, `exempt`, `once`, `turns`, `error`) | The kill criteria need to pair each return with its second delivery; no prompt text is logged |
 | Python 3 standard library, one script `hooks/report-cap.py`, run as `python3 "${CLAUDE_PLUGIN_ROOT}"/hooks/report-cap.py`; it never exits 2 | JSON input, no `jq`; Ruff and basedpyright apply (ADR 0031) |
@@ -54,6 +54,9 @@ Docs (code.claude.com `hooks.md`, `sub-agents.md`, `tools-reference.md`, read 20
 - Check: `python3 scripts/validate.py`, `claude plugin validate .`, `python3 scripts/port.py --check`.
 
 ### Task 3: live smoke (main conversation, not a worker)
+
+Evidence 2026-12-04 (ADR 0058 Measurement): the hook fired with correct `agent_type`, cap and words on both paths, in the background and for a parallel pair, all `under`; one real return (`researcher`, cap lowered to 100 in a throwaway copy, auto mode, via path B: 406 → 73 words). A real return through path A was seen only in the spike.
+
 
 - [x] With `claude -p --plugin-dir <worktree>/plugins/agent-skills`, dispatch `agent-skills:researcher` or `agent-skills:skeptical-reviewer` with a brief that invites a long report: once in auto mode (path A), once in `acceptEdits` (path B), one in the background, plus one parallel pair. Check: the log shows `returned` then a second delivery under 1.3 × cap for the same `agent_id` hash; the second report keeps the first one's paths and numbers; the main receives it with no "not delivered" notice.
 

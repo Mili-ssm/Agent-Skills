@@ -6,7 +6,7 @@ What each plugin of this repository reads, stores and sends. Updated: 2026-12-04
 
 | Plugin | Sends to a model by default | Other network | Stored on your machine |
 |---|---|---|---|
-| `agent-skills` | Nothing from its hooks; its agents run as normal subagents of your session | None from its hooks; agents may search the web when dispatched (`researcher`) | With the option `report_cap` on (default): in the plugin's data folder, `report-cap/log.jsonl`, one line per worker report (time, agent type, a 12-character hash of the agent id, word counts, action; no report text), kept until you delete it, and empty marker files deleted after a day |
+| `agent-skills` | Nothing from its hooks; its agents run as normal subagents of your session | None from its hooks; agents may search the web when dispatched (`researcher`) | With the option `report_cap` on (default): in the plugin's data folder, `report-cap/log.jsonl`, one line per worker report (time, path, agent type, a 12-character hash of the agent id, word count, cap, action; no report text), kept until you delete it, and empty marker files deleted after a day |
 | `plan-progress` | Yes, Haiku | None | Plan state, in the plugin state of Claude Code |
 | `tool-fold` | Yes, Haiku | None | Names and durations of finished work, command first lines included |
 | `memory` | No (every background pass is off) | Only when asked | Your notes and memories |
