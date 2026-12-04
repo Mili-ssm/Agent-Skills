@@ -1,6 +1,6 @@
 # Memory review fixes: defects, presented information, memory-cli debt
 
-Status: in progress (2026-12-04) · Owner request and rulings of 2026-12-04 · Source: a four-part review of `memory` 0.29.0 and `memory-cli` 0.7.0 run on 2026-12-04 (hook text, command output, plugin–engine boundary defects, engine debt); its findings were verified against the code before this plan.
+Status: built, awaiting the owner's release (2026-12-04) · Owner request and rulings of 2026-12-04 · Source: a four-part review of `memory` 0.29.0 and `memory-cli` 0.7.0 run on 2026-12-04 (hook text, command output, plugin–engine boundary defects, engine debt); its findings were verified against the code before this plan.
 
 **Goal:** every confirmed defect fixed, the text the hooks and commands show made denser and less noisy, and the engine's duplicated knowledge removed.
 
@@ -105,10 +105,12 @@ Done 2026-12-04, engine branch `feat/review-2026-12-04`: a2ea91a, 40f7dfb. Real 
 
 ### Task 6: One home for small shared knowledge
 
-- [ ] Unused names removed after a `git blame` check (`settle/verdicts.py` `Busy`, `corroborate/run.py` `ANSWERS`, `commands/import_recovery.py` `JOURNAL`).
-- [ ] `LOCAL_DIRS` and `MAX_FILE_BYTES` in one `core/` module; copied job helpers (`budget_of`, `stamp`, `cmd_ack`, `save_status`, `write_private`, `repo_above`) in `core/jobs.py`.
-- [ ] Leftovers from before the extraction removed (`engine/run.py` mentions, the "no yaml" guard, the `engine/..` candidate), each after checking nothing uses it; `PACKAGE` renamed in `tests/architecture/test_import_graph.py`.
-- [ ] One frontmatter split/join module in the base layer replaces the seven readers; it accepts CRLF and a BOM everywhere.
+Done 2026-12-04, engine branch `feat/review-2026-12-04`: 9b876a3, ab82e22 (6a, 6b); bb34bee, 15ec65c, 117728c (6c: `core/frontmatter.py`; a CRLF note that `check` accepted was refused by `_set_field`, a BOM was read only by notes). Kept apart on purpose: `State.save_status` of auto and settle, `split_auto.write_private` (atomic).
+
+- [x] Unused names removed after a `git blame` check (`settle/verdicts.py` `Busy`, `corroborate/run.py` `ANSWERS`, `commands/import_recovery.py` `JOURNAL`).
+- [x] `LOCAL_DIRS` and `MAX_FILE_BYTES` in one `core/` module; copied job helpers (`budget_of`, `stamp`, `cmd_ack`, `save_status`, `write_private`, `repo_above`) in `core/jobs.py`.
+- [x] Leftovers from before the extraction removed (`engine/run.py` mentions, the "no yaml" guard, the `engine/..` candidate), each after checking nothing uses it; `PACKAGE` renamed in `tests/architecture/test_import_graph.py`.
+- [x] One frontmatter split/join module in the base layer replaces the seven readers; it accepts CRLF and a BOM everywhere.
 - Check: full suite; a test that `_set_field` edits a CRLF note.
 
 ### Task 7: Background-job plumbing lives in `core/`
@@ -134,8 +136,10 @@ Done 2026-12-04, engine branch `feat/review-2026-12-04`: 683ac67. Nine modules, 
 
 ### Task 11: Capture and web text have one home each
 
-- [ ] `entry/capture.py` keeps the parser and launch; sweep and apply move into the `capture/` package.
-- [ ] One `research/web.py` (fetch, HTML to text, PDF to text with `-enc UTF-8`) used by `commands/sources.py` and `research/checks.py`.
+Done 2026-12-04, engine branch `feat/review-2026-12-04`: 479f1d3 (11a, 77 top-level definitions AST-identical), b482bd9, c52ca9b (11b: `research/web.py`; the SSRF guard moved verbatim; stored source text now drops hidden content and reads PDFs as UTF-8).
+
+- [x] `entry/capture.py` keeps the parser and launch; sweep and apply move into the `capture/` package.
+- [x] One `research/web.py` (fetch, HTML to text, PDF to text with `-enc UTF-8`) used by `commands/sources.py` and `research/checks.py`.
 - Check: full suite.
 
 ## Plugin tasks (this repository)
@@ -161,6 +165,8 @@ Done 2026-12-04: ADRs 0055 (amends 0028), 0056, 0057; ADR 0031 Review 2026-12-04
 
 ### Task 13: After the engine release (owner releases)
 
+Prepared 2026-12-04: skills, agents and docs follow the new output (67a20bc6, d8e27cc9; about 40 claims checked against the engine branch); the release-only changes are stashed (§ Release steps). Not done on purpose: the subagent start text stays as ADR 0054 fixed it. Left for the release: the two version pins and the plugin version.
+
 - [ ] `hooks/cli-min-version` and `tests/cli-version` to the new engine; skills and agents updated for the new `search`, `memories` and bracket output; subagent start text tightened; plugin CHANGELOG.
 
 ## Deferred, with reasons
@@ -170,3 +176,15 @@ Done 2026-12-04: ADRs 0055 (amends 0028), 0056, 0057; ADR 0031 Review 2026-12-04
 | `fsync` before replace; `read-tree` racing readers; log rotation; macOS `setsid` | Unconfirmed suspicions; each needs its own reproduction first |
 | `--handles` default, relative score column | Format breaks; owner decision |
 | `--self-check` into `tests/` | Owner decision |
+| `mem projects link`: a `confirm` between the file move and the registry write still resolves the old folder | Small window in a rare interactive command; widen the lock when that code is next touched |
+| A visible child of a `visibility:hidden` parent is dropped from web text | Rare; noted in `research/web.py` |
+| Numeric thresholds for the kill criteria of ADR 0057 | Set them with the subagent memory-use analysis due about 2026-12-10 |
+
+## Release steps
+
+The plugin changes valid only with the next engine (memory-cli) release are kept as a git stash of this repository, not a commit: `git stash list` shows `release: memory plugin repointed to the next engine (evals imports, hook test)`. They repoint four eval scripts to `memory_cli.core.mem_child` and update one hook test expectation. They cannot be committed before the release: the commit hook's basedpyright checks against the installed engine (0.7.0), where `core.mem_child` does not exist, and the host tests against 0.7.0 fail with them (46 failures). With them, the host tests against the engine branch pass (325).
+
+1. Engine, in `packages/memory-cli` (README § Release): set `version` in `pyproject.toml`; turn `## [Unreleased]` in `CHANGELOG.md` into `## [X.Y.Z] - YYYY-MM-DD`; open the pull request from `feat/review-2026-12-04` and merge to `main`. Publication runs only when a `v*` tag is pushed (`.github/workflows/release.yml`, after the owner approves the `pypi` environment): `git tag vX.Y.Z` on the `main` commit (equal to the `pyproject.toml` version), push it. Optional rehearsal: `X.Y.ZrcN` and `workflow_dispatch` with `target: testpypi`.
+2. Plugin, in this repository: after `uv tool install --upgrade memory-cli` (so basedpyright sees the new engine), `git stash pop` on `fix/memory-review-2026-12-04` and commit; set `plugins/memory/tests/cli-version` and `plugins/memory/hooks/cli-min-version` to X.Y.Z; bump `version` in `plugins/memory/.claude-plugin/plugin.json` and date `## [Unreleased]` in `plugins/memory/CHANGELOG.md` (README § Develop, release steps 1-5); pull requests target `dev` (`gh pr create --base dev`), then `dev` to `main`.
+3. Checks, all green: `uv run -q --with "memory-cli==$(cat plugins/memory/tests/cli-version)" --with pytest --with pyyaml --with pytest-xdist pytest plugins/memory/tests -q -n auto -p no:cacheprovider`; `python3 scripts/validate.py` and `python3 scripts/validate.py --release`; `claude plugin validate .`; `uv run --with pytest pytest scripts/tests -q`.
+4. After release: `uv tool install --upgrade memory-cli`, update the plugin; the pasted offload tables change only if `user-config/offload-policy.md` changed (it did not).
