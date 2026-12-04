@@ -1,0 +1,318 @@
+"""The seam between the golden hook cases and the thing that runs a hook (plan task 7.1).
+
+A case names a registered hook (host, event, matcher, hook) and gives its input; `run_hook` runs it and returns what
+a host sees: standard output, exit code, the lines the hook wrote to `CLAUDE_ENV_FILE`, and the commands it started
+(detached ones included), recorded by stubs that stand in for `bin/mem`, `bin/mem-capture`, `bin/mem-auto` and
+`bin/mem-settle`. The implementation is chosen by `MEM_HOOK_IMPL` (default `bash`); a future `mem hook <event>` runner
+is one more entry in `IMPLEMENTATIONS`, and the cases do not change.
+
+The variable is read at import time: the suite's autouse fixture drops every `MEM_*` variable before a test runs.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+from dataclasses import dataclass, field
+from typing import TYPE_CHECKING
+
+from support.paths import PLUGIN
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Iterator, Mapping
+    from pathlib import Path
+
+IMPL = os.environ.get("MEM_HOOK_IMPL", "bash")
+REGISTRY = {"claude": PLUGIN / "hooks" / "hooks.json", "codex": PLUGIN / "hooks" / "codex.json"}
+ROOT_VAR = {"claude": "CLAUDE_PLUGIN_ROOT", "codex": "PLUGIN_ROOT"}
+STUBBED = ("mem", "mem-capture", "mem-auto", "mem-settle")
+TOOLS = (
+    "bash",
+    "basename",
+    "cat",
+    "dirname",
+    "env",
+    "grep",
+    "mkdir",
+    "nohup",
+    "readlink",
+    "rm",
+    "sed",
+    "setsid",
+    "sleep",
+    "timeout",
+    "tr",
+)  # the PATH of a hook: only what the scripts use, so no installed `claude` or `mem` takes part
+RECORDED_ENV = (
+    "MEM_STORE",
+    "MEM_MEMORIES",
+    "MEM_RUNNER_OPTION",
+    "MEM_LOADED_RULES",
+    "MEM_RULES_LAYOUT",
+)  # what a started command receives from the hook that matters to the port
+POLL_LIMIT = 5.0  # seconds to wait for the detached commands the case expects
+GRACE = (
+    0.2  # seconds after the last expected command in which an unexpected one would still show up
+)
+
+_COMMAND_RE = re.compile(
+    r'^(?:MEM_HOST=codex )?"\$\{\w+\}"/hooks/(?P<hook>[\w.-]+?)(?:\.sh)?(?P<args> .*)?$'
+)
+
+
+@dataclass(frozen=True)
+class Registered:
+    """One command registered in `hooks.json` or `codex.json`; `hook` is the script stem plus its arguments."""
+
+    host: str
+    event: str
+    matcher: str | None
+    hook: str
+    command: str
+    timeout: int
+
+    @property
+    def key(self) -> tuple[str, str, str | None, str]:
+        return (self.host, self.event, self.matcher, self.hook)
+
+
+@dataclass(frozen=True)
+class Started:
+    """A command a hook started: the stub that ran (`mem`, `mem-capture`...), its arguments, and what it received.
+    `stdin` None means the case does not pin the input."""
+
+    cmd: str
+    argv: tuple[str, ...]
+    env: Mapping[str, str] = field(default_factory=dict)
+    stdin: str | None = None
+
+
+@dataclass(frozen=True)
+class HookResult:
+    stdout: str
+    stderr: str
+    exit_code: int
+    env_lines: tuple[str, ...]
+    started: tuple[Started, ...]
+
+
+@dataclass(frozen=True)
+class Scenario:
+    """The world one hook runs in. Paths in text values may use `<tmp>` (the case's folder) and `<plugin>`."""
+
+    files: Mapping[str, str] = field(
+        default_factory=dict
+    )  # relative to <tmp>; written before the run
+    plugin_files: Mapping[str, str] = field(default_factory=dict)  # relative to <plugin>
+    stub: Mapping[str, object] = field(default_factory=dict)  # see `STUB_SOURCE`
+    tools: tuple[str, ...] = ()  # extra PATH entries: `claude` (a no-op binary), `mem` (the stub)
+    env_file: bool = True  # whether the host sets CLAUDE_ENV_FILE
+
+
+def registered(host: str) -> Iterator[Registered]:
+    """Every command of the host's registry, in file order."""
+    hooks = json.loads(REGISTRY[host].read_text(encoding="utf-8"))["hooks"]
+    for event, groups in hooks.items():
+        for group in groups:
+            for item in group["hooks"]:
+                match = _COMMAND_RE.match(item["command"])
+                assert match, (
+                    f"unrecognized hook command in {REGISTRY[host].name}: {item['command']}"
+                )
+                hook = match["hook"] + (match["args"] or "")
+                yield Registered(
+                    host, event, group.get("matcher"), hook, item["command"], item["timeout"]
+                )
+
+
+def find_registered(host: str, event: str, matcher: str | None, hook: str) -> Registered:
+    for entry in registered(host):
+        if entry.key == (host, event, matcher, hook):
+            return entry
+    raise KeyError(f"not registered: {(host, event, matcher, hook)}")
+
+
+class World:
+    """Folders of one run, and the placeholder rewriting both ways."""
+
+    def __init__(self, tmp: Path) -> None:
+        self.tmp = tmp.resolve()
+        self.plugin = self.tmp / "plugin"
+        self.log = self.plugin / "calls.jsonl"
+        self.env_file = self.tmp / "claude-env"
+        self.tools = self.tmp / "tools"
+
+    def expand(self, text: str) -> str:
+        return text.replace("<plugin>", str(self.plugin)).replace("<tmp>", str(self.tmp))
+
+    def normalize(self, text: str) -> str:
+        return text.replace(str(self.plugin), "<plugin>").replace(str(self.tmp), "<tmp>")
+
+    def home_env(self) -> dict[str, str]:
+        """The isolation every run gets: nothing of the caller's home, config or session reaches a hook."""
+        tmp = self.tmp
+        return {
+            "PATH": str(self.tools),
+            "HOME": str(tmp / "home"),
+            "XDG_CONFIG_HOME": str(tmp / "cfg"),
+            "XDG_DATA_HOME": str(tmp / "share"),
+            "XDG_STATE_HOME": str(tmp / "state"),
+            "MEM_DATA": str(tmp / "data"),
+            "CLAUDE_CONFIG_DIR": str(tmp / "claude"),
+            "CODEX_HOME": str(tmp / "codex"),
+        }
+
+
+STUB_SOURCE = """#!{python} -IS
+# Records its call as one JSON line in <plugin>/calls.jsonl and answers from <plugin>/stub.json:
+# {{"replies": {{"<first argument>": {{"stdout": "...", "exit": 0}}}}, "init_creates_store": true}}
+import json, os, sys
+
+root = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
+config = json.load(open(os.path.join(root, "stub.json")))
+argv = sys.argv[1:]
+record = {{
+    "cmd": os.path.basename(sys.argv[0]),
+    "argv": argv,
+    "stdin": sys.stdin.read(),
+    "env": {{k: os.environ[k] for k in {keys!r} if os.environ.get(k)}},
+}}
+with open(os.path.join(root, "calls.jsonl"), "a") as log:
+    log.write(json.dumps(record) + chr(10))
+if argv[:1] == ["init"] and config.get("init_creates_store"):
+    store = os.path.join(os.environ["XDG_DATA_HOME"], "agent-memory", "store")
+    os.makedirs(store, exist_ok=True)
+    open(os.path.join(store, "mem-store.yaml"), "w").close()
+reply = config.get("replies", {{}}).get(argv[0] if argv else "", {{}})
+sys.stdout.write(reply.get("stdout", ""))
+sys.exit(reply.get("exit", 0))
+"""
+
+
+def _build(world: World, scenario: Scenario, plugin_names: tuple[str, ...]) -> None:
+    shutil.copytree(PLUGIN / "hooks", world.plugin / "hooks")
+    (world.plugin / "bin").mkdir()
+    for name in STUBBED:
+        stub = world.plugin / "bin" / name
+        stub.write_text(
+            STUB_SOURCE.format(python=sys.executable, keys=RECORDED_ENV), encoding="utf-8"
+        )
+        stub.chmod(0o755)
+    (world.plugin / "stub.json").write_text(json.dumps(scenario.stub), encoding="utf-8")
+    for rel, text in scenario.plugin_files.items():
+        _write(world.plugin / rel, world.expand(text))
+    _build_path(world, scenario, plugin_names)
+    for rel, text in scenario.files.items():
+        _write(world.tmp / rel, world.expand(text))
+
+
+def _build_path(world: World, scenario: Scenario, plugin_names: tuple[str, ...]) -> None:
+    world.tools.mkdir()
+    for name in plugin_names:
+        found = shutil.which(name)
+        assert found, f"hook tool not found: {name}"
+        (world.tools / name).symlink_to(found)
+    for name in scenario.tools:
+        if name == "mem":
+            (world.tools / "mem").symlink_to(world.plugin / "bin" / "mem")
+        else:
+            _write(world.tools / name, "#!/bin/sh\n", executable=True)
+
+
+def _write(path: Path, text: str, *, executable: bool = False) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8")
+    if executable:
+        path.chmod(0o755)
+
+
+def _read_log(world: World) -> list[Started]:
+    if not world.log.exists():
+        return []
+    started = []
+    for line in world.log.read_text(encoding="utf-8").splitlines():
+        record = json.loads(line)
+        started.append(
+            Started(
+                record["cmd"],
+                tuple(world.normalize(a) for a in record["argv"]),
+                {k: world.normalize(v) for k, v in record["env"].items()},
+                world.normalize(record["stdin"]),
+            )
+        )
+    return started
+
+
+def _await_started(world: World, expected: int) -> list[Started]:
+    """Detached commands start after the hook returned: poll until the expected ones are logged, then allow a short
+    grace in which an unexpected one would still show."""
+    deadline = time.monotonic() + POLL_LIMIT
+    while len(_read_log(world)) < expected and time.monotonic() < deadline:
+        time.sleep(0.02)
+    time.sleep(GRACE)
+    return _read_log(world)
+
+
+def _run_bash(
+    world: World, entry: Registered, stdin: str, env: dict[str, str], expect_started: int
+) -> HookResult:
+    """Today's hooks: the registered command string, run by bash with the plugin root variable of the host."""
+    done = subprocess.run(
+        [shutil.which("bash") or "bash", "-c", entry.command],
+        input=stdin,
+        env=env,
+        cwd=world.tmp,
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=entry.timeout + 5,
+    )
+    env_lines = (
+        tuple(world.env_file.read_text(encoding="utf-8").splitlines())
+        if world.env_file.exists()
+        else ()
+    )
+    return HookResult(
+        world.normalize(done.stdout),
+        world.normalize(done.stderr),
+        done.returncode,
+        tuple(world.normalize(line) for line in env_lines),
+        tuple(_await_started(world, expect_started)),
+    )
+
+
+IMPLEMENTATIONS: dict[str, Callable[[World, Registered, str, dict[str, str], int], HookResult]] = {
+    "bash": _run_bash,
+}
+
+
+def run_hook(  # ruff: ignore[too-many-arguments]  # the keywords are the hook's inputs
+    tmp: Path,
+    event: str,
+    *,
+    host: str,
+    hook: str,
+    matcher: str | None = None,
+    stdin: str = "",
+    env: Mapping[str, str] | None = None,
+    scenario: Scenario | None = None,
+    expect_started: int = 0,
+) -> tuple[HookResult, World]:
+    """Run the registered hook (host, event, matcher, hook) in a fresh world under `tmp`. `env` is added to the
+    isolated base environment (a value may use the placeholders); `expect_started` is how many started commands to
+    wait for. The world comes back for the caller to read the files the hook left."""
+    scenario = scenario or Scenario()
+    entry = find_registered(host, event, matcher, hook)
+    world = World(tmp)
+    _build(world, scenario, TOOLS)
+    full = world.home_env()
+    full[ROOT_VAR[host]] = str(world.plugin)
+    if scenario.env_file:
+        full["CLAUDE_ENV_FILE"] = str(world.env_file)
+    full.update({k: world.expand(v) for k, v in (env or {}).items()})
+    return IMPLEMENTATIONS[IMPL](world, entry, world.expand(stdin), full, expect_started), world
