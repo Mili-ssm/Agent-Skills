@@ -61,6 +61,7 @@ from typing import TYPE_CHECKING, Required, TypedDict, Unpack
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import trial_env
+from memory_cli.core.mem_child import mem
 from memory_cli.syntheses import document, edit
 from memory_cli.syntheses import units as synthesis_units
 from memory_cli.synthesize import pipeline as sp
@@ -71,7 +72,6 @@ from memory_cli.synthesize.pipeline import (
     NOT_GIVEN,
     changed_outside,
     cost_by_family,
-    mem,
     parse_report,
     run_session,
     scope_text,

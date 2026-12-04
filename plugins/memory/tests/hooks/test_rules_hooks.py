@@ -4,13 +4,18 @@ the plugin options that switch them (run against the published memory-cli, ADR 0
 import json
 import os
 import subprocess
+import time
 from pathlib import Path
 
 import pytest
+from memory_cli.commands import (
+    hooks as engine_hooks,  # internals of the published package: the rules text
+)
 from memory_cli.digest import (
     lessons as digest_lessons,  # internals of the published package: the digest file
 )
 from memory_cli.memories import records, rules
+from support.cli_launch import make_sandbox
 from support.paths import PLUGIN
 
 MEM = PLUGIN / "bin" / "mem"
@@ -126,7 +131,7 @@ def test_the_real_hook_script_with_only_mem_store(tmp_path):
     )
     out = _session_index(env, proj).stdout
     assert rules.HEADER in out
-    assert "- Global rule for the hook. (the user vouched for it)" in out
+    assert "- Global rule for the hook." in out
     assert "- Project rule for the hook. (held in 2 sessions)" in out
     assert (store / "memories" / f"{handle}.md").is_file()
 
@@ -231,3 +236,71 @@ def test_the_hooks_pass_the_digest_value(tmp_path):
     )
     lines = _session_env(tmp_path, env, CLAUDE_PLUGIN_OPTION_RULES_LAYOUT="digest")
     assert "export MEM_RULES_LAYOUT=digest" in lines
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize(
+    ("host", "rules", "status"),
+    [
+        ("claude", "_INDEX_RULES", "_STATUS_LINE"),
+        ("codex", "_INDEX_RULES_CODEX", "_STATUS_LINE_CODEX"),
+    ],
+)
+def test_the_shell_fallback_is_the_engines_rules_text_with_its_status_line(
+    tmp_path, host, rules, status
+):
+    """No CLI answers: session-index.sh prints its own copy of the rules; it must not drift from the engine's."""
+    box = make_sandbox(tmp_path)
+    done = subprocess.run(
+        ["/bin/bash", str(box.root / "hooks" / "session-index.sh")],
+        env=box.env(MEM_HOST=host),
+        input="{}",
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=60,
+    )
+    expected = f"{getattr(engine_hooks, rules)}\n{getattr(engine_hooks, status)}\n"
+    assert done.stdout.split("\n", 1)[1] == expected  # the first line is the launcher's status line
+
+
+@pytest.mark.slow
+def test_session_env_fits_its_5_second_hook_time_out(tmp_path):
+    """An init that uses its whole bound leaves the settle log at most the rest of 4 s."""
+    box = make_sandbox(tmp_path)
+    log = tmp_path / "timeouts"
+    data = tmp_path / "data"
+    fake = box.tools / "timeout"
+    fake.unlink()
+    fake.write_text(
+        f"""#!/bin/bash
+echo "$1 ${{@: -1}}" >> "{log}"
+if [ "${{@: -1}}" = init ]; then
+  mkdir -p "{data}/agent-memory/store" && : > "{data}/agent-memory/store/mem-store.yaml"
+  /bin/sleep 3
+fi
+""",
+        encoding="utf-8",
+    )
+    fake.chmod(0o755)
+    envfile = tmp_path / "envfile"
+    envfile.write_text("")
+    started = time.monotonic()
+    done = subprocess.run(
+        ["/bin/bash", str(box.root / "hooks" / "session-env.sh")],
+        env=box.env(
+            CLAUDE_ENV_FILE=str(envfile),
+            XDG_DATA_HOME=str(data),
+            XDG_CONFIG_HOME=str(tmp_path / "c"),
+            CLAUDE_PLUGIN_OPTION_AUTO_SETTLE="true",
+        ),
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert done.returncode == 0
+    assert log.read_text().splitlines() == [
+        "3 init",
+        "1 log",
+    ]  # init at most 3 s; 1 s of the 4 s is left
+    assert time.monotonic() - started < 5

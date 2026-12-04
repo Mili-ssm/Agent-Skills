@@ -42,7 +42,7 @@ Sibling updates for integrate (links, evidence lines, contradiction pairs) were 
 
 ## Requirements
 
-The [`memory-cli`](https://pypi.org/project/memory-cli/) package, installed once per machine with [`uv`](https://docs.astral.sh/uv/): `uv tool install memory-cli` ([ADR 0043](https://github.com/Mili-ssm/Agent-Skills/blob/main/docs/adr/0043-the-memory-engine-ships-as-the-memory-cli-package.md); version 0.7.0 or later for this release, protocol 1; the floor is `hooks/cli-min-version`, and an older engine that speaks protocol 1 still runs but the session text carries one line with the upgrade command). The plugin bundles no engine: every `bin/` file is a small launcher that runs the installed console script of its own name (`mem`, `mem-auto`, `mem-capture`, `mem-corroborate`, `mem-integrate`, `mem-research`, `mem-settle`, `mem-synthesize`). Without a usable CLI the launchers print one status line and exit 127, the session still starts, its text carries that line, and memory commands and capture are off. No system `python3` is needed (ADR 0035).
+The [`memory-cli`](https://pypi.org/project/memory-cli/) package, installed once per machine with [`uv`](https://docs.astral.sh/uv/): `uv tool install memory-cli` ([ADR 0043](https://github.com/Mili-ssm/Agent-Skills/blob/main/docs/adr/0043-the-memory-engine-ships-as-the-memory-cli-package.md); version 0.8.0 or later for this release, protocol 1; the floor is `hooks/cli-min-version`, and an older engine that speaks protocol 1 still runs but the session text carries one line with the upgrade command). The plugin bundles no engine: every `bin/` file is a small launcher that runs the installed console script of its own name (`mem`, `mem-auto`, `mem-capture`, `mem-corroborate`, `mem-integrate`, `mem-research`, `mem-settle`, `mem-synthesize`). Without a usable CLI the launchers print one status line and exit 127, the session still starts, its text carries that line, and memory commands and capture are off. No system `python3` is needed (ADR 0035).
 
 ## Install and update
 
@@ -107,8 +107,9 @@ Plugin options take effect in the next session: a `SessionStart` hook exports th
 | Command | Use |
 |---|---|
 | `mem init` | Create the default store |
-| `mem search "<q>"` | Matching memories (`[memory: …]`) first, then notes, then synthesis parts; `--project <name>` or `--all-projects` include other projects |
+| `mem search "<q>"` | Matching memories (`[memory: …]`, 3 per scope, a line says how many more match) first, then notes (those under half the top score are hidden; `--all-notes`), then synthesis parts; `--project <name>` or `--all-projects` include other projects |
 | `mem remember` / `mem new` | Write a memory / a note |
+| `mem memories` | One line per memory, 50 by default unless `--kind` or `--names`; `--limit N` (`0` lists all), `--offset N`, `--full` |
 | `mem rules` | The lessons that load at session start |
 | `mem curate` | What needs a decision; `mem restore` undoes the last decision on a record |
 | `mem move m:<h> --to parent\|<child path>` | Move a project memory to the parent or a child; `mem restore` undoes it |

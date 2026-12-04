@@ -29,10 +29,12 @@ def test_every_mem_command_the_agents_and_skills_name_gets_a_launcher():
     assert named <= set(install.LAUNCHERS)
 
 
-def _subagent(env: dict[str, str], script: Path = HOOKS / "subagent-start.sh") -> str:
+def _subagent(
+    env: dict[str, str], script: Path = HOOKS / "subagent-start.sh", payload: str = ""
+) -> str:
     r = subprocess.run(
         [str(script)],
-        input="",
+        input=payload,
         env={"PATH": "/usr/bin:/bin", **env},
         capture_output=True,
         text=True,
@@ -83,6 +85,32 @@ def test_subagent_start_claude_output_is_byte_identical_to_the_original():
         }
     })
     assert r.stdout == expected + "\n"
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize(
+    ("payload", "silent"),
+    [
+        ('{"agent_type": "memory:memory-curator"}', True),
+        ('{"agent_type":"memory-status-checker","prompt":"x"}', True),
+        ('{"agent_type": "Explore", "prompt": "ask memory-curator about it"}', False),
+        ('{"agent_type": "memory:memory-curator-extra"}', False),
+        ('{"agent_name": "memory-researcher"}', True),  # no agent_type: the name anywhere decides
+        ('{"prompt": "plain"}', False),
+        ("", False),
+    ],
+)
+def test_the_hook_skips_the_plugins_own_subagents_by_agent_type(payload, silent):
+    r = subprocess.run(
+        [str(HOOKS / "subagent-start.sh")],
+        input=payload,
+        env={"PATH": "/usr/bin:/bin"},
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert r.returncode == 0
+    assert (not r.stdout) is silent
 
 
 def _bin_with_mem(tmp_path: Path) -> Path:

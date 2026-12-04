@@ -5,9 +5,11 @@
 # A refused or missing CLI, or one older than hooks/cli-min-version, leaves one line in <state>/cli-status, which
 # session-index.sh prints (hooks discard stderr). An older CLI that speaks protocol 1 is still run.
 # Candidates: $MEM_CLI_BIN/NAME, uv's tool bin folder, then PATH. The first usable file decides: a rejected one ends the
-# search. Shell builtins only on the warm path; `NAME protocol` runs once per candidate and cache entry (cli-check).
+# search. Shell builtins only on the warm path; `NAME protocol` runs once per candidate and cache entry (cli-check; a failed check is dropped at session start).
 CLI_STATUS_MISSING='memory: the memory CLI is not installed, so memory commands and capture are off. Install it: uvx --from memory-cli mem install-command --remove; uv tool install memory-cli'
-CLI_VERSION_RE='"version"[[:space:]]*:[[:space:]]*"([0-9]+(\.[0-9]+)*)"'
+# The numeric part only: a `.devN` or `rcN` suffix is dropped here, so cli_version_lt never sees it.
+CLI_VERSION_RE='"version"[[:space:]]*:[[:space:]]*"([0-9]+(\.[0-9]+)*)(\.?(rc|dev)[0-9]+)?"'
+CLI_PROTOCOLS_KEY_RE='"protocols"[[:space:]]*:'
 CLI_PROTOCOL_RE='"protocols"[[:space:]]*:[[:space:]]*\[([^]]*[^0-9])?1([^0-9][^]]*)?\]'
 
 cli_state_dir() {
@@ -83,19 +85,20 @@ cli_find() {
 }
 
 # cli_verified STATE DIR: the install folder's verdict, from the cache or from one `protocol` run of its `mem` (only
-# `mem` has that subcommand; the other console scripts of the install share its version). Either verdict holds until
-# `DIR/mem` changes (an upgrade or reinstall rewrites it), so a refused CLI does not cost a run at every start.
-# The cache line is `DIR<TAB>ok|bad<TAB>VERSION` (`-` when the answer names none); sets CLI_VERSION on acceptance. A cache
-# line without the version field (written by an earlier plugin release) is checked again.
-# Returns 0 accepted, 1 refused, 2 no answer in time (not cached: a cold first start decides again next time).
+# `mem` has that subcommand; the other console scripts of the install share its version). Verdicts: `ok`; `bad` (the
+# answer parsed and lacks protocol 1); `fail` (a crash, empty or unparseable output). All three are cached until `DIR/mem`
+# changes, so the warm path never runs `mem`; a time-out is not cached. session-index.sh clears a `fail` at each new
+# session (cli_forget_fail), so a transient failure costs one session, not a reinstall.
+# The cache line is `DIR<TAB>ok|bad|fail<TAB>VERSION` (`-` when the answer names none); sets CLI_VERSION on acceptance.
+# A cache line without the version field (written by an earlier plugin release) is checked again.
+# Returns 0 accepted, 1 refused (bad), 2 time-out (not cached), 3 failed check (fail).
 cli_verified() {
-  local state="$1" dir="$2" mem="$2/mem" cache="$1/cli-check" cdir="" verdict="" cver="" out code=0 new=bad ver=-
+  local state="$1" dir="$2" mem="$2/mem" cache="$1/cli-check" cdir="" verdict="" cver="" out code=0 new=fail ver=-
   if [ -f "$cache" ]; then
     IFS=$'\t' read -r cdir verdict cver < "$cache"
     if [ "$cdir" = "$dir" ] && ! [ "$mem" -nt "$cache" ] && { [ "$verdict" != ok ] || [ -n "$cver" ]; }; then
       CLI_VERSION="${cver#-}"
-      [ "$verdict" = ok ]
-      return
+      case "$verdict" in ok) return 0 ;; fail) return 3 ;; *) return 1 ;; esac
     fi
   fi
   [ -f "$mem" ] && [ -x "$mem" ] || return 1
@@ -105,11 +108,23 @@ cli_verified() {
     out="$(unset MEM_REQUIRE_PROTOCOL; MEM_LAUNCHER_ACTIVE=check "$mem" protocol 2>/dev/null </dev/null)" || code=$?
   fi
   [ "$code" -eq 124 ] && return 2
-  [ "$code" -eq 0 ] && [[ $out =~ $CLI_PROTOCOL_RE ]] && new=ok
-  [[ $out =~ $CLI_VERSION_RE ]] && ver="${BASH_REMATCH[1]}"
+  if [ "$code" -eq 0 ]; then
+    [[ $out =~ $CLI_VERSION_RE ]] && { ver="${BASH_REMATCH[1]}"; new=bad; }
+    [[ $out =~ $CLI_PROTOCOLS_KEY_RE ]] && new=bad
+    [[ $out =~ $CLI_PROTOCOL_RE ]] && new=ok
+  fi
   [ "$new" = ok ] && CLI_VERSION="${ver#-}"
   (umask 077; mkdir -p "$state" && printf '%s\t%s\t%s\n' "$dir" "$new" "$ver" > "$cache") 2>/dev/null
-  [ "$new" = ok ]
+  case "$new" in ok) return 0 ;; fail) return 3 ;; *) return 1 ;; esac
+}
+
+# cli_forget_fail STATE: drops a cached `fail` verdict, so the next launcher call checks the CLI again.
+cli_forget_fail() {
+  local cache="$1/cli-check" cdir verdict cver
+  [ -f "$cache" ] || return 0
+  IFS=$'\t' read -r cdir verdict cver < "$cache"
+  [ "$verdict" = fail ] && rm -f "$cache"
+  return 0
 }
 
 # cli_unavailable: the launcher's end when cli_launch returned.
@@ -149,6 +164,8 @@ cli_launch() {
   case $? in
     0) ;;
     2) cli_status "$state" "memory: ${cand%/*}/mem did not answer its protocol check in time, so memory commands are off this time."
+       return 0 ;;
+    3) cli_status "$state" "memory: $cand failed its protocol check, so memory commands are off. It will be checked again at the next session start."
        return 0 ;;
     *) cli_status "$state" "memory: $cand is not a compatible memory-cli (needs protocol 1, memory-cli ${floor:-0.2.0} or later). Upgrade: uv tool install --upgrade 'memory-cli>=${floor:-0.2.0}'"
        return 0 ;;

@@ -12,6 +12,8 @@ What runs on Codex and what does not, and the experimental Codex runner for back
 | `memory-*` subagents | roles in `~/.codex/agents/` ([install step 5](../README.md#codex)) |
 | Background passes on Codex models | settle and corroborate, experimental ([below](#background-passes-on-codex-models)) |
 
+Codex runs no `session-start-sync` and no `session-env` hook (`hooks/codex.json` registers neither). So there is no store history commit or sync with a remote at session start (the commits at session end and before compaction still run), no first-run init of the default store (run `mem init` once), and no settle trigger from shell writes (the variables that `session-env` hands to shell commands never exist; settle runs only when you start it). The Codex offload text names the installed `memory-*` roles, never `memory:memory-*` or `SendMessage` (`tests/hooks/test_offload_hook.py`).
+
 Not on Codex: the compaction handoff (Codex shows nothing a compaction hook prints to the model); the settle trigger after a store write in a shell command (Codex passes no hook variables to commands); a pass started from inside a Codex session with `--runner codex` (the sandbox has no network: it fails and records why).
 
 ## Background passes on Codex models
