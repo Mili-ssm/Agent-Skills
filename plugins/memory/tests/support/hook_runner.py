@@ -15,6 +15,7 @@ import json
 import os
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import time
@@ -60,8 +61,14 @@ GRACE = (
     0.2  # seconds after the last expected command in which an unexpected one would still show up
 )
 
+# Two registered forms, one hook key: today's `"${ROOT}"/hooks/<name>.sh [args]` and the launcher form
+# `cd "${ROOT}/hooks"; ./run <event> [args]` (plan task 8). `MEM_HOST=codex` may prefix either.
 _COMMAND_RE = re.compile(
-    r'^(?:MEM_HOST=codex )?"\$\{\w+\}"/hooks/(?P<hook>[\w.-]+?)(?:\.sh)?(?P<args> .*)?$'
+    r"""^(?:MEM_HOST=codex\ )?(?:
+        "\$\{\w+\}"/hooks/(?P<script>[\w.-]+?)(?:\.sh)?
+      | cd\ "\$\{\w+\}/hooks";\ (?:MEM_HOST=codex\ )?\./run\ (?P<event>[\w.-]+)
+    )(?P<args>\ .*)?$""",
+    re.VERBOSE,
 )
 
 
@@ -99,6 +106,7 @@ class HookResult:
     exit_code: int
     env_lines: tuple[str, ...]
     started: tuple[Started, ...]
+    elapsed: float = 0.0  # seconds the hook took to return, detached commands not counted
 
 
 @dataclass(frozen=True)
@@ -112,6 +120,15 @@ class Scenario:
     stub: Mapping[str, object] = field(default_factory=dict)  # see `STUB_SOURCE`
     tools: tuple[str, ...] = ()  # extra PATH entries: `claude` (a no-op binary), `mem` (the stub)
     env_file: bool = True  # whether the host sets CLAUDE_ENV_FILE
+    stdin_open: bool = False  # the host leaves the hook's standard input open and silent
+
+
+def hook_key(command: str) -> str | None:
+    """The hook a registered command runs, as `<name>[ args]`; None when the command is in neither form."""
+    match = _COMMAND_RE.match(command)
+    if not match:
+        return None
+    return (match["script"] or match["event"]) + (match["args"] or "")
 
 
 def registered(host: str) -> Iterator[Registered]:
@@ -120,11 +137,10 @@ def registered(host: str) -> Iterator[Registered]:
     for event, groups in hooks.items():
         for group in groups:
             for item in group["hooks"]:
-                match = _COMMAND_RE.match(item["command"])
-                assert match, (
+                hook = hook_key(item["command"])
+                assert hook, (
                     f"unrecognized hook command in {REGISTRY[host].name}: {item['command']}"
                 )
-                hook = match["hook"] + (match["args"] or "")
                 yield Registered(
                     host, event, group.get("matcher"), hook, item["command"], item["timeout"]
                 )
@@ -170,8 +186,9 @@ class World:
 
 STUB_SOURCE = """#!{python} -IS
 # Records its call as one JSON line in <plugin>/calls.jsonl and answers from <plugin>/stub.json:
-# {{"replies": {{"<first argument>": {{"stdout": "...", "exit": 0}}}}, "init_creates_store": true}}
-import json, os, sys
+# {{"replies": {{"<first argument>": {{"stdout": "...", "exit": 0}}}}, "init_creates_store": true,
+#   "delay": {{"<first argument>": seconds}}}}  (a delay is bounded: a hook that does not cut it short fails on time)
+import json, os, sys, time
 
 root = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
 config = json.load(open(os.path.join(root, "stub.json")))
@@ -184,6 +201,7 @@ record = {{
 }}
 with open(os.path.join(root, "calls.jsonl"), "a") as log:
     log.write(json.dumps(record) + chr(10))
+time.sleep(config.get("delay", {{}}).get(argv[0] if argv else "", 0))
 if argv[:1] == ["init"] and config.get("init_creates_store"):
     store = os.path.join(os.environ["XDG_DATA_HOME"], "agent-memory", "store")
     os.makedirs(store, exist_ok=True)
@@ -258,35 +276,57 @@ def _await_started(world: World, expected: int) -> list[Started]:
     return _read_log(world)
 
 
-def _run_bash(
-    world: World, entry: Registered, stdin: str, env: dict[str, str], expect_started: int
+def _run_bash(  # ruff: ignore[too-many-arguments]  # the arguments are the runner's inputs
+    world: World,
+    entry: Registered,
+    stdin: str,
+    env: dict[str, str],
+    expect_started: int,
+    *,
+    stdin_open: bool = False,
 ) -> HookResult:
     """Today's hooks: the registered command string, run by bash with the plugin root variable of the host."""
-    done = subprocess.run(
-        [shutil.which("bash") or "bash", "-c", entry.command],
-        input=stdin,
-        env=env,
-        cwd=world.tmp,
-        capture_output=True,
-        text=True,
-        check=False,
-        timeout=entry.timeout + 5,
-    )
+    out_path, err_path = world.tmp / "hook.out", world.tmp / "hook.err"
+    with out_path.open("w") as out, err_path.open("w") as err:
+        began = time.monotonic()
+        proc = subprocess.Popen(
+            [shutil.which("bash") or "bash", "-c", entry.command],
+            stdin=subprocess.PIPE,
+            stdout=out,
+            stderr=err,
+            env=env,
+            cwd=world.tmp,
+            text=True,
+            start_new_session=True,
+        )
+        try:
+            assert proc.stdin
+            if not stdin_open:
+                proc.stdin.write(stdin)
+                proc.stdin.close()
+            code = proc.wait(timeout=entry.timeout + 5)
+            elapsed = time.monotonic() - began
+        finally:
+            if proc.poll() is None:
+                os.killpg(proc.pid, signal.SIGKILL)
+            if proc.stdin and not proc.stdin.closed:
+                proc.stdin.close()
     env_lines = (
         tuple(world.env_file.read_text(encoding="utf-8").splitlines())
         if world.env_file.exists()
         else ()
     )
     return HookResult(
-        world.normalize(done.stdout),
-        world.normalize(done.stderr),
-        done.returncode,
+        world.normalize(out_path.read_text(encoding="utf-8")),
+        world.normalize(err_path.read_text(encoding="utf-8")),
+        code,
         tuple(world.normalize(line) for line in env_lines),
         tuple(_await_started(world, expect_started)),
+        elapsed,
     )
 
 
-IMPLEMENTATIONS: dict[str, Callable[[World, Registered, str, dict[str, str], int], HookResult]] = {
+IMPLEMENTATIONS: dict[str, Callable[..., HookResult]] = {
     "bash": _run_bash,
 }
 
@@ -315,4 +355,12 @@ def run_hook(  # ruff: ignore[too-many-arguments]  # the keywords are the hook's
     if scenario.env_file:
         full["CLAUDE_ENV_FILE"] = str(world.env_file)
     full.update({k: world.expand(v) for k, v in (env or {}).items()})
-    return IMPLEMENTATIONS[IMPL](world, entry, world.expand(stdin), full, expect_started), world
+    result = IMPLEMENTATIONS[IMPL](
+        world,
+        entry,
+        world.expand(stdin),
+        full,
+        expect_started,
+        stdin_open=scenario.stdin_open,
+    )
+    return result, world

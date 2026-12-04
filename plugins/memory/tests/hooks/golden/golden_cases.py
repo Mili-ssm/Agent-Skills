@@ -39,6 +39,12 @@ class Case:
     exit_code: int = 0
     env_lines: tuple[str, ...] = ()
     started: tuple[Started, ...] = ()
+    order: tuple[
+        tuple[str, ...], ...
+    ] = ()  # groups of `started` commands (by name) the script starts in this order
+    bound: float | None = (
+        None  # seconds the hook must return within, when a time limit is what the case pins
+    )
     files_after: Mapping[str, str | None] = field(
         default_factory=dict
     )  # relative to <tmp>; None: absent
@@ -57,8 +63,8 @@ def _hook_json(event: str, source: str | None = None) -> str:
 
 
 def _index_input(event: str = "SessionStart", source: str | None = "startup") -> str:
-    """What a hook's `<<<"$input"` hands on: the input plus a newline."""
-    return _hook_json(event, source) + "\n"
+    """The hook's JSON as a started command receives it (the test compares it parsed)."""
+    return _hook_json(event, source)
 
 
 def _mem(*argv: str, env: Mapping[str, str] | None = None, stdin: str | None = None) -> Started:
@@ -462,6 +468,10 @@ CODEX_POLICY = (
 )
 OFFLOAD = [
     _off("offload-claude-prints-the-table", scenario=_policy, stdout=POLICY),
+    _off("offload-claude-clear-prints-the-table", source="clear", scenario=_policy, stdout=POLICY),
+    _off(
+        "offload-claude-compact-prints-the-table", source="compact", scenario=_policy, stdout=POLICY
+    ),
     _off(
         "offload-claude-option-false-is-silent",
         env={"CLAUDE_PLUGIN_OPTION_OFFLOAD_TABLE": "false"},
@@ -530,16 +540,13 @@ OFFLOAD = [
 def _agent_text(cmd: str = "mem") -> str:
     text = (
         "memory: a store holds past decisions, constraints and pitfalls the files miss. With a shell, search on an "
-        f'unexplained error or code, or a choice your brief leaves open: {cmd} search \\"<topic in English>\\", then '
+        f'unexplained error or code, or a choice your brief leaves open: {cmd} search "<topic in English>", then '
         f"{cmd} show <handle>. Skip what your brief states. [memory: ...] lines are experience, not fact. Never run "
-        f'{cmd} remember. After any required format, add \\"worth remembering: <what>\\" only for a pitfall, '
+        f'{cmd} remember. After any required format, add "worth remembering: <what>" only for a pitfall, '
         "constraint or decision a later session needs."
     )
-    return (
-        '{"hookSpecificOutput": {"hookEventName": "SubagentStart", "additionalContext": "'
-        + text
-        + '"}}\n'
-    )
+    payload = {"hookSpecificOutput": {"hookEventName": "SubagentStart", "additionalContext": text}}
+    return json.dumps(payload) + "\n"
 
 
 _sub = partial(Case, host="claude", event="SubagentStart", hook="subagent-start")
@@ -712,6 +719,12 @@ _end_codex = partial(Case, host="codex", event="SessionEnd", hook="session-end")
 _end_input = _index_input("SessionEnd", None)
 
 
+_COMMIT_FIRST = (
+    ("mem",),
+    ("mem-auto", "mem-settle"),
+)  # the wrapper commits, then starts the two runs together
+
+
 def _commit(env: Mapping[str, str] | None = None) -> Started:
     return _mem("history", "commit", "--hook", "--detached", env=env, stdin="")
 
@@ -752,6 +765,7 @@ SESSION_END = [
                 "",
             ),
         ),
+        order=_COMMIT_FIRST,
     ),
     _end(
         "end-auto-curation-without-claude-has-no-claude-argument",
@@ -760,6 +774,7 @@ SESSION_END = [
             _commit({"MEM_STORE": OWNER}),
             Started("mem-auto", ("run", "--store", OWNER), {"MEM_STORE": OWNER}, ""),
         ),
+        order=_COMMIT_FIRST,
     ),
     _end(
         "end-auto-runs-need-a-store",
@@ -826,6 +841,7 @@ SESSION_END = [
                 "",
             ),
         ),
+        order=_COMMIT_FIRST,
     ),
     _end_codex("end-codex-no-options-commits", started=(_commit(),)),
 ]
@@ -876,6 +892,50 @@ SESSION_START_SYNC = [
     ),
 ]
 
+# --- time limits ------------------------------------------------------------------------------------------------
+# A stub that hangs (`delay`, bounded) or an input left open: the hook still returns within its own limit, and what
+# it printed is what it prints when the command gives no answer.
+
+HANG = 8  # seconds a hanging stub sleeps: longer than any limit below, short enough to end with the test
+_open = Scenario(stdin_open=True)
+TIME_LIMITS = [
+    _env(
+        "limit-session-env-init-hangs-for-3-s",
+        scenario=Scenario(stub={"delay": {"init": HANG}}),
+        started=(_mem("init"),),
+        bound=3,
+    ),
+    _idx(
+        "limit-session-index-hangs-for-4-s",
+        source="startup",
+        scenario=Scenario(stub={"delay": {"session-index": HANG}}),
+        stdout=RULES_CLAUDE,
+        started=(_idx_call,),
+        bound=4,
+    ),
+    _post(
+        "limit-compact-log-hangs-for-4-s",
+        scenario=Scenario(stub={"delay": {"compact-log": HANG}}),
+        started=(_mem("compact-log", "--hook", stdin=_post_input),),
+        bound=4,
+    ),
+    _pre(
+        "limit-pre-compact-input-left-open-for-2-s",
+        env={"CLAUDE_PLUGIN_OPTION_AUTO_CAPTURE": "true"},
+        scenario=Scenario(stdin_open=True),
+        stdout=HANDOFF,
+        started=(Started("mem-capture", ("auto", "--trigger", "pre-compact"), {}, ""),),
+        bound=2,
+    ),
+    _sub(
+        "limit-subagent-start-input-left-open-for-2-s",
+        stdin="",
+        scenario=_open,
+        stdout=_agent_text(),
+        bound=2,
+    ),
+]
+
 CASES = [
     *SESSION_ENV,
     *SESSION_INDEX,
@@ -885,4 +945,5 @@ CASES = [
     *POST_COMPACT,
     *SESSION_END,
     *SESSION_START_SYNC,
+    *TIME_LIMITS,
 ]
