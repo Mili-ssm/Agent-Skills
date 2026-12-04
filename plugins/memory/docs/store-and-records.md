@@ -10,7 +10,7 @@ Where memories and notes live, how a folder is chosen, how to bring in an older 
 | Where | The store | The project's `.memory/` folder by default; a global folder with `--global` |
 | Written with | `mem new` (a paper or other source is a `literature` note with its `--url`; `mem fetch-sources` keeps a local copy outside git and `mem passages` reads it) | `mem remember`, `mem observe` (kinds: decision, constraint, pitfall, lesson, finding, document, state) |
 
-`mem search` prints matching memories first, labelled `[memory: …]`, then notes.
+`mem search` prints matching memories first, labelled `[memory: kind, observed N, created DATE, until DATE, …]` (`until` only when an end date is ahead), then notes; it shows 3 memories per scope and says how many more match, and hides notes scoring under half the top one (`--all-notes`). `mem memories` lists one line per memory, 50 by default unless `--kind` or `--names` is given (`--limit N`, `--limit 0` lists all, `--offset N`, `--full`). Commands that rewrite a memory take a store-wide lock and wait up to 2 s; a busy lock exits 6 with nothing written, and a retry is safe. Notes and memories with CRLF line endings or a BOM are read and edited like any other.
 
 ## Folders and how they are set
 
@@ -63,6 +63,7 @@ Besides the rules ([Loaded rules](loaded-rules.md)) and the curation lines ([Cur
 
 | Line | Means | Do |
 |---|---|---|
+| `History: the last automatic commit failed (<reason>): run mem history commit to see more.` | A hook's history commit failed; shown until a commit succeeds | Run `mem history commit`: it retries and prints the cause |
 | `History: N changed files held back from the last commit: run mem check.` | The last history commit left out files that fail `mem check` | Run `mem check` and fix what it reports; the next commit takes the file |
 | `History: this store and its remote changed the same file in ways mem cannot merge: merge by hand in the store folder (git merge), then run mem history commit.` | A listed store (below): the two histories changed the same memory in ways the field merge cannot join; nothing was applied and your commits stay | Merge by hand in the store folder (`git merge`), then run `mem history commit` |
 | `History: the store is not in step with its remote since the last attempt: run mem history commit, it prints the cause.` | A listed store: the last sync failed for another reason than a conflict (network, auth, a busy store) | Run `mem history commit`: it retries and prints the cause in one word |

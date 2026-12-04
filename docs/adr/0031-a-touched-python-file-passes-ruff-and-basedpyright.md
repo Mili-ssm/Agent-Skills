@@ -70,3 +70,9 @@ On the owner's proposal, `scripts/lint_touched.py` and its tests are removed: pr
 **Defect caught by review.** An "unused" variable in `unify_notes` was an implicit refusal of a note resolved outside the store; removing it as dead code changed behavior. Neither the tests nor the golden run covered it. Restored explicitly in `841f436`.
 
 **Lesson for the next large file** (`check.py`, `notes.py` and others are not clean yet): record a golden comparison on a copy of real data before the first edit, and decompose one pilot group before the parallel fan-out, so the recipe (helpers, `**options`, logging) is settled once. Treat every "unused" or "unreachable" finding as a possible implicit behavior and ask what it did before deleting it.
+
+## Review 2026-12-04: the complexity limit stays at 6
+
+The architect's measurement on the `memory-cli` engine found no pile-up at the limit: functions per complexity score 2: 517, 3: 458, 4: 343, 5: 216, 6: 108, and 10 suppressed. 71 single-use helpers of three lines or less (about 1% of the code). Limit 6 stays.
+
+Reopen if the `complex-structure` suppressions pass 15. Ruff with `preview = true` reports C901 as `complex-structure`, so count that name, not "C901".

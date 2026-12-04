@@ -4,6 +4,9 @@
 # With no `store` option it makes the default store on the first run and hands that one over.
 # A config file the hook did not write (no matching `<name>.hook` record) is never overwritten or removed.
 # Silent and always exit 0: a failing hook would disturb every session.
+# The hook's time-out in hooks.json is 5 s: the init (3 s at most) and the settle log (what is left of 4 s, 2 s at
+# most) are bounded together by it. SECONDS counts whole seconds from here.
+SECONDS=0
 cfg="${XDG_CONFIG_HOME:-$HOME/.config}/agent-memory"
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" 2>/dev/null && pwd)" || here=""
 . "$here/store-env.sh" 2>/dev/null
@@ -38,7 +41,7 @@ default_store() {
   # The marker, not the folder: an init cut short by the time limit is finished on the next start.
   if [ -z "$(default_store_dir)" ] && [ -n "$here" ]; then
     if command -v timeout >/dev/null 2>&1; then
-      timeout 4 "$here/../bin/mem" init >/dev/null 2>&1 || true   # bounded: a cold cache without network must not hold the session
+      timeout 3 "$here/../bin/mem" init >/dev/null 2>&1 || true   # bounded: a cold cache without network must not hold the session
     else
       "$here/../bin/mem" init >/dev/null 2>&1 || true
     fi
@@ -86,9 +89,10 @@ if [ "${CLAUDE_PLUGIN_OPTION_AUTO_SETTLE:-}" = "true" ]; then
   store="${CLAUDE_PLUGIN_OPTION_STORE:-}"
   [ -n "$store" ] || store="$(config_store)"
   [ -n "$store" ] || store="$(default_store_dir)"
-  if [ -n "$here" ] && [ -n "$store" ]; then
+  left=$((4 - SECONDS))   # the init above may have used most of the hook's time; with none left the settle log waits for the next start
+  if [ -n "$here" ] && [ -n "$store" ] && [ "$left" -ge 1 ]; then
     if command -v timeout >/dev/null 2>&1; then
-      MEM_STORE="$store" MEM_MEMORIES="${CLAUDE_PLUGIN_OPTION_MEMORIES:-}" timeout 3 "$here/../bin/mem" settle log </dev/null >/dev/null 2>&1
+      MEM_STORE="$store" MEM_MEMORIES="${CLAUDE_PLUGIN_OPTION_MEMORIES:-}" timeout "$((left > 2 ? 2 : left))" "$here/../bin/mem" settle log </dev/null >/dev/null 2>&1
     else
       MEM_STORE="$store" MEM_MEMORIES="${CLAUDE_PLUGIN_OPTION_MEMORIES:-}" "$here/../bin/mem" settle log </dev/null >/dev/null 2>&1
     fi

@@ -43,10 +43,9 @@ from typing import NamedTuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import trial_env
-from memory_cli.core import resources
+from memory_cli.core import mem_child, resources
 from memory_cli.memories import records
 from memory_cli.settle import state as settle_state
-from memory_cli.synthesize import pipeline as sp
 
 PLUGIN = trial_env.PLUGIN
 MEM_SETTLE = PLUGIN / "bin" / "mem-settle"
@@ -87,7 +86,7 @@ def load_derived(path: Path, base_handles: set[str]) -> list[dict]:
 def build_store(work: Path, env: dict, base: Path) -> tuple[Path, Path]:
     store = work / "store"
     done = subprocess.run(
-        [*sp.MEM, "init", str(store)],
+        [*mem_child.MEM, "init", str(store)],
         env=resources.child_env(env),
         capture_output=True,
         text=True,
@@ -101,7 +100,7 @@ def build_store(work: Path, env: dict, base: Path) -> tuple[Path, Path]:
     folder.mkdir(exist_ok=True)
     for source in sorted(base.glob("*.md")):
         shutil.copy2(source, folder / source.name)
-    judged = sp.mem(
+    judged = mem_child.mem(
         store, env, "settle", "log"
     )  # the first use records every memory that exists as judged
     assert judged.returncode == 0, judged.stderr
@@ -119,7 +118,7 @@ def write_derived(store: Path, env: dict, rows: list[dict]) -> dict[str, dict]:
     for row in rows:
         # a finding needs a source: without one `mem remember` refuses it and the row is never judged
         source = ("--source", "settle trial") if row["kind"] == "finding" else ()
-        done = sp.mem(
+        done = mem_child.mem(
             store,
             env,
             "remember",
@@ -146,7 +145,7 @@ def listing(store: Path, env: dict, folder: Path) -> list[dict]:
     path = folder / ".settle-state.json"
     saved = path.read_bytes()
     try:
-        found = sp.mem(store, env, "settle", "pending", "--json")
+        found = mem_child.mem(store, env, "settle", "pending", "--json")
     finally:
         path.write_bytes(saved)
     assert found.returncode == 0, found.stderr
@@ -157,7 +156,7 @@ def listing(store: Path, env: dict, folder: Path) -> list[dict]:
 
 
 def due(store: Path, env: dict) -> bool:
-    return sp.mem(store, env, "settle", "due", "--minutes", "0").returncode == 0
+    return mem_child.mem(store, env, "settle", "due", "--minutes", "0").returncode == 0
 
 
 def run_once(store: Path, env: dict, claude: str, budget: float, runner: str = "claude") -> dict:

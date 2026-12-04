@@ -1,6 +1,6 @@
 # 0028 The mem commands live in an engine/commands/ layer; mem.py keeps the parser
 
-Status: accepted · Date: 2026-11-26 · Amended by 0042
+Status: accepted · Date: 2026-11-26 · Amended by 0042 · Amended by 0055
 
 ## Context
 
