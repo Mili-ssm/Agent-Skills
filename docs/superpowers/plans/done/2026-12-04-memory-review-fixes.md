@@ -1,6 +1,6 @@
 # Memory review fixes: defects, presented information, memory-cli debt
 
-Status: waiting (2026-12-04: built on local branches; the owner releases) · Owner request and rulings of 2026-12-04 · Source: a four-part review of `memory` 0.29.0 and `memory-cli` 0.7.0 run on 2026-12-04 (hook text, command output, plugin–engine boundary defects, engine debt); its findings were verified against the code before this plan.
+Status: done (released 2026-12-04 in memory-cli 0.8.0 and memory 0.30.0) · Owner request and rulings of 2026-12-04 · Source: a four-part review of `memory` 0.29.0 and `memory-cli` 0.7.0 run on 2026-12-04 (hook text, command output, plugin–engine boundary defects, engine debt); its findings were verified against the code before this plan.
 
 **Goal:** every confirmed defect fixed, the text the hooks and commands show made denser and less noisy, and the engine's duplicated knowledge removed.
 
@@ -165,9 +165,9 @@ Done 2026-12-04: ADRs 0055 (amends 0028), 0056, 0057; ADR 0031 Review 2026-12-04
 
 ### Task 13: After the engine release (owner releases)
 
-Prepared 2026-12-04: skills, agents and docs follow the new output (67a20bc6, d8e27cc9; about 40 claims checked against the engine branch); the release-only changes are stashed (§ Release steps). Not done on purpose: the subagent start text stays as ADR 0054 fixed it. Left for the release: the two version pins and the plugin version.
+Prepared 2026-12-04: skills, agents and docs follow the new output (67a20bc6, d8e27cc9; about 40 claims checked against the engine branch); the release-only changes are stashed (§ Release steps). Not done on purpose: the subagent start text stays as ADR 0054 fixed it. Released 2026-12-04: memory-cli 0.8.0 (memory-cli PR #22, tag `v0.8.0`), memory 0.30.0; pins, `.pre-commit-config.yaml` and both plugin manifests set.
 
-- [ ] `hooks/cli-min-version` and `tests/cli-version` to the new engine; skills and agents updated for the new `search`, `memories` and bracket output; subagent start text tightened; plugin CHANGELOG.
+- [x] `hooks/cli-min-version` and `tests/cli-version` to the new engine; skills and agents updated for the new `search`, `memories` and bracket output; subagent start text tightened; plugin CHANGELOG.
 
 ## Deferred, with reasons
 

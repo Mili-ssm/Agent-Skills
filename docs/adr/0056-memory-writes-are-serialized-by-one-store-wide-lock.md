@@ -7,7 +7,7 @@ Status: accepted · Date: 2026-12-04
 - Measured 2026-12-04: 20 parallel `mem confirm --source sess-N --outcome worked` on one memory left `observed: 16`.
 - `add_sighting` and `observe` compute `observed + 1` from a record loaded before the write rereads the file, so a lock inside the write alone leaves the race.
 - The session-end hook starts two writers together, and the two-way sync (0050) rewrites memory files.
-- Source: [memory review fixes](../superpowers/plans/2026-12-04-memory-review-fixes.md) task 1 and amendment A1.
+- Source: [memory review fixes](../superpowers/plans/done/2026-12-04-memory-review-fixes.md) task 1 and amendment A1.
 
 ## Decision
 

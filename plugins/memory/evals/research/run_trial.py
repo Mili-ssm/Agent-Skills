@@ -53,9 +53,9 @@ from typing import TYPE_CHECKING, ClassVar, NamedTuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import trial_env
+from memory_cli.core import mem_child
 from memory_cli.memories.records import memories_root
 from memory_cli.notes.note import FrontmatterError, split_frontmatter
-from memory_cli.synthesize import pipeline as sp
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -438,7 +438,7 @@ def prepare(spec: TrialSpec, canary_token: str | None) -> Prepared:
     handles["altered"] = make_variants(store, plan["altered"])
     token = canary_token or "cnry" + secrets.token_hex(8)
     plant_canary(store, find_note(store, handles["confirm"][0]), token)
-    check = sp.mem(store, env, "check")
+    check = mem_child.mem(store, env, "check")
     return Prepared(Session(env, store, spec.claude), handles, token, check.returncode)
 
 

@@ -6,7 +6,7 @@ Status: accepted · Date: 2026-12-04 · Amends 0028
 
 - ADR 0028 put the `mem` handlers in one module per cluster and set its own triggers: a module over 2,600 lines. `commands/memory.py` reached 2,642 lines and 15 handlers.
 - It took 28 of the 98 commits since the engine's extraction into the `memory-cli` repository (git log, 2026-12-04), so most engine work edited one file.
-- Review plan: [memory review fixes](../superpowers/plans/2026-12-04-memory-review-fixes.md) task 10, after task 8 had given the visibility rule one home.
+- Review plan: [memory review fixes](../superpowers/plans/done/2026-12-04-memory-review-fixes.md) task 10, after task 8 had given the visibility rule one home.
 
 ## Decision
 

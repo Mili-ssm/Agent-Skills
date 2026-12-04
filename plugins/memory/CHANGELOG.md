@@ -4,7 +4,9 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 
 ## [Unreleased]
 
-- The skills, agents and docs follow the new `mem search`, `mem memories`, `mem curate` and session start output: hidden-notes and "more memories" lines, the `created`/`until` memory bracket, paged `mem memories`, grouped `mem curate` items, session start lesson marks, the `More lessons` line, the settled and failed-commit lines, and retry once on exit 6 (busy store). This version needs the next memory-cli release.
+## [0.30.0] - 2026-12-04
+
+- The skills, agents and docs follow the new `mem search`, `mem memories`, `mem curate` and session start output: hidden-notes and "more memories" lines, the `created`/`until` memory bracket, paged `mem memories`, grouped `mem curate` items, session start lesson marks, the `More lessons` line, the settled and failed-commit lines, and retry once on exit 6 (busy store). This version needs memory-cli 0.8.0: run `uv tool install --upgrade 'memory-cli>=0.8.0'`, then update the plugin.
 - Fixed launcher and hook defects: a crashed, empty or unreadable `mem protocol` answer no longer refuses a working CLI until it is reinstalled (the failure is remembered for the session and checked again at the next session start; a time-out is checked again on the next call); versions such as `0.8.0rc1` and `0.8.0.dev2` are accepted; subagent start skips the plugin's own subagents by their `agent_type`, not by any mention of their names; `session-env` fits its 5 s time-out; the no-CLI session text matches the engine's rules (it lacked the "Resuming" line); the old-CLI warning also reaches a resumed session (a new `resume` entry in `hooks/hooks.json`: Codex already runs its session hook on every source, and disables a plugin whose hooks changed until you re-trust it); `docs/codex.md` says which hooks Codex does not run.
 
 ## [0.29.0] - 2026-12-03

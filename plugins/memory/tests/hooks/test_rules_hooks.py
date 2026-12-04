@@ -131,7 +131,7 @@ def test_the_real_hook_script_with_only_mem_store(tmp_path):
     )
     out = _session_index(env, proj).stdout
     assert rules.HEADER in out
-    assert "- Global rule for the hook. (the user vouched for it)" in out
+    assert "- Global rule for the hook." in out
     assert "- Project rule for the hook. (held in 2 sessions)" in out
     assert (store / "memories" / f"{handle}.md").is_file()
 

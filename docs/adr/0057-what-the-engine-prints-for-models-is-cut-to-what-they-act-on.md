@@ -8,7 +8,7 @@ Shipped unmeasured: no paired trial was run (CLAUDE.md § Rules allows a prompt 
 
 - A review of `memory` 0.29.0 and `memory-cli` 0.7.0 found output that models read but could not act on: unrelated notes under relevant ones, a whole store from `mem memories` (about 50k tokens on 480 memories), repeated markers in the session text.
 - Owner rulings 2026-12-04: the counts in the session text stay (they invite the model to explore); better use of the same tokens beats fewer tokens.
-- Source: [memory review fixes](../superpowers/plans/2026-12-04-memory-review-fixes.md) tasks 3 to 5.
+- Source: [memory review fixes](../superpowers/plans/done/2026-12-04-memory-review-fixes.md) tasks 3 to 5.
 
 ## Decision
 

@@ -35,10 +35,9 @@ from typing import NamedTuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import trial_env
-from memory_cli.core import resources
+from memory_cli.core import mem_child, resources
 from memory_cli.notes.note import FrontmatterError, split_frontmatter
 from memory_cli.syntheses import document, units
-from memory_cli.synthesize import pipeline as sp
 
 MEM_INTEGRATE = trial_env.PLUGIN / "bin" / "mem-integrate"
 SEED = Path(__file__).resolve().parent / "seed.json"
@@ -543,7 +542,7 @@ def estimates(seed: dict, sessions: float) -> dict[str, float]:
 
 
 def _mem(store: Path, env: dict, *args: str) -> str:
-    found = sp.mem(store, env, *args)
+    found = mem_child.mem(store, env, *args)
     assert found.returncode == 0, (
         f"mem {' '.join(args[:3])}: {(found.stderr or found.stdout).strip()[:300]}"
     )
@@ -631,7 +630,7 @@ def build_store(work: Path, env: dict, seed: dict) -> Path:
     """The seeded store: the synthesis with its members first, then the loose notes, all in a git history."""
     store = work / "store"
     found = subprocess.run(
-        [*sp.MEM, "init", str(store)],
+        [*mem_child.MEM, "init", str(store)],
         env=resources.child_env(env),
         cwd=work,
         capture_output=True,
