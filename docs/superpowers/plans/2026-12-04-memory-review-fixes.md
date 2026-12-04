@@ -113,7 +113,9 @@ Done 2026-12-04, engine branch `feat/review-2026-12-04`: a2ea91a, 40f7dfb. Real 
 
 ### Task 7: Background-job plumbing lives in `core/`
 
-- [ ] What eight modules import from `synthesize` (`sp.mem`, `sp.parse`, `session_env`, `state_dir`, `history_commit`, `default_store`) moves to `core/`; the six copies of `session_cmd`/`run_session` become one; the frozen `corroborate→synthesize` and `research→synthesize` edges are deleted from the import-graph test. This is the first step of backlog A4.
+Done 2026-12-04: ce7e6d0 (7a). 7b ruled out: the six `session_cmd` copies differ in model, tools, time-out, environment and logging, and the shared subprocess step already has one home, `headless.run_raw`.
+
+- [x] What eight modules import from `synthesize` (`sp.mem`, `sp.parse`, `session_env`, `state_dir`, `history_commit`, `default_store`) moves to `core/`; the six copies of `session_cmd`/`run_session` become one; the frozen `corroborate→synthesize` and `research→synthesize` edges are deleted from the import-graph test. This is the first step of backlog A4.
 - Check: full suite; the import-graph test passes with the two edges removed.
 
 ### Task 8: One rule for which memories are visible
@@ -152,8 +154,10 @@ Done 2026-12-04: commits fcc3fd30 and f13ffc5d (review round 1 fixed: a failed c
 
 ### Task 12: Decision records and backlog
 
-- [ ] New ADR: a command module may become a folder of command families (amends 0028). ADR 0031 `## Review 2026-12-04`: limit 6 kept, with its trigger. ADR for the unmeasured session-text change with kill criteria (CLAUDE.md § Rules).
-- [ ] `docs/backlog.md`: A4 updated, this plan listed, dates moved.
+Done 2026-12-04: ADRs 0055 (amends 0028), 0056, 0057; ADR 0031 Review 2026-12-04; backlog updated.
+
+- [x] New ADR: a command module may become a folder of command families (amends 0028). ADR 0031 `## Review 2026-12-04`: limit 6 kept, with its trigger. ADR for the unmeasured session-text change with kill criteria (CLAUDE.md § Rules).
+- [x] `docs/backlog.md`: A4 updated, this plan listed, dates moved.
 
 ### Task 13: After the engine release (owner releases)
 
