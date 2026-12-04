@@ -36,6 +36,7 @@ run() {
     "$tool" "$@" || { echo "pre-push: FAILED $label"; status=1; }
 }
 
+run "pre-commit config" pre-commit validate-config .pre-commit-config.yaml
 run "validate.py" python3 scripts/validate.py
 run "test suite" uv run --with pytest pytest scripts/tests -q
 run "studies suite" uv run --with pytest pytest docs/studies/scripts/tests -q
