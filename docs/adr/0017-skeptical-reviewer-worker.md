@@ -143,11 +143,11 @@ B1b (backlog): the description and README row also name the process review ("or,
 
 ## Measurement 2026-12-04, B1b retry
 
-B1b again, as the 2026-12-01 measurement asked: both sides at 6 runs, twice, alternating `main` and branch. Branch `fix/b1b-reviewer-description` at cec6a282 (the 2026-12-01 wording, tightened by 26 characters so the Antigravity port stays within its 1024-character description limit); `main` = `origin/main` a3e893a6 in a worktree. Sonnet main, `--scaffold --allow-tools Bash Edit Write`; spend 6.93 USD.
+B1b again, as the 2026-12-01 measurement asked: both sides at 6 runs, twice, alternating `main` and branch. Branch `fix/b1b-reviewer-description` at cec6a282 (the 2026-12-01 wording, tightened by 26 characters so the Antigravity port stays within its 1024-character description limit; the closing case now reads "a plan or checklist", without "skill", and that is the text measured here); `main` = `origin/main` a3e893a6 in a worktree. Sonnet main, `--scaffold --allow-tools Bash Edit Write`; spend 6.93 USD.
 
 | Case | `main`, run 1 + run 2 | B1b, run 1 + run 2 | Last record |
 |---|---|---|---|
-| `offload-skeptical-reviewer-with-hook` | 6/6 + 5/6 = 11/12 | 5/6 + 5/6 = 10/12 | 5/6 both sides (2026-12-01) |
+| `offload-skeptical-reviewer-with-hook` | 6/6 + 5/6 = 11/12 | 5/6 + 5/6 = 10/12 | 5/6 `main`, 4/6 B1b (2026-12-01) |
 | `offload-skeptical-reviewer-with-policy` | 3/6 + 3/6 = 6/12 | 4/6 + 5/6 = 9/12 | 5/6 `main`, 3/6 B1b (2026-12-01) |
 | `offload-skeptical-reviewer-quality` | — | 2/2 | 2/2 |
 | `neg-*` (5 cases) | — | 10/10 silent | 10/10 |
