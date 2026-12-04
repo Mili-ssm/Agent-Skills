@@ -66,7 +66,7 @@ Compatibility: minor for `memory-cli` (additive) and for the plugin (raises `cli
 
 ### Task 0b: hooks.json shape that works on every host (spike)
 
-- [ ] Find one `hooks.json` entry form that runs a launcher on Linux, macOS, Windows with Git Bash and Windows without it, without errors on any of them. Candidates in order: (1) shell form `"${CLAUDE_PLUGIN_ROOT}/hooks/run" <event>` where `run` works under bash; check what PowerShell does with it when Git Bash is absent; (2) two entries, `shell: bash` and `shell: powershell`, each exiting 0 at once on the wrong OS: check the cost of a missing `pwsh` on Linux; (3) exec form with `uv` or `mem.exe`. Also check that a process the launcher detaches outlives the Claude Code exit (A1). Needs a real Claude Code on Windows (see open questions). Check: a table of form × host with observed result. Kill: no form works without Git Bash → ADR 0059 § Revisit if: Git for Windows becomes a stated requirement on Windows.
+- [x] (shell part done 2026-12-04 on `windows-latest`; Claude Code itself is checked in the real Windows session) Find one `hooks.json` entry form that runs a launcher on Linux, macOS, Windows with Git Bash and Windows without it, without errors on any of them. Candidates in order: (1) shell form `"${CLAUDE_PLUGIN_ROOT}/hooks/run" <event>` where `run` works under bash; check what PowerShell does with it when Git Bash is absent; (2) two entries, `shell: bash` and `shell: powershell`, each exiting 0 at once on the wrong OS: check the cost of a missing `pwsh` on Linux; (3) exec form with `uv` or `mem.exe`. Also check that a process the launcher detaches outlives the Claude Code exit (A1). Needs a real Claude Code on Windows (see open questions). Check: a table of form × host with observed result. Kill: no form works without Git Bash → ADR 0059 § Revisit if: Git for Windows becomes a stated requirement on Windows.
 
 ### Stage 0 results (2026-12-04, `windows-latest` = Windows Server 2025, image windows-2025-vs2026, Python 3.12.10; memory-cli#23)
 
@@ -78,6 +78,20 @@ Compatibility: minor for `memory-cli` (additive) and for the plugin (raises `cli
 | Detached grandchild after its job closes (job with KILL_ON_JOB_CLOSE) | dies without breakaway permission (cases a, c); survives with `CREATE_BREAKAWAY_FROM_JOB` and `BREAKAWAY_OK` (b) or `SILENT_BREAKAWAY_OK` (d). The probe itself already runs inside a job on the runner |
 
 Consequence: survival on Windows depends on how Claude Code and Codex configure their job, which only task 0b on a real machine shows. Stage 1 runs by subsystem, each with its POSIX and Windows implementation, locks first, because the lock import blocks every other Windows signal.
+
+### Task 0b result (2026-12-04, spike `scripts/spikes/windows_hook_shell.py` on branch `spike/windows-hook-shell`, run 47397561325)
+
+Each candidate command ran under Git Bash, PowerShell 7 and Windows PowerShell 5.1, with the plugin root substituted as Claude Code does (a folder name with a space; forward and backslash forms):
+
+| Candidate | Git Bash | pwsh 7 | PowerShell 5.1 |
+|---|---|---|---|
+| `"ROOT"/hooks/run session-start` (today's form) | runs | parse error | parse error |
+| `"ROOT/hooks/run.cmd" session-start` | runs the `.cmd` | parse error | parse error |
+| `& "ROOT/hooks/run.ps1" session-start` | syntax error | runs | runs |
+| `bash "ROOT/hooks/run" session-start` | runs | runs (needs `bash` on PATH; may be WSL's) | runs |
+| **`cd "ROOT/hooks"; ./run session-start`** with `run` (bash) and `run.ps1` side by side | **runs `run`** | **runs `run.ps1`** | **runs `run.ps1`** |
+
+Decision: hooks.json uses `cd "${CLAUDE_PLUGIN_ROOT}/hooks"; ./run <event>`; the bash launcher is the extensionless `run`, the PowerShell one `run.ps1` (PowerShell prefers `.ps1` to the extensionless file; with `run.sh` instead of `run`, Git Bash finds nothing). The command changes the working folder, so `mem hook` takes the project folder from the hook input's `cwd` field (both Claude Code and Codex send it) and `run` returns to `$OLDPWD` first. Still to confirm in the real Windows session: Claude Code runs the hook through these shells as documented.
 
 ## Stage 1: engine (repository `memory-cli`)
 
