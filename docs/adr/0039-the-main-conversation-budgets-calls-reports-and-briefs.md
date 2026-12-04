@@ -1,6 +1,6 @@
 # 0039 The main conversation budgets calls, reports and briefs
 
-Status: accepted · Date: 2026-11-27 · Amends 0013, 0017
+Status: accepted · Date: 2026-11-27 · Amends 0013, 0017 · Amended by 0058
 
 ## Context
 
@@ -67,7 +67,7 @@ D1 assigns the first code check in a plan-loop fix round to the fix worker. The 
 
 ## Measurement 2026-12-04
 
-After-read (plan stage 7). Result: no row meets its "Keep when" target and none hits its "Revert or escalate when" trigger. The plan does not define that middle case; the ruling applied here: the text stays (nothing to revert) and the row counts as not effective. Moves were mixed: reviewer reports with a high finding rose from 15% to 27% and calls with two or more tools from 11.3% to 16.0%, while the report budget did not hold (`pre-mortem` and `Explore` unchanged, `implementer` 10% larger). For that row the stage 7 escalation "Report cap not held" (a `SubagentStop` hook) applies; it is proposed to the owner, not built.
+After-read (plan stage 7). Result: no row meets its "Keep when" target and none hits its "Revert or escalate when" trigger. The plan does not define that middle case; the ruling applied here: the text stays (nothing to revert) and the row counts as not effective. Moves were mixed: reviewer reports with a high finding rose from 15% to 27% and calls with two or more tools from 11.3% to 16.0%, while the report budget did not hold (`pre-mortem` and `Explore` unchanged, `implementer` 10% larger). For that row the stage 7 escalation "Report cap not held" applies; the owner approved it the same day (ADR 0058).
 
 Scripts `docs/studies/scripts/usage_{main_calls,dispatch_value,reviewer,main_context}.py`, default 7-day window from 2026-11-27 10:39Z: 64 main sessions and 6,696 main calls (`usage_main_calls.py`; `usage_dispatch_value.py` counts 67 sessions), 1,026 dispatches. Baselines from the plan's stage 7 table (7 days to 2026-11-27: 6,824 main calls).
 

@@ -1,6 +1,6 @@
 # Report cap hook: return an over-long worker report once
 
-Status: in progress · Date: 2026-12-04 · Branch `feat/report-cap-hook` from `dev` · Source: ADR 0039 Measurement 2026-12-04 (report budget not held) and the stage 7 escalation "Report cap not held" of [the token-reduction plan](2026-11-27-main-context-token-reduction.md); owner approved building and measuring it on 2026-12-04. Amended 2026-12-04 after a pre-mortem (Opus) and a spike.
+Status: in progress (tasks 0–4 done 2026-12-04; task 5 waits for the owner's push) · Date: 2026-12-04 · Branch `feat/report-cap-hook` from `dev` · Source: ADR 0039 Measurement 2026-12-04 (report budget not held) and the stage 7 escalation "Report cap not held" of [the token-reduction plan](2026-11-27-main-context-token-reduction.md); owner approved building and measuring it on 2026-12-04. Amended 2026-12-04 after a pre-mortem (Opus) and a spike.
 
 ## Goal
 
@@ -42,24 +42,24 @@ Docs (code.claude.com `hooks.md`, `sub-agents.md`, `tools-reference.md`, read 20
 
 ### Task 1: hook script and tests
 
-- [ ] `plugins/agent-skills/hooks/report-cap.py` per the decisions: handles `PreToolUse` with `tool_name == "SubagentHandback"` (text `tool_input.message`) and `SubagentStop` (text `last_assistant_message`, silent when `stop_hook_active` is true); other events or tools → silent. Output for path A: `{"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny", "permissionDecisionReason": <text>}}`; path B: `{"decision": "block", "reason": <text>}`. Always exit 0.
-- [ ] `scripts/tests/test_report_cap_hook.py`, following `test_offload_hook.py`: under cap → silent; over 1.3 × cap → returns once, a second call with the same `agent_id` → silent; a table-heavy report near its cap → silent; `stop_hook_active` → silent; `summarizer`, a non-`agent-skills` agent, an agent with no cap, malformed JSON, missing `agent_id` → silent; turn guard (transcript at `maxTurns − 2`, transcript missing) → silent; option `false` → silent; eval confinement → silent unless `EVAL_REPORT_CAP_HOOK=on`; both output shapes; one log line per call.
+- [x] `plugins/agent-skills/hooks/report-cap.py` per the decisions: handles `PreToolUse` with `tool_name == "SubagentHandback"` (text `tool_input.message`) and `SubagentStop` (text `last_assistant_message`, silent when `stop_hook_active` is true); other events or tools → silent. Output for path A: `{"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny", "permissionDecisionReason": <text>}}`; path B: `{"decision": "block", "reason": <text>}`. Always exit 0.
+- [x] `scripts/tests/test_report_cap_hook.py`, following `test_offload_hook.py`: under cap → silent; over 1.3 × cap → returns once, a second call with the same `agent_id` → silent; a table-heavy report near its cap → silent; `stop_hook_active` → silent; `summarizer`, a non-`agent-skills` agent, an agent with no cap, malformed JSON, missing `agent_id` → silent; turn guard (transcript at `maxTurns − 2`, transcript missing) → silent; option `false` → silent; eval confinement → silent unless `EVAL_REPORT_CAP_HOOK=on`; both output shapes; one log line per call.
 - Check: `uv run --with pytest pytest scripts/tests/test_report_cap_hook.py -q`; `uvx ruff@0.17.6 check` and `format --check`, `uvx basedpyright@1.40.2 --warnings` on both files print no finding.
 
 ### Task 2: wiring, option and docs
 
-- [ ] `hooks/hooks.json`: a `PreToolUse` entry with matcher `SubagentHandback` and a `SubagentStop` entry, both `timeout` 5, keeping the `SessionStart` entry; update its `description`.
-- [ ] `plugin.json` `userConfig.report_cap` (boolean, default true; its description says what it does, that the worker writes its report twice when it overruns, and where the log is).
-- [ ] `CHANGELOG.md` of `agent-skills` under `## [Unreleased]`, for users; README: the options section names the new option.
+- [x] `hooks/hooks.json`: a `PreToolUse` entry with matcher `SubagentHandback` and a `SubagentStop` entry, both `timeout` 5, keeping the `SessionStart` entry; update its `description`.
+- [x] `plugin.json` `userConfig.report_cap` (boolean, default true; its description says what it does, that the worker writes its report twice when it overruns, and where the log is).
+- [x] `CHANGELOG.md` of `agent-skills` under `## [Unreleased]`, for users; README: the options section names the new option.
 - Check: `python3 scripts/validate.py`, `claude plugin validate .`, `python3 scripts/port.py --check`.
 
 ### Task 3: live smoke (main conversation, not a worker)
 
-- [ ] With `claude -p --plugin-dir <worktree>/plugins/agent-skills`, dispatch `agent-skills:researcher` or `agent-skills:skeptical-reviewer` with a brief that invites a long report: once in auto mode (path A), once in `acceptEdits` (path B), one in the background, plus one parallel pair. Check: the log shows `returned` then a second delivery under 1.3 × cap for the same `agent_id` hash; the second report keeps the first one's paths and numbers; the main receives it with no "not delivered" notice.
+- [x] With `claude -p --plugin-dir <worktree>/plugins/agent-skills`, dispatch `agent-skills:researcher` or `agent-skills:skeptical-reviewer` with a brief that invites a long report: once in auto mode (path A), once in `acceptEdits` (path B), one in the background, plus one parallel pair. Check: the log shows `returned` then a second delivery under 1.3 × cap for the same `agent_id` hash; the second report keeps the first one's paths and numbers; the main receives it with no "not delivered" notice.
 
 ### Task 4: ADR
 
-- [ ] New ADR `docs/adr/0058-worker-reports-over-cap-are-returned-once-by-a-hook.md`, `Amends 0039`; add `Amended by 0058` to 0039's Status line; it records the spike and the Task 3 smoke. Revisit if (kill criteria, all on the covered agents and counted in the hook's words): a log line `returned` with no later landed report for that `agent_id` → set `report_cap` default false and investigate; more than 30% of one agent's reports returned in week 1 → exempt that agent; one truncated deliverable or missing mandatory section reported → exempt that agent or mode; at the after-read, second deliveries average more than 1.0 × cap → revert; follow-ups above 15% of dispatches; worker USD per run up more than 25% for a covered agent.
+- [x] New ADR `docs/adr/0058-worker-reports-over-cap-are-returned-once-by-a-hook.md`, `Amends 0039`; add `Amended by 0058` to 0039's Status line; it records the spike and the Task 3 smoke. Revisit if (kill criteria, all on the covered agents and counted in the hook's words): a log line `returned` with no later landed report for that `agent_id` → set `report_cap` default false and investigate; more than 30% of one agent's reports returned in week 1 → exempt that agent; one truncated deliverable or missing mandatory section reported → exempt that agent or mode; at the after-read, second deliveries average more than 1.0 × cap → revert; follow-ups above 15% of dispatches; worker USD per run up more than 25% for a covered agent.
 - Check: `validate.py`.
 
 ### Task 5: release follow-up
