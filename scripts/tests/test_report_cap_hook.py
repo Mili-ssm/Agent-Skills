@@ -7,6 +7,7 @@ import json
 import os
 import subprocess
 import sys
+import time
 from pathlib import Path
 from typing import Any
 
@@ -251,3 +252,16 @@ def test_empty_report_is_silent_and_unlogged(tmp_path: Path, plugin: Path) -> No
     # in auto mode SubagentStop carries no report text: the report went through SubagentHandback
     assert not run(tmp_path, plugin, event_b("  ", tmp_path))
     assert not log_lines(tmp_path)
+
+
+def test_a_return_deletes_markers_older_than_a_day(tmp_path: Path, plugin: Path) -> None:
+    folder = tmp_path / "data" / "report-cap" / "once"
+    folder.mkdir(parents=True)
+    old, fresh = folder / "old", folder / "fresh"
+    old.touch()
+    fresh.touch()
+    stale = time.time() - 2 * 86400
+    os.utime(old, (stale, stale))
+    assert run(tmp_path, plugin, event_a(words(150), tmp_path))
+    assert not old.exists()
+    assert fresh.exists()

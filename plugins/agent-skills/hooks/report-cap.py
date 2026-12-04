@@ -70,6 +70,17 @@ class Report:
             pass
 
 
+MARKER_DAYS = 1  # older markers are deleted, so the folder stays small
+
+
+def prune(folder: Path) -> None:
+    cutoff = time.time() - MARKER_DAYS * 86400
+    for marker in folder.iterdir():
+        with contextlib.suppress(OSError):
+            if marker.stat().st_mtime < cutoff:
+                marker.unlink()
+
+
 def claim(agent_id: str) -> bool:
     """True only for the call that creates the marker of this agent_id."""
     folder = data_dir() / "once"
@@ -79,6 +90,7 @@ def claim(agent_id: str) -> bool:
         os.close(os.open(marker, os.O_CREAT | os.O_EXCL | os.O_WRONLY))
     except FileExistsError:
         return False
+    prune(folder)
     return True
 
 
