@@ -109,7 +109,7 @@ Plugin options take effect in the next session: a `SessionStart` hook exports th
 | `mem init` | Create the default store |
 | `mem search "<q>"` | Matching memories (`[memory: …]`, 3 per scope, a line says how many more match) first, then notes (those under half the top score are hidden; `--all-notes`), then synthesis parts; `--project <name>` or `--all-projects` include other projects |
 | `mem remember` / `mem new` | Write a memory / a note |
-| `mem memories` | One line per memory, 50 by default unless `--kind`; `--limit N`, `--offset N`, `--full` |
+| `mem memories` | One line per memory, 50 by default unless `--kind` or `--names`; `--limit N` (`0` lists all), `--offset N`, `--full` |
 | `mem rules` | The lessons that load at session start |
 | `mem curate` | What needs a decision; `mem restore` undoes the last decision on a record |
 | `mem move m:<h> --to parent\|<child path>` | Move a project memory to the parent or a child; `mem restore` undoes it |
