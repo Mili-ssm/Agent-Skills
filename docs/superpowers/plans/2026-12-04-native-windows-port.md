@@ -120,6 +120,8 @@ Task 5a done (2026-12-04, memory-cli#27, commits bb6fe45, 1752b0c, e7aba18): sea
 
 - [ ] `#!/bin/sh` fakes become Python fakes; POSIX-only tests carry a `posix` marker with a reason; the Windows leg becomes required on one Python, with the others nightly, and its `timeout-minutes` set from measured times (A10); `release.yml` rehearsal gains Windows; classifier `Operating System :: Microsoft :: Windows`. Check: CI green on three systems; the count of `posix`-marked tests recorded here.
 
+Task 6a done (2026-12-04, memory-cli#28): test fakes are Python behind `tests/support/executables.py` (POSIX: `/bin/sh` launcher that execs `sys.executable` on `<name>.py`; Windows: a real `.exe` built by `distlib.scripts.ScriptMaker`, a dev dependency for Windows only, because a `.cmd` launcher cuts arguments at newlines). Windows probe: 4376 passed, 212 failed, 26 errors. Remaining: sync `'diverged'` about 25, CRLF refusals, `'charmap'` decode 6, cross-drive `relpath` 1 → task 5b; POSIX-style paths in tests (`/h/x`, `/p`), `.exe` lookups, the `.cmd` prompt risk → task 5c; engine-written `sh` stubs (synthesize, integrate self-check, research pipeline) → task 6b; `time.tzset` 22, `fork` 4, `os.mkfifo` 3, `tests/packaging/test_wheel.py` 16 → task 6c; then the required Windows leg → task 6d.
+
 ## Stage 2: hooks (task 7 in `memory-cli`, tasks 8–10 in Agent-Skills `plugins/memory/`)
 
 ### Task 7: `mem hook <event>` in the engine
