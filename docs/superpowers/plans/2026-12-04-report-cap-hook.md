@@ -1,6 +1,6 @@
 # Report cap hook: return an over-long worker report once
 
-Status: in progress (tasks 0–4 done 2026-12-04; task 5 waits for the owner's push) · Date: 2026-12-04 · Branch `feat/report-cap-hook` from `dev` · Source: ADR 0039 Measurement 2026-12-04 (report budget not held) and the stage 7 escalation "Report cap not held" of [the token-reduction plan](2026-11-27-main-context-token-reduction.md); owner approved building and measuring it on 2026-12-04. Amended 2026-12-04 after a pre-mortem (Opus) and a spike.
+Status: in progress (tasks 0–4 done; released 2026-12-04 in agent-skills 1.9.0; task 5's after-read due on or after 2026-12-11) · Date: 2026-12-04 · Branch `feat/report-cap-hook` from `dev` · Source: ADR 0039 Measurement 2026-12-04 (report budget not held) and the stage 7 escalation "Report cap not held" of [the token-reduction plan](2026-11-27-main-context-token-reduction.md); owner approved building and measuring it on 2026-12-04. Amended 2026-12-04 after a pre-mortem (Opus) and a spike.
 
 ## Goal
 
@@ -67,4 +67,4 @@ Evidence 2026-12-04 (ADR 0058 Measurement): the hook fired with correct `agent_t
 
 ### Task 5: release follow-up
 
-- [ ] Backlog item: after-read seven days after the release (the hook log, landed report sizes per covered agent, follow-ups, worker USD per run). Push and pull request only after the owner's yes.
+- [x] Released 2026-12-04 (agent-skills 1.9.0, #318). Backlog item: after-read seven days after the release (the hook log, landed report sizes per covered agent, follow-ups, worker USD per run). Push and pull request only after the owner's yes.
