@@ -4,6 +4,10 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 
 ## [Unreleased]
 
+### Fixed
+
+- The agent band drops a finished subagent's background waits as soon as Claude Code no longer lists the agent, instead of keeping them, and re-estimating them, for half an hour or more.
+
 ## [0.4.0] - 2026-12-02
 
 ### Changed

@@ -334,7 +334,8 @@ export const isStale = (task: Pick<WaitTask, 'startedAt' | 'etaMs'>, now: number
 }
 
 /**
- * Each clock tick (never from render): drops an ended agent's owned wait that outlived its estimate (safety net b),
+ * Each clock tick (never from render): drops an ended agent's owned wait once the engine no longer lists the agent as
+ * working (its commands died with it), or, when the list fails, once the wait outlived its estimate (safety net b);
  * and asks Haiku again for a wait that ran past its estimate, at most once per 30 s.
  */
 async function sweep($: EngineInterface): Promise<void> {
@@ -346,8 +347,16 @@ async function sweep($: EngineInterface): Promise<void> {
     await retitleDock($).catch(() => undefined)
   }
   const stale: string[] = []
+  const idle: WaitTask[] = []
   for (const task of all) {
-    if (task.owner !== undefined && isStale(task, now) && !(await isAgentRunning($, task.owner))) {
+    if (task.owner !== undefined && !(await isAgentRunning($, task.owner))) {
+      idle.push(task)
+    }
+  }
+  // An owned wait whose owner ended and is no longer listed by the engine is dead: the owner's notifications never reach the main loop.
+  const alive = idle.length === 0 ? undefined : await listedWorking($)
+  for (const task of idle) {
+    if (isStale(task, now) || (alive !== undefined && !alive.has(task.owner as string))) {
       stale.push(task.id)
     }
   }
@@ -494,6 +503,15 @@ export async function hasOwnedWaits($: EngineInterface, agentId: string): Promis
 }
 
 const LISTED_WORKING: ReadonlySet<string> = new Set(['pending', 'running', 'waiting'])
+
+/** Ids the engine lists as working; undefined when the lookup fails, so nothing is dropped on it. */
+async function listedWorking($: EngineInterface): Promise<Set<string> | undefined> {
+  try {
+    return new Set((await $.agent.list()).filter(info => LISTED_WORKING.has(info.status)).map(info => info.id))
+  } catch {
+    return undefined
+  }
+}
 
 /**
  * Background work the engine lists for the main loop that this mod lost track of (a reload dropped its wait) becomes
