@@ -284,7 +284,7 @@ Escalations, each a separate measured item and Claude Code only:
 
 - [ ] Report cap not held: after confirming the mechanism in the hooks docs (a `SubagentStop` hook can return `decision: "block"` with a reason; agent definitions take a `hooks` field), a hook that counts the words of the final message and, once per run, returns it with "shorten to N words, keep paths, numbers and quotes" when it is over 1.3 times the cap. The worker's model pays for the shortening, not the main.
 - [ ] Shell runs not shortened: a `PostToolUse` hook that, after three consecutive single-shell calls of the main, adds one line asking to join the next commands or delegate the episode.
-- [ ] After-read recorded and each row ruled keep, revert or escalate.
+- [ ] After-read recorded and each row ruled keep, revert or escalate. Recorded 2026-12-04 (ADR 0039 Measurement 2026-12-04): six rows ruled not effective with the text kept, the report-cap escalation proposed to the owner; open: the Codex row, which needs a Codex rollout.
 
 ## Stage 8: workflow pilot for one plan task (needs D2)
 
