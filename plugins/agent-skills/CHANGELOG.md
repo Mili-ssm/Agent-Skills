@@ -4,6 +4,16 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 
 ## [Unreleased]
 
+## [1.9.0] - 2026-12-04
+
+### Added
+
+- Report cap hook (Claude Code only): when a worker's report runs past 1.3 times the word cap in its agent file, the plugin sends it back once and the worker delivers a shorter one, so the main conversation re-reads less. `summarizer` is exempt (its extracts are verbatim), and a worker near its turn limit is never sent back. It logs one line per report, with no report text, to `report-cap/log.jsonl` in the plugin's data folder. Turn it off with `/plugin configure agent-skills@mili-ssm` (`report_cap`). Decision: ADR 0058.
+
+### Changed
+
+- `skeptical-reviewer`'s description and README row now also name the process review (the steps a task took, with their evidence) and closing a task run against a plan or checklist, as its body already accepted; delegation of change reviews held against the previous wording (ADR 0017 Measurement 2026-12-04), and no eval case covers process reviews.
+
 ## [1.8.1] - 2026-12-02
 
 ### Added
