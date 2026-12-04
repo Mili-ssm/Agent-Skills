@@ -56,7 +56,9 @@ Every engine task adds its line under `## [Unreleased]` in `packages/memory-cli/
 
 ### Task 1: Memory writes are serialized
 
-- [ ] `memories/write.py` `update` (read-modify-write) and `_write_new` run under a lock, so parallel writers lose nothing. Evidence: 20 parallel `mem confirm --source sess-N --outcome worked` on one memory left `observed: 16`.
+Done 2026-12-04, engine branch `feat/review-2026-12-04`: afb1456, e64fb58, 242b3b7. One store-wide lock in the state folder (`core/write_lock.py`), exit 6 when busy, child calls retry; two review rounds. Ruling: local `git` plumbing of milliseconds and the detached settle start may run inside the lock (docstring).
+
+- [x] `memories/write.py` `update` (read-modify-write) and `_write_new` run under a lock, so parallel writers lose nothing. Evidence: 20 parallel `mem confirm --source sess-N --outcome worked` on one memory left `observed: 16`.
 - Check: a test that runs N parallel confirms on one memory in a temp store and reads `observed == N` with N sources; it fails before the fix.
 
 ### Task 2: Hook-mode failures leave a signal
@@ -71,28 +73,34 @@ Done 2026-12-04: engine commits aa397b4 and 7588cf1 (review round 1 fixed: per-k
 
 ### Task 3: Search shows what matches and says what it hides
 
-- [ ] Notes: a relative cut-off (about half the top score), the stop-word list the memories already use, a line naming query terms no note holds, and a flag that turns the cut-off off (`notes/search.py` `rank`; memories already demand half the terms in `memories/matching.py`).
-- [ ] Memories: when more than the 3 shown match, a line says how many and how to see them; `--limit` applies to them; help text states the cap (`commands/read.py`, `limit=3`).
-- [ ] `--detail paths` no longer prints `no matches` when memories match.
-- [ ] The paging footer appears only when notes above the cut-off remain; `--detail snippet` skips a body line equal to the title.
-- [ ] A missing record prints one line with the next command; a unique `m:` prefix resolves as note handles do; `related` says it is for notes.
+Done 2026-12-04, engine branch `feat/review-2026-12-04`: 2c7a1a8, 71d3bec, 1b7c427 (3a); a21b7e5, d5379d2, 3762d66 (3b, 3c). Cut-off 0.5 × top in the printer, `--all-notes`; `search-eval` unchanged (recall@10 0.74); 12-query table in the session report. Ruling: `m:` prefixes count forgotten memories, as `show` reads them by exact handle.
+
+- [x] Notes: a relative cut-off (about half the top score), the stop-word list the memories already use, a line naming query terms no note holds, and a flag that turns the cut-off off (`notes/search.py` `rank`; memories already demand half the terms in `memories/matching.py`).
+- [x] Memories: when more than the 3 shown match, a line says how many and how to see them; `--limit` applies to them; help text states the cap (`commands/read.py`, `limit=3`).
+- [x] `--detail paths` no longer prints `no matches` when memories match.
+- [x] The paging footer appears only when notes above the cut-off remain; `--detail snippet` skips a body line equal to the title.
+- [x] A missing record prints one line with the next command; a unique `m:` prefix resolves as note handles do; `related` says it is for notes.
 - Check: tests per bullet; on the real store `mem search "memory plugin hooks review technical debt"` lists no medicine or economics note.
 
 ### Task 4: Listing commands are compact
 
-- [ ] `mem memories` lists one line per memory by default, with `--limit`/`--offset` and `--full` for bodies; `topic: none` is not printed. Before changing the default, list every caller in `plugins/memory` (agents, skills, hooks, evals) that reads bodies and report them: they are updated in task 13.
-- [ ] `mem curate` prints a repeated reason once with its handles under it, cuts long claims, and drops numbers and common words from `differ in`.
-- [ ] The memory line labels its date (`created`) and shows the end date only when one is set (`commands/read.py`; `skills/memory/SKILL.md` describes the bracket: list what task 13 must update).
-- [ ] `session-index` and `stats` count the same thing under the same word; `1 files` plural; `BrokenPipeError` caught in the shared print path; `diagnostics` gives a hint for unknown fields.
+Done 2026-12-04, engine branch `feat/review-2026-12-04`: bde5074, fd121a2, 0b91b47, bb68d58, 7d2d105, 30530df. Finding: a memory has no body apart from its claim, so one line per memory saved 4%; the size comes from a default page of 50 (not applied with `--kind`; `--limit 0` prints all): 189.6 KB to 19.6 KB. `curate` 18.7 KB to 10.1 KB.
+
+- [x] `mem memories` lists one line per memory by default, with `--limit`/`--offset` and `--full` for bodies; `topic: none` is not printed. Before changing the default, list every caller in `plugins/memory` (agents, skills, hooks, evals) that reads bodies and report them: they are updated in task 13.
+- [x] `mem curate` prints a repeated reason once with its handles under it, cuts long claims, and drops numbers and common words from `differ in`.
+- [x] The memory line labels its date (`created`) and shows the end date only when one is set (`commands/read.py`; `skills/memory/SKILL.md` describes the bracket: list what task 13 must update).
+- [x] `session-index` and `stats` count the same thing under the same word; `1 files` plural; `BrokenPipeError` caught in the shared print path; `diagnostics` gives a hint for unknown fields.
 - Check: tests per bullet; `mem memories | wc -c` on the real store under 60 KB.
 
 ### Task 5: Session text spends its tokens on content
 
-- [ ] A lesson vouched for by the user carries no marker (one preamble sentence says so); only the exceptions are marked, with their last-seen date, and no line contradicts its own marker ("seen once" beside "held in 2 projects").
-- [ ] "More lessons" is one line of `topic N` pairs; topics already shown print no heading again.
-- [ ] The settle notice appears only for settlings that changed something and are recent; "kept distinct" needs no notice.
-- [ ] The `Curation due` line states its count once.
-- [ ] The counts stay (owner ruling). Space freed goes to more lessons when the renderer works under a budget; say in the report what the budget is and what changed.
+Done 2026-12-04, engine branch `feat/review-2026-12-04`: a2ea91a, 40f7dfb. Real store: 5,502 to 4,984 characters, 23 to 25 lessons under the unchanged `RULES_LIMIT` of 3,200. Ruling after review: unacked merges and supersedes stay announced until `mem settle ack` (no time window).
+
+- [x] A lesson vouched for by the user carries no marker (one preamble sentence says so); only the exceptions are marked, with their last-seen date, and no line contradicts its own marker ("seen once" beside "held in 2 projects").
+- [x] "More lessons" is one line of `topic N` pairs; topics already shown print no heading again.
+- [x] The settle notice appears only for settlings that changed something and are recent; "kept distinct" needs no notice.
+- [x] The `Curation due` line states its count once.
+- [x] The counts stay (owner ruling). Space freed goes to more lessons when the renderer works under a budget; say in the report what the budget is and what changed.
 - Check: tests; the real-store output is not longer than before and shows at least as many lessons.
 
 ### Task 6: One home for small shared knowledge
@@ -110,12 +118,16 @@ Done 2026-12-04: engine commits aa397b4 and 7588cf1 (review round 1 fixed: per-k
 
 ### Task 8: One rule for which memories are visible
 
-- [ ] `memories/visible.py` holds the ordered view (project, parents nearest first, global, children) that `commands/common.py` and `commands/memory.py` code twice; handlers keep messages and refusals. Behavior unchanged: `tests/golden/mem_cli.json` passes untouched.
+Done 2026-12-04, engine branch `feat/review-2026-12-04`: 6ec4539, cf8db3a, d3079cc. Finding: the read and write paths differ on purpose (the write path reads parents whole so a refusal can name the holder), so the gain is one home, not fewer lines.
+
+- [x] `memories/visible.py` holds the ordered view (project, parents nearest first, global, children) that `commands/common.py` and `commands/memory.py` code twice; handlers keep messages and refusals. Behavior unchanged: `tests/golden/mem_cli.json` passes untouched.
 - Check: full suite, golden file unchanged.
 
 ### Task 10: `commands/memory/` is a folder of command families
 
-- [ ] After task 8: one module per family (remember; confirm and observe; triage, supersede, merge, distinct; edit; restore, move, promote; listing and rules; settle), shared helpers in one module. A move only. The ADR of task 12 records it.
+Done 2026-12-04, engine branch `feat/review-2026-12-04`: 683ac67. Nine modules, the largest 525 lines; 155 top-level definitions AST-identical to the old file (checked by script).
+
+- [x] After task 8: one module per family (remember; confirm and observe; triage, supersede, merge, distinct; edit; restore, move, promote; listing and rules; settle), shared helpers in one module. A move only. The ADR of task 12 records it.
 - Check: full suite; no module of the folder over 1,500 lines.
 
 ### Task 11: Capture and web text have one home each
