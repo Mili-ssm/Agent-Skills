@@ -4,6 +4,8 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 
 ## [Unreleased]
 
+## [1.9.0] - 2026-12-04
+
 ### Added
 
 - Report cap hook (Claude Code only): when a worker's report runs past 1.3 times the word cap in its agent file, the plugin sends it back once and the worker delivers a shorter one, so the main conversation re-reads less. `summarizer` is exempt (its extracts are verbatim), and a worker near its turn limit is never sent back. It logs one line per report, with no report text, to `report-cap/log.jsonl` in the plugin's data folder. Turn it off with `/plugin configure agent-skills@mili-ssm` (`report_cap`). Decision: ADR 0058.
