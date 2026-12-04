@@ -78,6 +78,7 @@ Owner order: refactor → effect measurement (2026-11-26) → seamless stage 3 (
 
 | Pri | ID | Task | State |
 |---|---|---|---|
+| high | — | Native Windows port of `memory-cli` and the plugin hooks ([plan](superpowers/plans/2026-12-04-native-windows-port.md), [ADR 0059](adr/0059-memory-runs-on-native-windows.md)) | Draft, not started (owner request 2026-12-04); open: Q1 real Windows session, Q2 plugin CI vs N5 |
 | high | — | Memory review fixes ([plan](superpowers/plans/done/2026-12-04-memory-review-fixes.md); ADRs [0055](adr/0055-a-command-module-may-become-a-folder-of-command-families.md), [0056](adr/0056-memory-writes-are-serialized-by-one-store-wide-lock.md), [0057](adr/0057-what-the-engine-prints-for-models-is-cut-to-what-they-act-on.md)) | Done 2026-12-04: memory-cli 0.8.0 and memory 0.30.0; deferred items stay in the plan § Deferred |
 | low | — | Deferred from the review fixes plan: `fsync` before replace, `read-tree` racing readers, log rotation, macOS `setsid` (unconfirmed, each needs a reproduction); `--handles` default and relative score column, `--self-check` into `tests/` (owner decisions) | Open |
 | low | — | [Session-start density study](studies/2026-11-29-session-memory-density.md): a generated startup view from lessons under a token budget; exploratory draft (2026-11-29), measured label and digest renders, proposed generator fails its deployment gate | Not started: owner decides whether its open experiments (budgets at 75% and 50%, Claude and Codex equivalence, lookup after a shorter index) are worth running |

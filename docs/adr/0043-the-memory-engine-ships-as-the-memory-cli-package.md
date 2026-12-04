@@ -1,6 +1,6 @@
 # 0043 The memory engine ships as the `memory-cli` package, one install per user
 
-Status: accepted · Date: 2026-11-29 · Amends 0035, 0036
+Status: accepted · Date: 2026-11-29 · Amends 0035, 0036 · Amended by 0059
 
 ## Context
 
