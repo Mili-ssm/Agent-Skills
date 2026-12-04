@@ -346,11 +346,9 @@ async function sweep($: EngineInterface): Promise<void> {
     await retitleDock($).catch(() => undefined)
   }
   const stale: string[] = []
-  const ended = new Set<string>()
   const idle: WaitTask[] = []
   for (const task of all) {
     if (task.owner !== undefined && !(await isAgentRunning($, task.owner))) {
-      ended.add(task.owner)
       idle.push(task)
     }
   }
@@ -365,7 +363,7 @@ async function sweep($: EngineInterface): Promise<void> {
   await adoptListed($)
   for (const task of all as Task[]) {
     const etaMs = task.etaMs
-    if (stale.includes(task.id) || (task.owner !== undefined && ended.has(task.owner)) || etaMs === undefined || task.askedAt === undefined || asking.has(task.id)) {
+    if (stale.includes(task.id) || etaMs === undefined || task.askedAt === undefined || asking.has(task.id)) {
       continue
     }
     const elapsedMs = now - task.startedAt

@@ -435,13 +435,3 @@ test('a finished subagent\'s wait is kept when the engine list throws, until it 
   await clock.advance(3_600_000)
   expect(await waitsOf($)).toBe('waits: none')
 })
-
-test('no estimate is asked again for a finished subagent\'s overdue wait', async ($, on) => {
-  const prompts: string[] = []
-  const clock = await endedOwner($, on, () => LISTED('waiting'), prompts)
-  await clock.advance(5000)
-  const before = prompts.length
-  await clock.advance(400_000)
-  expect(await waitsOf($)).toContain('shell b1')
-  expect(prompts.slice(before).filter(prompt => prompt.includes('<previous_estimate>'))).toEqual([])
-})
