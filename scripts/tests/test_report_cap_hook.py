@@ -33,6 +33,9 @@ def plugin(tmp_path: Path) -> Path:
     )
     (agents / "worker.md").write_text(body, encoding="utf-8")
     (agents / "summarizer.md").write_text(body, encoding="utf-8")
+    (agents / "unlimited.md").write_text(
+        body.replace(f"maxTurns: {MAX_TURNS}\n", ""), encoding="utf-8"
+    )
     (agents / "nocap.md").write_text(f"---\nmaxTurns: {MAX_TURNS}\n---\n", encoding="utf-8")
     return tmp_path / "plugin"
 
@@ -265,3 +268,9 @@ def test_a_return_deletes_markers_older_than_a_day(tmp_path: Path, plugin: Path)
     assert run(tmp_path, plugin, event_a(words(150), tmp_path))
     assert not old.exists()
     assert fresh.exists()
+
+
+def test_agent_without_max_turns_is_returned(tmp_path: Path, plugin: Path) -> None:
+    # pre-mortem has a cap and no maxTurns: no turn limit, so no turn guard
+    payload = event_a(words(150), tmp_path, turns=40, agent_type="agent-skills:unlimited")
+    assert run(tmp_path, plugin, payload)

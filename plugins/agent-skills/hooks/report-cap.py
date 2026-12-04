@@ -159,9 +159,12 @@ def read_agent(name: str) -> tuple[int, int | None] | None:
 
 
 def near_turn_limit(report: Report, max_turns: int | None) -> bool:
+    """An agent without maxTurns has no turn limit; otherwise an unreadable transcript counts as near."""
+    if max_turns is None:
+        return False
     transcript = subagent_transcript(report)
     used = turns_used(transcript) if transcript else None
-    return max_turns is None or used is None or used >= max_turns - 2
+    return used is None or used >= max_turns - 2
 
 
 def judge(report: Report) -> tuple[int, str]:
