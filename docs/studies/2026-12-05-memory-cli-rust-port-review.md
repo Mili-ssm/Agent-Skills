@@ -82,3 +82,15 @@ The owner starts the gradual port for Rust's CLI strengths, its crates and its c
 ## Revisit if
 
 A hook's p95 stays over 500 ms after the Python levers, a single-binary install becomes a requirement, or the owner starts the plan's Phase 1 as a learning experiment.
+
+## Measurement 2026-12-05: parity oracle (Task 3b)
+
+| Metric | Value |
+|---|---|
+| CLI call sites in tests (`mem.main`, `main` from `memory_cli.mem`, launch helpers; AST walk over `tests/**` minus `support/`) | 694 in 108 files (plan baseline 665 in 100 counted `mem.main` only) |
+| Call sites that run with `MEM_IMPL=python-process` | 665 (95.8%); 107 of 108 files |
+| Tests marked `inprocess_only` | 169 of 5355 instances (3.2%) |
+| Suite, process mode | 5142 passed, 231 skipped, ~2 min |
+| Kill criterion (< 60% of calls) | not fired |
+
+Caveat: the static count overstates the set (a helper called from a marked test still counts). Failure clusters: `git_run`, `mem_child`, `write_lock` and `sys.stdin` patches, settle in-process helpers, protocol tests. Source: memory-cli PR #55.

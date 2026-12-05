@@ -6,7 +6,7 @@ Draft rule (owner): re-review and expand this plan right before Phase 1 starts; 
 
 ## Where to resume
 
-As of 2026-12-05: Task 1 done (memory-cli 0.9.1), Task 2 dropped. Next, on memory-cli `main`: Task 3 (record contract and corpus), then Task 3b (measure the parity oracle; its kill criterion decides whether Phase 1 starts as written). Before Task 4, re-review this plan against the code (owner's open-draft rule); the 2026-12-05 pre-mortem's amendments are already folded in (§ Risks), so a new one is needed only if Tasks 3–3b change the plan. The branch `rust/port` does not exist yet: create it from `main` at Task 4.
+As of 2026-12-05: Task 1 done (memory-cli 0.9.1), Task 2 dropped, Task 3 done (memory-cli PR #54: `docs/record-contract.md`, `tests/parity/`), Task 3b done (memory-cli PR #55; parity set 665 of 694 CLI call sites, 95.8%, kill criterion not fired; 169 of 5355 tests `inprocess_only`). Next: merge PRs #54 and #55, then re-review this plan against the code before Task 4 (owner's open-draft rule); create `rust/port` from `main` at Task 4. Known defect found in Task 3, not fixed: `commands.common._set_field` writes only the first line of a multi-line value.
 
 ## Goal and done criteria
 
