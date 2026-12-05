@@ -52,7 +52,7 @@ def isolated_env(monkeypatch, tmp_path):
     # the run installs with `--with "$MEM_CLI"`), never one installed on this machine. MEM_LAUNCHER_ACTIVE stays
     # unset: set, the launchers stop with a loop line (ADR 0043).
     cli_bin = Path(sys.executable).parent
-    assert (cli_bin / "mem").is_file(), (
+    assert any((cli_bin / name).is_file() for name in ("mem", "mem.exe")), (
         f"no `mem` console script beside {sys.executable}: run with the pinned CLI (plugins/memory/docs/tests-and-evals.md)"
     )
     monkeypatch.setenv("MEM_CLI_BIN", str(cli_bin))
