@@ -4,6 +4,9 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 
 ## [Unreleased]
 
+## [0.31.0] - 2026-12-05
+
+- Needs memory-cli 0.9.0 (`uv tool upgrade memory-cli`): the minimum version rises from 0.8.0, and the session text warns until you upgrade. 0.9.0 is the first release that runs on native Windows and handles every hook through `mem hook`.
 - Hooks run through `mem hook` when the installed memory-cli supports it, else the bundled bash hooks as before. Hook commands now start `hooks/run`; Codex re-trusts the plugin once. The first hook after the update runs `mem protocol` once more.
 - Hooks that run through `mem hook` keep the CLI status line current: a stale "not installed" line clears once a CLI is found, and an old memory-cli shows the upgrade warning.
 - Codex hook commands stop when `cd` into the plugin folder fails (`&&` instead of `;`). Codex re-trusts the plugin once.

@@ -16,12 +16,10 @@ pytestmark = [
     pytest.mark.skipif(sys.platform != "win32", reason="the Windows launcher cases"),
 ]
 GIT_BASH = r"C:\Program Files\Git\bin\bash.exe"
-# The pinned release (tests/cli-version) predates the Windows port (it imports fcntl): install a pinned engine commit.
-# The workflow sets MEM_CLI_SPEC (its `env:`), so this default only serves a local run; keep both equal. TODO: after the
-# memory-cli release with the Windows port, pin both to that version.
+# The workflow sets MEM_CLI_SPEC (its `env:`), so this default only serves a local run; keep both equal to tests/cli-version.
 SPEC = os.environ.get(
     "MEM_CLI_SPEC",
-    "git+https://github.com/Mili-ssm/memory-cli@f8511a190b7ef8f60c5c8012dfe98ba074559bdd",
+    "memory-cli==0.9.0",
 )
 LAUNCHER_ENV = ("MEM_CLI_BIN", "UV_TOOL_BIN_DIR", "XDG_BIN_HOME", "MEM_DATA", "MEM_LAUNCHER_ACTIVE")
 
