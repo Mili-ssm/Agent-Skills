@@ -4,6 +4,18 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 
 ## [Unreleased]
 
+## [0.31.0] - 2026-12-05
+
+- Needs memory-cli 0.9.0 (`uv tool install --upgrade 'memory-cli>=0.9.0'`): the minimum version rises from 0.8.0, and the session text warns until you upgrade. 0.9.0 is the first release that runs on native Windows and handles every hook through `mem hook`.
+- Hooks run through `mem hook` when the installed memory-cli supports it, else the bundled bash hooks as before. Hook commands now start `hooks/run`; Codex re-trusts the plugin once. The first hook after the update runs `mem protocol` once more.
+- Hooks that run through `mem hook` keep the CLI status line current: a stale "not installed" line clears once a CLI is found, and an old memory-cli shows the upgrade warning.
+- Codex hook commands stop when `cd` into the plugin folder fails (`&&` instead of `;`). Codex re-trusts the plugin once.
+- Native Windows (ADR 0059; needs a memory-cli with `mem hook`, no bash fallback there):
+  - Claude Code: PowerShell starts `hooks/run.cmd`; it works under the default Restricted execution policy and exits 0 when `mem` is missing.
+  - Codex: each `hooks/codex.json` entry gains a `commandWindows` that runs `hooks\run.cmd` through `cmd.exe`. Codex re-trusts the plugin once.
+  - The `bin/` launchers work under Git Bash: they find `mem.exe` and `mem-*.exe` from `uv tool install memory-cli` (`%USERPROFILE%\.local\bin`, `PATH` or `MEM_CLI_BIN`).
+- Removed the unused `hooks/signal.sh`; behavior does not change.
+
 ## [0.30.0] - 2026-12-04
 
 - The skills, agents and docs follow the new `mem search`, `mem memories`, `mem curate` and session start output: hidden-notes and "more memories" lines, the `created`/`until` memory bracket, paged `mem memories`, grouped `mem curate` items, session start lesson marks, the `More lessons` line, the settled and failed-commit lines, and retry once on exit 6 (busy store). This version needs memory-cli 0.8.0: run `uv tool install --upgrade 'memory-cli>=0.8.0'`, then update the plugin.

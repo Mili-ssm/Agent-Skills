@@ -11,7 +11,7 @@ from support.paths import PLUGIN
 pytestmark = pytest.mark.slow
 
 HOOKS = PLUGIN / "hooks"
-PRINTING = ("session-index.sh", "post-compact.sh", "signal.sh")
+PRINTING = ("session-index.sh", "post-compact.sh")
 STUB = 'echo "STORE=${MEM_STORE-unset} MEMORIES=${MEM_MEMORIES-unset}"\n'
 
 

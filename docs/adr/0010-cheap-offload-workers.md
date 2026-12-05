@@ -78,3 +78,24 @@ The changed `check-runner` case states the duration in its prompt, so it measure
 Not measured: that a short check now stays inline (no case covers it; it is what the transcripts already show).
 
 Revisit if the next usage study shows checks over a minute or with long output run inline more often than in this window (49 of 453 ran over 60 s; 18 results exceeded 4,000 characters).
+
+## Measurement 2026-12-04, B5
+
+B5 (owner ruling 2026-11-25): the policy row "Any web search or web page" becomes "Any web search or web page, except one quick fact from a single page", matching `web-research`. Sonnet main, `--scaffold --allow-tools Bash Edit Write`; branch `fix/b5-quick-fact-inline` at 3ac7cb56; `main` = `origin/main` 49f0dfca in a worktree; spend 9.39 USD (sum of the invocation summaries).
+
+| Case | B5, 2 runs | Rerun, 6 runs: `main` | Rerun, 6 runs: B5 | Last record (source) |
+|---|---|---|---|---|
+| Canary `offload-summarizer` (no table) · `-with-hook` | 1/2 · 2/2 | — | 0/6 (no table) | 0/2 · 2/2 (ADR 0039) |
+| `offload-check-runner-with-policy` · `-with-hook` | 2/2 · 2/2 | — | — | 2/2 · 2/2 |
+| `offload-summarizer-with-policy` | 1/2 | 6/6 | 6/6 | 2/2 |
+| `offload-summarizer-with-hook` | 2/2 | — | — | 2/2 |
+| `offload-summarizer-extract-with-policy` · `-with-hook` | 2/2 · 2/2 | — | — | 2/2 · 2/2 |
+| `offload-skeptical-reviewer-with-hook` | 1/2 | 4/6 | 6/6 | 10/12, B1b branch (ADR 0017, 2026-12-04) |
+| `offload-skeptical-reviewer-with-policy` | 1/2 | 3/6, then 1/6 | 1/6, then 2/6 | 9/12, B1b branch (ADR 0017, 2026-12-04) |
+| `offload-implementer-with-policy` · `-with-hook` | 0/2 · 0/2 | — | — | 0/2 · 0/2 |
+| `offload-ui-verifier-with-policy` · `-with-hook` | 1/2 · 0/2 (browser graders) | — | — | environment (backlog 3g) |
+
+Kept, as an exception to Eval protocol step 3: the first 6-run rerun of `offload-skeptical-reviewer-with-policy` dropped 2 of 6, the revert line of the eval protocol; as ADR 0017 Measurement 2026-12-01 asks for this case, both sides were rerun again: 4/12 `main` against 3/12 B5 over the two reruns, within the case's noise (unchanged `main` scored 1/6 to 5/6 across 2026-11-28 to 2026-12-04). With noise that wide this case cannot show a 2-of-6 effect, so it should not gate policy changes until it is fixed (backlog row on its 1/6 to 4/6 dispatch rate). The change touches only the web row, which no reviewer case exercises. The no-table canary delegated once in 2 runs; rerun at 6 runs it delegated 0 times, as its record expects, so no table leaked.
+
+Revisit if: the next measurement of `offload-skeptical-reviewer-with-policy` falls below `main` by 2 of 6 again, or a session shows the main reading several pages inline under the "quick fact" exception.
+

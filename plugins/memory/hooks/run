@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# Hook launcher: `run <event> [args]`, started as `cd <root>/hooks; ./run <event>` by hooks.json (`;`) and as `cd <root>/hooks && ./run <event>` by codex.json (`&&`).
+# Runs `mem hook <event>` when the installed memory-cli speaks protocol 2 and lists the event (the verdict is cached by
+# cli.sh, so the warm path never runs `mem protocol`); otherwise runs the bundled bash hook, so an older memory-cli keeps
+# today's hooks. Prints nothing itself and exits 0 on its own errors.
+start="${OLDPWD:-}"
+here="$(cd -P "$(dirname "${BASH_SOURCE[0]}")" 2>/dev/null && pwd)" || exit 0
+event="${1:-}"
+[ $# -gt 0 ] && shift
+case "$event" in
+  session-env | session-index | offload-policy | session-start-sync | subagent-start | pre-compact | post-compact | session-end) ;;
+  *) exit 0 ;;
+esac
+[ "${MEM_LAUNCHER_ACTIVE:-}" = check ] && exit 0
+
+fallback() {
+  [ -n "$start" ] && cd "$start" 2>/dev/null
+  [ -f "$here/$event.sh" ] && exec bash "$here/$event.sh" "$@"
+  exit 0
+}
+
+. "$here/cli.sh" 2>/dev/null && type cli_check >/dev/null 2>&1 || fallback "$@"
+cli_check mem "${here%/*}" || fallback "$@"
+cand="$CLI_CAND"
+case ",$CLI_HOOK_EVENTS," in
+  *",$event,"*) ;;
+  *) fallback "$@" ;;
+esac
+# The host's folder, as the bash hooks get it: the engine falls back to it when the input names no usable cwd.
+[ -n "$start" ] && cd "$start" 2>/dev/null
+# As cli_launch's exec, but `mem hook` needs protocol revision 2.
+MEM_PLUGIN_ROOT="${here%/*}" MEM_REQUIRE_PROTOCOL=2 MEM_LAUNCHER_ACTIVE=$$ exec "$cand" hook "$event" "$@"

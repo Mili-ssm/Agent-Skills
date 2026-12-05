@@ -9,7 +9,7 @@ Delegate before pulling large sources, logs or command output into this context,
 | Searching or reading more than 3 files, or an unfamiliar codebase | `explore` (built-in agent) |
 | Running tests, lint, typecheck, a build or another read-only command that you expect to take over a minute or to print more than a screen of output (in the background while you keep working) | `check-runner` |
 | Reading any file over ~200 lines (logs, docs, PDFs, large diffs, source) to answer from it, map it, or pull out a part you cannot locate with grep | `summarizer` |
-| Any web search or web page | `researcher`, one per question, in parallel |
+| Any web search or web page, except one quick fact from a single page | `researcher`, one per question, in parallel |
 | Writing the code of a plan task (more than ~20 changed lines), even when it looks easy | `implementer`: write its brief, then review its diff instead of writing the code yourself |
 | Mechanical lint/type/test fixes after a change | `fixer` |
 | Verifying a changed web UI in a browser | `ui-verifier` |

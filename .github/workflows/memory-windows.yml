@@ -1,0 +1,32 @@
+# TEMPORARY (ADR 0059 Review 2026-12-05; a stated exception to N5, which has no CI): runs the memory plugin's hook
+# command on windows-latest under Windows PowerShell 5.1, PowerShell 7 and Git Bash, to prove `hooks/run.cmd` works
+# there, and that bin/mem and bin/mem-* find a real mem.exe under Git Bash.
+# Delete this file once the real Windows session passes (plan task 8).
+name: memory-windows
+on:
+  pull_request:
+    paths: ["plugins/memory/**", ".github/workflows/memory-windows.yml", ".gitattributes"]
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  # The pinned engine release (equal to plugins/memory/tests/cli-version), so a push to memory-cli main cannot break this workflow.
+  MEM_CLI_SPEC: "memory-cli==0.9.0"
+jobs:
+  hooks:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - name: Install the pinned memory-cli (needs `mem hook`)
+        shell: pwsh
+        run: |
+          uv tool install "$env:MEM_CLI_SPEC"
+          uv tool dir --bin | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
+      - name: Hook command under each shell, then with the Restricted execution policy
+        shell: pwsh
+        run: uv run -q --with "$env:MEM_CLI_SPEC" --with pytest --with pyyaml pytest plugins/memory/tests/launchers/test_windows_hooks.py -q -p no:cacheprovider
+      - name: bin launchers under Git Bash find a real mem.exe (pinned memory-cli, own uv tool folder)
+        shell: pwsh
+        run: uv run -q --with "$env:MEM_CLI_SPEC" --with pytest --with pyyaml pytest plugins/memory/tests/launchers/test_windows_bin_launchers.py -q -p no:cacheprovider

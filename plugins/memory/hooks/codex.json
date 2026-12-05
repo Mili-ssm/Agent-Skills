@@ -6,12 +6,14 @@
         "hooks": [
           {
             "type": "command",
-            "command": "MEM_HOST=codex \"${PLUGIN_ROOT}\"/hooks/session-index.sh",
+            "command": "cd \"${PLUGIN_ROOT}/hooks\" && MEM_HOST=codex ./run session-index",
+            "commandWindows": "\"${PLUGIN_ROOT}\\hooks\\run.cmd\" session-index --host codex",
             "timeout": 10
           },
           {
             "type": "command",
-            "command": "MEM_HOST=codex \"${PLUGIN_ROOT}\"/hooks/offload-policy.sh",
+            "command": "cd \"${PLUGIN_ROOT}/hooks\" && MEM_HOST=codex ./run offload-policy",
+            "commandWindows": "\"${PLUGIN_ROOT}\\hooks\\run.cmd\" offload-policy --host codex",
             "timeout": 5
           }
         ]
@@ -22,7 +24,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "MEM_HOST=codex \"${PLUGIN_ROOT}\"/hooks/subagent-start.sh",
+            "command": "cd \"${PLUGIN_ROOT}/hooks\" && MEM_HOST=codex ./run subagent-start",
+            "commandWindows": "\"${PLUGIN_ROOT}\\hooks\\run.cmd\" subagent-start --host codex",
             "timeout": 5
           }
         ]
@@ -33,7 +36,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "MEM_HOST=codex \"${PLUGIN_ROOT}\"/hooks/session-end.sh",
+            "command": "cd \"${PLUGIN_ROOT}/hooks\" && MEM_HOST=codex ./run session-end",
+            "commandWindows": "\"${PLUGIN_ROOT}\\hooks\\run.cmd\" session-end --host codex",
             "timeout": 3
           }
         ]
@@ -44,7 +48,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "MEM_HOST=codex \"${PLUGIN_ROOT}\"/hooks/pre-compact.sh",
+            "command": "cd \"${PLUGIN_ROOT}/hooks\" && MEM_HOST=codex ./run pre-compact",
+            "commandWindows": "\"${PLUGIN_ROOT}\\hooks\\run.cmd\" pre-compact --host codex",
             "timeout": 5
           }
         ]
