@@ -41,6 +41,7 @@ Open items, none blocking:
 | Under `mem import --research-data`, files that are not Markdown are not scanned for secrets | Small |
 | The forbidden-terms check is skipped when neither `HOME` nor `XDG_CONFIG_HOME` is set | Small |
 | `mem memories --project <name>` prints nothing, without a message, when the registered project's folder moved | Small |
+| Prompt edit (owner, 2026-12-06): the `memory` skill and the agents that look for another local project should first run `mem projects list` (every project that used the memory, with its path), before searching folders on disk; cheap and fast. Global lesson recorded: `m:to-locate-another-project-on-this-machine-first`. Prompt change: unmeasured or a `trigger/` eval per the Eval protocol | Small |
 | A replaced part of a project synthesis cannot be undone | Parked by the owner (2026-11-22) |
 | The fixes of stage 5b's review round were confirmed by tests, not by a second review ([results](done/2026-11-17-memory-plugin-stage-5b.md#results)) | One review |
 | `SessionEnd` shares a 1.5 s budget a plugin hook cannot raise ([platform-parity.md](../../platform-parity.md#memory)); solved by the detached commit in `hooks/session-end.sh` | Solved |
