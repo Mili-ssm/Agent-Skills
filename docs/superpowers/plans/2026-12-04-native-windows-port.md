@@ -185,7 +185,8 @@ Split at re-review into `run`, `run.cmd` and the parity test (A9). Design change
 
 ### Task 9: Codex hooks on Windows
 
-- [ ] `hooks/codex.json` entries gain `commandWindows` calling `run.cmd` (the `MEM_HOST=codex` prefix becomes `--host codex`). Check: a Codex session on Windows, or the spike's equivalent.
+- [x] `hooks/codex.json` entries gain `commandWindows` calling `run.cmd` (the `MEM_HOST=codex` prefix becomes `--host codex`). Check: a Codex session on Windows, or the spike's equivalent.
+  - Result 2026-12-05: Codex has `commandWindows` (alias `command_windows`; `codex-rs/protocol/src/hooks.rs`, picked in `codex-rs/hooks/src/engine/discovery.rs`) and runs a command through `%COMSPEC% /C` (cmd.exe; `engine/command_runner.rs`), so the entries use `"${PLUGIN_ROOT}\hooks\run.cmd" <event> --host codex`. Unit test plus a `memory-windows` CI case that runs it through `cmd.exe /C` against a stub `mem.exe`; unverified on a real Codex session (a user-configured PowerShell shell would not parse this form).
 
 ### Task 10: `bin/` launchers under Git Bash
 

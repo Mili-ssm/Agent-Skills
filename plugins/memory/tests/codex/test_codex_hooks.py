@@ -32,6 +32,22 @@ def test_codex_json_declares_session_end_and_pre_compact():
         assert got == timeout
 
 
+def test_every_codex_entry_has_a_windows_command_for_the_same_event():
+    # Codex picks `commandWindows` on Windows and runs it through `cmd.exe /C` (openai/codex hooks engine).
+    entries = [
+        hook
+        for groups in json.loads((HOOKS / "codex.json").read_text())["hooks"].values()
+        for group in groups
+        for hook in group["hooks"]
+    ]
+    assert entries
+    for hook in entries:
+        event = hook["command"].rsplit("./run ", 1)[1]
+        assert hook["commandWindows"] == (
+            f'"${{PLUGIN_ROOT}}\\hooks\\run.cmd" {event} --host codex'
+        )
+
+
 def _plugin_copy(tmp_path):
     """A copy of the hooks with a `bin/mem-capture` that records its arguments."""
     root = tmp_path / "plugin"
