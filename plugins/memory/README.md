@@ -36,7 +36,7 @@ State: **measured** = a trial or gate recorded on the linked page; **not measure
 | Research (`mem-research`) | implemented and measured (2026-11-18 trial) | [research](docs/research.md) |
 | Five subagents and the offload table | implemented and measured (ADR 0032 Measurement 2026-11-26) | [subagents](docs/hooks-and-subagents.md) |
 | Compaction hooks (`PreCompact`, `PostCompact`) | implemented, not measured | [hooks](docs/hooks-and-subagents.md#compaction-hooks) |
-| Native Windows (Claude Code and Codex, ADR 0059) | implemented; detached background runs (capture, auto, settle) not verified on a real Windows desktop | [Windows](#windows) |
+| Native Windows (Claude Code and Codex, ADR 0059) | launchers implemented and tested in CI on Windows; detached background runs and a full real session not yet verified | [Windows](#windows) |
 | Codex support | implemented; Codex runner for settle and corroborate experimental (settle trial 2026-11-27; corroborate one live run, unmeasured) | [codex](docs/codex.md) |
 
 Sibling updates for integrate (links, evidence lines, contradiction pairs) were closed on 2026-12-02 without building: a check of 359 pairs of notes that share a synthesis part verified no contradiction.
@@ -79,22 +79,29 @@ Run `mem diagnostics --host codex` (or `--host claude`) for a read-only report. 
 
 ## Windows
 
-Hooks and `bin/` launchers run natively on Windows (ADR 0059) when a memory-cli release with `mem hook` is installed. Without one, hooks do nothing on Windows.
+Hooks and `bin/` launchers run natively on Windows (ADR 0059), but hooks need the memory-cli release that adds `mem hook` (the floor is in `hooks/cli-min-version`; not released yet, its version is set at release). Without a memory-cli that Windows can run, hooks do nothing.
 
-| Item | Implemented |
+| Item | What runs |
 |---|---|
-| Requirement | A memory-cli with `mem hook`: `uv tool install memory-cli` puts `mem.exe` in `%USERPROFILE%\.local\bin` (also found in `MEM_CLI_BIN`, `UV_TOOL_BIN_DIR`, `XDG_BIN_HOME` or on `PATH`) |
-| Claude Code hooks | `hooks/hooks.json` starts `./run <event>` from the hooks folder: PowerShell resolves it to `run.cmd`, Git Bash runs the bash `run` |
-| Codex hooks | `hooks/codex.json` gives each entry a `commandWindows` that Codex runs through `cmd.exe`: `hooks\run.cmd <event> --host codex` |
+| Requirement | `uv tool install memory-cli` puts `mem.exe` in `%USERPROFILE%\.local\bin`. Order of lookup, as `cli_find` in `hooks/cli.sh`: `MEM_CLI_BIN`; then `UV_TOOL_BIN_DIR`, or `XDG_BIN_HOME` when that is unset; only when neither is set, `$HOME/.local/bin` and then `%USERPROFILE%\.local\bin` (`run.cmd` checks only the latter); then `PATH` |
+| Claude Code under PowerShell | `hooks/hooks.json` starts `./run <event>` from the hooks folder; PowerShell resolves it to `run.cmd`, which runs `mem hook` only: no bash fallback, so it exits 0 when `mem` is missing or lacks `mem hook` |
+| Claude Code under Git Bash | the bash `run` runs: `mem hook` when a `mem.exe` lists the event, else the bundled `<event>.sh`. Those scripts call `mem` as well, so they also need a memory-cli |
+| Codex | `hooks/codex.json` gives each entry a `commandWindows`, run through `cmd.exe`: `hooks\run.cmd <event> --host codex` |
 | Execution policy | `run.cmd` works under PowerShell's default Restricted policy: it is a `.cmd`, not a `.ps1` |
 | `bin/` launchers | Work in Git Bash, which Claude's Bash tool uses on Windows; they find `mem.exe` and `mem-*.exe` |
-| Install | As [Install and update](#install-and-update), after `uv tool install memory-cli` |
+| Folders | Defaults: [memory-cli README](https://github.com/Mili-ssm/memory-cli#default-folders) |
+
+Status, by feature:
+
+| Feature | State |
+|---|---|
+| `run.cmd` under PowerShell 5.1 and 7 and under Git Bash, Codex `commandWindows`, `bin/` launchers | implemented; tested in CI on Windows (workflow `memory-windows`) |
+| Detached background runs (capture, auto, settle) | not yet verified on a real Windows desktop |
+| A full real session (Claude Code or Codex) | not yet verified; ADR 0059 requires one before the CI workflow is deleted |
 
 Limits:
 
-- `run.cmd` has no bash fallback: with a memory-cli that lacks `mem hook`, or none, it does nothing and exits 0.
-- Detached background runs (capture, auto, settle) are planned: not yet verified on a real Windows desktop.
-- The bash fallback hooks use the XDG and `HOME` folders, while `mem.exe` uses `%LOCALAPPDATA%\agent-memory`. This only matters for the fallback, which cannot run on Windows.
+- The bash fallback hooks use the XDG and `HOME` folders, while `mem.exe` uses `%LOCALAPPDATA%\agent-memory`: under Git Bash a fallback hook and `mem.exe` can see different folders.
 - Codex with a PowerShell hook shell configured is not supported: the quoted `commandWindows` path is `cmd.exe` syntax.
 
 How the launcher picks a path: [hooks-and-subagents](docs/hooks-and-subagents.md#hook-launcher).

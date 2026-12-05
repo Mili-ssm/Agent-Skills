@@ -14,7 +14,7 @@ Every hook command starts `hooks/run <event>`, which runs `mem hook <event>` whe
 | `run.cmd` (Windows) | Goes to `mem hook` only: no bash fallback, no cached verdict; every failure exits 0 |
 | `mem hook` dispatcher | Exit code 0 always, output as UTF-8 bytes (engine contract, memory-cli) |
 
-`run` and `run.cmd` keep the same event list and candidate order for `mem`; a test compares them (`tests/launchers/test_windows_hooks.py`). Windows install, requirements and limits: [README § Windows](../README.md#windows).
+`run` and `run.cmd` keep the same event list and candidate order for `mem`; `tests/launchers/test_run_cmd_parity.py` compares them statically on every OS; `tests/launchers/test_windows_hooks.py` runs the registered command under each Windows shell in CI. Windows install, requirements, folders and limits: [README § Windows](../README.md#windows).
 
 ## Subagents
 
