@@ -49,7 +49,7 @@ def test_case_ids_are_unique_and_sources_match_their_matcher():
         ('"${CLAUDE_PLUGIN_ROOT}"/hooks/session-index.sh status', "session-index status"),
         ('MEM_HOST=codex "${PLUGIN_ROOT}"/hooks/pre-compact.sh', "pre-compact"),
         ('cd "${CLAUDE_PLUGIN_ROOT}/hooks"; ./run session-start', "session-start"),
-        ('cd "${PLUGIN_ROOT}/hooks"; MEM_HOST=codex ./run session-end --x', "session-end --x"),
+        ('cd "${PLUGIN_ROOT}/hooks" && MEM_HOST=codex ./run session-end --x', "session-end --x"),
         ("echo hi", None),
     ],
 )

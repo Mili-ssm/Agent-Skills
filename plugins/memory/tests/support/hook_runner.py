@@ -62,11 +62,11 @@ GRACE = (
 )
 
 # Two registered forms, one hook key: today's `"${ROOT}"/hooks/<name>.sh [args]` and the launcher form
-# `cd "${ROOT}/hooks"; ./run <event> [args]` (plan task 8). `MEM_HOST=codex` may prefix either.
+# `cd "${ROOT}/hooks" ; ./run <event> [args]` (`&&` in codex.json; plan task 8). `MEM_HOST=codex` may prefix either.
 _COMMAND_RE = re.compile(
     r"""^(?:MEM_HOST=codex\ )?(?:
         "\$\{\w+\}"/hooks/(?P<script>[\w.-]+?)(?:\.sh)?
-      | cd\ "\$\{\w+\}/hooks";\ (?:MEM_HOST=codex\ )?\./run\ (?P<event>[\w.-]+)
+      | cd\ "\$\{\w+\}/hooks"(?:;|\ &&)\ (?:MEM_HOST=codex\ )?\./run\ (?P<event>[\w.-]+)
     )(?P<args>\ .*)?$""",
     re.VERBOSE,
 )

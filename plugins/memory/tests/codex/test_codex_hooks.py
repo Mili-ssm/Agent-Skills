@@ -28,7 +28,7 @@ def test_codex_json_declares_session_end_and_pre_compact():
         ("PreCompact", "pre-compact", PRE_COMPACT_TIMEOUT),
     ):
         command, got = _commands(event)
-        assert command.endswith(f"; MEM_HOST=codex ./run {script}")
+        assert command.endswith(f" && MEM_HOST=codex ./run {script}")
         assert got == timeout
 
 

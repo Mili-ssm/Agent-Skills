@@ -134,3 +134,32 @@ def test_an_unknown_event_exits_silently(tmp_path):
     done = start(box, project, "nonsense", box.env())
     assert (done.returncode, done.stdout, done.stderr) == (0, "", "")
     assert box.lines() == []
+
+
+def test_a_stale_not_installed_status_is_cleared_when_run_finds_a_cli(tmp_path):
+    box, project = setup(tmp_path)
+    box.state.mkdir()
+    (box.state / "cli-status").write_text(
+        "memory: the memory CLI is not installed\n", encoding="utf-8"
+    )
+    assert start(box, project, "offload-policy", box.env()).returncode == 0
+    assert not box.status()
+
+
+def test_a_cli_below_the_floor_still_runs_and_run_leaves_the_version_warning(tmp_path):
+    old = f'{{"version": "0.1.0", "protocols": [1, 2], "hook_events": {json.dumps(EVENTS)}}}'
+    box, project = setup(tmp_path, old)
+    start(box, project, "offload-policy", box.env())
+    assert "RUN uv hook offload-policy" in box.lines()
+    assert box.status().startswith("memory: memory-cli 0.1.0 is installed; this plugin needs ")
+
+
+def protocol_answer_without_protocols() -> str:
+    return f'{{"version": "{FLOOR}"}}'
+
+
+def test_run_records_why_a_cli_was_refused_and_falls_back(tmp_path):
+    box, project = setup(tmp_path, protocol_answer_without_protocols())
+    start(box, project, "offload-policy", box.env())
+    assert box.lines()[-1] == f"BASH offload-policy  in {project}"
+    assert "is not a compatible memory-cli" in box.status()
