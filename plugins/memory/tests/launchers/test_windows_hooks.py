@@ -33,13 +33,22 @@ def shell_argv(shell: str, command: str) -> list[str]:
     return [f"{shell}.exe", "-NoProfile", "-Command", command]
 
 
+# The runner's environment as the job started it: the tests' isolation trims variables (e.g. PSModulePath) that
+# PowerShell needs to load the module behind Get-/Set-ExecutionPolicy.
+HOST_ENV = dict(os.environ)
+
+
 def powershell(shell: str, command: str) -> str:
     done = subprocess.run(
         shell_argv(shell, command),
-        check=True,
+        check=False,
         capture_output=True,
         text=True,
         timeout=60,
+        env=HOST_ENV,
+    )
+    assert done.returncode == 0, (
+        f"{shell} {command!r} exited {done.returncode}: {done.stderr.strip()}"
     )
     return done.stdout.strip()
 
