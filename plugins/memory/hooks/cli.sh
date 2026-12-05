@@ -93,16 +93,16 @@ cli_find() {
 # session (cli_forget_fail), so a transient failure costs one session, not a reinstall.
 # The cache line is `DIR<TAB>ok|bad|fail<TAB>VERSION[<TAB>EVENTS]` (`-` when the answer names no version); sets CLI_VERSION
 # on acceptance. EVENTS is the comma-separated `hook_events` of a protocol 2 answer (hooks/run reads it as CLI_HOOK_EVENTS);
-# the field is absent for a CLI without protocol 2 or events, and a line without it means "no hook events" (a CLI upgrade
-# changes `mem`, which drops the line). A cache line without the version field (earlier plugin release) is checked again.
+# the field is `-` for a verified CLI that lists none. An `ok` line without it, or without the version field (earlier
+# plugin release), is checked again once; `bad` and `fail` lines never carry it.
 # Returns 0 accepted, 1 refused (bad), 2 time-out (not cached), 3 failed check (fail).
 cli_verified() {
   local state="$1" dir="$2" mem="$2/mem" cache="$1/cli-check" cdir="" verdict="" cver="" cevents="" out code=0 new=fail ver=-
   if [ -f "$cache" ]; then
     IFS=$'\t' read -r cdir verdict cver cevents < "$cache"
-    if [ "$cdir" = "$dir" ] && ! [ "$mem" -nt "$cache" ] && { [ "$verdict" != ok ] || [ -n "$cver" ]; }; then
+    if [ "$cdir" = "$dir" ] && ! [ "$mem" -nt "$cache" ] && { [ "$verdict" != ok ] || { [ -n "$cver" ] && [ -n "$cevents" ]; }; }; then
       CLI_VERSION="${cver#-}"
-      CLI_HOOK_EVENTS="$cevents"
+      CLI_HOOK_EVENTS="${cevents#-}"
       case "$verdict" in ok) return 0 ;; fail) return 3 ;; *) return 1 ;; esac
     fi
   fi
@@ -122,11 +122,13 @@ cli_verified() {
   if [ "$new" = ok ]; then
     CLI_VERSION="${ver#-}"
     if [[ $out =~ $CLI_PROTOCOL2_RE ]] && [[ $out =~ $CLI_EVENTS_RE ]]; then
-      events="${BASH_REMATCH[1]//[\" ]/}"
+      events="${BASH_REMATCH[1]//[[:space:]\"]/}"
     fi
   fi
   CLI_HOOK_EVENTS="$events"
-  (umask 077; mkdir -p "$state" && printf '%s\t%s\t%s%s\n' "$dir" "$new" "$ver" "${events:+$'\t'$events}" > "$cache") 2>/dev/null
+  local field=""
+  [ "$new" = ok ] && field=$'\t'"${events:--}"
+  (umask 077; mkdir -p "$state" && printf '%s\t%s\t%s%s\n' "$dir" "$new" "$ver" "$field" > "$cache") 2>/dev/null
   case "$new" in ok) return 0 ;; fail) return 3 ;; *) return 1 ;; esac
 }
 

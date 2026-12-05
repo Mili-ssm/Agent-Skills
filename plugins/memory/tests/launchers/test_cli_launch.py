@@ -119,7 +119,7 @@ def test_the_cache_skips_the_second_check_and_a_newer_candidate_is_checked_again
     run_launcher(box, "mem", env=box.env())
     assert [x for x in box.lines() if x.startswith("PROTOCOL")] == ["PROTOCOL uv active=check"]
     cache = box.state / "cli-check"
-    assert cache.read_text(encoding="utf-8") == f"{cand.parent}\tok\t{FLOOR}\n"
+    assert cache.read_text(encoding="utf-8") == f"{cand.parent}\tok\t{FLOOR}\t-\n"
     later = cache.stat().st_mtime + 100
     os.utime(cand, (later, later))
     run_launcher(box, "mem", env=box.env())
@@ -187,7 +187,9 @@ def test_a_failed_check_is_cached_in_a_session_and_dropped_at_the_next_start(
     assert done.returncode == EXIT_NO_CLI and len(_protocol_runs(box)) == 1  # still cached
     _session_start(box)  # forgets the failure, then its `mem` call checks the healthy candidate
     assert len(_protocol_runs(box)) == 2
-    assert (box.state / "cli-check").read_text(encoding="utf-8") == f"{cand.parent}\tok\t{FLOOR}\n"
+    assert (box.state / "cli-check").read_text(
+        encoding="utf-8"
+    ) == f"{cand.parent}\tok\t{FLOOR}\t-\n"
     assert not box.status()
     assert run_launcher(box, "mem", env=box.env()).returncode == 0
 

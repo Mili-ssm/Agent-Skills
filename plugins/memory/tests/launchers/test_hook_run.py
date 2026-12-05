@@ -1,6 +1,7 @@
 """`hooks/run <event>` execs `mem hook <event>` when the installed memory-cli speaks protocol 2 and lists the event,
 else the bundled bash hook; the warm path reads the cached verdict and never runs `mem protocol` (plan task 8)."""
 
+import json
 import subprocess
 from pathlib import Path
 
@@ -36,7 +37,9 @@ def setup(tmp_path: Path, protocol: str = PROTOCOL_2):
     box = make_sandbox(tmp_path)
     project = tmp_path / "project"
     project.mkdir()
-    fake_install(box, box.home / "uvbin", "uv", protocol=protocol)
+    fake_install(
+        box, box.home / "uvbin", "uv", protocol=protocol, on_run=f'echo "PWD $PWD" >> "{box.log}"'
+    )
     for event in ("offload-policy", "session-start-sync", "session-index"):
         bash_hook(box, event)
     return box, project
@@ -49,7 +52,8 @@ def test_a_capable_cli_runs_mem_hook_with_the_plugin_root(tmp_path):
     assert box.lines() == [
         "PROTOCOL uv active=check",
         "RUN uv hook session-index status",
-        f"ENV root={box.root} require= active=",
+        f"ENV root={box.root} require=2 active=pid",
+        f"PWD {project}",
     ]
 
 
@@ -89,13 +93,40 @@ def test_the_warm_path_never_runs_protocol_again(tmp_path):
     )
 
 
-def test_a_three_field_cache_line_means_no_hook_events(tmp_path):
+def test_an_old_three_field_cache_line_is_checked_once_then_cached(tmp_path):
     box, project = setup(tmp_path)
     box.state.mkdir()
-    (box.state / "cli-check").write_text(f"{box.home / 'uvbin'}\tok\t{FLOOR}\n", encoding="utf-8")
-    done = start(box, project, "offload-policy", box.env())
-    assert done.returncode == 0
-    assert box.lines() == [f"BASH offload-policy  in {project}"]  # no protocol run, no mem hook
+    cache = box.state / "cli-check"
+    cache.write_text(f"{box.home / 'uvbin'}\tok\t{FLOOR}\n", encoding="utf-8")
+    for _ in range(2):
+        assert start(box, project, "offload-policy", box.env()).returncode == 0
+    lines = box.lines()
+    assert [line for line in lines if line.startswith("PROTOCOL")] == ["PROTOCOL uv active=check"]
+    assert len([line for line in lines if line.startswith("RUN uv hook")]) == 2
+    assert cache.read_text(encoding="utf-8").count("\n") == 1
+
+
+def test_a_protocol_1_cli_caches_a_dash_and_is_not_checked_again(tmp_path):
+    box, project = setup(tmp_path, PROTOCOL_OK)
+    for _ in range(2):
+        start(box, project, "offload-policy", box.env())
+    assert [line for line in box.lines() if line.startswith("PROTOCOL")] == [
+        "PROTOCOL uv active=check"
+    ]
+    assert (box.state / "cli-check").read_text(encoding="utf-8").split("\t")[3] == "-\n"
+
+
+def test_an_indented_protocol_answer_keeps_the_cache_on_one_line(tmp_path):
+    pretty = json.dumps({"version": FLOOR, "protocols": [1, 2], "hook_events": EVENTS}, indent=2)
+    box, project = setup(tmp_path, pretty)
+    for _ in range(2):  # cold, then warm
+        start(box, project, "session-index", box.env())
+    lines = box.lines()
+    assert len([line for line in lines if line.startswith("RUN uv hook")]) == 2
+    assert [line for line in lines if line.startswith("PROTOCOL")] == ["PROTOCOL uv active=check"]
+    assert (box.state / "cli-check").read_text(encoding="utf-8").split("\t")[3] == (
+        "offload-policy,session-index\n"
+    )
 
 
 def test_an_unknown_event_exits_silently(tmp_path):

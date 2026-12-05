@@ -4,7 +4,7 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 
 ## [Unreleased]
 
-- Hooks run through `mem hook` when the installed memory-cli supports it (a release that adds `mem hook` to `mem protocol`), else the bundled bash hooks as before. Hook commands now start `hooks/run`; Codex re-trusts a plugin whose hooks changed.
+- Hooks run through `mem hook` when the installed memory-cli supports it (a release that adds `mem hook` to `mem protocol`), else the bundled bash hooks as before. Hook commands now start `hooks/run`; Codex re-trusts a plugin whose hooks changed. The first hook after the update checks the CLI once more (one `mem protocol` run) to learn its hook events.
 - Removed the unused `hooks/signal.sh`: no host ran it, so behavior does not change.
 
 ## [0.30.0] - 2026-12-04

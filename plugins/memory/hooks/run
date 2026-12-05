@@ -30,5 +30,7 @@ case ",$CLI_HOOK_EVENTS," in
   *",$event,"*) ;;
   *) fallback "$@" ;;
 esac
-export MEM_PLUGIN_ROOT="${here%/*}"
-exec "$cand" hook "$event" "$@"
+# The host's folder, as the bash hooks get it: the engine falls back to it when the input names no usable cwd.
+[ -n "$start" ] && cd "$start" 2>/dev/null
+# As cli_launch's exec, but `mem hook` needs protocol revision 2.
+MEM_PLUGIN_ROOT="${here%/*}" MEM_REQUIRE_PROTOCOL=2 MEM_LAUNCHER_ACTIVE=$$ exec "$cand" hook "$event" "$@"
