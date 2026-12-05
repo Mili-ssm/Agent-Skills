@@ -15,7 +15,7 @@ from support.paths import PLUGIN
 pytestmark = pytest.mark.slow
 
 HOSTS = ("claude", "codex")
-UNREGISTERED = {"signal"}  # a script no host registers
+UNREGISTERED: set[str] = set()  # scripts no host registers (none since signal.sh was deleted)
 HELPERS = {
     "cli",
     "find-claude",

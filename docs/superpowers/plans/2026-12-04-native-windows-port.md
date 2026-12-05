@@ -172,7 +172,8 @@ Re-reviewed 2026-12-04 from the [hooks characterization](done/2026-12-04-native-
   Result (2026-12-05, memory-cli#40): the hook starts the capture (auto_capture) and one detached tail, `mem hook session-end --tail` (no stdin read: `registry.skips_stdin`), and returns. The tail runs `mem history commit --hook --detached` bounded to 30 s (killed via `kill_tree`), then `mem-auto run` and `mem-settle run --minutes 0` concurrently, awaited, as the bash wrapper. Same code path on Windows (`popen_detached` with breakaway); real-process tests with a Python fake git (an `.exe` on Windows) pass on the Windows runner. Still unverified: a detached child outliving Claude Code on a real Windows desktop (real-session check; fallback per task 0a's kill criterion). Known flakes on loaded runners: `test_store_sync.py` push timeouts on Windows; `test_headless.py::test_run_raw_timeout_keeps_partial_output` (0.2 s timeout, fix pending in the test-durations PR).
 - [x] 7.11 `find-claude`: `CLAUDE_CODE_EXECPATH`, then the executables helper; `/proc/$PPID/exe` on Linux only.
   Result (2026-12-05, memory-cli#37): `memory_cli/hooks/find_claude.py`, done with 7.6 (the sweep needs it). Limit: when task 8's launcher does not exec `mem`, the parent process is the launcher, so Linux falls back to the PATH search.
-- [ ] 7.12 `signal.sh` is registered nowhere: delete it (owner's call if it was meant to return).
+- [x] 7.12 `signal.sh` is registered nowhere: delete it (owner's call if it was meant to return).
+  Result (2026-12-05, owner's decision): deleted with its plugin tests, not ported: the word-match signal measured no gain (6 of 8 with it, 7 of 8 without, 9 of 9 with the reworded subagent text; stage 6 plan). `mem signal` stays in memory-cli; a signal matched on meaning is a backlog item.
 
 ### Task 8: thin launchers
 
