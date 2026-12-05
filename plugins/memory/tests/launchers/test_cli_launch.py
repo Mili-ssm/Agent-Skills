@@ -55,7 +55,7 @@ def test_an_exe_candidate_is_found_when_the_bare_name_is_missing(tmp_path, name)
     uvbin = box.home / "uvbin"
     for exe in dict.fromkeys(["mem.exe", f"{name}.exe"]):
         fake_cli(box, uvbin / exe, "exe")
-    done = run_launcher(box, name, "a", env=box.env())
+    done = run_launcher(box, name, "a", env=box.env(OSTYPE="msys"))
     assert done.returncode == 0, done.stderr
     assert box.lines() == [
         "PROTOCOL exe active=check",
@@ -64,9 +64,37 @@ def test_an_exe_candidate_is_found_when_the_bare_name_is_missing(tmp_path, name)
     ]
 
 
+def test_an_exe_is_ignored_on_posix_and_a_later_bare_name_wins(tmp_path):
+    box = make_sandbox(tmp_path)
+    onpath = tmp_path / "onpath"
+    fake_cli(box, box.home / "uvbin" / "mem.exe", "exe")
+    fake_cli(box, onpath / "mem", "path")
+    done = run_launcher(box, "mem", env=box.env(onpath, OSTYPE="linux-gnu"))
+    assert done.returncode == 0, done.stderr
+    assert box.lines()[0] == "PROTOCOL path active=check"
+
+
+def test_git_bash_checks_userprofile_after_home_when_they_differ(tmp_path):
+    box = make_sandbox(tmp_path)
+    profile = tmp_path / "profile"
+    env = box.env(OSTYPE="msys", USERPROFILE=str(profile))
+    del env["UV_TOOL_BIN_DIR"]
+    fake_cli(box, profile / ".local" / "bin" / "mem.exe", "profile")
+    assert run_launcher(box, "mem", env=env).returncode == 0
+    assert box.lines()[0] == "PROTOCOL profile active=check"
+    fake_cli(box, box.home / ".local" / "bin" / "mem.exe", "home")
+    box.log.unlink()
+    run_launcher(box, "mem", env=env)
+    assert box.lines()[0] == "PROTOCOL home active=check"
+
+
 @pytest.mark.parametrize(
     ("given", "expected"),
     [
+        ("c:\\Users\\u", "/c/Users/u"),
+        ("Z:/x", "/z/x"),
+        ("\\\\srv\\share\\bin", "//srv/share/bin"),
+        ("//srv/share/bin", "//srv/share/bin"),
         ("C:/Users/u/.local/bin", "/c/Users/u/.local/bin"),
         ("C:\\Users\\u\\.local\\bin", "/c/Users/u/.local/bin"),
         ("D:\\", "/d/"),
@@ -77,7 +105,13 @@ def test_an_exe_candidate_is_found_when_the_bare_name_is_missing(tmp_path, name)
 )
 def test_windows_folders_become_bash_paths(given, expected):
     done = subprocess.run(
-        ["/bin/bash", "-c", f'. "{PLUGIN}/hooks/cli.sh"; cli_posix_dir "$1"', "x", given],
+        [
+            "/bin/bash",
+            "-c",
+            f'. "{PLUGIN}/hooks/cli.sh"; cli_posix_dir "$1"; printf %s "$CLI_DIR"',
+            "x",
+            given,
+        ],
         capture_output=True,
         text=True,
         check=False,
@@ -375,6 +409,15 @@ def test_versions_compare_numerically_per_component(tmp_path, installed, warns):
     assert done.returncode == 0
     assert ("this plugin needs 0.9.5 or later" in box.status()) is warns
     assert "syntax error" not in done.stderr and "RUN uv" in "".join(box.lines())
+
+
+def test_a_crlf_floor_file_still_applies(tmp_path):
+    """A Windows checkout may convert hooks/cli-min-version to CRLF."""
+    box = make_sandbox(tmp_path)
+    (box.root / "hooks" / "cli-min-version").write_bytes(b"0.9.5\r\n")
+    fake_cli(box, box.home / "uvbin" / "mem", "uv", protocol_answer("0.9.0"))
+    assert run_launcher(box, "mem", env=box.env()).returncode == 0
+    assert "this plugin needs 0.9.5 or later" in box.status()
 
 
 def test_the_floor_file_matches_the_version_the_host_suite_runs_against():

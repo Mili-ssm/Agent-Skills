@@ -16,9 +16,13 @@ pytestmark = [
     pytest.mark.skipif(sys.platform != "win32", reason="the Windows launcher cases"),
 ]
 GIT_BASH = r"C:\Program Files\Git\bin\bash.exe"
-# The pinned release (tests/cli-version) predates the Windows port (it imports fcntl): install the engine's main, as the
-# workflow's first step does; MEM_CLI_SPEC overrides it, for example with a local wheel.
-SPEC = os.environ.get("MEM_CLI_SPEC", "git+https://github.com/Mili-ssm/memory-cli@main")
+# The pinned release (tests/cli-version) predates the Windows port (it imports fcntl): install a pinned engine commit.
+# The workflow sets MEM_CLI_SPEC (its `env:`), so this default only serves a local run; keep both equal. TODO: after the
+# memory-cli release with the Windows port, pin both to that version.
+SPEC = os.environ.get(
+    "MEM_CLI_SPEC",
+    "git+https://github.com/Mili-ssm/memory-cli@f8511a190b7ef8f60c5c8012dfe98ba074559bdd",
+)
 LAUNCHER_ENV = ("MEM_CLI_BIN", "UV_TOOL_BIN_DIR", "XDG_BIN_HOME", "MEM_DATA", "MEM_LAUNCHER_ACTIVE")
 
 
@@ -62,12 +66,8 @@ def run_launcher(
     env["PATH"] = os.pathsep.join(
         d for d in os.environ["PATH"].split(os.pathsep) if not (Path(d) / "mem.exe").exists()
     )
-    env.update(
-        HOME=str(home),
-        USERPROFILE=str(home),
-        MEM_DATA=str(tmp_path / "state"),
-        **extra,
-    )
+    env.update(HOME=str(home), USERPROFILE=str(home), MEM_DATA=str(tmp_path / "state"))
+    env.update(extra)
     bin_dir = (PLUGIN / "bin").as_posix()
     return subprocess.run(
         [GIT_BASH, "-c", f'"{bin_dir}/{name}" "$@"', "x", *args],
@@ -108,6 +108,15 @@ def test_mem_is_found_on_path(install: tuple[Path, Path], tmp_path: Path):
     _, bindir = install
     path = os.pathsep.join([str(bindir), os.environ["PATH"]])
     done = run_launcher("mem", "protocol", home=tmp_path / "empty", tmp_path=tmp_path, PATH=path)
+    assert done.returncode == 0, done.stderr
+    assert json.loads(done.stdout)["version"] == installed_version(bindir)
+
+
+def test_userprofile_is_used_when_it_differs_from_home(install: tuple[Path, Path], tmp_path: Path):
+    home, bindir = install
+    done = run_launcher(
+        "mem", "protocol", home=tmp_path / "empty", tmp_path=tmp_path, USERPROFILE=str(home)
+    )
     assert done.returncode == 0, done.stderr
     assert json.loads(done.stdout)["version"] == installed_version(bindir)
 

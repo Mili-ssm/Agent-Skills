@@ -5,8 +5,8 @@
 # cli_unavailable then prints it to stderr and exits 127 (there is no bundled copy).
 # A refused or missing CLI, or one older than hooks/cli-min-version, leaves one line in <state>/cli-status, which
 # session-index.sh prints (hooks discard stderr). An older CLI that speaks protocol 1 is still run.
-# Candidates: $MEM_CLI_BIN/NAME, uv's tool bin folder, then PATH; in each folder NAME, then NAME.exe (Git Bash on Windows,
-# where `uv tool install` puts mem.exe in %USERPROFILE%\.local\bin; `C:\x` and `C:/x` folders become `/c/x`). The first
+# Candidates: $MEM_CLI_BIN/NAME, uv's tool bin folder, then PATH; in each folder NAME, then NAME.exe under Git Bash or MSYS only (there
+# `uv tool install` puts mem.exe in %USERPROFILE%\.local\bin, which is checked after $HOME/.local\bin; `C:\x` and `C:/x` folders become `/c/x`). The first
 # usable file decides: a rejected one ends the search. Shell builtins only on the warm path; `NAME protocol` runs once per candidate and cache entry (cli-check; a failed check is dropped at session start).
 CLI_STATUS_MISSING='memory: the memory CLI is not installed, so memory commands and capture are off. Install it: uvx --from memory-cli mem install-command --remove; uv tool install memory-cli'
 # The numeric part only: a `.devN` or `rcN` suffix is dropped here, so cli_version_lt never sees it.
@@ -72,40 +72,53 @@ cli_interpreter_gone() {
   return 0
 }
 
-# cli_posix_dir DIR: prints DIR as a bash path: a Windows `C:\x` or `C:/x` becomes `/c/x`; anything else is unchanged.
+# cli_posix_dir DIR: sets CLI_DIR to DIR as a bash path (no subshell: it runs once per candidate folder): a Windows
+# `C:\x`, `c:/x` becomes `/c/x` and a UNC `\\host\share` becomes `//host/share`; anything else is unchanged.
+CLI_LOWER=abcdefghijklmnopqrstuvwxyz
 cli_posix_dir() {
-  local d="$1" drive
+  local d="$1" drive up
   case "$d" in
     [A-Za-z]:[\\/]*|[A-Za-z]:)
       drive="${d:0:1}"
       d="${d:2}"
-      printf '/%s%s' "$(printf '%s' "$drive" | tr 'A-Z' 'a-z')" "${d//\\//}" ;;
-    *) printf '%s' "$d" ;;
+      case "$drive" in [A-Z]) up="ABCDEFGHIJKLMNOPQRSTUVWXYZ"; up="${up%%"$drive"*}"; drive="${CLI_LOWER:${#up}:1}" ;; esac
+      CLI_DIR="/$drive${d//\\//}" ;;
+    '\\'*) CLI_DIR="${d//\\//}" ;;
+    *) CLI_DIR="$d" ;;
   esac
 }
 
-# cli_try DIR NAME LAUNCHER_DIR: prints DIR/NAME (or DIR/NAME.exe) when it is usable; DIR must be absolute.
+# cli_try DIR NAME LAUNCHER_DIR: prints DIR/NAME when it is usable, else DIR/NAME.exe under Git Bash or MSYS (on
+# POSIX a `.exe` is no console script, so it is never probed); DIR must be absolute.
 cli_try() {
   local dir="$1" f
   case "$dir" in /*) ;; *) return 1 ;; esac
-  for f in "${dir%/}/$2" "${dir%/}/$2.exe"; do
-    cli_usable "$f" "$3" && { printf '%s' "$f"; return 0; }
-  done
+  cli_usable "${dir%/}/$2" "$3" && { printf '%s' "${dir%/}/$2"; return 0; }
+  case "${OSTYPE:-}" in
+    msys*|cygwin*) cli_usable "${dir%/}/$2.exe" "$3" && { printf '%s' "${dir%/}/$2.exe"; return 0; } ;;
+  esac
   return 1
 }
 
-# cli_find NAME LAUNCHER_DIR: prints the first usable candidate path.
+# cli_find NAME LAUNCHER_DIR: prints the first usable candidate path. With no UV_TOOL_BIN_DIR or XDG_BIN_HOME, uv's
+# default folder is $HOME/.local/bin and then, under Git Bash where HOME and USERPROFILE can differ,
+# $USERPROFILE/.local/bin (run.cmd has only the latter).
 cli_find() {
-  local name="$1" dir uvbin="${UV_TOOL_BIN_DIR:-${XDG_BIN_HOME:-${HOME:+$HOME/.local/bin}}}" rest
-  [ -n "$uvbin" ] || uvbin="${USERPROFILE:+$USERPROFILE/.local/bin}"
-  for dir in "${MEM_CLI_BIN:-}" "$uvbin"; do
-    cli_try "$(cli_posix_dir "$dir")" "$name" "$2" && return 0
+  local name="$1" dir rest uvbin="${UV_TOOL_BIN_DIR:-${XDG_BIN_HOME:-}}" home="" prof=""
+  if [ -z "$uvbin" ]; then
+    [ -n "${HOME:-}" ] && home="$HOME/.local/bin"
+    [ -n "${USERPROFILE:-}" ] && prof="$USERPROFILE/.local/bin"
+  fi
+  for dir in "${MEM_CLI_BIN:-}" "$uvbin" "$home" "$prof"; do
+    cli_posix_dir "$dir"
+    cli_try "$CLI_DIR" "$name" "$2" && return 0
   done
   rest="${PATH:-}:"
   while [ -n "$rest" ]; do
     dir="${rest%%:*}"
     rest="${rest#*:}"
-    cli_try "$(cli_posix_dir "$dir")" "$name" "$2" && return 0
+    cli_posix_dir "$dir"
+    cli_try "$CLI_DIR" "$name" "$2" && return 0
   done
   return 1
 }
