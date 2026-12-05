@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/session-env.sh",
+            "command": "cd \"${CLAUDE_PLUGIN_ROOT}/hooks\"; ./run session-env",
             "timeout": 5
           }
         ]
@@ -16,7 +16,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/session-index.sh",
+            "command": "cd \"${CLAUDE_PLUGIN_ROOT}/hooks\"; ./run session-index",
             "timeout": 10
           }
         ]
@@ -26,7 +26,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/session-index.sh status",
+            "command": "cd \"${CLAUDE_PLUGIN_ROOT}/hooks\"; ./run session-index status",
             "timeout": 5
           }
         ]
@@ -36,7 +36,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/offload-policy.sh",
+            "command": "cd \"${CLAUDE_PLUGIN_ROOT}/hooks\"; ./run offload-policy",
             "timeout": 5
           }
         ]
@@ -46,7 +46,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/session-start-sync.sh",
+            "command": "cd \"${CLAUDE_PLUGIN_ROOT}/hooks\"; ./run session-start-sync",
             "timeout": 5
           }
         ]
@@ -57,7 +57,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/subagent-start.sh",
+            "command": "cd \"${CLAUDE_PLUGIN_ROOT}/hooks\"; ./run subagent-start",
             "timeout": 5
           }
         ]
@@ -68,7 +68,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/pre-compact.sh",
+            "command": "cd \"${CLAUDE_PLUGIN_ROOT}/hooks\"; ./run pre-compact",
             "timeout": 5
           }
         ]
@@ -79,7 +79,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/post-compact.sh",
+            "command": "cd \"${CLAUDE_PLUGIN_ROOT}/hooks\"; ./run post-compact",
             "timeout": 5
           }
         ]
@@ -90,7 +90,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/session-end.sh",
+            "command": "cd \"${CLAUDE_PLUGIN_ROOT}/hooks\"; ./run session-end",
             "timeout": 6
           }
         ]

@@ -285,12 +285,18 @@ def _run_bash(  # ruff: ignore[too-many-arguments]  # the arguments are the runn
     *,
     stdin_open: bool = False,
 ) -> HookResult:
-    """Today's hooks: the registered command string, run by bash with the plugin root variable of the host."""
+    """Today's bash hooks, run directly (not through `hooks/run`): the script named by the registered hook key, with
+    the plugin root variable of the host."""
+    script, _, args = entry.hook.partition(" ")
+    host_env = "MEM_HOST=codex " if entry.host == "codex" else ""
+    command = (
+        f'{host_env}"${{{ROOT_VAR[entry.host]}}}"/hooks/{script}.sh{" " + args if args else ""}'
+    )
     out_path, err_path = world.tmp / "hook.out", world.tmp / "hook.err"
     with out_path.open("w") as out, err_path.open("w") as err:
         began = time.monotonic()
         proc = subprocess.Popen(
-            [shutil.which("bash") or "bash", "-c", entry.command],
+            [shutil.which("bash") or "bash", "-c", command],
             stdin=subprocess.PIPE,
             stdout=out,
             stderr=err,

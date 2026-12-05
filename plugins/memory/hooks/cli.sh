@@ -10,6 +10,8 @@ CLI_STATUS_MISSING='memory: the memory CLI is not installed, so memory commands 
 # The numeric part only: a `.devN` or `rcN` suffix is dropped here, so cli_version_lt never sees it.
 CLI_VERSION_RE='"version"[[:space:]]*:[[:space:]]*"([0-9]+(\.[0-9]+)*)(\.?(rc|dev)[0-9]+)?"'
 CLI_PROTOCOLS_KEY_RE='"protocols"[[:space:]]*:'
+CLI_PROTOCOL2_RE='"protocols"[[:space:]]*:[[:space:]]*\[([^]]*[^0-9])?2([^0-9][^]]*)?\]'
+CLI_EVENTS_RE='"hook_events"[[:space:]]*:[[:space:]]*\[([^]]*)\]'
 CLI_PROTOCOL_RE='"protocols"[[:space:]]*:[[:space:]]*\[([^]]*[^0-9])?1([^0-9][^]]*)?\]'
 
 cli_state_dir() {
@@ -89,15 +91,18 @@ cli_find() {
 # answer parsed and lacks protocol 1); `fail` (a crash, empty or unparseable output). All three are cached until `DIR/mem`
 # changes, so the warm path never runs `mem`; a time-out is not cached. session-index.sh clears a `fail` at each new
 # session (cli_forget_fail), so a transient failure costs one session, not a reinstall.
-# The cache line is `DIR<TAB>ok|bad|fail<TAB>VERSION` (`-` when the answer names none); sets CLI_VERSION on acceptance.
-# A cache line without the version field (written by an earlier plugin release) is checked again.
+# The cache line is `DIR<TAB>ok|bad|fail<TAB>VERSION[<TAB>EVENTS]` (`-` when the answer names no version); sets CLI_VERSION
+# on acceptance. EVENTS is the comma-separated `hook_events` of a protocol 2 answer (hooks/run reads it as CLI_HOOK_EVENTS);
+# the field is `-` for a verified CLI that lists none. An `ok` line without it, or without the version field (earlier
+# plugin release), is checked again once; `bad` and `fail` lines never carry it.
 # Returns 0 accepted, 1 refused (bad), 2 time-out (not cached), 3 failed check (fail).
 cli_verified() {
-  local state="$1" dir="$2" mem="$2/mem" cache="$1/cli-check" cdir="" verdict="" cver="" out code=0 new=fail ver=-
+  local state="$1" dir="$2" mem="$2/mem" cache="$1/cli-check" cdir="" verdict="" cver="" cevents="" out code=0 new=fail ver=-
   if [ -f "$cache" ]; then
-    IFS=$'\t' read -r cdir verdict cver < "$cache"
-    if [ "$cdir" = "$dir" ] && ! [ "$mem" -nt "$cache" ] && { [ "$verdict" != ok ] || [ -n "$cver" ]; }; then
+    IFS=$'\t' read -r cdir verdict cver cevents < "$cache"
+    if [ "$cdir" = "$dir" ] && ! [ "$mem" -nt "$cache" ] && { [ "$verdict" != ok ] || { [ -n "$cver" ] && [ -n "$cevents" ]; }; }; then
       CLI_VERSION="${cver#-}"
+      CLI_HOOK_EVENTS="${cevents#-}"
       case "$verdict" in ok) return 0 ;; fail) return 3 ;; *) return 1 ;; esac
     fi
   fi
@@ -113,16 +118,25 @@ cli_verified() {
     [[ $out =~ $CLI_PROTOCOLS_KEY_RE ]] && new=bad
     [[ $out =~ $CLI_PROTOCOL_RE ]] && new=ok
   fi
-  [ "$new" = ok ] && CLI_VERSION="${ver#-}"
-  (umask 077; mkdir -p "$state" && printf '%s\t%s\t%s\n' "$dir" "$new" "$ver" > "$cache") 2>/dev/null
+  local events=""
+  if [ "$new" = ok ]; then
+    CLI_VERSION="${ver#-}"
+    if [[ $out =~ $CLI_PROTOCOL2_RE ]] && [[ $out =~ $CLI_EVENTS_RE ]]; then
+      events="${BASH_REMATCH[1]//[[:space:]\"]/}"
+    fi
+  fi
+  CLI_HOOK_EVENTS="$events"
+  local field=""
+  [ "$new" = ok ] && field=$'\t'"${events:--}"
+  (umask 077; mkdir -p "$state" && printf '%s\t%s\t%s%s\n' "$dir" "$new" "$ver" "$field" > "$cache") 2>/dev/null
   case "$new" in ok) return 0 ;; fail) return 3 ;; *) return 1 ;; esac
 }
 
 # cli_forget_fail STATE: drops a cached `fail` verdict, so the next launcher call checks the CLI again.
 cli_forget_fail() {
-  local cache="$1/cli-check" cdir verdict cver
+  local cache="$1/cli-check" cdir verdict cver cevents
   [ -f "$cache" ] || return 0
-  IFS=$'\t' read -r cdir verdict cver < "$cache"
+  IFS=$'\t' read -r cdir verdict cver cevents < "$cache"
   [ "$verdict" = fail ] && rm -f "$cache"
   return 0
 }
@@ -138,6 +152,7 @@ cli_launch() {
   shift 2
   CLI_LAST_STATUS=""
   CLI_VERSION=""
+  CLI_HOOK_EVENTS=""
   [ -f "$root/hooks/cli-min-version" ] && IFS= read -r floor < "$root/hooks/cli-min-version"
   # Loop guard: the CLI is exec'd with MEM_LAUNCHER_ACTIVE=<this PID> (exec keeps it), so a launcher reached again
   # through an exec chain sees its own PID and stops. A child process has another PID: an inherited value is no loop

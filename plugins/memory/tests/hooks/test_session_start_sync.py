@@ -95,8 +95,6 @@ def test_nothing_starts_without_a_store_or_in_the_sandbox(tmp_path, extra):
 )
 def test_only_the_startup_source_is_registered(source, runs):
     start = json.loads((HOOKS / "hooks.json").read_text())["hooks"]["SessionStart"]
-    entry = next(
-        e for e in start if e["hooks"][0]["command"].endswith("/hooks/session-start-sync.sh")
-    )
+    entry = next(e for e in start if e["hooks"][0]["command"].endswith("./run session-start-sync"))
     assert bool(re.fullmatch(entry["matcher"], source)) is runs
     assert entry["hooks"][0]["timeout"] <= 5
