@@ -31,13 +31,13 @@ Each holds a default the work proceeds with until answered.
 | # | Question | Default meanwhile |
 |---|---|---|
 | Q1 | Do main pushes run the full memory-cli suite or only the affected tests? | Full suite (as built in #43); switch to affected if main CI minutes matter |
-| Q2 | Keep the nightly Windows legs (Python 3.14, 3.15)? | Kept |
-| Q3 | The PyPI release waits on the `pypi` environment approval (only the owner can give it) | Tag pushed; publish waits for the approval |
-| Q4 | Hook commands chain `cd "<root>/hooks"; ./run`: when `cd` fails, `;` runs a `run` from the project folder (security review, medium). `&&` closes it but Windows PowerShell 5.1 cannot parse `&&`, so a 5.1-only host would run no hook | Codex (sh) commands switch to `&&`; Claude's keep `;` until answered |
-| Q5 | Delete the bash fallback hooks one plugin release after `cli-min-version` reaches the first memory-cli with all 8 hook events (plan A4), or in that same release? | One release after (A4) |
-| Q6 | Who refreshes the `cli-status` line on the `mem hook` path: the bash launcher (`cli.sh`, one more shell copy) or the engine (reads `hooks/cli-min-version`)? | The launcher (`run` calls a `cli_check` extracted from `cli_launch`) |
-| Q7 | Keep the lazy `hooks` → `commands` edge for the session text, narrowed to one public function, until the session text next changes? | Keep, narrowed |
-| Q8 | `mem show` and session start load parent stores within a 0.25 s budget for all parents and drop a parent whole when it is exceeded: on a slow Windows machine a parent's memories may vanish from a session (seen as a CI flake, memory-cli #44). Raise the budget, or warn in the session text when a parent is dropped? | Unchanged (0.25 s, drop message on stderr) |
+| Q2 | Keep the nightly Windows legs (Python 3.14, 3.15)? | **Decided (owner, 2026-12-05): kept** |
+| Q3 | The PyPI release waits on the `pypi` environment approval (only the owner can give it) | Tag re-pushed on memory-cli #51 (Q8 folded into 0.9.0, which never reached PyPI); publish waits for the approval |
+| Q4 | Hook commands chain `cd "<root>/hooks"; ./run`: when `cd` fails, `;` runs a `run` from the project folder (security review, medium). `&&` and `\|\|` close it but Windows PowerShell 5.1 parses neither, and Claude Code runs hooks in PowerShell when Git Bash is absent (Git for Windows is optional: code.claude.com/docs/en/hooks, `shell` field) | **Decided (owner, 2026-12-05):** Claude's commands keep `;` in 0.31.0 (the bash fallback still needs `run`); when the fallback goes (Q5), every hook command becomes a bare `mem hook <event>` on PATH (no `cd`, any shell; mem on PATH is an accepted requirement) |
+| Q5 | Delete the bash fallback hooks one plugin release after `cli-min-version` reaches the first memory-cli with all 8 hook events (plan A4), or in that same release? | **Decided (owner, 2026-12-05): one release after 0.31.0** |
+| Q6 | Who refreshes the `cli-status` line on the `mem hook` path? | **Decided (owner, 2026-12-05): the launcher** (`run` calls `cli_check`) |
+| Q7 | Keep the lazy `hooks` → `commands` edge for the session text, narrowed to one public function? | **Decided (owner, 2026-12-05): keep, narrowed** |
+| Q8 | Parent stores load within one budget for all parents and a parent over it is dropped whole (CI flake, memory-cli #44). Session start only counts files (ADR 0047), so only `mem search`/`mem show` were affected | **Decided (owner, 2026-12-05): raise to 1 s before publishing** (memory-cli #51, in 0.9.0); the stderr line already reaches the agent |
 
 ## Findings ledger
 
