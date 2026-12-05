@@ -6,7 +6,7 @@ Draft rule (owner): re-review and expand this plan right before Phase 1 starts; 
 
 ## Where to resume
 
-As of 2026-12-05: Task 1 done (memory-cli 0.9.1), Task 2 dropped, Task 3 done (memory-cli PR #54: `docs/record-contract.md`, `tests/parity/`), Task 3b done (memory-cli PR #55; parity set 665 of 694 CLI call sites, 95.8%, kill criterion not fired; 169 of 5355 tests `inprocess_only`). Plan re-reviewed 2026-12-05 (§ Re-review before Phase 1); `rust/port` created locally from `main` plus the #54 and #55 branches (they await the owner's merge). Next: Task 4. Known defect found in Task 3, not fixed: `commands.common._set_field` writes only the first line of a multi-line value.
+As of 2026-12-05: Task 1 done (memory-cli 0.9.1), Task 2 dropped, Task 3 done (memory-cli PR #54: `docs/record-contract.md`, `tests/parity/`), Task 3b done (memory-cli PR #55; parity set 665 of 694 CLI call sites, 95.8%, kill criterion not fired; 169 of 5355 tests `inprocess_only`). Plan re-reviewed 2026-12-05 (§ Re-review before Phase 1). Task 4 done (memory-cli PR #56 into `rust/port`): hatchling build hook ships the Rust `mem`, Python `mem` renamed `mem-py`, Rust `mem` hands every argv to sibling `mem-py` (Unix `exec`; Windows spawn+wait ignoring Ctrl+C); CI green on 3 OSes; Windows kill criterion not fired. Next: Task 5 (what remains of it: `MEM_IMPL=rust` process mode, plugin host-suite case with native `mem`, proxy overhead). Known defect found in Task 3, not fixed: `commands.common._set_field` writes only the first line of a multi-line value.
 
 ## Goal and done criteria
 
@@ -83,7 +83,10 @@ Outcome: on `main`, a fixture swaps `memory_cli.mem.main` (and the `launch.py` h
 | Task 4 switches the build backend from hatchling to maturin (`bindings = "bin"`, `python-source`) and renames the Python `mem` console script to `mem-py` | Facts: `pyproject.toml` uses hatchling and `mem = memory_cli.launcher:main`; the binary must own `mem` |
 | Task 5 reuses `tests/support/process_mode.py` (Task 3b): `MEM_IMPL=rust` points it at the built binary | The process-mode switch already exists; only its target changes |
 | The engine's own children keep `resources.mem_command()` = `python -P -m memory_cli` until their command is ported | Unchanged behavior; Task 5 still decides the final target |
-| Local toolchain: rustc 1.99, maturin 1.16 | Pin `rust-version` and maturin in Task 4 |
+| Local toolchain: rustc 1.99 | Pinned as `rust-version` in Task 4 |
+| Task 4 result: maturin `bindings = "bin"` was dropped for a hatchling custom build hook (`hatch_build.py`) | maturin refuses `[project.scripts]` with bin bindings, so `mem-*` became plain-text data scripts that Windows cannot run; uv copies `mem.exe` without `python.exe` on Windows. Real console scripts get uv `.exe` trampolines that embed their interpreter, so the binary runs its sibling `mem-py` with no interpreter discovery |
+| Task 4 moved the fallback (sibling `mem-py`, Unix `exec`, Windows Ctrl+C) out of Task 5 | Needed so the port branch's installed CLI never breaks |
+| Open, Task 13: Linux wheels carry `linux_x86_64`; publish jobs refuse them until manylinux/musllinux builds exist | PyPI rejects plain Linux tags |
 
 ## Phase 1: skeleton
 
