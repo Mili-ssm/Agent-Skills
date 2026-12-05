@@ -266,24 +266,26 @@ def test_hook_scripts_are_executable(name):
 def test_hooks_json_names_the_scripts():
     cfg = json.loads((HOOKS / "hooks.json").read_text())["hooks"]
     start = cfg["SessionStart"]
-    assert "matcher" not in start[0] and "session-env.sh" in start[0]["hooks"][0]["command"]
+    assert "matcher" not in start[0] and start[0]["hooks"][0]["command"].endswith(
+        "./run session-env"
+    )
     assert start[1]["matcher"] == "startup|clear|compact"
     assert (
-        start[1]["hooks"][0]["command"].endswith("/hooks/session-index.sh")
+        start[1]["hooks"][0]["command"].endswith("./run session-index")
         and start[1]["hooks"][0]["timeout"] == INDEX_HOOK_TIMEOUT
     )
     resume = next(
         e for e in start if e.get("matcher") == "resume"
     )  # the low-version line reaches a resumed session
-    assert resume["hooks"][0]["command"].endswith("/hooks/session-index.sh status")
-    assert cfg["SubagentStart"][0]["hooks"][0]["command"].endswith("/hooks/subagent-start.sh")
+    assert resume["hooks"][0]["command"].endswith("./run session-index status")
+    assert cfg["SubagentStart"][0]["hooks"][0]["command"].endswith("./run subagent-start")
     assert (
         "PreToolUse" not in cfg
     )  # the word-match signal hook was measured without gain and deleted
-    assert cfg["PreCompact"][0]["hooks"][0]["command"].endswith("/hooks/pre-compact.sh")
-    assert cfg["PostCompact"][0]["hooks"][0]["command"].endswith("/hooks/post-compact.sh")
+    assert cfg["PreCompact"][0]["hooks"][0]["command"].endswith("./run pre-compact")
+    assert cfg["PostCompact"][0]["hooks"][0]["command"].endswith("./run post-compact")
     assert cfg["PostCompact"][0]["hooks"][0]["timeout"] == POST_COMPACT_TIMEOUT
-    assert cfg["SessionEnd"][0]["hooks"][0]["command"].endswith("/hooks/session-end.sh")
+    assert cfg["SessionEnd"][0]["hooks"][0]["command"].endswith("./run session-end")
 
 
 @pytest.mark.slow
@@ -905,4 +907,4 @@ def test_codex_manifest_and_hooks_match_the_claude_plugin():
     cfg = json.loads((root / codex["hooks"]).read_text())["hooks"]
     assert sorted(cfg) == ["PreCompact", "SessionEnd", "SessionStart", "SubagentStart"]
     for event in cfg:
-        assert cfg[event][0]["hooks"][0]["command"].startswith("MEM_HOST=codex ")
+        assert cfg[event][0]["hooks"][0]["command"].count("; MEM_HOST=codex ./run ") == 1

@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# Hook launcher: `run <event> [args]`, started by hooks.json and codex.json as `cd <root>/hooks; ./run <event>`.
+# Runs `mem hook <event>` when the installed memory-cli speaks protocol 2 and lists the event (the verdict is cached by
+# cli.sh, so the warm path never runs `mem protocol`); otherwise runs the bundled bash hook, so an older memory-cli keeps
+# today's hooks. Prints nothing itself and exits 0 on its own errors.
+start="${OLDPWD:-}"
+here="$(cd -P "$(dirname "${BASH_SOURCE[0]}")" 2>/dev/null && pwd)" || exit 0
+event="${1:-}"
+[ $# -gt 0 ] && shift
+case "$event" in
+  session-env | session-index | offload-policy | session-start-sync | subagent-start | pre-compact | post-compact | session-end) ;;
+  *) exit 0 ;;
+esac
+[ "${MEM_LAUNCHER_ACTIVE:-}" = check ] && exit 0
+
+fallback() {
+  [ -n "$start" ] && cd "$start" 2>/dev/null
+  [ -f "$here/$event.sh" ] && exec bash "$here/$event.sh" "$@"
+  exit 0
+}
+
+. "$here/cli.sh" 2>/dev/null && type cli_verified >/dev/null 2>&1 || fallback "$@"
+state="$(cli_state_dir)"
+[ -n "$state" ] || fallback "$@"
+CLI_HOOK_EVENTS=""
+cand="$(cli_find mem "$here")" || fallback "$@"
+cli_interpreter_gone "$cand" && fallback "$@"
+cli_verified "$state" "${cand%/*}" || fallback "$@"
+case ",$CLI_HOOK_EVENTS," in
+  *",$event,"*) ;;
+  *) fallback "$@" ;;
+esac
+export MEM_PLUGIN_ROOT="${here%/*}"
+exec "$cand" hook "$event" "$@"

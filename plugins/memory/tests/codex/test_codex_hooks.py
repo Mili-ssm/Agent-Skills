@@ -24,11 +24,11 @@ def _commands(event):
 
 def test_codex_json_declares_session_end_and_pre_compact():
     for event, script, timeout in (
-        ("SessionEnd", "session-end.sh", SESSION_END_TIMEOUT),
-        ("PreCompact", "pre-compact.sh", PRE_COMPACT_TIMEOUT),
+        ("SessionEnd", "session-end", SESSION_END_TIMEOUT),
+        ("PreCompact", "pre-compact", PRE_COMPACT_TIMEOUT),
     ):
         command, got = _commands(event)
-        assert command.startswith("MEM_HOST=codex ") and command.endswith(f"/hooks/{script}")
+        assert command.endswith(f"; MEM_HOST=codex ./run {script}")
         assert got == timeout
 
 

@@ -148,6 +148,6 @@ def test_codex_policy_skips_a_pasted_table(tmp_path: Path) -> None:
 def test_codex_policy_manifest_and_missing_role_fallback(tmp_path: Path) -> None:
     manifest = json.loads((HOOK_DIR / "codex.json").read_text())
     hooks = manifest["hooks"]["SessionStart"][0]["hooks"]
-    assert sum("/hooks/offload-policy.sh" in item["command"] for item in hooks) == 1
+    assert sum(item["command"].endswith("./run offload-policy") for item in hooks) == 1
     output = run(tmp_path, MEM_HOST="codex", CLAUDE_PLUGIN_OPTION_OFFLOAD_TABLE="true")
     assert "If it is unavailable, do that work inline with mem." in output
