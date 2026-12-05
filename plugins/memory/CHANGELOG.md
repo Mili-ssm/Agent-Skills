@@ -4,7 +4,7 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 
 ## [Unreleased]
 
-- Removed `hooks/signal.sh`, the word-match signal hook that no host ran (measured on 2026-11-17 without gain). Nothing changes for users; a signal matched on meaning is open work.
+- Removed the unused `hooks/signal.sh`: no host ran it, so behavior does not change.
 
 ## [0.30.0] - 2026-12-04
 
