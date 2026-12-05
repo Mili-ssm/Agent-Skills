@@ -907,4 +907,4 @@ def test_codex_manifest_and_hooks_match_the_claude_plugin():
     cfg = json.loads((root / codex["hooks"]).read_text())["hooks"]
     assert sorted(cfg) == ["PreCompact", "SessionEnd", "SessionStart", "SubagentStart"]
     for event in cfg:
-        assert cfg[event][0]["hooks"][0]["command"].count("; MEM_HOST=codex ./run ") == 1
+        assert cfg[event][0]["hooks"][0]["command"].count(" && MEM_HOST=codex ./run ") == 1
