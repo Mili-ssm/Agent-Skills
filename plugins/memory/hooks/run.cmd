@@ -10,6 +10,9 @@ rem %USERPROFILE%\.local\bin), then PATH. Keep the event list and that order equ
 rem Known limit: the PowerShell `cd` leaves this process in <root>\hooks, so `mem hook` relies on the `cwd` field of the
 rem input (the hosts always send it); `run` restores the host's folder from OLDPWD.
 setlocal
+rem Codex runs commandWindows from the project folder, and cmd.exe and `where mem.exe` look there before PATH: a
+rem cloned repo could plant mem.exe. Leave the project folder first and search PATH entries only ($PATH:).
+cd /d "%~dp0" 2>nul || exit /b 0
 set "EVENT=%~1"
 for %%E in (session-env session-index offload-policy session-start-sync subagent-start pre-compact post-compact session-end) do if "%EVENT%"=="%%E" goto known
 exit /b 0
@@ -24,7 +27,7 @@ if not defined UVBIN set "UVBIN=%XDG_BIN_HOME%"
 if not defined UVBIN if defined USERPROFILE set "UVBIN=%USERPROFILE%\.local\bin"
 if defined UVBIN if exist "%UVBIN%\mem.exe" set "MEM=%UVBIN%\mem.exe"
 if defined MEM goto found
-for /f "delims=" %%P in ('where mem.exe 2^>nul') do set "MEM=%%P" & goto found
+for /f "delims=" %%P in ('where $PATH:mem.exe 2^>nul') do set "MEM=%%P" & goto found
 exit /b 0
 :found
 set "MEM_REQUIRE_PROTOCOL=2"

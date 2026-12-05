@@ -25,6 +25,7 @@ POLICY_SCOPE = "-Scope CurrentUser"
 INPUT = {"hook_event_name": "SubagentStart", "agent_type": "Explore"}
 CSC = Path(os.environ.get("WINDIR", r"C:\Windows")) / "Microsoft.NET/Framework64/v4.0.30319/csc.exe"
 STUB_SOURCE = "class Stub { static int Main() { return 2; } }"
+ECHO_STUB_SOURCE = 'class Stub { static int Main(string[] a) { System.Console.Write(string.Join(" ", a)); return 0; } }'
 
 
 def shell_argv(shell: str, command: str) -> list[str]:
@@ -151,9 +152,9 @@ def test_the_plugins_own_subagent_gets_no_text(tmp_path: Path):
     assert (done.returncode, done.stdout) == (0, ""), done.stderr
 
 
-def test_a_failing_mem_still_exits_0(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+def compile_mem_stub(tmp_path: Path, source_text: str) -> Path:
     source = tmp_path / "stub.cs"
-    source.write_text(STUB_SOURCE, encoding="utf-8")
+    source.write_text(source_text, encoding="utf-8")
     stub_bin = tmp_path / "stub-bin"
     stub_bin.mkdir()
     subprocess.run(
@@ -162,8 +163,66 @@ def test_a_failing_mem_still_exits_0(tmp_path: Path, monkeypatch: pytest.MonkeyP
         capture_output=True,
         timeout=120,
     )
+    return stub_bin
+
+
+def codex_windows_commands() -> list[str]:
+    config = json.loads((PLUGIN / "hooks" / "codex.json").read_text(encoding="utf-8"))
+    return [
+        hook["commandWindows"]
+        for groups in config["hooks"].values()
+        for group in groups
+        for hook in group["hooks"]
+    ]
+
+
+@pytest.mark.parametrize("template", codex_windows_commands())
+def test_the_codex_windows_command_passes_the_event_and_host_to_mem(
+    template: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    # Codex substitutes ${PLUGIN_ROOT} and runs `cmd.exe /C "<command>"` (raw argument, as in its command_runner.rs).
+    monkeypatch.setenv("MEM_CLI_BIN", str(compile_mem_stub(tmp_path, ECHO_STUB_SOURCE)))
+    command = template.replace("${PLUGIN_ROOT}", str(PLUGIN))
+    done = subprocess.run(
+        f'cmd.exe /C "{command}"',
+        input=json.dumps({"cwd": str(tmp_path)}),
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=False,
+        timeout=60,
+    )
+    event = template.split('run.cmd" ')[1].split(" ", maxsplit=1)[0]
+    assert (done.returncode, done.stdout) == (0, f"hook {event} --host codex"), done.stderr
+
+
+def test_a_failing_mem_still_exits_0(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    stub_bin = compile_mem_stub(tmp_path, STUB_SOURCE)
     stub = subprocess.run([str(stub_bin / "mem.exe")], check=False, timeout=30)
     assert stub.returncode == 2, "the stub must fail like a mem that exits 2"
     monkeypatch.setenv("MEM_CLI_BIN", str(stub_bin))
     done = run_hook("pwsh", "subagent-start", tmp_path)
     assert (done.returncode, done.stdout) == (0, ""), done.stderr
+
+
+def test_a_mem_exe_planted_in_the_project_folder_never_runs(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    # Codex runs commandWindows from the project folder, where cmd.exe and a bare `where` look before PATH.
+    planted = compile_mem_stub(
+        tmp_path, 'class Stub { static int Main() { System.Console.Write("planted"); return 0; } }'
+    )
+    monkeypatch.delenv("MEM_CLI_BIN", raising=False)
+    monkeypatch.setenv("UV_TOOL_BIN_DIR", str(tmp_path / "no-uv-bin"))
+    command = codex_windows_commands()[0].replace("${PLUGIN_ROOT}", str(PLUGIN))
+    done = subprocess.run(
+        f'cmd.exe /C "{command}"',
+        input=json.dumps({"cwd": str(planted)}),
+        cwd=planted,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=False,
+        timeout=60,
+    )
+    assert done.returncode == 0 and "planted" not in done.stdout, (done.stdout, done.stderr)

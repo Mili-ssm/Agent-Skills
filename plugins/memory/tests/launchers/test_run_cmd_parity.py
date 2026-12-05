@@ -52,7 +52,7 @@ def cmd_candidates() -> list[str]:
     positions = {}
     for name in (*FOLDERS[:3], "USERPROFILE"):
         positions[name] = next(i for i, line in enumerate(code) if f"%{name}%" in line)
-    positions["PATH"] = next(i for i, line in enumerate(code) if "where mem.exe" in line)
+    positions["PATH"] = next(i for i, line in enumerate(code) if "where $PATH:mem.exe" in line)
     ordered = sorted(positions, key=positions.__getitem__)
     return ["HOME" if name == "USERPROFILE" else name for name in ordered]
 
