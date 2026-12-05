@@ -182,6 +182,7 @@ cli_check() {
   CLI_VERSION=""
   CLI_HOOK_EVENTS=""
   [ -f "$root/hooks/cli-min-version" ] && IFS= read -r floor < "$root/hooks/cli-min-version"
+  floor="${floor%$'\r'}"   # a Windows checkout may convert the file to CRLF
   state="$(cli_state_dir)"
   if [ -z "$state" ]; then
     CLI_LAST_STATUS="memory: neither MEM_DATA nor HOME is set, so the memory CLI cannot be checked; memory commands are off."
