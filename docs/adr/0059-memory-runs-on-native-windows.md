@@ -40,3 +40,12 @@ Status: accepted · Date: 2026-12-04 · Amends 0043
 - The hooks.json shape that works with and without Git Bash cannot be found (plan stage 0): then Git for Windows becomes a stated requirement of the plugin on Windows.
 - Claude Code adds a per-platform command field for plugin hooks: replace the launcher selection with it.
 - `windows-latest` failures not reproducible elsewhere exceed one per month for two months.
+
+## Review 2026-12-05
+
+The Windows launcher is `hooks/run.cmd`, not `run.ps1`; the Decision's "`run.sh` and `run.ps1`" read as "`run` and `run.cmd`", still held equal by a parity test (plan task 8).
+
+- Evidence: spike on `windows-latest` (runs 47462224050 and its rerun, branch `spike/windows-run-cmd`) with the execution policy set to Restricted for both Windows PowerShell 5.1 and pwsh 7. With `run` (bash) and `run.cmd` side by side, `cd "<root>/hooks"; ./run session-index` ran `run.cmd` under both editions (PATHEXT resolution; cmd.exe has no execution policy) with stdin intact, and Git Bash ran `run`. A `run.ps1` was refused ("running scripts is disabled") in both editions; Restricted is the Windows PowerShell 5.1 desktop default.
+- Claude Code runs shell-form hooks with Git Bash when installed, else PowerShell (code.claude.com/docs/en/hooks.md, "Exec form and shell form"), so no `.ps1` ships.
+- `run.cmd` has no bash fallback and no cached CLI verdict; it always exits 0.
+- N5 exception: the temporary workflow `.github/workflows/memory-windows.yml` runs the hook command under PowerShell 5.1, pwsh and Git Bash (also with Restricted); delete it once the real Windows session passes.

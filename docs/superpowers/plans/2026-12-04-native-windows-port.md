@@ -93,6 +93,8 @@ Each candidate command ran under Git Bash, PowerShell 7 and Windows PowerShell 5
 
 Decision: hooks.json uses `cd "${CLAUDE_PLUGIN_ROOT}/hooks"; ./run <event>`; the bash launcher is the extensionless `run`, the PowerShell one `run.ps1` (PowerShell prefers `.ps1` to the extensionless file; with `run.sh` instead of `run`, Git Bash finds nothing). The command changes the working folder, so `mem hook` takes the project folder from the hook input's `cwd` field (both Claude Code and Codex send it) and `run` returns to `$OLDPWD` first. Still to confirm in the real Windows session: Claude Code runs the hook through these shells as documented.
 
+Superseded 2026-12-05 (task 8): the PowerShell launcher is `run.cmd`, because under the default Restricted execution policy PowerShell 5.1 refuses `run.ps1`; the table above is the stage 0 measurement.
+
 ## Stage 1: engine (repository `memory-cli`)
 
 **Order (re-review 2026-12-04):** task 1 (seam + locks, absorbing task 2), then 3, 4, 5, 6. Each lands as its own pull request; the Windows probe's failure list after each one is the next task's input.
@@ -177,13 +179,13 @@ Re-reviewed 2026-12-04 from the [hooks characterization](done/2026-12-04-native-
 
 ### Task 8: thin launchers
 
-Split at re-review into `run`, `run.ps1` and the parity test (A9). `run.ps1` has no `exec`: its PID loop guard and exit-code passthrough are designed, not translated.
+Split at re-review into `run`, `run.cmd` and the parity test (A9). Design change 2026-12-05: `run.cmd`, not `run.ps1` (spike runs 47462224050 and its rerun, branch `spike/windows-run-cmd`, execution policy Restricted for both editions: PowerShell 5.1 and pwsh 7 run `run.cmd` from `./run` and stdin reaches it intact, Git Bash runs `run`, while a `run.ps1` is refused with "running scripts is disabled"; Restricted is the Windows PowerShell 5.1 desktop default; cmd.exe has no execution policy). `run.cmd` has no `exec`: it always exits 0 (an older CLI without `mem hook` would exit non-zero, and exit 2 blocks in Claude Code), and has no bash fallback (no Git Bash assumed).
 
-- [ ] `hooks/run` (bash, no extension: task 0b) and `hooks/run.ps1` only find `mem` (`MEM_CLI_BIN`, uv tool bin dir, PATH, with `.exe` on Windows), read the cached CLI verdict (never `mem protocol` on the warm path, A2), and exec `mem hook <event>`; when the installed CLI lacks the hook protocol revision, `run` falls back to the bundled bash hooks, which are deleted only one plugin release after `mem hook` ships, so a user on an older `memory-cli` keeps working hooks on Linux and macOS (A4); a parity test asserts both use the same candidate order and messages. `hooks.json` and `codex.json` use `cd "${CLAUDE_PLUGIN_ROOT}/hooks"; ./run <event>` (task 0b), switched entry by entry as each 7.x lands; `run` keeps today's `cli.sh` discovery and cache, `run.ps1` mirrors it (MEM_CLI_BIN, uv tool bin dir, PATH with `.exe`). Check: launcher tests on Linux and macOS, and on Windows in the temporary Agent-Skills workflow (Q2).
+- [ ] `hooks/run` (bash, no extension: task 0b) and `hooks/run.cmd` only find `mem` (`MEM_CLI_BIN`, uv tool bin dir, PATH, with `.exe` on Windows), read the cached CLI verdict (never `mem protocol` on the warm path, A2), and exec `mem hook <event>`; when the installed CLI lacks the hook protocol revision, `run` falls back to the bundled bash hooks, which are deleted only one plugin release after `mem hook` ships, so a user on an older `memory-cli` keeps working hooks on Linux and macOS (A4); a parity test asserts both use the same candidate order and messages. `hooks.json` and `codex.json` use `cd "${CLAUDE_PLUGIN_ROOT}/hooks"; ./run <event>` (task 0b), switched entry by entry as each 7.x lands; `run` keeps today's `cli.sh` discovery and cache, `run.cmd` mirrors it (MEM_CLI_BIN, uv tool bin dir, PATH, all `mem.exe`; no cached verdict, so no `mem protocol` ever). Check: launcher tests on Linux and macOS, and on Windows in the temporary Agent-Skills workflow (Q2).
 
 ### Task 9: Codex hooks on Windows
 
-- [ ] `hooks/codex.json` entries gain `commandWindows` calling `run.ps1` (the `MEM_HOST=codex` prefix becomes `--host codex`). Check: a Codex session on Windows, or the spike's equivalent.
+- [ ] `hooks/codex.json` entries gain `commandWindows` calling `run.cmd` (the `MEM_HOST=codex` prefix becomes `--host codex`). Check: a Codex session on Windows, or the spike's equivalent.
 
 ### Task 10: `bin/` launchers under Git Bash
 
