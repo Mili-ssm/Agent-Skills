@@ -43,7 +43,7 @@ Sibling updates for integrate (links, evidence lines, contradiction pairs) were 
 
 ## Requirements
 
-The [`memory-cli`](https://pypi.org/project/memory-cli/) package, installed once per machine with [`uv`](https://docs.astral.sh/uv/): `uv tool install memory-cli` ([ADR 0043](https://github.com/Mili-ssm/Agent-Skills/blob/main/docs/adr/0043-the-memory-engine-ships-as-the-memory-cli-package.md); version 0.8.0 or later for this release, protocol 1; the floor is `hooks/cli-min-version`, and an older engine that speaks protocol 1 still runs but the session text carries one line with the upgrade command). The plugin bundles no engine: every `bin/` file is a small launcher that runs the installed console script of its own name (`mem`, `mem-auto`, `mem-capture`, `mem-corroborate`, `mem-integrate`, `mem-research`, `mem-settle`, `mem-synthesize`). Without a usable CLI the launchers print one status line and exit 127, the session still starts, its text carries that line, and memory commands and capture are off. No system `python3` is needed (ADR 0035).
+The [`memory-cli`](https://pypi.org/project/memory-cli/) package, installed once per machine with [`uv`](https://docs.astral.sh/uv/): `uv tool install memory-cli` ([ADR 0043](https://github.com/Mili-ssm/Agent-Skills/blob/main/docs/adr/0043-the-memory-engine-ships-as-the-memory-cli-package.md); version 0.9.0 or later for this release (the first that runs on native Windows and handles every hook through `mem hook`); the floor is `hooks/cli-min-version`, and an older engine that speaks protocol 1 still runs but the session text carries one line with the upgrade command). The plugin bundles no engine: every `bin/` file is a small launcher that runs the installed console script of its own name (`mem`, `mem-auto`, `mem-capture`, `mem-corroborate`, `mem-integrate`, `mem-research`, `mem-settle`, `mem-synthesize`). Without a usable CLI the launchers print one status line and exit 127, the session still starts, its text carries that line, and memory commands and capture are off. No system `python3` is needed (ADR 0035).
 
 ## Install and update
 
@@ -79,7 +79,7 @@ Run `mem diagnostics --host codex` (or `--host claude`) for a read-only report. 
 
 ## Windows
 
-Hooks and `bin/` launchers run natively on Windows (ADR 0059), but hooks need the memory-cli release that adds `mem hook` (the floor is in `hooks/cli-min-version`; not released yet, its version is set at release). Without a memory-cli that Windows can run, hooks do nothing.
+Hooks and `bin/` launchers run natively on Windows (ADR 0059), but hooks need memory-cli 0.9.0 or later, the first release with `mem hook` (the floor is in `hooks/cli-min-version`). Without a memory-cli that Windows can run, hooks do nothing.
 
 | Item | What runs |
 |---|---|

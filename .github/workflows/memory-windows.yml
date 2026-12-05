@@ -10,9 +10,8 @@ on:
 permissions:
   contents: read
 env:
-  # Pinned engine commit, so a push to memory-cli main cannot break this workflow. TODO: after the memory-cli release
-  # that ships the Windows port and `mem hook`, pin to that released version (and drop the git spec).
-  MEM_CLI_SPEC: "git+https://github.com/Mili-ssm/memory-cli@f8511a190b7ef8f60c5c8012dfe98ba074559bdd"
+  # The pinned engine release (equal to plugins/memory/tests/cli-version), so a push to memory-cli main cannot break this workflow.
+  MEM_CLI_SPEC: "memory-cli==0.9.0"
 jobs:
   hooks:
     runs-on: windows-latest
