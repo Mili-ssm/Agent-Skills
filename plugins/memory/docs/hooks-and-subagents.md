@@ -1,6 +1,20 @@
-# Compaction hooks and subagents
+# Hooks and subagents
 
-What the plugin's hooks do around a compaction, and the five `memory-*` subagents with the offload table that tells the main model when to delegate to them. Back to the [overview](../README.md).
+How the plugin's hooks start, what they do around a compaction, and the five `memory-*` subagents with the offload table that tells the main model when to delegate to them. Back to the [overview](../README.md).
+
+## Hook launcher
+
+Every hook command starts `hooks/run <event>`, which runs `mem hook <event>` when the installed memory-cli supports it, else the bundled bash `<event>.sh` (ADR 0059 for Windows).
+
+| Piece | Behavior |
+|---|---|
+| `hooks/hooks.json` (Claude Code) | `cd "${CLAUDE_PLUGIN_ROOT}/hooks"; ./run <event>` |
+| `hooks/codex.json` (Codex) | `cd "${PLUGIN_ROOT}/hooks" && MEM_HOST=codex ./run <event>` (stops if `cd` fails); `commandWindows`: `"${PLUGIN_ROOT}\hooks\run.cmd" <event> --host codex`, run through `cmd.exe` |
+| `run` (bash) | Uses `mem hook <event>` when `mem protocol` lists the event; the verdict and event list are cached as the 4th field of `cli-check` in the state folder (the warm path never runs `mem protocol`). Otherwise, or on an unknown or unusable CLI, runs `<event>.sh` from the host's folder |
+| `run.cmd` (Windows) | Goes to `mem hook` only: no bash fallback, no cached verdict; every failure exits 0 |
+| `mem hook` dispatcher | Exit code 0 always, output as UTF-8 bytes (engine contract, memory-cli) |
+
+`run` and `run.cmd` keep the same event list and candidate order for `mem`; a test compares them (`tests/launchers/test_windows_hooks.py`). Windows install, requirements and limits: [README § Windows](../README.md#windows).
 
 ## Subagents
 

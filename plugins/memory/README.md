@@ -36,6 +36,7 @@ State: **measured** = a trial or gate recorded on the linked page; **not measure
 | Research (`mem-research`) | implemented and measured (2026-11-18 trial) | [research](docs/research.md) |
 | Five subagents and the offload table | implemented and measured (ADR 0032 Measurement 2026-11-26) | [subagents](docs/hooks-and-subagents.md) |
 | Compaction hooks (`PreCompact`, `PostCompact`) | implemented, not measured | [hooks](docs/hooks-and-subagents.md#compaction-hooks) |
+| Native Windows (Claude Code and Codex, ADR 0059) | implemented; detached background runs (capture, auto, settle) not verified on a real Windows desktop | [Windows](#windows) |
 | Codex support | implemented; Codex runner for settle and corroborate experimental (settle trial 2026-11-27; corroborate one live run, unmeasured) | [codex](docs/codex.md) |
 
 Sibling updates for integrate (links, evidence lines, contradiction pairs) were closed on 2026-12-02 without building: a check of 359 pairs of notes that share a synthesis part verified no contradiction.
@@ -75,6 +76,28 @@ Codex loads this same folder through `.codex-plugin/plugin.json`, with one store
 Update on Codex: `codex plugin marketplace upgrade mili-ssm`, then re-trust the hooks when `hooks/codex.json` changed (step 2) and repeat step 5 after a release that changes the agents.
 
 Run `mem diagnostics --host codex` (or `--host claude`) for a read-only report. The plugin path identifies the copy executing the command. The manifest lists the hooks shipped with that copy, and the last observation comes from the local hook log. Hook trust and role visibility in a running session require host evidence.
+
+## Windows
+
+Hooks and `bin/` launchers run natively on Windows (ADR 0059) when a memory-cli release with `mem hook` is installed. Without one, hooks do nothing on Windows.
+
+| Item | Implemented |
+|---|---|
+| Requirement | A memory-cli with `mem hook`: `uv tool install memory-cli` puts `mem.exe` in `%USERPROFILE%\.local\bin` (also found in `MEM_CLI_BIN`, `UV_TOOL_BIN_DIR`, `XDG_BIN_HOME` or on `PATH`) |
+| Claude Code hooks | `hooks/hooks.json` starts `./run <event>` from the hooks folder: PowerShell resolves it to `run.cmd`, Git Bash runs the bash `run` |
+| Codex hooks | `hooks/codex.json` gives each entry a `commandWindows` that Codex runs through `cmd.exe`: `hooks\run.cmd <event> --host codex` |
+| Execution policy | `run.cmd` works under PowerShell's default Restricted policy: it is a `.cmd`, not a `.ps1` |
+| `bin/` launchers | Work in Git Bash, which Claude's Bash tool uses on Windows; they find `mem.exe` and `mem-*.exe` |
+| Install | As [Install and update](#install-and-update), after `uv tool install memory-cli` |
+
+Limits:
+
+- `run.cmd` has no bash fallback: with a memory-cli that lacks `mem hook`, or none, it does nothing and exits 0.
+- Detached background runs (capture, auto, settle) are planned: not yet verified on a real Windows desktop.
+- The bash fallback hooks use the XDG and `HOME` folders, while `mem.exe` uses `%LOCALAPPDATA%\agent-memory`. This only matters for the fallback, which cannot run on Windows.
+- Codex with a PowerShell hook shell configured is not supported: the quoted `commandWindows` path is `cmd.exe` syntax.
+
+How the launcher picks a path: [hooks-and-subagents](docs/hooks-and-subagents.md#hook-launcher).
 
 ## Configuration
 
