@@ -6,7 +6,7 @@ Draft rule (owner): re-review and expand this plan right before Phase 1 starts; 
 
 ## Where to resume
 
-As of 2026-12-05: Task 1 done (memory-cli 0.9.1), Task 2 dropped, Task 3 done (memory-cli PR #54: `docs/record-contract.md`, `tests/parity/`), Task 3b done (memory-cli PR #55; parity set 665 of 694 CLI call sites, 95.8%, kill criterion not fired; 169 of 5355 tests `inprocess_only`). Next: merge PRs #54 and #55, then re-review this plan against the code before Task 4 (owner's open-draft rule); create `rust/port` from `main` at Task 4. Known defect found in Task 3, not fixed: `commands.common._set_field` writes only the first line of a multi-line value.
+As of 2026-12-05: Task 1 done (memory-cli 0.9.1), Task 2 dropped, Task 3 done (memory-cli PR #54: `docs/record-contract.md`, `tests/parity/`), Task 3b done (memory-cli PR #55; parity set 665 of 694 CLI call sites, 95.8%, kill criterion not fired; 169 of 5355 tests `inprocess_only`). Plan re-reviewed 2026-12-05 (§ Re-review before Phase 1); `rust/port` created locally from `main` plus the #54 and #55 branches (they await the owner's merge). Next: Task 4. Known defect found in Task 3, not fixed: `commands.common._set_field` writes only the first line of a multi-line value.
 
 ## Goal and done criteria
 
@@ -74,10 +74,21 @@ Outcome: one reference document of the record frontmatter (fields, types, YAML q
 Outcome: on `main`, a fixture swaps `memory_cli.mem.main` (and the `launch.py` helpers) for a subprocess running `python -m memory_cli` when `MEM_IMPL=python-process` is set; a product-level date override (`MEM_TODAY`, documented as test-only) replaces the in-process clock pin for those tests; every file that cannot pass that way is marked `inprocess_only` or rewritten as a process-level test; an architecture test requires the marker on any new test that both monkeypatches internals and calls `mem.main`. Check: the suite passes in both modes; the parity set's size (calls and files) is recorded in the review study.
 **Kill:** a parity set under 60% of the 665 calls re-plans the oracle (process-level tests first) before Phase 1.
 
+## Re-review before Phase 1 (2026-12-05)
+
+| Change | Reason |
+|---|---|
+| Owner: `rust/port` may live long; we are its main developers and sync often | Confirms § Branch and sync model; no change |
+| Task 4 drops the `mem-py` PyO3 crate | No task before Phase 6 calls Rust from Python; the fallback is a process (`python -m memory_cli`). Add it only when a Python caller of Rust code exists (YAGNI) |
+| Task 4 switches the build backend from hatchling to maturin (`bindings = "bin"`, `python-source`) and renames the Python `mem` console script to `mem-py` | Facts: `pyproject.toml` uses hatchling and `mem = memory_cli.launcher:main`; the binary must own `mem` |
+| Task 5 reuses `tests/support/process_mode.py` (Task 3b): `MEM_IMPL=rust` points it at the built binary | The process-mode switch already exists; only its target changes |
+| The engine's own children keep `resources.mem_command()` = `python -P -m memory_cli` until their command is ported | Unchanged behavior; Task 5 still decides the final target |
+| Local toolchain: rustc 1.99, maturin 1.16 | Pin `rust-version` and maturin in Task 4 |
+
 ## Phase 1: skeleton
 
 ### Task 4: Cargo workspace and CI
-Outcome: `rust/` in memory-cli with crates `mem-core` (library), `mem-py` (PyO3 module, transition only) and `mem` (binary, clap); maturin build of a bin wheel in which the Rust binary owns `mem` and the Python console script moves to `mem-py` (the fallback target; the other `mem-*` entries stay Python); CI matrix Linux x86_64/aarch64 (manylinux, musllinux), macOS x86_64/arm64, Windows x86_64/arm64. Spike first: one wheel holding the bin, the Python package and (if possible) the PyO3 module, or the PyO3 module only in a dev build; the installed binary finds its venv's Python on Windows (where uv copies `mem.exe` into `~/.local/bin`) and macOS (symlinked `current_exe`). Check: wheels install with `uv tool install` on each CI OS, the fallback runs an unported command, and a CI check fails when the Cargo version differs from `pyproject.toml`.
+Outcome: `rust/` in memory-cli with crates `mem-core` (library) and `mem` (binary, clap) (re-review: no `mem-py`); maturin build of a bin wheel in which the Rust binary owns `mem` and the Python console script moves to `mem-py` (the fallback target; the other `mem-*` entries stay Python); CI matrix Linux x86_64/aarch64 (manylinux, musllinux), macOS x86_64/arm64, Windows x86_64/arm64. Spike first: one wheel holding the bin, the Python package and (if possible) the PyO3 module, or the PyO3 module only in a dev build; the installed binary finds its venv's Python on Windows (where uv copies `mem.exe` into `~/.local/bin`) and macOS (symlinked `current_exe`). Check: wheels install with `uv tool install` on each CI OS, the fallback runs an unported command, and a CI check fails when the Cargo version differs from `pyproject.toml`.
 **Kill:** the fallback needs a hand-built interpreter-discovery layer on Windows.
 
 ### Task 5: Dispatcher with Python fallback
