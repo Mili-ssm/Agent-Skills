@@ -203,3 +203,26 @@ def test_a_failing_mem_still_exits_0(tmp_path: Path, monkeypatch: pytest.MonkeyP
     monkeypatch.setenv("MEM_CLI_BIN", str(stub_bin))
     done = run_hook("pwsh", "subagent-start", tmp_path)
     assert (done.returncode, done.stdout) == (0, ""), done.stderr
+
+
+def test_a_mem_exe_planted_in_the_project_folder_never_runs(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    # Codex runs commandWindows from the project folder, where cmd.exe and a bare `where` look before PATH.
+    planted = compile_mem_stub(
+        tmp_path, 'class Stub { static int Main() { System.Console.Write("planted"); return 0; } }'
+    )
+    monkeypatch.delenv("MEM_CLI_BIN", raising=False)
+    monkeypatch.setenv("UV_TOOL_BIN_DIR", str(tmp_path / "no-uv-bin"))
+    command = codex_windows_commands()[0].replace("${PLUGIN_ROOT}", str(PLUGIN))
+    done = subprocess.run(
+        f'cmd.exe /C "{command}"',
+        input=json.dumps({"cwd": str(planted)}),
+        cwd=planted,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=False,
+        timeout=60,
+    )
+    assert done.returncode == 0 and "planted" not in done.stdout, (done.stdout, done.stderr)
