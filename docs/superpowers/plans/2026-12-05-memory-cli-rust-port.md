@@ -1,0 +1,144 @@
+# memory-cli Rust port: plan (open draft)
+
+Status: in progress · Open draft · Date: 2026-12-05 · Evidence and verdict: [Rust port review](../../studies/2026-12-05-memory-cli-rust-port-review.md)
+
+Draft rule (owner): re-review and expand this plan right before Phase 1 starts; tasks name outcomes and checks, not steps. Phase 0 tasks are pull requests to memory-cli `main`; from Task 4 on, each task is one pull request into the port branch.
+
+## Where to resume
+
+As of 2026-12-05: Task 1 done (memory-cli 0.9.1), Task 2 dropped. Next, on memory-cli `main`: Task 3 (record contract and corpus), then Task 3b (measure the parity oracle; its kill criterion decides whether Phase 1 starts as written). Before Task 4, re-review this plan against the code (owner's open-draft rule); the 2026-12-05 pre-mortem's amendments are already folded in (§ Risks), so a new one is needed only if Tasks 3–3b change the plan. The branch `rust/port` does not exist yet: create it from `main` at Task 4.
+
+## Goal and done criteria
+
+The `mem` command is a Rust binary shipped as maturin `bindings = "bin"` wheels, installed with `uv tool install memory-cli` as today. Done when:
+
+1. Every ported command passes the CLI-level tests through the Rust binary (`MEM_IMPL=rust`), its unit tests run under `cargo test`, and the differential corpus shows no difference in stdout, stderr and exit code.
+2. SessionStart (`mem hook session-index`) p95 ≤ 50 ms on Linux and ≤ 150 ms on Windows CI.
+3. The release workflow builds, rehearses and publishes the wheels on the three OSes.
+4. Unported commands (the LLM pipelines, Phase 6) still run through the Python fallback with no user-visible change.
+
+## Owner decisions (2026-12-05)
+
+| Decision | Reason |
+|---|---|
+| Port on a separate branch `rust/port`; `main` merges into it regularly | The branch keeps receiving Python changes, so the end-to-end tests stay the current parity oracle |
+| Parity is proven by the Python end-to-end tests run against the Rust binary; unit tests are Rust-internal (`cargo test`), Python unit tests are not ported | Behavior is the contract; internals are free to differ |
+| Goal: Rust's strengths for CLI work, crates that replace hand-maintained code, stronger compile-time safeguards; speed is a side effect | Owner's stated motivation |
+| Constraint: the installable CLI never breaks | `main` keeps shipping the Python CLI until the port is complete; every `rust/port` pull request rehearses `uv tool install` of its wheel |
+
+## Branch and sync model
+
+- Repository: memory-cli. Branch `rust/port` from `main`; task branches `rust/<task>` merge into it by pull request.
+- `main` merges into `rust/port` after every `main` release and before every phase gate; a sync that breaks parity is fixed before new porting; the hours each sync costs are logged in the review study.
+- One version source: `pyproject.toml`; the Cargo version is checked against it in CI (Task 4), so a release bump on `main` merges without a second edit.
+- `rust/port` merges into `main` only after Phase 5's gate, as one release, with the owner's approval.
+
+## Parity oracle
+
+The Python suite drives the binary where it exercises the CLI: 665 direct `mem.main(argv)` calls in 100 test files, the helpers in `tests/support/launch.py`, the golden tests (`tests/mem`, `tests/golden`) and the tests that start `mem` as a process. Not every call is a parity signal: 54 of those 100 files also monkeypatch engine internals (`git_run`, `mem_child`, `write_lock`, `sys.stdin`) or pin the in-process clock (`tests/support/clock.py`), which a subprocess ignores. Task 3b measures the real parity set on `main` before any Rust exists; Task 5 then routes that set to the binary with `MEM_IMPL=rust`.
+
+## Crates expected to replace hand-maintained code
+
+| Python today | Crate | Removes |
+|---|---|---|
+| `argparse` tables in `mem.py` | `clap` (derive) | Hand-written help, validation and dispatch |
+| PyYAML + `core/frontmatter.py` | `serde` + `serde-saphyr` | Field-by-field reading and type checks |
+| `core/platform/` locks, safe IO, replace | `fs4`, `tempfile`, `rustix`/`windows-sys` | Per-OS branches |
+| Process spawning and tree kill | `std::process` + `windows-sys` job objects | `taskkill` and process-group code |
+| Logs (`hook_log`, `.hook` records) | `tracing` with a JSON layer | Hand-built log lines |
+| Errors as exit codes | `thiserror` / `anyhow` | Scattered exit handling |
+| Dates and expiries | `jiff` | Manual parsing |
+| Rust unit tests | `proptest`, `insta` | — |
+
+## Gates (every phase)
+
+| Gate | Check |
+|---|---|
+| Parity | The parity oracle (§ above) green with `MEM_IMPL=rust` for the phase's commands; the ported module has its own Rust unit tests (`cargo test`); differential corpus 0 diffs |
+| Quality | `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test` on Linux, macOS, Windows CI |
+| Speed | p50/p95 of the phase's commands, Python vs Rust, same machine, recorded in the review study |
+| Kill | Listed per phase; one fired kill criterion stops the port and is recorded in the study |
+
+## Phase 0: preconditions on `main` (Python)
+
+### Task 1: Fix the 2026-12-05 audit findings (done: memory-cli PR #52, released in 0.9.1)
+Outcome: the 10 medium and ~12 low findings of the 0.7.0..0.9.0 audit fixed on `main` ([audit-fix plan](done/2026-12-05-memory-cli-audit-fixes.md)) (seam leaks, `commands`↔`hooks` cycle, triple busy-retry runner, `harden_env`, CI guards). A clean seam is what the port replaces. Check: suite, Ruff, basedpyright green; import-graph test forbids package cycles.
+
+### Task 2: Dropped (owner, 2026-12-05)
+Python levers for SessionStart are not a precondition: the goal is not speed, and the work would be replaced by the port. They return only if the port stops.
+
+### Task 3: Record contract and parity corpus
+Outcome: one reference document of the record frontmatter (fields, types, YAML quoting rules) and a corpus generator that builds stores from test fixtures plus synthetic records (no owner data; owner rule: no private data in shared material). Check: the Python engine round-trips the corpus byte-identically.
+
+### Task 3b: Measure the parity oracle
+Outcome: on `main`, a fixture swaps `memory_cli.mem.main` (and the `launch.py` helpers) for a subprocess running `python -m memory_cli` when `MEM_IMPL=python-process` is set; a product-level date override (`MEM_TODAY`, documented as test-only) replaces the in-process clock pin for those tests; every file that cannot pass that way is marked `inprocess_only` or rewritten as a process-level test; an architecture test requires the marker on any new test that both monkeypatches internals and calls `mem.main`. Check: the suite passes in both modes; the parity set's size (calls and files) is recorded in the review study.
+**Kill:** a parity set under 60% of the 665 calls re-plans the oracle (process-level tests first) before Phase 1.
+
+## Phase 1: skeleton
+
+### Task 4: Cargo workspace and CI
+Outcome: `rust/` in memory-cli with crates `mem-core` (library), `mem-py` (PyO3 module, transition only) and `mem` (binary, clap); maturin build of a bin wheel in which the Rust binary owns `mem` and the Python console script moves to `mem-py` (the fallback target; the other `mem-*` entries stay Python); CI matrix Linux x86_64/aarch64 (manylinux, musllinux), macOS x86_64/arm64, Windows x86_64/arm64. Spike first: one wheel holding the bin, the Python package and (if possible) the PyO3 module, or the PyO3 module only in a dev build; the installed binary finds its venv's Python on Windows (where uv copies `mem.exe` into `~/.local/bin`) and macOS (symlinked `current_exe`). Check: wheels install with `uv tool install` on each CI OS, the fallback runs an unported command, and a CI check fails when the Cargo version differs from `pyproject.toml`.
+**Kill:** the fallback needs a hand-built interpreter-discovery layer on Windows.
+
+### Task 5: Dispatcher with Python fallback
+Outcome: the Rust `mem` handles `--version` and `protocol`, and execs the venv's Python (`python -m memory_cli`) for every other command, passing argv, stdin, environment and exit code through unchanged. `MEM_IMPL=python` forces the fallback. The `MEM_IMPL=rust` switch of § Parity oracle lands here; tests that import engine modules directly keep testing the Python engine only. Decide here which `mem` the engine's own children start (`resources.mem_command()`: today `python -m memory_cli`) so tests prove what ships. Windows has no `exec`: the binary proxies stdin, exit code and Ctrl+C and leaves `mem hook`'s detached children alive; tests cover each, and a plugin host-suite case runs with `mem` as a native binary (its `run.cmd` turns failures into exit 0, so failures must be visible elsewhere). Check: the Task 3b parity set passes through the binary; plugin launchers (`run`, `run.cmd`) still find `mem`; proxy overhead measured.
+
+## Phase 2: records
+
+### Task 6: Frontmatter and YAML parity
+Outcome: `mem-core` splits and parses records with `serde-saphyr`, exposed through `mem-py`. Check: property-based differential test (generated frontmatter: dates, `yes`/`no`, octal-looking strings, quoting) against PyYAML `safe_load`, plus the corpus.
+**Kill:** a PyYAML divergence that needs a fork or a hand-written parser to fix.
+
+### Task 6b: YAML emitter parity
+Outcome: records Python writes (`yaml.safe_dump` call sites in `memories/write.py`, `memories/project_move.py`, `commands/edit.py` and others; `width=10**6`, `allow_unicode`, `sort_keys=False`) are re-emitted byte-identically by Rust. Check: corpus written by Python, re-emitted by Rust, bytes equal; the reverse too.
+**Kill:** byte parity needs a hand-written YAML emitter.
+
+### Task 7: Memory and note loading
+Outcome: `load_memories` and note reading in Rust, used by Python through `mem-py` when `MEM_IMPL=rust`. Check: Python suite green both ways; SessionStart measured.
+
+## Phase 3: hot path
+
+### Task 8: Matching and curation counts
+Outcome: `matching.pairs_by` and the due counts in Rust. Check: identical pairs on the corpus; time recorded.
+
+### Task 9: Platform seam
+Outcome: locks (`fs4`), atomic replace (`tempfile` + fsync), no-follow opens, owner checks, detached processes with tree kill, the PATH rules of `find_claude`/`resolve`. Check: the `tests/core/test_platform_*` cases ported to `cargo test`, run on Windows CI.
+
+### Task 10: Read commands
+Outcome: `show`, `find`, `search`, `index`, `session-index` native in the binary, including the tokenizer, BM25 ranking and settings-file reading they share. Owner decision before this task: keep argparse's help and usage text (clap custom templates) or approve one reviewed refresh of the help/usage goldens (`tests/golden/mem_cli.json`); any other golden refresh stops the phase for review. Check: `tests/commands` goldens through the binary; corpus diff; speed table against 0.9.0's measured 297 ms SessionStart.
+**Kill (after Task 10):** parity bugs still open after two fix rounds.
+
+## Phase 4: hooks
+
+### Task 11: `mem hook` handlers
+Outcome: the eight handlers (`hooks/`, ~1.3k lines) native, with the stdin deadline, detached children and logs of protocol revision 2. Check: `tests/hooks` through the binary; done criterion 2.
+
+## Phase 5: writes and release
+
+### Task 12: Write commands
+Outcome: every write subcommand native (the list comes from `mem --help` at task start: `remember`, `confirm`, `observe`, `refute`, `forget`, `move`, `supersede`, `merge`, `distinct`, `restore`, `promote`, `triage`, `new`, `note`, `rename`, `unify`, `import`, the `synthesis` writes, `curate`/`settle` apply) and the write lock. Check: suite and corpus; concurrent-writer tests on all OSes.
+
+### Task 13: Release rehearsal
+Outcome: release workflow builds and tests the wheels, TestPyPI rehearsal from `main` only, Windows install rehearsal; the plugin's `cli-min-version` raised in a coordinated release. Check: install from TestPyPI on the three OSes runs the plugin's host suite.
+**Gate to `main`:** done criteria 1–3 hold; owner approves the merge.
+
+## Phase 6: pipelines (owner decision)
+
+### Task 14: Decide the pipelines
+Outcome: owner decision recorded: keep synthesize, corroborate, settle, research, capture and integrate in Python behind the fallback (default; they wait on headless sessions), or port them one per pull request with the same gates. Removing Python entirely needs this phase.
+
+## Risks
+
+| Risk | Rating | Mitigation |
+|---|---|---|
+| Drift: `main` changes faster than the port | high | Sync after every `main` release; corpus regenerated from `main`; sync hours logged |
+| YAML divergence corrupts records on write | high | Task 6 before any write; writes last (Task 12); corpus round-trip |
+| Build matrix cost (6+ wheels, Windows arm64) | medium | Task 4 proves it before any porting |
+| Token and review cost of a second implementation | medium | One task per pull request; kill criteria after Tasks 3b, 4, 6, 6b, 10 |
+| Parity oracle smaller than it looks (patched internals, in-process clock) | high | Task 3b measures it on `main` first |
+| Python and Rust write different YAML (noise commits, corrupted records) | high | Task 6b before any Rust write |
+| Tests prove a Python/Rust mix that never ships | medium | Task 5 decides which `mem` the children start |
+| Windows proxy loses exit codes or children; `run.cmd` hides failures | high | Task 5 tests; host-suite case with a native `mem` |
+
+Cross-phase kill: two syncs in a row costing over a day of fixes each freeze porting and re-plan the scope. Pre-mortem 2026-12-05 (amendments A1–A11) is folded into Tasks 3b, 4, 5, 6b, 10 and the sync model.
+| Windows behavior regressions | medium | Task 9 runs the platform tests on Windows CI |

@@ -49,3 +49,10 @@ The Windows launcher is `hooks/run.cmd`, not `run.ps1`; the Decision's "`run.sh`
 - Claude Code runs shell-form hooks with Git Bash when installed, else PowerShell (code.claude.com/docs/en/hooks.md, "Exec form and shell form"), so no `.ps1` ships.
 - `run.cmd` has no bash fallback and no cached CLI verdict; it always exits 0.
 - N5 exception: the temporary workflow `.github/workflows/memory-windows.yml` runs the hook command under PowerShell 5.1, pwsh and Git Bash (also with Restricted); delete it once the real Windows session passes.
+
+**Policy branches outside the seam** (memory-cli audit of 0.7.0..0.9.0):
+
+The audit found OS decisions spread into callers (three `assert WINDOWS or mode == …`, a `/proc` read in `hooks/find_claude.py`, a second flag `executables.on_windows()`). Fixed in memory-cli PR #52 (released in 0.9.1): `modes.has_mode`, `processes.parent_executable` and `executables.refuse_unsafe_script` live in `core/platform/`, and `on_windows()` is gone.
+
+- Allowed outside the seam: reading `core.platform.system.WINDOWS` for a policy choice that is not an OS mechanism (default folders, `PYTHONUTF8`, which permission path to report), only in the modules listed by `tests/architecture/test_platform_boundary.py` (`commands/common.py`, `core/config.py`, `core/headless.py`, `core/resources.py`, `core/runner.py`); the list may only shrink.
+- OS mechanisms (`fcntl`, `msvcrt`, process groups, `sys.platform` reads) stay inside `core/platform/`, enforced by the same test file; the `/proc` read now lives in `processes.parent_executable` but no test forbids it elsewhere.
