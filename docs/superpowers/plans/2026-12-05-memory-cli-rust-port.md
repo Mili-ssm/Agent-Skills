@@ -1,8 +1,12 @@
 # memory-cli Rust port: plan (open draft)
 
-Status: not started · Open draft · Date: 2026-12-05 · Evidence and verdict: [Rust port review](../../studies/2026-12-05-memory-cli-rust-port-review.md)
+Status: in progress · Open draft · Date: 2026-12-05 · Evidence and verdict: [Rust port review](../../studies/2026-12-05-memory-cli-rust-port-review.md)
 
-Draft rule (owner): re-review and expand this plan right before Phase 1 starts; tasks name outcomes and checks, not steps. Each task becomes one pull request into the port branch.
+Draft rule (owner): re-review and expand this plan right before Phase 1 starts; tasks name outcomes and checks, not steps. Phase 0 tasks are pull requests to memory-cli `main`; from Task 4 on, each task is one pull request into the port branch.
+
+## Where to resume
+
+As of 2026-12-05: Task 1 done (memory-cli 0.9.1), Task 2 dropped. Next, on memory-cli `main`: Task 3 (record contract and corpus), then Task 3b (measure the parity oracle; its kill criterion decides whether Phase 1 starts as written). Before Task 4, re-review this plan against the code (owner's open-draft rule); the 2026-12-05 pre-mortem's amendments are already folded in (§ Risks), so a new one is needed only if Tasks 3–3b change the plan. The branch `rust/port` does not exist yet: create it from `main` at Task 4.
 
 ## Goal and done criteria
 
@@ -57,8 +61,8 @@ The Python suite drives the binary where it exercises the CLI: 665 direct `mem.m
 
 ## Phase 0: preconditions on `main` (Python)
 
-### Task 1: Fix the 2026-12-05 audit findings
-Outcome: the 10 medium and ~12 low findings of the 0.7.0..0.9.0 audit fixed on `main` ([audit-fix plan](2026-12-05-memory-cli-audit-fixes.md)) (seam leaks, `commands`↔`hooks` cycle, triple busy-retry runner, `harden_env`, CI guards). A clean seam is what the port replaces. Check: suite, Ruff, basedpyright green; import-graph test forbids package cycles.
+### Task 1: Fix the 2026-12-05 audit findings (done: memory-cli PR #52, released in 0.9.1)
+Outcome: the 10 medium and ~12 low findings of the 0.7.0..0.9.0 audit fixed on `main` ([audit-fix plan](done/2026-12-05-memory-cli-audit-fixes.md)) (seam leaks, `commands`↔`hooks` cycle, triple busy-retry runner, `harden_env`, CI guards). A clean seam is what the port replaces. Check: suite, Ruff, basedpyright green; import-graph test forbids package cycles.
 
 ### Task 2: Dropped (owner, 2026-12-05)
 Python levers for SessionStart are not a precondition: the goal is not speed, and the work would be replaced by the port. They return only if the port stops.
@@ -66,11 +70,11 @@ Python levers for SessionStart are not a precondition: the goal is not speed, an
 ### Task 3: Record contract and parity corpus
 Outcome: one reference document of the record frontmatter (fields, types, YAML quoting rules) and a corpus generator that builds stores from test fixtures plus synthetic records (no owner data; owner rule: no private data in shared material). Check: the Python engine round-trips the corpus byte-identically.
 
-## Phase 1: skeleton
-
 ### Task 3b: Measure the parity oracle
 Outcome: on `main`, a fixture swaps `memory_cli.mem.main` (and the `launch.py` helpers) for a subprocess running `python -m memory_cli` when `MEM_IMPL=python-process` is set; a product-level date override (`MEM_TODAY`, documented as test-only) replaces the in-process clock pin for those tests; every file that cannot pass that way is marked `inprocess_only` or rewritten as a process-level test; an architecture test requires the marker on any new test that both monkeypatches internals and calls `mem.main`. Check: the suite passes in both modes; the parity set's size (calls and files) is recorded in the review study.
 **Kill:** a parity set under 60% of the 665 calls re-plans the oracle (process-level tests first) before Phase 1.
+
+## Phase 1: skeleton
 
 ### Task 4: Cargo workspace and CI
 Outcome: `rust/` in memory-cli with crates `mem-core` (library), `mem-py` (PyO3 module, transition only) and `mem` (binary, clap); maturin build of a bin wheel in which the Rust binary owns `mem` and the Python console script moves to `mem-py` (the fallback target; the other `mem-*` entries stay Python); CI matrix Linux x86_64/aarch64 (manylinux, musllinux), macOS x86_64/arm64, Windows x86_64/arm64. Spike first: one wheel holding the bin, the Python package and (if possible) the PyO3 module, or the PyO3 module only in a dev build; the installed binary finds its venv's Python on Windows (where uv copies `mem.exe` into `~/.local/bin`) and macOS (symlinked `current_exe`). Check: wheels install with `uv tool install` on each CI OS, the fallback runs an unported command, and a CI check fails when the Cargo version differs from `pyproject.toml`.

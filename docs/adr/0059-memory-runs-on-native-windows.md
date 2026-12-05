@@ -50,9 +50,9 @@ The Windows launcher is `hooks/run.cmd`, not `run.ps1`; the Decision's "`run.sh`
 - `run.cmd` has no bash fallback and no cached CLI verdict; it always exits 0.
 - N5 exception: the temporary workflow `.github/workflows/memory-windows.yml` runs the hook command under PowerShell 5.1, pwsh and Git Bash (also with Restricted); delete it once the real Windows session passes.
 
-## Review 2026-12-05: policy branches outside the seam
+**Policy branches outside the seam** (memory-cli audit of 0.7.0..0.9.0):
 
-The audit of memory-cli 0.7.0..0.9.0 found OS decisions spread into callers (three `assert WINDOWS or mode == …`, a `/proc` read in `hooks/find_claude.py`, a second flag `executables.on_windows()`). Fixed on branch `fix/audit-2026-12-05` (memory-cli PR #52): `modes.has_mode`, `processes.parent_executable` and `executables.refuse_unsafe_script` live in `core/platform/`, and `on_windows()` is gone.
+The audit found OS decisions spread into callers (three `assert WINDOWS or mode == …`, a `/proc` read in `hooks/find_claude.py`, a second flag `executables.on_windows()`). Fixed in memory-cli PR #52 (released in 0.9.1): `modes.has_mode`, `processes.parent_executable` and `executables.refuse_unsafe_script` live in `core/platform/`, and `on_windows()` is gone.
 
 - Allowed outside the seam: reading `core.platform.system.WINDOWS` for a policy choice that is not an OS mechanism (default folders, `PYTHONUTF8`, which permission path to report), only in the modules listed by `tests/architecture/test_platform_boundary.py` (`commands/common.py`, `core/config.py`, `core/headless.py`, `core/resources.py`, `core/runner.py`); the list may only shrink.
-- OS mechanisms (`fcntl`, `msvcrt`, `/proc`, process groups, file modes) stay inside `core/platform/`, enforced by the same test file.
+- OS mechanisms (`fcntl`, `msvcrt`, process groups, `sys.platform` reads) stay inside `core/platform/`, enforced by the same test file; the `/proc` read now lives in `processes.parent_executable` but no test forbids it elsewhere.

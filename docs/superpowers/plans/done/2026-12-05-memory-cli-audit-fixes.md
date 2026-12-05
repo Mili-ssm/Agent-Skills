@@ -1,6 +1,8 @@
 # memory-cli audit fixes (0.7.0..0.9.0)
 
-Status: waiting · Date: 2026-12-05 · Waiting on the owner's review and merge of memory-cli PR #52 (all tasks done; Task 4 dropped its wall-clock real-budget test after a flake; Task 3 kept `core/headless.py` as an allowed policy importer per ADR 0059 Review 2026-12-05) · Phase 0, Task 1 of the [Rust port plan](2026-12-05-memory-cli-rust-port.md)
+Status: done · Date: 2026-12-05 · Merged as memory-cli PR #52 and released in memory-cli 0.9.1 (Task 4 dropped its wall-clock real-budget test after a flake; Task 3 kept `core/headless.py` as an allowed policy importer per ADR 0059 Review 2026-12-05) · Phase 0, Task 1 of the [Rust port plan](../2026-12-05-memory-cli-rust-port.md)
+
+Deferred low findings (not tracked elsewhere): one drain-and-kill helper for `headless.run_raw` and `runner.run_codex`; `mem_child.mem()` replaces the child's `OSError` with a generic one (errno lost); `HookInput.started` defaults to the real clock.
 
 Audit of `79628bb..4333e58` (architecture, tests, security, docs/CI reviews, findings verified against code): the project improved overall (5,242 tests in 32 s vs 4,186 in 45 s; basedpyright 15 → 0 warnings; `search` 751 → 350 ms) but the range added the findings below. Repository: memory-cli, one branch and pull request to `main` per task; no release in this plan (owner releases).
 
