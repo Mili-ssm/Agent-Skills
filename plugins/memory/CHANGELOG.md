@@ -7,6 +7,8 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 - Hooks run through `mem hook` when the installed memory-cli supports it (a release that adds `mem hook` to `mem protocol`), else the bundled bash hooks as before. Hook commands now start `hooks/run`; Codex re-trusts a plugin whose hooks changed. The first hook after the update checks the CLI once more (one `mem protocol` run) to learn its hook events.
 - Hooks run on Windows without Git Bash: PowerShell starts `hooks/run.cmd`, which runs `mem hook` and so needs a memory-cli with `mem hook` (no bundled bash fallback there; it exits 0 when `mem` is missing). It works under PowerShell's default Restricted execution policy.
 - Removed the unused `hooks/signal.sh`: no host ran it, so behavior does not change.
+- Hooks that run through `mem hook` now keep the CLI status line current: a stale "not installed" line is cleared once a CLI is found, and an old memory-cli shows the upgrade warning in the session text, as the commands already did.
+- Codex hook commands stop when `cd` into the plugin folder fails (`&&` instead of `;`), instead of running `./run` from the project folder. Codex re-trusts the plugin once.
 
 ## [0.30.0] - 2026-12-04
 

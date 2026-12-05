@@ -6,12 +6,12 @@
         "hooks": [
           {
             "type": "command",
-            "command": "cd \"${PLUGIN_ROOT}/hooks\"; MEM_HOST=codex ./run session-index",
+            "command": "cd \"${PLUGIN_ROOT}/hooks\" && MEM_HOST=codex ./run session-index",
             "timeout": 10
           },
           {
             "type": "command",
-            "command": "cd \"${PLUGIN_ROOT}/hooks\"; MEM_HOST=codex ./run offload-policy",
+            "command": "cd \"${PLUGIN_ROOT}/hooks\" && MEM_HOST=codex ./run offload-policy",
             "timeout": 5
           }
         ]
@@ -22,7 +22,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "cd \"${PLUGIN_ROOT}/hooks\"; MEM_HOST=codex ./run subagent-start",
+            "command": "cd \"${PLUGIN_ROOT}/hooks\" && MEM_HOST=codex ./run subagent-start",
             "timeout": 5
           }
         ]
@@ -33,7 +33,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "cd \"${PLUGIN_ROOT}/hooks\"; MEM_HOST=codex ./run session-end",
+            "command": "cd \"${PLUGIN_ROOT}/hooks\" && MEM_HOST=codex ./run session-end",
             "timeout": 3
           }
         ]
@@ -44,7 +44,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "cd \"${PLUGIN_ROOT}/hooks\"; MEM_HOST=codex ./run pre-compact",
+            "command": "cd \"${PLUGIN_ROOT}/hooks\" && MEM_HOST=codex ./run pre-compact",
             "timeout": 5
           }
         ]

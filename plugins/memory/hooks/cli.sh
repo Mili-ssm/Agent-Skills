@@ -1,6 +1,7 @@
 # shellcheck shell=bash
 # Sourced by every bin/ launcher (ADR 0043): cli_launch NAME PLUGIN_ROOT ARGS... execs the installed memory-cli
-# console script NAME when one is found and verified, and returns otherwise, with the reason in CLI_LAST_STATUS;
+# console script NAME when one is found and verified (cli_check, which hooks/run also uses), and returns otherwise,
+# with the reason in CLI_LAST_STATUS;
 # cli_unavailable then prints it to stderr and exits 127 (there is no bundled copy).
 # A refused or missing CLI, or one older than hooks/cli-min-version, leaves one line in <state>/cli-status, which
 # session-index.sh prints (hooks discard stderr). An older CLI that speaks protocol 1 is still run.
@@ -147,13 +148,55 @@ cli_unavailable() {
   exit 127
 }
 
-cli_launch() {
-  local name="$1" root="$2" state cand here floor=""
-  shift 2
+# cli_check NAME PLUGIN_ROOT: finds the console script NAME, checks its interpreter and protocol, and refreshes or clears
+# the cli-status line (the minimum-version warning included). Returns 0 with the verified path in CLI_CAND, else 1 with
+# the reason in CLI_LAST_STATUS. Shared by cli_launch and hooks/run, so both paths keep the status line current.
+cli_check() {
+  local name="$1" root="$2" state here floor=""
+  CLI_CAND=""
   CLI_LAST_STATUS=""
   CLI_VERSION=""
   CLI_HOOK_EVENTS=""
   [ -f "$root/hooks/cli-min-version" ] && IFS= read -r floor < "$root/hooks/cli-min-version"
+  state="$(cli_state_dir)"
+  if [ -z "$state" ]; then
+    CLI_LAST_STATUS="memory: neither MEM_DATA nor HOME is set, so the memory CLI cannot be checked; memory commands are off."
+    return 1
+  fi
+  here="$(cd -P "$root/bin" 2>/dev/null && pwd)" || { CLI_LAST_STATUS="memory: the plugin folder $root/bin is missing."; return 1; }
+  if ! CLI_CAND="$(cli_find "$name" "$here")"; then
+    CLI_CAND=""
+    cli_status "$state" "$CLI_STATUS_MISSING"
+    return 1
+  fi
+  if cli_interpreter_gone "$CLI_CAND"; then
+    cli_status "$state" "memory: $CLI_CAND points to a Python that no longer exists. Reinstall: uv tool install --reinstall memory-cli"
+    return 1
+  fi
+  cli_verified "$state" "${CLI_CAND%/*}"
+  case $? in
+    0) ;;
+    2) cli_status "$state" "memory: ${CLI_CAND%/*}/mem did not answer its protocol check in time, so memory commands are off this time."
+       return 1 ;;
+    3) cli_status "$state" "memory: $CLI_CAND failed its protocol check, so memory commands are off. It will be checked again at the next session start."
+       return 1 ;;
+    *) cli_status "$state" "memory: $CLI_CAND is not a compatible memory-cli (needs protocol 1, memory-cli ${floor:-0.2.0} or later). Upgrade: uv tool install --upgrade 'memory-cli>=${floor:-0.2.0}'"
+       return 1 ;;
+  esac
+  if [ -n "$floor" ] && [ -n "$CLI_VERSION" ] && cli_version_lt "$CLI_VERSION" "$floor"; then
+    cli_status "$state" "memory: memory-cli $CLI_VERSION is installed; this plugin needs $floor or later, and commands the skills name may fail. Upgrade: uv tool install --upgrade 'memory-cli>=$floor'"
+  else
+    [ -f "$state/cli-status" ] && rm -f "$state/cli-status"
+  fi
+  return 0
+}
+
+cli_launch() {
+  local name="$1" root="$2"
+  shift 2
+  CLI_LAST_STATUS=""
+  CLI_VERSION=""
+  CLI_HOOK_EVENTS=""
   # Loop guard: the CLI is exec'd with MEM_LAUNCHER_ACTIVE=<this PID> (exec keeps it), so a launcher reached again
   # through an exec chain sees its own PID and stops. A child process has another PID: an inherited value is no loop
   # (the CLI's background sessions run bin/* from their own shells). `check` marks the protocol check: never resolve.
@@ -161,34 +204,6 @@ cli_launch() {
     check) CLI_LAST_STATUS="memory: $name was started during a protocol check, so the call stops here."; return 0 ;;
     "$$") CLI_LAST_STATUS="memory: $name started itself again (an exec loop through the CLI), so the call stops here."; return 0 ;;
   esac
-  state="$(cli_state_dir)"
-  if [ -z "$state" ]; then
-    CLI_LAST_STATUS="memory: neither MEM_DATA nor HOME is set, so the memory CLI cannot be checked; memory commands are off."
-    return 0
-  fi
-  here="$(cd -P "$root/bin" 2>/dev/null && pwd)" || { CLI_LAST_STATUS="memory: the plugin folder $root/bin is missing."; return 0; }
-  if ! cand="$(cli_find "$name" "$here")"; then
-    cli_status "$state" "$CLI_STATUS_MISSING"
-    return 0
-  fi
-  if cli_interpreter_gone "$cand"; then
-    cli_status "$state" "memory: $cand points to a Python that no longer exists. Reinstall: uv tool install --reinstall memory-cli"
-    return 0
-  fi
-  cli_verified "$state" "${cand%/*}"
-  case $? in
-    0) ;;
-    2) cli_status "$state" "memory: ${cand%/*}/mem did not answer its protocol check in time, so memory commands are off this time."
-       return 0 ;;
-    3) cli_status "$state" "memory: $cand failed its protocol check, so memory commands are off. It will be checked again at the next session start."
-       return 0 ;;
-    *) cli_status "$state" "memory: $cand is not a compatible memory-cli (needs protocol 1, memory-cli ${floor:-0.2.0} or later). Upgrade: uv tool install --upgrade 'memory-cli>=${floor:-0.2.0}'"
-       return 0 ;;
-  esac
-  if [ -n "$floor" ] && [ -n "$CLI_VERSION" ] && cli_version_lt "$CLI_VERSION" "$floor"; then
-    cli_status "$state" "memory: memory-cli $CLI_VERSION is installed; this plugin needs $floor or later, and commands the skills name may fail. Upgrade: uv tool install --upgrade 'memory-cli>=$floor'"
-  else
-    [ -f "$state/cli-status" ] && rm -f "$state/cli-status"
-  fi
-  MEM_PLUGIN_ROOT="$(cd -P "$root" && pwd)" MEM_REQUIRE_PROTOCOL=1 MEM_LAUNCHER_ACTIVE=$$ exec "$cand" "$@"
+  cli_check "$name" "$root" || return 0
+  MEM_PLUGIN_ROOT="$(cd -P "$root" && pwd)" MEM_REQUIRE_PROTOCOL=1 MEM_LAUNCHER_ACTIVE=$$ exec "$CLI_CAND" "$@"
 }
