@@ -1,5 +1,5 @@
 """Windows only (the temporary `memory-windows` workflow, ADR 0059): `bin/mem` and `bin/mem-*` run by Git Bash, which
-is the Bash tool's shell on Windows, find and run the `mem.exe` that `uv tool install memory-cli==<pinned>` puts in a
+is the Bash tool's shell on Windows, find and run the `mem.exe` that `uv tool install` of memory-cli puts in a
 `.local/bin` folder, whether the folder comes from HOME, from `MEM_CLI_BIN` written as a Windows path, or from PATH."""
 
 import json
@@ -9,20 +9,22 @@ import sys
 from pathlib import Path
 
 import pytest
-from support.paths import PLUGIN, TESTS
+from support.paths import PLUGIN
 
 pytestmark = [
     pytest.mark.slow,
     pytest.mark.skipif(sys.platform != "win32", reason="the Windows launcher cases"),
 ]
 GIT_BASH = r"C:\Program Files\Git\bin\bash.exe"
-PINNED = (TESTS / "cli-version").read_text(encoding="utf-8").strip()
+# The pinned release (tests/cli-version) predates the Windows port (it imports fcntl): install the engine's main, as the
+# workflow's first step does; MEM_CLI_SPEC overrides it, for example with a local wheel.
+SPEC = os.environ.get("MEM_CLI_SPEC", "git+https://github.com/Mili-ssm/memory-cli@main")
 LAUNCHER_ENV = ("MEM_CLI_BIN", "UV_TOOL_BIN_DIR", "XDG_BIN_HOME", "MEM_DATA", "MEM_LAUNCHER_ACTIVE")
 
 
 @pytest.fixture(scope="module")
 def install(tmp_path_factory: pytest.TempPathFactory) -> tuple[Path, Path]:
-    """The pinned memory-cli installed by uv into <home>/.local/bin (uv's default folder for that home)."""
+    """memory-cli installed by uv into <home>/.local/bin (uv's default folder for that home)."""
     home = tmp_path_factory.mktemp("home")
     bindir = home / ".local" / "bin"
     env = {
@@ -31,7 +33,7 @@ def install(tmp_path_factory: pytest.TempPathFactory) -> tuple[Path, Path]:
         "UV_TOOL_DIR": str(home / "uv-tools"),
     }
     subprocess.run(
-        ["uv", "tool", "install", f"memory-cli=={PINNED}"],
+        ["uv", "tool", "install", SPEC],
         check=True,
         capture_output=True,
         env=env,
@@ -39,6 +41,17 @@ def install(tmp_path_factory: pytest.TempPathFactory) -> tuple[Path, Path]:
     )
     assert (bindir / "mem.exe").is_file() and (bindir / "mem-capture.exe").is_file()
     return home, bindir
+
+
+def installed_version(bindir: Path) -> str:
+    done = subprocess.run(
+        [str(bindir / "mem.exe"), "protocol"],
+        check=True,
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    return json.loads(done.stdout)["version"]
 
 
 def run_launcher(
@@ -67,10 +80,10 @@ def run_launcher(
 
 
 def test_mem_runs_the_exe_in_the_default_uv_folder(install: tuple[Path, Path], tmp_path: Path):
-    home, _ = install
+    home, bindir = install
     done = run_launcher("mem", "protocol", home=home, tmp_path=tmp_path)
     assert done.returncode == 0, done.stderr
-    assert json.loads(done.stdout)["version"] == PINNED
+    assert json.loads(done.stdout)["version"] == installed_version(bindir)
 
 
 def test_mem_capture_reaches_its_exe_too(install: tuple[Path, Path], tmp_path: Path):
@@ -88,7 +101,7 @@ def test_mem_cli_bin_may_be_a_windows_path(install: tuple[Path, Path], tmp_path:
         "mem", "protocol", home=tmp_path / "empty", tmp_path=tmp_path, MEM_CLI_BIN=given
     )
     assert done.returncode == 0, done.stderr
-    assert json.loads(done.stdout)["version"] == PINNED
+    assert json.loads(done.stdout)["version"] == installed_version(bindir)
 
 
 def test_mem_is_found_on_path(install: tuple[Path, Path], tmp_path: Path):
@@ -96,7 +109,7 @@ def test_mem_is_found_on_path(install: tuple[Path, Path], tmp_path: Path):
     path = os.pathsep.join([str(bindir), os.environ["PATH"]])
     done = run_launcher("mem", "protocol", home=tmp_path / "empty", tmp_path=tmp_path, PATH=path)
     assert done.returncode == 0, done.stderr
-    assert json.loads(done.stdout)["version"] == PINNED
+    assert json.loads(done.stdout)["version"] == installed_version(bindir)
 
 
 def test_without_an_install_the_launcher_says_so_and_exits_127(tmp_path: Path):
