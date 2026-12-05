@@ -24,6 +24,14 @@ HEADING = "### Offload policy: memory plugin (main conversation only)"
 POLICY = "table row\nmemory:memory-curator, in the background, without asking first\n"
 
 
+# Why a case runs only against the bash hooks: it scripts or observes `mem init`, `session-index`, `compact-log` or
+# `settle log` through the `bin/mem` stub, and `mem hook` runs those in process. memory-cli's own tests cover the
+# engine side; the cases retire with the bash fallback.
+ENGINE_IN_PROCESS = (
+    "the engine runs this `mem` call in process, so the `bin/mem` stub never sees it"
+)
+
+
 @dataclass(frozen=True)
 class Case:
     id: str
@@ -48,6 +56,7 @@ class Case:
     files_after: Mapping[str, str | None] = field(
         default_factory=dict
     )  # relative to <tmp>; None: absent
+    bash_only: str = ""  # reason the case is skipped under `MEM_HOOK_IMPL=mem`
 
     def input_text(self) -> str:
         if self.stdin is not None:
@@ -107,6 +116,7 @@ SESSION_ENV = [
     ),
     _env(
         "env-no-option-makes-the-default-store",
+        bash_only=ENGINE_IN_PROCESS,
         scenario=Scenario(stub={"init_creates_store": True}),
         env_lines=(f"export MEM_STORE={STORE}",),
         started=(_mem("init"),),
@@ -118,6 +128,7 @@ SESSION_ENV = [
     ),
     _env(
         "env-no-option-unmarked-default-folder-inits-again",
+        bash_only=ENGINE_IN_PROCESS,
         scenario=Scenario(files={"share/agent-memory/store/notes.txt": "cut short"}),
         started=(_mem("init"),),
     ),
@@ -181,6 +192,7 @@ SESSION_ENV = [
     ),
     _env(
         "env-auto-settle-exports-and-logs",
+        bash_only=ENGINE_IN_PROCESS,
         env={
             "CLAUDE_PLUGIN_OPTION_STORE": OWNER,
             "CLAUDE_PLUGIN_OPTION_MEMORIES": "<tmp>/m",
@@ -200,6 +212,7 @@ SESSION_ENV = [
     ),
     _env(
         "env-auto-settle-default-minutes-no-claude-no-store",
+        bash_only=ENGINE_IN_PROCESS,
         env={"CLAUDE_PLUGIN_OPTION_AUTO_SETTLE": "true"},
         scenario=Scenario(),
         env_lines=("export MEM_SETTLE_AUTO=1", "export MEM_SETTLE_MINUTES=30"),
@@ -242,6 +255,7 @@ CODEX_ENV = {"MEM_LOADED_RULES": "off", "MEM_RULES_LAYOUT": "grouped", "MEM_MEMO
 SESSION_INDEX = [
     _idx(
         "index-prints-what-mem-prints",
+        bash_only=ENGINE_IN_PROCESS,
         source="startup",
         scenario=Scenario(stub=INDEX),
         stdout="memory: 3 notes\n- rule one\n",
@@ -249,6 +263,7 @@ SESSION_INDEX = [
     ),
     _idx(
         "index-clear-source-same-command",
+        bash_only=ENGINE_IN_PROCESS,
         source="clear",
         scenario=Scenario(stub=INDEX),
         stdout="memory: 3 notes\n- rule one\n",
@@ -256,6 +271,7 @@ SESSION_INDEX = [
     ),
     _idx(
         "index-status-line-comes-first",
+        bash_only=ENGINE_IN_PROCESS,
         source="startup",
         scenario=Scenario(stub=INDEX, files={"data/cli-status": STATUS + "\n"}),
         stdout=STATUS + "\nmemory: 3 notes\n- rule one\n",
@@ -263,6 +279,7 @@ SESSION_INDEX = [
     ),
     _idx(
         "index-mem-fails-fallback-rules-with-status",
+        bash_only=ENGINE_IN_PROCESS,
         source="startup",
         scenario=Scenario(
             stub=_stub(**{"session-index": {"stdout": "partial", "exit": 3}}),
@@ -273,6 +290,7 @@ SESSION_INDEX = [
     ),
     _idx(
         "index-mem-silent-fallback-rules",
+        bash_only=ENGINE_IN_PROCESS,
         source="compact",
         scenario=Scenario(),
         stdout=RULES_CLAUDE,
@@ -280,6 +298,7 @@ SESSION_INDEX = [
     ),
     _idx(
         "index-cached-failed-check-is-dropped",
+        bash_only=ENGINE_IN_PROCESS,
         source="startup",
         scenario=Scenario(
             stub=INDEX,
@@ -291,6 +310,7 @@ SESSION_INDEX = [
     ),
     _idx(
         "index-cached-good-check-stays",
+        bash_only=ENGINE_IN_PROCESS,
         source="startup",
         scenario=Scenario(stub=INDEX, files={"data/cli-check": "<tmp>/bin\tok\t0.8.0\n"}),
         stdout="memory: 3 notes\n- rule one\n",
@@ -299,6 +319,7 @@ SESSION_INDEX = [
     ),
     _idx(
         "index-options-reach-mem-as-variables",
+        bash_only=ENGINE_IN_PROCESS,
         source="startup",
         env={
             "CLAUDE_PLUGIN_OPTION_STORE": OWNER,
@@ -324,6 +345,7 @@ SESSION_INDEX = [
     ),
     _idx(
         "index-loaded-rules-true-and-unknown-layout-are-defaults",
+        bash_only=ENGINE_IN_PROCESS,
         source="startup",
         env={
             "CLAUDE_PLUGIN_OPTION_LOADED_RULES": "true",
@@ -335,6 +357,7 @@ SESSION_INDEX = [
     ),
     _idx(
         "index-default-store-is-handed-to-mem",
+        bash_only=ENGINE_IN_PROCESS,
         source="startup",
         scenario=Scenario(stub=INDEX, files={"share/agent-memory/store/mem-store.yaml": ""}),
         stdout="memory: 3 notes\n- rule one\n",
@@ -342,6 +365,7 @@ SESSION_INDEX = [
     ),
     _idx(
         "index-auto-capture-starts-a-sweep",
+        bash_only=ENGINE_IN_PROCESS,
         source="startup",
         env={"CLAUDE_PLUGIN_OPTION_AUTO_CAPTURE": "true", "CLAUDE_PLUGIN_OPTION_RUNNER": "haiku"},
         scenario=Scenario(stub=INDEX, tools=("claude",)),
@@ -358,6 +382,7 @@ SESSION_INDEX = [
     ),
     _idx(
         "index-auto-capture-without-claude-no-claude-argument",
+        bash_only=ENGINE_IN_PROCESS,
         source="startup",
         env={"CLAUDE_PLUGIN_OPTION_AUTO_CAPTURE": "true"},
         scenario=Scenario(stub=INDEX),
@@ -366,6 +391,7 @@ SESSION_INDEX = [
     ),
     _idx(
         "index-auto-capture-other-value-is-off",
+        bash_only=ENGINE_IN_PROCESS,
         source="startup",
         env={"CLAUDE_PLUGIN_OPTION_AUTO_CAPTURE": "1"},
         scenario=Scenario(stub=INDEX),
@@ -375,6 +401,7 @@ SESSION_INDEX = [
     # Codex
     Case(
         "index-codex-prints-what-mem-prints",
+        bash_only=ENGINE_IN_PROCESS,
         host="codex",
         event="SessionStart",
         hook="session-index",
@@ -386,6 +413,7 @@ SESSION_INDEX = [
     ),
     Case(
         "index-codex-fallback-rules-have-no-auto-memory-clause",
+        bash_only=ENGINE_IN_PROCESS,
         host="codex",
         event="SessionStart",
         hook="session-index",
@@ -395,6 +423,7 @@ SESSION_INDEX = [
     ),
     Case(
         "index-codex-options-come-from-config-files",
+        bash_only=ENGINE_IN_PROCESS,
         host="codex",
         event="SessionStart",
         hook="session-index",
@@ -417,6 +446,7 @@ SESSION_INDEX = [
     ),
     Case(
         "index-codex-a-set-variable-beats-the-config-file",
+        bash_only=ENGINE_IN_PROCESS,
         host="codex",
         event="SessionStart",
         hook="session-index",
@@ -429,6 +459,7 @@ SESSION_INDEX = [
     # a resumed session: only the status line
     Case(
         "index-status-resume-prints-only-the-status-line",
+        bash_only=ENGINE_IN_PROCESS,
         host="claude",
         event="SessionStart",
         hook="session-index status",
@@ -670,18 +701,21 @@ _post_input = _hook_json("PostCompact")
 POST_COMPACT = [
     _post(
         "postcompact-prints-what-compact-log-prints",
+        bash_only=ENGINE_IN_PROCESS,
         scenario=Scenario(stub=_stub(**{"compact-log": {"stdout": "handoff: missing next\n"}})),
         stdout="handoff: missing next\n",
         started=(_mem("compact-log", "--hook", stdin=_post_input),),
     ),
     _post(
         "postcompact-mem-failure-keeps-exit-0",
+        bash_only=ENGINE_IN_PROCESS,
         scenario=Scenario(stub=_stub(**{"compact-log": {"stdout": "oops", "exit": 2}})),
         stdout="oops",
         started=(_mem("compact-log", "--hook", stdin=_post_input),),
     ),
     _post(
         "postcompact-store-and-memories-options-reach-mem",
+        bash_only=ENGINE_IN_PROCESS,
         env={"CLAUDE_PLUGIN_OPTION_STORE": OWNER, "CLAUDE_PLUGIN_OPTION_MEMORIES": "<tmp>/m"},
         started=(
             _mem(
@@ -694,6 +728,7 @@ POST_COMPACT = [
     ),
     _post(
         "postcompact-config-store-beats-the-default-store",
+        bash_only=ENGINE_IN_PROCESS,
         scenario=Scenario(
             files={f"{CFG}/store": "<tmp>/named\n", "share/agent-memory/store/mem-store.yaml": ""}
         ),
@@ -703,11 +738,13 @@ POST_COMPACT = [
     ),
     _post(
         "postcompact-marked-default-store",
+        bash_only=ENGINE_IN_PROCESS,
         scenario=Scenario(files={"share/agent-memory/store/mem-store.yaml": ""}),
         started=(_mem("compact-log", "--hook", env={"MEM_STORE": STORE}, stdin=_post_input),),
     ),
     _post(
         "postcompact-no-store-configured",
+        bash_only=ENGINE_IN_PROCESS,
         started=(_mem("compact-log", "--hook", stdin=_post_input),),
     ),
 ]
@@ -901,12 +938,14 @@ _open = Scenario(stdin_open=True)
 TIME_LIMITS = [
     _env(
         "limit-session-env-init-hangs-for-3-s",
+        bash_only=ENGINE_IN_PROCESS,
         scenario=Scenario(stub={"delay": {"init": HANG}}),
         started=(_mem("init"),),
         bound=3,
     ),
     _idx(
         "limit-session-index-hangs-for-4-s",
+        bash_only=ENGINE_IN_PROCESS,
         source="startup",
         scenario=Scenario(stub={"delay": {"session-index": HANG}}),
         stdout=RULES_CLAUDE,
@@ -915,6 +954,7 @@ TIME_LIMITS = [
     ),
     _post(
         "limit-compact-log-hangs-for-4-s",
+        bash_only=ENGINE_IN_PROCESS,
         scenario=Scenario(stub={"delay": {"compact-log": HANG}}),
         started=(_mem("compact-log", "--hook", stdin=_post_input),),
         bound=4,

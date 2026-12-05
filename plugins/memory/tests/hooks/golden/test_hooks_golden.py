@@ -9,7 +9,7 @@ import re
 
 import pytest
 from golden_cases import CASES, Case
-from support.hook_runner import HookResult, Started, hook_key, registered, run_hook
+from support.hook_runner import IMPL, HookResult, Started, hook_key, registered, run_hook
 from support.paths import PLUGIN
 
 pytestmark = pytest.mark.slow
@@ -94,6 +94,8 @@ def _observed(result: HookResult) -> dict[str, object]:
 
 @pytest.mark.parametrize("case", CASES, ids=lambda c: c.id)
 def test_hook_matches_its_golden_case(case: Case, tmp_path):
+    if case.bash_only and IMPL == "mem":
+        pytest.skip(case.bash_only)
     result, world = run_hook(
         tmp_path,
         case.event,

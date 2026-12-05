@@ -7,7 +7,8 @@ a host sees: standard output, exit code, the lines the hook wrote to `CLAUDE_ENV
 the registered command (`cd <root>/hooks; ./run <event>`) against a memory-cli that has `mem hook`, found in the bin
 folder `MEM_HOOK_CLI_BIN` (the case is skipped when it is unset). The cases do not change. The engine runs `mem init`,
 `session-index`, `compact-log` and `settle log` in process, so the 31 cases that observe or script those calls through
-the `bin/mem` stub (a `started` `mem` entry, or `Scenario.stub`) differ under `mem`; the other cases pass.
+the `bin/mem` stub (a `started` `mem` entry, or `Scenario.stub`) carry `bash_only` and are skipped under `mem`; the
+other cases pass. Under `mem` a run that fell back to the bash hook fails (see `FALLBACK_MARKER`).
 
 The variable is read at import time: the suite's autouse fixture drops every `MEM_*` variable before a test runs.
 """
@@ -38,6 +39,12 @@ CLI_BIN = os.environ.get(
 )  # bin folder of a memory-cli with `mem hook`, for the `mem` impl
 REGISTRY = {"claude": PLUGIN / "hooks" / "hooks.json", "codex": PLUGIN / "hooks" / "codex.json"}
 ROOT_VAR = {"claude": "CLAUDE_PLUGIN_ROOT", "codex": "PLUGIN_ROOT"}
+HELPERS = (
+    "cli.sh",
+    "find-claude.sh",
+    "store-env.sh",
+    "codex-options.sh",
+)  # sourced, never run by a host
 STUBBED = ("mem", "mem-capture", "mem-auto", "mem-settle")
 TOOLS = (
     "bash",
@@ -331,6 +338,10 @@ if _cmd:
     os._exit(reply.get("exit", 0))
 """
 _checked_cli: set[str] = set()
+FALLBACK_MARKER = (
+    "bash-fallback-ran"  # written in the world's folder by the stand-ins for the bash hooks
+)
+FALLBACK_SOURCE = '#!/bin/sh\n: > "{marker}"\nexit 1\n'
 
 
 def _cli_with_hooks() -> str:
@@ -369,7 +380,18 @@ def _run_mem(  # ruff: ignore[too-many-arguments]  # the arguments are the runne
         encoding="utf-8",
     )
     env["PYTHONPATH"] = str(site)
-    return _execute(world, entry, entry.command, stdin, env, expect_started, stdin_open=stdin_open)
+    # `hooks/run` falls back to `hooks/<event>.sh` without a word: make that detectable, whatever the case expects.
+    marker = world.tmp / FALLBACK_MARKER
+    for script in (world.plugin / "hooks").glob("*.sh"):
+        if script.name not in HELPERS:
+            _write(script, FALLBACK_SOURCE.format(marker=marker), executable=True)
+    result = _execute(
+        world, entry, entry.command, stdin, env, expect_started, stdin_open=stdin_open
+    )
+    assert not marker.exists(), (
+        f"hooks/run fell back to the bash hook for {entry.event}: the memory-cli did not answer"
+    )
+    return result
 
 
 def _execute(  # ruff: ignore[too-many-arguments, too-many-positional-arguments]  # the arguments are the runner's inputs

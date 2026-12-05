@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Hook launcher: `run <event> [args]`, started by hooks.json and codex.json as `cd <root>/hooks; ./run <event>`.
+# Hook launcher: `run <event> [args]`, started as `cd <root>/hooks; ./run <event>` by hooks.json (`;`) and as `cd <root>/hooks && ./run <event>` by codex.json (`&&`).
 # Runs `mem hook <event>` when the installed memory-cli speaks protocol 2 and lists the event (the verdict is cached by
 # cli.sh, so the warm path never runs `mem protocol`); otherwise runs the bundled bash hook, so an older memory-cli keeps
 # today's hooks. Prints nothing itself and exits 0 on its own errors.
