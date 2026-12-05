@@ -211,3 +211,7 @@ Verdict (owner, 2026-12-02): **passes, with its gaps recorded**; the later stage
 | Proposed row, session start text median above 4,500 characters with no readable effect | 4,206 in the whole window, 4,640 since 2026-11-27 | Over, held: the effect has no verdict yet (3 of 6 points) |
 
 Rulings on the two proposed rows (owner, 2026-12-02): fix the `show` log first, in the memory-cli repository, then read that row again; decide the text limit with task 8 of the effect measurement.
+
+## Review 2026-12-05: signal hook deleted
+
+The unregistered word-match hook `plugins/memory/hooks/signal.sh` was deleted with its tests (Windows port plan, subtask 7.12, owner's decision): porting it to `mem hook` would carry a variant measured without gain. `mem signal` stays in memory-cli. A signal matched on meaning, with the bands of this record, stays open as a backlog item and ships only if its adoption rule passes on an evaluation set.

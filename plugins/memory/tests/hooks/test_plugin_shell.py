@@ -252,7 +252,6 @@ SUBAGENT_TEXT = (
     [
         "session-env.sh",
         "session-index.sh",
-        "signal.sh",
         "subagent-start.sh",
         "pre-compact.sh",
         "post-compact.sh",
@@ -280,7 +279,7 @@ def test_hooks_json_names_the_scripts():
     assert cfg["SubagentStart"][0]["hooks"][0]["command"].endswith("/hooks/subagent-start.sh")
     assert (
         "PreToolUse" not in cfg
-    )  # the signal hook is built but not registered: it showed no gain (stage 6 plan)
+    )  # the word-match signal hook was measured without gain and deleted
     assert cfg["PreCompact"][0]["hooks"][0]["command"].endswith("/hooks/pre-compact.sh")
     assert cfg["PostCompact"][0]["hooks"][0]["command"].endswith("/hooks/post-compact.sh")
     assert cfg["PostCompact"][0]["hooks"][0]["timeout"] == POST_COMPACT_TIMEOUT
@@ -350,93 +349,6 @@ def test_post_compact_hook_without_a_cli_is_silent(tmp_path):
     r = subprocess.run(
         [str(HOOKS / "post-compact.sh")],
         input=summary,
-        env={"PATH": "/usr/bin:/bin", "HOME": str(tmp_path)},
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    assert r.returncode == 0 and not r.stdout and not r.stderr
-
-
-def _signal_env(tmp_path, **extra):
-    root = tmp_path / "proj"
-    folder = root / ".memory"
-    folder.mkdir(parents=True, exist_ok=True)
-    (folder / "retry-keys.md").write_text(
-        "---\nkind: lesson\nclaim: Retries without idempotency keys duplicate side effects\n"
-        "created: 2026-11-01\nobserved: 1\nstatus: active\n---\n",
-        encoding="utf-8",
-    )
-    return {
-        "PATH": os.environ["PATH"],
-        "MEM_CLI_BIN": os.environ["MEM_CLI_BIN"],
-        "HOME": os.environ["HOME"],
-        "MEM_DATA": str(tmp_path / "d"),
-        "XDG_CONFIG_HOME": str(tmp_path / "c"),
-        "MEM_PROJECT": str(root),
-        "XDG_DATA_HOME": str(tmp_path / "share"),
-        **extra,
-    }
-
-
-def _signal(tmp_path, stdin, **extra):
-    return subprocess.run(
-        [str(HOOKS / "signal.sh")],
-        input=stdin,
-        env=_signal_env(tmp_path, **extra),
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-
-
-def _agent_input(prompt, tmp_path):
-    return json.dumps({
-        "tool_name": "Agent",
-        "tool_input": {"prompt": prompt, "subagent_type": "Explore"},
-        "cwd": str(tmp_path),
-    })
-
-
-@pytest.mark.slow
-@needs_uv
-def test_signal_hook_prints_the_updated_input(tmp_path):
-    brief = "Check how retries without idempotency keys duplicate side effects."
-    r = _signal(tmp_path, _agent_input(brief, tmp_path))
-    assert r.returncode == 0 and not r.stderr
-    spec = json.loads(r.stdout)["hookSpecificOutput"]
-    assert spec["hookEventName"] == "PreToolUse" and "permissionDecision" not in spec
-    assert (
-        spec["updatedInput"]["prompt"].startswith(brief)
-        and "m:retry-keys" in spec["updatedInput"]["prompt"]
-    )
-    assert spec["updatedInput"]["subagent_type"] == "Explore"
-
-
-@pytest.mark.slow
-@needs_uv
-@pytest.mark.parametrize("stdin", ["", "not json", '{"tool_name": "Agent"}'])
-def test_signal_hook_is_silent_on_bad_input(tmp_path, stdin):
-    r = _signal(tmp_path, stdin)
-    assert r.returncode == 0 and not r.stdout and not r.stderr
-
-
-@pytest.mark.slow
-@needs_uv
-def test_signal_hook_is_silent_without_a_match(tmp_path):
-    r = _signal(tmp_path, _agent_input("Write a poem about the sea.", tmp_path))
-    assert r.returncode == 0 and not r.stdout and not r.stderr
-
-
-@pytest.mark.skipif(
-    any(Path(d, "mem").exists() for d in ("/usr/bin", "/bin")),
-    reason="a mem is under /usr/bin or /bin",
-)
-@pytest.mark.slow
-def test_signal_hook_without_a_cli_is_silent(tmp_path):
-    r = subprocess.run(
-        [str(HOOKS / "signal.sh")],
-        input=_agent_input("retries", tmp_path),
         env={"PATH": "/usr/bin:/bin", "HOME": str(tmp_path)},
         capture_output=True,
         text=True,

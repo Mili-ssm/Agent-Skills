@@ -4,6 +4,8 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 
 ## [Unreleased]
 
+- Removed the unused `hooks/signal.sh`: no host ran it, so behavior does not change.
+
 ## [0.30.0] - 2026-12-04
 
 - The skills, agents and docs follow the new `mem search`, `mem memories`, `mem curate` and session start output: hidden-notes and "more memories" lines, the `created`/`until` memory bracket, paged `mem memories`, grouped `mem curate` items, session start lesson marks, the `More lessons` line, the settled and failed-commit lines, and retry once on exit 6 (busy store). This version needs memory-cli 0.8.0: run `uv tool install --upgrade 'memory-cli>=0.8.0'`, then update the plugin.

@@ -1,6 +1,6 @@
 # Backlog: open work by area and priority
 
-Updated: 2026-12-04 · Expires: 2026-12-18
+Updated: 2026-12-05 · Expires: 2026-12-19
 
 **Expiry rule (owner, 2026-11-25):** every edit sets `Updated` to the edit date and `Expires` to 14 days later, so the list cannot sit unmaintained. Past `Expires`, the list is stale: re-check it against its sources before acting on it, then refresh it or delete it.
 
@@ -93,7 +93,8 @@ Owner order: refactor → effect measurement (2026-11-26) → seamless stage 3 (
 | low | — | Refactor: move the 56 importers of the `memories/records` facade to the defining modules (optional) | Not started |
 | low | — | Refactor: measure `find_claude` in the session-end hook | Not started |
 | low | — | Split `bin/mem-capture` (1,265 lines after its lint refactor) into engine modules | Not started |
-| low | A11 | Refactor: parked signal code; unblocked by the kill read (2026-12-02) | Not started |
+| low | A11 | Refactor: parked signal code; unblocked by the kill read (2026-12-02) | Partly done: `hooks/signal.sh` deleted 2026-12-05 (Windows port 7.12); `cmd_signal` stays in memory-cli for the meaning-based successor |
+| low | — | Signal matched on meaning for subagent briefs (bands strong, possible, tangential), with an evaluation set and an adoption rule before any hook is registered ([stage 6 results](superpowers/plans/done/2026-11-17-memory-plugin-stage-6.md#results) hold the bands and the open item; the word-match evaluation in `plugins/memory/evals/signal/` is a starting point; owner, 2026-12-05) | Not started |
 | high | Stage 4 | Kill read into ADR 0023 `## Review` | Done 2026-12-02: passed, with gaps recorded |
 | medium | — | `mem show` of a memory logs no handle, so the share of searches followed by `show` (M3) undercounts; engine work in `memory-cli` (`read.py` `_show_memory_handle`) | Fix released in memory-cli 0.3.0 (#8, 2026-12-02), installed the same day; the script counts memories since 2026-12-02. Then read the M3 row again over new entries only: old ones have no handle (ADR 0023 Review 2026-12-02) |
 | medium | Q5 | Remove `sleep` negatives and wall-clock asserts: lock waits done in #193; left: `test_auto_curation` negative windows (1.5–2 s) are only 1.1–1.5× its hook latency under load (1.31 s; `test_settle_run` has about 3×), a synchronous "decided not to start" record in `mem-auto` would give a real signal ([plan](superpowers/plans/done/2026-11-25-faster-tests.md)) | Partly done |
