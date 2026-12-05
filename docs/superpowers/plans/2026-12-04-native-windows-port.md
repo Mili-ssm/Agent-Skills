@@ -189,7 +189,7 @@ Split at re-review into `run`, `run.cmd` and the parity test (A9). Design change
 
 ### Task 10: `bin/` launchers under Git Bash
 
-- [ ] `bin/mem` and `bin/mem-*` (Bash tool PATH, which is Git Bash on Windows) handle `C:/` paths and `.exe` candidates. Check: launcher tests under Git Bash on `windows-latest`.
+- [x] `bin/mem` and `bin/mem-*` (Bash tool PATH, which is Git Bash on Windows) handle `C:/` paths and `.exe` candidates. Check: launcher tests under Git Bash on `windows-latest`. Result 2026-12-05: `hooks/cli.sh` tries NAME then NAME.exe per folder and maps `C:\x`/`C:/x` to `/c/x`; POSIX tests plus `test_windows_bin_launchers.py` (see PR). Found: bash side resolves config, state and store under HOME/XDG, `mem.exe` under `%LOCALAPPDATA%\agent-memory\{config,state,data}` (`memory_cli/core/config.py:31-77`): not fixed here, see the PR.
 
 ## Stage 3: docs and release
 

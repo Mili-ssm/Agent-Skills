@@ -5,8 +5,9 @@
 # cli_unavailable then prints it to stderr and exits 127 (there is no bundled copy).
 # A refused or missing CLI, or one older than hooks/cli-min-version, leaves one line in <state>/cli-status, which
 # session-index.sh prints (hooks discard stderr). An older CLI that speaks protocol 1 is still run.
-# Candidates: $MEM_CLI_BIN/NAME, uv's tool bin folder, then PATH. The first usable file decides: a rejected one ends the
-# search. Shell builtins only on the warm path; `NAME protocol` runs once per candidate and cache entry (cli-check; a failed check is dropped at session start).
+# Candidates: $MEM_CLI_BIN/NAME, uv's tool bin folder, then PATH; in each folder NAME, then NAME.exe (Git Bash on Windows,
+# where `uv tool install` puts mem.exe in %USERPROFILE%\.local\bin; `C:\x` and `C:/x` folders become `/c/x`). The first
+# usable file decides: a rejected one ends the search. Shell builtins only on the warm path; `NAME protocol` runs once per candidate and cache entry (cli-check; a failed check is dropped at session start).
 CLI_STATUS_MISSING='memory: the memory CLI is not installed, so memory commands and capture are off. Install it: uvx --from memory-cli mem install-command --remove; uv tool install memory-cli'
 # The numeric part only: a `.devN` or `rcN` suffix is dropped here, so cli_version_lt never sees it.
 CLI_VERSION_RE='"version"[[:space:]]*:[[:space:]]*"([0-9]+(\.[0-9]+)*)(\.?(rc|dev)[0-9]+)?"'
@@ -71,18 +72,40 @@ cli_interpreter_gone() {
   return 0
 }
 
+# cli_posix_dir DIR: prints DIR as a bash path: a Windows `C:\x` or `C:/x` becomes `/c/x`; anything else is unchanged.
+cli_posix_dir() {
+  local d="$1" drive
+  case "$d" in
+    [A-Za-z]:[\\/]*|[A-Za-z]:)
+      drive="${d:0:1}"
+      d="${d:2}"
+      printf '/%s%s' "$(printf '%s' "$drive" | tr 'A-Z' 'a-z')" "${d//\\//}" ;;
+    *) printf '%s' "$d" ;;
+  esac
+}
+
+# cli_try DIR NAME LAUNCHER_DIR: prints DIR/NAME (or DIR/NAME.exe) when it is usable; DIR must be absolute.
+cli_try() {
+  local dir="$1" f
+  case "$dir" in /*) ;; *) return 1 ;; esac
+  for f in "${dir%/}/$2" "${dir%/}/$2.exe"; do
+    cli_usable "$f" "$3" && { printf '%s' "$f"; return 0; }
+  done
+  return 1
+}
+
 # cli_find NAME LAUNCHER_DIR: prints the first usable candidate path.
 cli_find() {
-  local name="$1" cand dir uvbin="${UV_TOOL_BIN_DIR:-${XDG_BIN_HOME:-${HOME:+$HOME/.local/bin}}}" rest
+  local name="$1" dir uvbin="${UV_TOOL_BIN_DIR:-${XDG_BIN_HOME:-${HOME:+$HOME/.local/bin}}}" rest
+  [ -n "$uvbin" ] || uvbin="${USERPROFILE:+$USERPROFILE/.local/bin}"
   for dir in "${MEM_CLI_BIN:-}" "$uvbin"; do
-    case "$dir" in /*) ;; *) continue ;; esac   # only absolute folders count
-    cli_usable "${dir%/}/$name" "$2" && { printf '%s' "${dir%/}/$name"; return 0; }
+    cli_try "$(cli_posix_dir "$dir")" "$name" "$2" && return 0
   done
   rest="${PATH:-}:"
   while [ -n "$rest" ]; do
     dir="${rest%%:*}"
     rest="${rest#*:}"
-    case "$dir" in /*) cli_usable "${dir%/}/$name" "$2" && { printf '%s' "${dir%/}/$name"; return 0; } ;; esac
+    cli_try "$(cli_posix_dir "$dir")" "$name" "$2" && return 0
   done
   return 1
 }
@@ -99,6 +122,7 @@ cli_find() {
 # Returns 0 accepted, 1 refused (bad), 2 time-out (not cached), 3 failed check (fail).
 cli_verified() {
   local state="$1" dir="$2" mem="$2/mem" cache="$1/cli-check" cdir="" verdict="" cver="" cevents="" out code=0 new=fail ver=-
+  [ -f "$mem" ] || mem="$mem.exe"   # Windows: mem.exe
   if [ -f "$cache" ]; then
     IFS=$'\t' read -r cdir verdict cver cevents < "$cache"
     if [ "$cdir" = "$dir" ] && ! [ "$mem" -nt "$cache" ] && { [ "$verdict" != ok ] || { [ -n "$cver" ] && [ -n "$cevents" ]; }; }; then

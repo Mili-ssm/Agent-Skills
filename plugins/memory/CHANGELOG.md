@@ -9,6 +9,7 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 - Removed the unused `hooks/signal.sh`: no host ran it, so behavior does not change.
 - Hooks that run through `mem hook` now keep the CLI status line current: a stale "not installed" line is cleared once a CLI is found, and an old memory-cli shows the upgrade warning in the session text, as the commands already did.
 - Codex hook commands stop when `cd` into the plugin folder fails (`&&` instead of `;`), instead of running `./run` from the project folder. Codex re-trusts the plugin once.
+- The `bin/` launchers work under Git Bash on Windows: they find the native `mem.exe` and `mem-*.exe` that `uv tool install memory-cli` puts in `%USERPROFILE%\.local\bin` (or on PATH, or in `MEM_CLI_BIN` written as `C:\...`), as before on Linux and macOS.
 
 ## [0.30.0] - 2026-12-04
 

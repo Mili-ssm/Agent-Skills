@@ -48,6 +48,44 @@ def test_candidate_order_is_mem_cli_bin_then_uv_bin_then_path(tmp_path, name):
     assert box.lines()[0] == "PROTOCOL path active=check"
 
 
+@pytest.mark.parametrize("name", ["mem", "mem-capture"])
+def test_an_exe_candidate_is_found_when_the_bare_name_is_missing(tmp_path, name):
+    """Git Bash on Windows: uv installs `mem.exe` and `mem-capture.exe`, with no extensionless file."""
+    box = make_sandbox(tmp_path)
+    uvbin = box.home / "uvbin"
+    for exe in dict.fromkeys(["mem.exe", f"{name}.exe"]):
+        fake_cli(box, uvbin / exe, "exe")
+    done = run_launcher(box, name, "a", env=box.env())
+    assert done.returncode == 0, done.stderr
+    assert box.lines() == [
+        "PROTOCOL exe active=check",
+        "RUN exe a",
+        f"ENV root={box.root} require=1 active=pid",
+    ]
+
+
+@pytest.mark.parametrize(
+    ("given", "expected"),
+    [
+        ("C:/Users/u/.local/bin", "/c/Users/u/.local/bin"),
+        ("C:\\Users\\u\\.local\\bin", "/c/Users/u/.local/bin"),
+        ("D:\\", "/d/"),
+        ("/c/Users/u", "/c/Users/u"),
+        ("relative/dir", "relative/dir"),
+        ("", ""),
+    ],
+)
+def test_windows_folders_become_bash_paths(given, expected):
+    done = subprocess.run(
+        ["/bin/bash", "-c", f'. "{PLUGIN}/hooks/cli.sh"; cli_posix_dir "$1"', "x", given],
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=60,
+    )
+    assert done.stdout == expected, done.stderr
+
+
 def test_a_marker_launcher_is_skipped_and_never_loops(tmp_path):
     box = make_sandbox(tmp_path)
     marker = write_script(

@@ -87,7 +87,7 @@ def fake_cli(  # ruff: ignore[too-many-arguments]
     The ENV line says `active=pid` when `MEM_LAUNCHER_ACTIVE` equals this process's PID (the launcher exec'd it)."""
     answer = (
         f"echo '{protocol}'\nexit {protocol_exit}"
-        if path.name == "mem"
+        if path.stem == "mem"  # `mem.exe` is the Windows install's `mem`
         else "echo 'invalid choice' >&2\nexit 2"
     )
     return write_script(

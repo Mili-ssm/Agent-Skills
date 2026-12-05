@@ -1,6 +1,7 @@
 # TEMPORARY (ADR 0059 Review 2026-12-05; a stated exception to N5, which has no CI): runs the memory plugin's hook
 # command on windows-latest under Windows PowerShell 5.1, PowerShell 7 and Git Bash, to prove `hooks/run.cmd` works
-# there. Delete this file once the real Windows session passes (plan task 8).
+# there, and that bin/mem and bin/mem-* find a real mem.exe under Git Bash.
+# Delete this file once the real Windows session passes (plan task 8).
 name: memory-windows
 on:
   pull_request:
@@ -23,3 +24,6 @@ jobs:
       - name: Hook command under each shell, then with the Restricted execution policy
         shell: pwsh
         run: uv run -q --with "git+https://github.com/Mili-ssm/memory-cli@main" --with pytest --with pyyaml pytest plugins/memory/tests/launchers/test_windows_hooks.py -q -p no:cacheprovider
+      - name: bin launchers under Git Bash find a real mem.exe (pinned memory-cli, own uv tool folder)
+        shell: pwsh
+        run: uv run -q --with "memory-cli==$(Get-Content plugins/memory/tests/cli-version)" --with pytest --with pyyaml pytest plugins/memory/tests/launchers/test_windows_bin_launchers.py -q -p no:cacheprovider
