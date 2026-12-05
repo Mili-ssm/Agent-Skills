@@ -16,11 +16,9 @@ pytestmark = [
     pytest.mark.skipif(sys.platform != "win32", reason="the Windows launcher cases"),
 ]
 GIT_BASH = r"C:\Program Files\Git\bin\bash.exe"
-# The workflow sets MEM_CLI_SPEC (its `env:`), so this default only serves a local run; keep both equal to tests/cli-version.
-SPEC = os.environ.get(
-    "MEM_CLI_SPEC",
-    "memory-cli==0.9.0",
-)
+# The workflow sets MEM_CLI_SPEC (its `env:`); a local run installs the pinned release from tests/cli-version.
+PINNED = (PLUGIN / "tests" / "cli-version").read_text(encoding="utf-8").strip()
+SPEC = os.environ.get("MEM_CLI_SPEC", f"memory-cli=={PINNED}")
 LAUNCHER_ENV = ("MEM_CLI_BIN", "UV_TOOL_BIN_DIR", "XDG_BIN_HOME", "MEM_DATA", "MEM_LAUNCHER_ACTIVE")
 
 
