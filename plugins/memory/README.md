@@ -79,7 +79,7 @@ Run `mem diagnostics --host codex` (or `--host claude`) for a read-only report. 
 
 ## Windows
 
-Hooks and `bin/` launchers run natively on Windows (ADR 0059), but hooks need the memory-cli release that adds `mem hook` (the floor is in `hooks/cli-min-version`; not released yet, its version is set at release). Without a memory-cli that Windows can run, hooks do nothing.
+Hooks and `bin/` launchers run natively on Windows (ADR 0059), but hooks need memory-cli 0.9.0 or later, the first release with `mem hook` (the floor is in `hooks/cli-min-version`). Without a memory-cli that Windows can run, hooks do nothing.
 
 | Item | What runs |
 |---|---|
