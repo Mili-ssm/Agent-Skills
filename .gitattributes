@@ -6,3 +6,4 @@ user-config/offload-policy.copilot.md linguist-generated=true
 user-config/offload-policy.codex.md linguist-generated=true
 user-config/offload-policy.antigravity.md linguist-generated=true
 user-config/routing.antigravity.md linguist-generated=true
+*.cmd text eol=crlf
