@@ -4,6 +4,8 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 
 ## [Unreleased]
 
+## [1.10.0] - 2026-12-05
+
 ### Changed
 
 - The offload table lets the main conversation look up one quick fact from a single page itself; any other web search or web page still goes to `researcher`. If you pasted the table into `~/.claude/CLAUDE.md`, paste the new row. Measurement: ADR 0010 Measurement 2026-12-04.
