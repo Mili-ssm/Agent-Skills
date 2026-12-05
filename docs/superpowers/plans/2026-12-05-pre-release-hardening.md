@@ -33,8 +33,24 @@ Each holds a default the work proceeds with until answered.
 | Q1 | Do main pushes run the full memory-cli suite or only the affected tests? | Affected tests; the full suite runs before a tag |
 | Q2 | Keep the nightly Windows legs (Python 3.14, 3.15)? | Kept |
 | Q3 | The PyPI release waits on the `pypi` environment approval (only the owner can give it) | Tag pushed; publish waits for the approval |
+| Q4 | Hook commands chain `cd "<root>/hooks"; ./run`: when `cd` fails, `;` runs a `run` from the project folder (security review, medium). `&&` closes it but Windows PowerShell 5.1 cannot parse `&&`, so a 5.1-only host would run no hook | Codex (sh) commands switch to `&&`; Claude's keep `;` until answered |
+| Q5 | Delete the bash fallback hooks one plugin release after `cli-min-version` reaches the first memory-cli with all 8 hook events (plan A4), or in that same release? | One release after (A4) |
+| Q6 | Who refreshes the `cli-status` line on the `mem hook` path: the bash launcher (`cli.sh`, one more shell copy) or the engine (reads `hooks/cli-min-version`)? | The launcher (`run` calls a `cli_check` extracted from `cli_launch`) |
+| Q7 | Keep the lazy `hooks` → `commands` edge for the session text, narrowed to one public function, until the session text next changes? | Keep, narrowed |
 
 ## Findings ledger
 
 | Source | Finding | Outcome |
 |---|---|---|
+| Security | Windows looks up bare program names (`git`, `taskkill`) and `shutil.which` results in the current folder first, which is the project in a hook: a repo can plant `git.exe`/`claude.bat` (high) | Fixing: resolve from absolute PATH entries only (memory-cli `fix/windows-exe-lookup`) |
+| Security | Hook commands fall back to `./run` in the project when `cd` fails (medium) | Q4; Codex commands use `&&` |
+| Security | Windows `open_nofollow` truncates before its link check (low); UNC/device paths from hook input; `codex.cmd` without the metacharacter check (hardening) | Fixing with the high finding |
+| Architecture | Hook input fed to detached children from a daemon thread is cut at the pipe buffer when the hook exits first (65,536 of 200,000 bytes, 30/30 runs) (major) | Fix: a temp file as the child's stdin |
+| Architecture | `run` skips `cli-status` refresh and the `cli-min-version` warning that `cli_launch` does (major) | Fix per Q6 default |
+| Architecture, QA | No parity run of the golden cases against `mem hook`; hook behavior tested three times (major) | Fix: a `mem` implementation in the golden runner, run before the release; retire mirrored tests with the fallback (Q5) |
+| Architecture | `_WINDOWS` defined 6 times, `sys.platform` checks outside the seam; option setup and capture start copied across handlers; `hooks` uses private `commands` helpers through a hand-built `Namespace` (minor) | Fix: one `core.platform.WINDOWS`, a boundary test, `hooks/options.py`, a public `session_text` (Q7) |
+| QA | Subprocess-heavy engine tests (integrate, split_auto, corroborate): ~100 s of 517 s summed could run in process (ADR 0041) | H3 |
+| QA | Wall-clock asserts and fixed sleeps in new hook tests; five copies of a poll loop | Fix: `support.wait_until`, behavior asserts instead of elapsed time |
+| QA | Affected-test design: static import graph from `tests/architecture`, full run on cross-cutting files, a guard that every test file is mapped, CI `select` job feeding unchanged job names | H2 |
+| QA | Windows install/upgrade/uninstall untested in CI (release rehearsal step skipped on Windows in the wheel job) | Check the release rehearsal covers it (it runs on Windows); else add |
+| Docs | Plugin README has no Windows section or limits; engine README examples stale (`hook_events`, wheel OS list, default folders); plan/ADR/backlog state; CHANGELOG bullets too long; Git Bash fallback may use a different config folder than `mem.exe` (unverified) | H5; the folder check is in H1 (task 10) |
