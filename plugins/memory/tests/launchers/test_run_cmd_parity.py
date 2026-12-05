@@ -8,8 +8,8 @@ from support.paths import PLUGIN
 HOOKS = PLUGIN / "hooks"
 EVENTS_SH = re.compile(r"^\s*((?:[a-z-]+ \| )+[a-z-]+\))", re.MULTILINE)
 EVENTS_CMD = re.compile(r"^for %%E in \(([a-z -]+)\) do", re.MULTILINE)
-# The variables that name a folder, in lookup order; Windows has no HOME, so its USERPROFILE stands for it.
-FOLDERS = ("MEM_CLI_BIN", "UV_TOOL_BIN_DIR", "XDG_BIN_HOME", "HOME")
+# The variables that name a folder, in lookup order. HOME is bash only: a native Windows has just USERPROFILE.
+FOLDERS = ("MEM_CLI_BIN", "UV_TOOL_BIN_DIR", "XDG_BIN_HOME")
 
 
 def sh_events() -> list[str]:
@@ -25,18 +25,25 @@ def cmd_events() -> list[str]:
 
 
 def sh_candidates() -> list[str]:
-    """cli.sh cli_find: the loop reads MEM_CLI_BIN, then `uvbin`, which is the first set of its chain."""
+    """cli.sh cli_find, in lookup order: the loop's variables, each resolved to the environment variables behind it."""
     body = (
         (HOOKS / "cli.sh")
         .read_text(encoding="utf-8")
         .split("cli_find() {", 1)[1]
         .split("\n}", 1)[0]
     )
-    uvbin = re.search(r'uvbin="\$\{(\w+):-\$\{(\w+):-\$\{(\w+):\+', body)
-    assert uvbin, "hooks/cli.sh: the uvbin chain was not found"
-    loop = re.search(r'for dir in "\$\{(\w+):-\}" "\$uvbin"', body)
+    chain = re.search(r'uvbin="\$\{(\w+):-\$\{(\w+):-\}\}"', body)
+    assert chain, "hooks/cli.sh: the uvbin chain was not found"
+    defaults = dict(re.findall(r'\[ -n "\$\{(\w+):-\}" \] && (\w+)="\$\w+/\.local/bin"', body))
+    assert set(defaults.values()) == {"home", "prof"}, (
+        "hooks/cli.sh: the default folders were not found"
+    )
+    vars_of = {"uvbin": list(chain.groups()), **{v: [k] for k, v in defaults.items()}}
+    loop = re.search(r'for dir in "\$\{(\w+):-\}"((?: "\$\w+")+); do', body)
     assert loop, "hooks/cli.sh: the candidate loop was not found"
-    names = [loop.group(1), *uvbin.groups()]
+    names = [loop.group(1)]
+    for var in re.findall(r"\$(\w+)", loop.group(2)):
+        names += vars_of[var]
     assert "PATH" in body.split("rest=", 1)[1], (
         "hooks/cli.sh: PATH is not searched after the folders"
     )
@@ -50,11 +57,10 @@ def cmd_candidates() -> list[str]:
         if not line.lower().startswith("rem ")
     ]
     positions = {}
-    for name in (*FOLDERS[:3], "USERPROFILE"):
+    for name in (*FOLDERS, "USERPROFILE"):
         positions[name] = next(i for i, line in enumerate(code) if f"%{name}%" in line)
     positions["PATH"] = next(i for i, line in enumerate(code) if "where $PATH:mem.exe" in line)
-    ordered = sorted(positions, key=positions.__getitem__)
-    return ["HOME" if name == "USERPROFILE" else name for name in ordered]
+    return sorted(positions, key=positions.__getitem__)
 
 
 def test_run_and_run_cmd_accept_the_same_hook_events():
@@ -62,9 +68,15 @@ def test_run_and_run_cmd_accept_the_same_hook_events():
 
 
 def test_run_cmd_looks_for_mem_in_the_order_of_cli_sh():
-    assert cmd_candidates() == sh_candidates(), (
+    assert cmd_candidates() == [n for n in sh_candidates() if n != "HOME"], (
         "run.cmd and hooks/cli.sh look for mem in a different order: change both"
     )
+
+
+def test_cli_sh_checks_home_before_userprofile():
+    """Only bash has HOME, so the parity above cannot see where it stands: a native install uses USERPROFILE alone."""
+    names = sh_candidates()
+    assert names.index("HOME") < names.index("USERPROFILE")
 
 
 def test_run_cmd_ends_every_path_with_exit_zero():

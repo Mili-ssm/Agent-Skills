@@ -7,3 +7,5 @@ user-config/offload-policy.codex.md linguist-generated=true
 user-config/offload-policy.antigravity.md linguist-generated=true
 user-config/routing.antigravity.md linguist-generated=true
 *.cmd text eol=crlf
+# The bash launchers read this file in bash: a Windows checkout must not turn it into CRLF.
+plugins/memory/hooks/cli-min-version text eol=lf

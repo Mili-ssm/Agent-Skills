@@ -1,6 +1,7 @@
 # TEMPORARY (ADR 0059 Review 2026-12-05; a stated exception to N5, which has no CI): runs the memory plugin's hook
 # command on windows-latest under Windows PowerShell 5.1, PowerShell 7 and Git Bash, to prove `hooks/run.cmd` works
-# there. Delete this file once the real Windows session passes (plan task 8).
+# there, and that bin/mem and bin/mem-* find a real mem.exe under Git Bash.
+# Delete this file once the real Windows session passes (plan task 8).
 name: memory-windows
 on:
   pull_request:
@@ -8,6 +9,10 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+env:
+  # Pinned engine commit, so a push to memory-cli main cannot break this workflow. TODO: after the memory-cli release
+  # that ships the Windows port and `mem hook`, pin to that released version (and drop the git spec).
+  MEM_CLI_SPEC: "git+https://github.com/Mili-ssm/memory-cli@f8511a190b7ef8f60c5c8012dfe98ba074559bdd"
 jobs:
   hooks:
     runs-on: windows-latest
@@ -15,11 +20,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5
-      - name: Install memory-cli from main (needs `mem hook`)
+      - name: Install the pinned memory-cli (needs `mem hook`)
         shell: pwsh
         run: |
-          uv tool install "git+https://github.com/Mili-ssm/memory-cli@main"
+          uv tool install "$env:MEM_CLI_SPEC"
           uv tool dir --bin | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
       - name: Hook command under each shell, then with the Restricted execution policy
         shell: pwsh
-        run: uv run -q --with "git+https://github.com/Mili-ssm/memory-cli@main" --with pytest --with pyyaml pytest plugins/memory/tests/launchers/test_windows_hooks.py -q -p no:cacheprovider
+        run: uv run -q --with "$env:MEM_CLI_SPEC" --with pytest --with pyyaml pytest plugins/memory/tests/launchers/test_windows_hooks.py -q -p no:cacheprovider
+      - name: bin launchers under Git Bash find a real mem.exe (pinned memory-cli, own uv tool folder)
+        shell: pwsh
+        run: uv run -q --with "$env:MEM_CLI_SPEC" --with pytest --with pyyaml pytest plugins/memory/tests/launchers/test_windows_bin_launchers.py -q -p no:cacheprovider
