@@ -33,9 +33,10 @@ def shell_argv(shell: str, command: str) -> list[str]:
     return [f"{shell}.exe", "-NoProfile", "-Command", command]
 
 
-# The runner's environment as the job started it: the tests' isolation trims variables (e.g. PSModulePath) that
-# PowerShell needs to load the module behind Get-/Set-ExecutionPolicy.
-HOST_ENV = dict(os.environ)
+# The runner's environment without PSModulePath: a job step run by pwsh 7 exports its module paths, and Windows
+# PowerShell 5.1 then fails to load Microsoft.PowerShell.Security (Get-/Set-ExecutionPolicy). Each edition rebuilds
+# its own default when the variable is absent.
+HOST_ENV = {k: v for k, v in os.environ.items() if k.upper() != "PSMODULEPATH"}
 
 
 def powershell(shell: str, command: str) -> str:
