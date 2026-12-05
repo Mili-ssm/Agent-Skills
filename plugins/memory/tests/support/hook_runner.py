@@ -3,8 +3,11 @@
 A case names a registered hook (host, event, matcher, hook) and gives its input; `run_hook` runs it and returns what
 a host sees: standard output, exit code, the lines the hook wrote to `CLAUDE_ENV_FILE`, and the commands it started
 (detached ones included), recorded by stubs that stand in for `bin/mem`, `bin/mem-capture`, `bin/mem-auto` and
-`bin/mem-settle`. The implementation is chosen by `MEM_HOOK_IMPL` (default `bash`); a future `mem hook <event>` runner
-is one more entry in `IMPLEMENTATIONS`, and the cases do not change.
+`bin/mem-settle`. The implementation is chosen by `MEM_HOOK_IMPL`: `bash` (default) runs today's scripts; `mem` runs
+the registered command (`cd <root>/hooks; ./run <event>`) against a memory-cli that has `mem hook`, found in the bin
+folder `MEM_HOOK_CLI_BIN` (the case is skipped when it is unset). The cases do not change. The engine runs `mem init`,
+`session-index`, `compact-log` and `settle log` in process, so the 31 cases that observe or script those calls through
+the `bin/mem` stub (a `started` `mem` entry, or `Scenario.stub`) differ under `mem`; the other cases pass.
 
 The variable is read at import time: the suite's autouse fixture drops every `MEM_*` variable before a test runs.
 """
@@ -20,15 +23,19 @@ import subprocess
 import sys
 import time
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import TYPE_CHECKING
 
+import pytest
 from support.paths import PLUGIN
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator, Mapping
-    from pathlib import Path
 
 IMPL = os.environ.get("MEM_HOOK_IMPL", "bash")
+CLI_BIN = os.environ.get(
+    "MEM_HOOK_CLI_BIN", ""
+)  # bin folder of a memory-cli with `mem hook`, for the `mem` impl
 REGISTRY = {"claude": PLUGIN / "hooks" / "hooks.json", "codex": PLUGIN / "hooks" / "codex.json"}
 ROOT_VAR = {"claude": "CLAUDE_PLUGIN_ROOT", "codex": "PLUGIN_ROOT"}
 STUBBED = ("mem", "mem-capture", "mem-auto", "mem-settle")
@@ -292,6 +299,89 @@ def _run_bash(  # ruff: ignore[too-many-arguments]  # the arguments are the runn
     command = (
         f'{host_env}"${{{ROOT_VAR[entry.host]}}}"/hooks/{script}.sh{" " + args if args else ""}'
     )
+    return _execute(world, entry, command, stdin, env, expect_started, stdin_open=stdin_open)
+
+
+# Stands in for the children `mem hook` starts through `sys.executable -m memory_cli` (no PATH stub is involved):
+# the detached console scripts (`--bin mem-capture|mem-auto|mem-settle`) and `history commit`. It records them as the
+# bash stubs do and answers from stub.json; `mem hook ... --tail` and every other call run for real.
+SITECUSTOMIZE_SOURCE = """import json, os, sys, time
+
+_args = sys.argv[1:]
+_cmd = None
+if _args[:1] == ["--bin"] and len(_args) > 1 and _args[1] in {bins!r}:
+    _cmd, _args = _args[1], _args[2:]
+elif _args[:2] == ["history", "commit"]:
+    _cmd = "mem"
+if _cmd:
+    root = {root!r}
+    config = json.load(open(os.path.join(root, "stub.json")))
+    record = {{
+        "cmd": _cmd,
+        "argv": _args,
+        "stdin": sys.stdin.read(),
+        "env": {{k: os.environ[k] for k in {keys!r} if os.environ.get(k)}},
+    }}
+    with open(os.path.join(root, "calls.jsonl"), "a") as log:
+        log.write(json.dumps(record) + chr(10))
+    time.sleep(config.get("delay", {{}}).get(_args[0] if _args else "", 0))
+    reply = config.get("replies", {{}}).get(_args[0] if _args else "", {{}})
+    sys.stdout.write(reply.get("stdout", ""))
+    sys.stdout.flush()
+    os._exit(reply.get("exit", 0))
+"""
+_checked_cli: set[str] = set()
+
+
+def _cli_with_hooks() -> str:
+    """The bin folder of the memory-cli under test; skips the case when none is given and fails when it cannot run
+    every registered event (`hooks/run` would silently fall back to the bash hooks)."""
+    if not CLI_BIN:
+        pytest.skip(
+            "MEM_HOOK_IMPL=mem needs MEM_HOOK_CLI_BIN: a bin folder holding a `mem` with `mem hook`"
+        )
+    if CLI_BIN not in _checked_cli:
+        answer = subprocess.run(
+            [str(Path(CLI_BIN) / "mem"), "protocol"], capture_output=True, text=True, check=True
+        ).stdout
+        events = set(json.loads(answer).get("hook_events", ()))
+        wanted = {e.hook.split()[0] for host in REGISTRY for e in registered(host)}
+        assert wanted <= events, f"{CLI_BIN}/mem lacks hook events: {sorted(wanted - events)}"
+        _checked_cli.add(CLI_BIN)
+    return CLI_BIN
+
+
+def _run_mem(  # ruff: ignore[too-many-arguments]  # the arguments are the runner's inputs
+    world: World,
+    entry: Registered,
+    stdin: str,
+    env: dict[str, str],
+    expect_started: int,
+    *,
+    stdin_open: bool = False,
+) -> HookResult:
+    """The registered command as a host runs it: `hooks/run` finds the memory-cli through `MEM_CLI_BIN`."""
+    env["MEM_CLI_BIN"] = _cli_with_hooks()
+    site = world.tmp / "site"
+    site.mkdir()
+    (site / "sitecustomize.py").write_text(
+        SITECUSTOMIZE_SOURCE.format(bins=STUBBED[1:], root=str(world.plugin), keys=RECORDED_ENV),
+        encoding="utf-8",
+    )
+    env["PYTHONPATH"] = str(site)
+    return _execute(world, entry, entry.command, stdin, env, expect_started, stdin_open=stdin_open)
+
+
+def _execute(  # ruff: ignore[too-many-arguments, too-many-positional-arguments]  # the arguments are the runner's inputs
+    world: World,
+    entry: Registered,
+    command: str,
+    stdin: str,
+    env: dict[str, str],
+    expect_started: int,
+    *,
+    stdin_open: bool = False,
+) -> HookResult:
     out_path, err_path = world.tmp / "hook.out", world.tmp / "hook.err"
     with out_path.open("w") as out, err_path.open("w") as err:
         began = time.monotonic()
@@ -334,6 +424,7 @@ def _run_bash(  # ruff: ignore[too-many-arguments]  # the arguments are the runn
 
 IMPLEMENTATIONS: dict[str, Callable[..., HookResult]] = {
     "bash": _run_bash,
+    "mem": _run_mem,
 }
 
 
