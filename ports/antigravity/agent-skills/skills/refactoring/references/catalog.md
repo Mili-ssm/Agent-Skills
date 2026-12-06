@@ -14,7 +14,8 @@
 | Primitive obsession | Strings/ints for domain concepts | Replace primitive with object (newtype, value object) |
 | Repeated switches | Same `match`/`if` on type in many places | Polymorphism or enum methods |
 | Imperative loops | Manual accumulation | Replace loop with pipeline (comprehension, iterator chain) |
-| Lazy element / middle man | Adds nothing, only delegates | Inline function/class, remove middle man |
+| Lazy element / middle man | Adds nothing, only delegates; a one-line wrapper whose name hides no detail (one preprint eye-tracking study of novices, da Costa 2026: extraction slowed reading of simple code and sped complex code, no significant overall effect) | Inline function/class, remove middle man |
+| Dishonest function | Reads the clock, environment, globals or I/O, or fails in an expected way, without the signature saying so (bugs may still panic) | Introduce parameter (pass the clock or config), return a result type, separate query from modifier, move the effect to the caller |
 | Speculative generality | Unused hooks, params, abstractions | Collapse hierarchy, inline, remove dead code |
 | Temporary field | Set only in some cases | Extract class, introduce special case |
 | Message chains | `a.b().c().d()` | Hide delegate, extract function |
