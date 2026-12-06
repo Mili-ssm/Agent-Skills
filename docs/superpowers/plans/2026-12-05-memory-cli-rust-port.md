@@ -158,13 +158,19 @@ Task 11 subtasks (2026-12-06, amended after a pre-mortem), one pull request each
 ### Task 12: Write commands
 Outcome: every write subcommand native (the list comes from `mem --help` at task start: `remember`, `confirm`, `observe`, `refute`, `forget`, `move`, `supersede`, `merge`, `distinct`, `restore`, `promote`, `triage`, `new`, `note`, `rename`, `unify`, `import`, the `synthesis` writes, `curate`/`settle` apply) and the write lock. Check: suite and corpus; concurrent-writer tests on all OSes.
 
-Task 12 subtasks (2026-12-06), one pull request each, shared core first; records need semantic parity (same information, Python-readable, fixpoint on rewrite; owner decision in Task 6b), stdout/stderr/exit exact; every write under the same lock as Python, and a command that would start a detached child (settle, capture) defers until the child launch of 11b exists:
-- [ ] 12a: record write core (`memories/write.py`: `write_memory`, `update`, `observe`, `add_sighting`, `records.log_before`; `common._set_field`, keeping Python's multi-line defect visible as a deferral, not copied) and `confirm`/`observe` native (`memory/marks.py`).
-- [ ] 12b: `refute`, `forget`, `restore`, `triage`, `memory edit`.
-- [ ] 12c: `remember` (auto-link through `project_root`, `.git/info/exclude`, the project registry write; global scope defers while `settle_state.maybe_start` would spawn).
-- [ ] 12d: `new` (note templates, names, link part) and `synthesis new`/`add`/`attach`.
-- [ ] 12e: `history commit` (store history: `core/store_history/commit.py`, `git_run.py` timeouts; push stays Python) and `check` (read-only).
-Check for each: differential tests binary vs `mem-py` on records written (parsed by Python), stdout, stderr, exit; a concurrent-writer test (Python and Rust writers on one store) on all OSes; the `MEM_IMPL=rust` CI time recorded after each.
+Task 12 subtasks (2026-12-06, amended after a pre-mortem), one pull request each, shared core first (it outranks CI share). Rules for all:
+- Oracle: records compared in the canonical tagged form (types and key order kept: Python writes a changed date as a quoted string, `'2026-12-06'`, and an untouched one as a date; parsing through Python hides both), which is the owner's semantic parity of Task 6b; JSON files (`.curation-log` with `t` masked, `projects.json`, usage log) byte-equal; stdout, stderr, exit exact. A Rust write follows Python's sequence of writes one by one (`_confirm_observe` writes up to three times and key order depends on it), never merged.
+- Every native/defer choice is made before the first side effect (and before reading stdin, e.g. `--body -`). Side effects after the write are ported, not predicted: the project registry refresh writes the bytes 10d4a already re-emits; a command whose child spawn is decided after the write (global `remember` → `settle_state.maybe_start`) defers until 11b's child launch exists.
+- Same lock as Python: port `jobs.state_dir`/`data_dir` (`MEM_DATA`, `XDG_STATE_HOME`, `LOCALAPPDATA`, no HOME → the account's home) and prove a lock held by Python excludes a Rust writer under each combination, on all OSes.
+- Secrets and terms (`--note`, `--because`: `secret_in`, `terms.py`, a lookbehind the `regex` crate lacks) defer until their own step ports them with a differential corpus.
+- Tests pin the UTC wall clock of `t` under `MEM_TEST_CLOCK` in both implementations. Progress is measured locally (per-command process time from the suite's call log, Linux, `-n 4`, plus the deferral count), CI time once per phase: the Windows legs vary 20–30 min.
+- [ ] 12a1: `update`, frontmatter `join` (BOM, CRLF, closing fence), `log_before`, `state_dir` and the lock, via a hidden `mem __update` differential entry.
+- [ ] 12a2: plain `confirm`/`observe` native (memory handle resolution, refusals, `lifetimes_for`, `standing_changes`, the registry refresh); `--source`, `--note`, `--by-owner`, `--for` defer.
+- [ ] 12b: `refute`, `forget`, `restore`, `triage`, `memory edit`, and the secret/term scans that `--note`/`--because` need.
+- [ ] 12c: `remember` (auto-link through `project_root`, `.git/info/exclude`, registry; global scope defers until 11b).
+- [ ] 12d: `new` (templates, names, link part), `common._set_field` (keep its multi-line defect visible as a deferral), `synthesis new`/`add`/`attach`.
+- [ ] 12e: `history commit` (`core/store_history/commit.py`, `git_run.py` timeouts; push stays Python) and `check` (read-only).
+Kill: a type or key-order difference on an engine-written record after a Rust write stops that subtask; one lost update in the cross-implementation lock test stops all native writes; more than 10 % of `MEM_IMPL=rust` calls to a ported command still deferring re-scopes it.
 
 ### Task 13: Release rehearsal
 Outcome: release workflow builds and tests the wheels, TestPyPI rehearsal from `main` only, Windows install rehearsal; the plugin's `cli-min-version` raised in a coordinated release. Check: install from TestPyPI on the three OSes runs the plugin's host suite.
