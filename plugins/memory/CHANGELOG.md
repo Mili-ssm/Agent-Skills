@@ -4,6 +4,8 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 
 ## [Unreleased]
 
+- Docs: `docs/hooks-and-subagents.md` § Compaction hooks explains the hook lines shown in the transcript after a compaction.
+
 ## [0.31.0] - 2026-12-05
 
 - Needs memory-cli 0.9.0 (`uv tool install --upgrade 'memory-cli>=0.9.0'`): the minimum version rises from 0.8.0, and the session text warns until you upgrade. 0.9.0 is the first release that runs on native Windows and handles every hook through `mem hook`.
