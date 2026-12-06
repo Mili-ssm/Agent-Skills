@@ -122,10 +122,11 @@ Outcome: locks (`fs4`), atomic replace (`tempfile` + fsync), no-follow opens, ow
 ### Task 10: Read commands
 Outcome: `show`, `find`, `search`, `index`, `session-index` native in the binary, including the tokenizer, BM25 ranking and settings-file reading they share. Owner decision before this task: keep argparse's help and usage text (clap custom templates) or approve one reviewed refresh of the help/usage goldens (`tests/golden/mem_cli.json`); any other golden refresh stops the phase for review. Check: `tests/commands` goldens through the binary; corpus diff; speed table against 0.9.0's measured 297 ms SessionStart.
 Task 10c subtasks (2026-12-06), one pull request each:
-- [ ] 10c1: note ranking core in `mem-core` (BM25 corpus, `rank`, cut-off, `term_idf`, `holders`, `linked_notes`); check: differential test against Python on the corpus and a generated store (same order, same scores).
-- [ ] 10c2: memory side of `search` in `mem-core` (visible scopes, scope hits, live/cold/forgotten split); check: differential test against Python.
-- [ ] 10c3: `mem search` native for the common flags, the rest falls back to `mem-py`; check: `tests/commands` search goldens through the binary, timing.
-- [ ] 10c4: `mem index` native (writes under the write lock); check: index tests through the binary, byte-identical index files.
+- [x] 10c1 (PR #66): note ranking core in `mem-core/notes/search` (term postings, cached link graph); 22 differential tests, scores bit-equal; 2000 notes, 3 queries: Rust 43 ms vs Python in-process 133 ms.
+- [x] 10c2 (PR #68): memory side of `search` in `mem-core/memories/search`; 59 differential tests; ~2000 memories: Rust 28 ms vs Python in-process 106 ms. Added `MEM_TEST_PARENT_BUDGET_MS` (test-only, gated by `MEM_TEST_CLOCK=1`), closing the Task 5 leftover. TOML 1.1 syntax in `workspace.toml` defers (tomllib accepts it only from Python 3.15).
+- [x] 10c2b (folded into PR #70): linked-project resolution in a reusable `mem-core/memories/locations` (registry, flags, remotes, worktrees); every path where Python writes or prints during resolution defers. Needed because the owner's store links 7 projects. Windows pitfall: `canonicalize` returns `\\?\` paths; `usage::resolve` strips them.
+- [ ] 10c3 (PR #70, CI fixes in progress): `mem search` native; defers `--project`, `--all-projects`, `--deep`; 184-case parity test; owner's store copy: 42/42 cases agree, p50 Rust 104 ms vs Python 342 ms.
+- [x] 10c4 (PR #67): `mem index` native, byte-identical READMEs; no write lock and no usage entry, like Python; corpus: Rust 2.5 ms vs Python 130 ms.
 
 **Kill (after Task 10):** parity bugs still open after two fix rounds.
 
