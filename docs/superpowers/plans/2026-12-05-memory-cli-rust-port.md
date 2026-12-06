@@ -158,6 +158,14 @@ Task 11 subtasks (2026-12-06, amended after a pre-mortem), one pull request each
 ### Task 12: Write commands
 Outcome: every write subcommand native (the list comes from `mem --help` at task start: `remember`, `confirm`, `observe`, `refute`, `forget`, `move`, `supersede`, `merge`, `distinct`, `restore`, `promote`, `triage`, `new`, `note`, `rename`, `unify`, `import`, the `synthesis` writes, `curate`/`settle` apply) and the write lock. Check: suite and corpus; concurrent-writer tests on all OSes.
 
+Task 12 subtasks (2026-12-06), one pull request each, shared core first; records need semantic parity (same information, Python-readable, fixpoint on rewrite; owner decision in Task 6b), stdout/stderr/exit exact; every write under the same lock as Python, and a command that would start a detached child (settle, capture) defers until the child launch of 11b exists:
+- [ ] 12a: record write core (`memories/write.py`: `write_memory`, `update`, `observe`, `add_sighting`, `records.log_before`; `common._set_field`, keeping Python's multi-line defect visible as a deferral, not copied) and `confirm`/`observe` native (`memory/marks.py`).
+- [ ] 12b: `refute`, `forget`, `restore`, `triage`, `memory edit`.
+- [ ] 12c: `remember` (auto-link through `project_root`, `.git/info/exclude`, the project registry write; global scope defers while `settle_state.maybe_start` would spawn).
+- [ ] 12d: `new` (note templates, names, link part) and `synthesis new`/`add`/`attach`.
+- [ ] 12e: `history commit` (store history: `core/store_history/commit.py`, `git_run.py` timeouts; push stays Python) and `check` (read-only).
+Check for each: differential tests binary vs `mem-py` on records written (parsed by Python), stdout, stderr, exit; a concurrent-writer test (Python and Rust writers on one store) on all OSes; the `MEM_IMPL=rust` CI time recorded after each.
+
 ### Task 13: Release rehearsal
 Outcome: release workflow builds and tests the wheels, TestPyPI rehearsal from `main` only, Windows install rehearsal; the plugin's `cli-min-version` raised in a coordinated release. Check: install from TestPyPI on the three OSes runs the plugin's host suite.
 **Gate to `main`:** done criteria 1–3 hold; owner approves the merge.
