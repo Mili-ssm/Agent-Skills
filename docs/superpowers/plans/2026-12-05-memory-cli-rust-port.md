@@ -183,9 +183,9 @@ Task 12 subtasks (2026-12-06, amended after a pre-mortem), one pull request each
   - [x] 12f3 (PR #89, stacked on #88; native share of `confirm`/`observe` 14 % → 85 %): `confirm --by-owner [--global]`, `--source`, `--note`, `--for`, `--until`.
   Local note: 4 `tests/capture` cases fail in `MEM_IMPL=rust` on this machine on `rust/port` too (CI passes them); likely the real `claude` on PATH.
 - [ ] 12b: `refute`, `forget`, `restore`, `triage`, `memory edit`, and the secret/term scans that `--note`/`--because` need.
-  - [ ] 12b1 (PR #93; native share refute 57 %, forget 60 %, restore 50 % — most restore deferrals undo a move): `refute`, `forget`, `restore` (handle-based writes on the `memories/command` core, as `confirm`; `--because` scanned like `--note`).
-  - [ ] 12b2: `triage` (hold, accept and refusals native; a reject that writes defers).
-  - [ ] 12b3: `memory edit` (needs: terms scan after status/short refusals in `act.rs`, an `action` key in the usage entry, post-write stderr, `_guard_shrink`, undo on failure; `--body-file`, `--reword-failed` and the settle flag defer).
+  - [x] 12b1 (PR #93; native share refute 57 %, forget 60 %, restore 50 % — most restore deferrals undo a move): `refute`, `forget`, `restore` (handle-based writes on the `memories/command` core, as `confirm`; `--because` scanned like `--note`).
+  - [x] 12b2 (PR #94; also: parity snapshots compare folders, which caught `remember` taking the lock before a record-based deferral): `triage` (hold, accept and refusals native; a reject that writes defers).
+  - [ ] 12b3 (PR #95; native share 66 %): `memory edit` (needs: terms scan after status/short refusals in `act.rs`, an `action` key in the usage entry, post-write stderr, `_guard_shrink`, undo on failure; `--body-file`, `--reword-failed` and the settle flag defer).
 - [x] 12c (PR #82): `remember` (auto-link through `project_root`, `.git/info/exclude`, registry; global scope defers until 11b).
 - [ ] 12d: `new` (templates, names, link part), `common._set_field` (keep its multi-line defect visible as a deferral), `synthesis new`/`add`/`attach`.
 - [ ] 12e: `history commit` (`core/store_history/commit.py`, `git_run.py` timeouts; push stays Python) and `check` (read-only).
