@@ -188,7 +188,11 @@ Task 12 subtasks (2026-12-06, amended after a pre-mortem), one pull request each
   - [x] 12b3 (PR #95; native share 66 %): `memory edit` (needs: terms scan after status/short refusals in `act.rs`, an `action` key in the usage entry, post-write stderr, `_guard_shrink`, undo on failure; `--body-file`, `--reword-failed` and the settle flag defer).
 - [x] 12c (PR #82): `remember` (auto-link through `project_root`, `.git/info/exclude`, registry; global scope defers until 11b).
 - [ ] 12d: `new` (templates, names, link part), `common._set_field` (keep its multi-line defect visible as a deferral), `synthesis new`/`add`/`attach`.
+  - [ ] 12d1 (branch rust/task12d): `new` (literature, knowledge, research; `--body-file` and `--part-of` defer).
+  - [ ] 12d2: `synthesis new`/`add`/`attach` and `common._set_field` (then `--part-of`).
 - [ ] 12e: `history commit` (`core/store_history/commit.py`, `git_run.py` timeouts; push stays Python) and `check` (read-only).
+  - [ ] 12e1 (branch rust/task12e): `check` (rules ported; YAML errors, syntheses and `docs/requirements.md` defer).
+  - [ ] 12e2: `history commit`.
 Kill: a type or key-order difference on an engine-written record after a Rust write stops that subtask; one lost update in the cross-implementation lock test stops all native writes; more than 10 % of `MEM_IMPL=rust` calls to a ported command still deferring re-scopes it.
 
 Post-port idea (owner suggestion 2026-12-07, not scheduled): a typed search `Query` model (filters, scopes, fields, ranking) that the CLI arguments parse into and the engine alone executes; a query DSL would then be one more parser into it. A store-wide filesystem trait for pure unit tests likewise waits until after the port.
