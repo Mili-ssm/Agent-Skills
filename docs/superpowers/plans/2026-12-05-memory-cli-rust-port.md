@@ -183,6 +183,8 @@ Task 12 subtasks (2026-12-06, amended after a pre-mortem), one pull request each
   - [x] 12f3 (PR #89, stacked on #88; native share of `confirm`/`observe` 14 % → 85 %): `confirm --by-owner [--global]`, `--source`, `--note`, `--for`, `--until`.
   Local note: 4 `tests/capture` cases fail in `MEM_IMPL=rust` on this machine on `rust/port` too (CI passes them); likely the real `claude` on PATH.
 - [ ] 12b: `refute`, `forget`, `restore`, `triage`, `memory edit`, and the secret/term scans that `--note`/`--because` need.
+  - [ ] 12b1: `refute`, `forget`, `restore` (handle-based writes on the `memories/command` core, as `confirm`; `--because` scanned like `--note`).
+  - [ ] 12b2: `triage`, `memory edit`.
 - [x] 12c (PR #82): `remember` (auto-link through `project_root`, `.git/info/exclude`, registry; global scope defers until 11b).
 - [ ] 12d: `new` (templates, names, link part), `common._set_field` (keep its multi-line defect visible as a deferral), `synthesis new`/`add`/`attach`.
 - [ ] 12e: `history commit` (`core/store_history/commit.py`, `git_run.py` timeouts; push stays Python) and `check` (read-only).
