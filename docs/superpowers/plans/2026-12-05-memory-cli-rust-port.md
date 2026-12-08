@@ -223,6 +223,8 @@ Outcome: besides the PyPI wheel (binary inside, as today), `mem-core` as a libra
 ### Task 14: Decide the pipelines
 Outcome: owner decision recorded: keep synthesize, corroborate, settle, research, capture and integrate in Python behind the fallback (default; they wait on headless sessions), or port them one per pull request with the same gates. Removing Python entirely needs this phase.
 
+**Owner decision (2026-12-08): port them one by one**, one pull request per pipeline with the same gates (parity, review, CI on 3 OSes); the release still waits for the complete port. Chosen over keeping them in Python (the plan's default) and over porting only `settle`. Order by measured weight (2026-12-08, deferred share of `MEM_IMPL=rust` suite time): `synthesis integrate` 1.7 %, `settle pending` 1.6 %, `settle apply` 0.6 %, `settle undo`/`log` 0.4 % each; then synthesize, corroborate, research, capture. Before the first one: a short design note per pipeline on how it starts headless sessions and children (the riskiest part), reviewed before code.
+
 ## Risks
 
 | Risk | Rating | Mitigation |
