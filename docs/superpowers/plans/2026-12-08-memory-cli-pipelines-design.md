@@ -1,5 +1,7 @@
 # Design note: porting `mem synthesis integrate` and `mem settle pending|apply|undo|log` (Task 14, first pipelines)
 
+
+Status: in progress · design note, owner rulings recorded 2026-12-08; P1 not started
 Research only (2026-12-08, `rust/port` at fcc1034). Paths: Python under `memory_cli/`, Rust under `rust/`. Weights: deferred calls in the last shimmed run (`/home/mili/.cache/memcli-weight/argv.tsv`).
 
 ## Conclusion
