@@ -195,6 +195,10 @@ ANTIGRAVITY_REWRITES: dict[str, tuple[tuple[str, str], ...]] = {
     ),
     "agents/implementer.md": (
         (
+            "- The shell tool is `Bash` (capital B); no other shell tool exists.",
+            "- The shell tool is `run_command`; call it by its exact name.",
+        ),
+        (
             "with the shell tool's timeout set to its expected duration (in Claude Code the Bash `timeout` parameter, at most 10 minutes)",
             "with a time limit in the command itself (`timeout 600 <cmd>`, at most 10 minutes)",
         ),

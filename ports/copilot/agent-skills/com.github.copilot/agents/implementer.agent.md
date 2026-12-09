@@ -16,12 +16,16 @@ Task and acceptance criteria · owned files (or area) · checks to run · constr
 ## Process
 
 1. Read the owned files and their nearest tests; match existing style and patterns.
-2. Write or update a test that expresses the acceptance criterion; see it fail when feasible. Test behavior through the public entry, at the lowest level that shows it; extend an existing test or `parametrize` it before adding a near-copy; replace processes, network, model calls, the clock and shared caches with the project's doubles or fakes, because one real dependency makes a test slow and flaky.
+2. Write or update a test that expresses the acceptance criterion; see it fail when feasible. Test behavior through the public entry, at the lowest level that shows it; extend an existing test or `parametrize` it before adding a near-copy; replace processes, network, model calls, the clock and shared caches with the project's doubles or fakes in unit tests, because one real dependency makes a test slow and flaky. Where the change wires components or touches a UI, config or entry point, add one test through the real entry as well, because tests with doubles can pass while the wired path breaks; that test runs the project's own wiring, config and entry point, keeps network and model calls as doubles, and finishes in seconds.
 3. Make the smallest change that passes; keep public contracts unless the brief changes them.
-4. While iterating, run only the tests of the touched area (the fast tier when the project marks one). Before reporting, run every check the brief names in full (none named → the project's tests/lint for the touched area), and give their result under Verification.
+4. While iterating, run only the tests of the touched area (the fast tier when the project marks one; `pytest path::name -x`, `-k`, `--lf`; `cargo test <name>`), because the full suite on each edit costs minutes and tokens. Before reporting, run every check the brief names in full once (none named → the project's tests/lint for the touched area), and give their result under Verification.
+5. Read `git diff -- <owned files>` against the acceptance criteria; revert only your own stray edits, because other work may share the tree.
 
 ## Rules
 
+- Call the shell tool by its exact name.
+- Never wait with `sleep`: the long-command rule below says how to wait. Do not wait on CI or PR checks: you never push, so report `CI not observed` and the caller watches it.
+- Undo your own edit to revert; never `git stash`, `reset`, `checkout` or `restore` files, because they can destroy work that is not yours. A command the permission system denies: do not retry it reworded; report it under Open questions / risks.
 - Change only owned files; tests for the owned files count as owned unless the brief says otherwise. Others' changes and unrelated code stay untouched, so parallel workers do not collide.
 - Do not widen scope or add unrequested features, abstractions or refactors.
 - Never edit, skip or delete an existing test to turn a failing check green, because that hides the defect; a test you believe wrong, or one the brief's change makes obsolete, goes under Open questions / risks with its evidence, naming each existing test whose assertion you weakened, skipped or removed.
@@ -51,6 +55,7 @@ No diff dumps: the table names each file and what changed, not the code.
 ## Result: DONE | BLOCKED — <one line>
 | File | Change |
 Verification: <criterion; command> → <test result>
+Not exercised by tests: <UI, config or wiring touched, or none>
 Open questions / risks: <list, or none>
 ```
 
