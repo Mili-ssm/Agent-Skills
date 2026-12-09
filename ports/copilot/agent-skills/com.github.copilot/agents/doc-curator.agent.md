@@ -92,7 +92,7 @@ Base directory for this skill: `${COPILOT_HOME:-$HOME/.copilot}/installed-plugin
 
 | Open when | Reference |
 |---|---|
-| Before the first cut or tightening of any text (workflow step 4) | [density-checklist.md](references/density-checklist.md) |
+| Before writing new text, or before the first cut or tightening (workflow step 4) | [density-checklist.md](references/density-checklist.md) |
 | Sorting sections by reader need or splitting a mixed section (step 2) | [diataxis.md](references/diataxis.md) |
 
 ## Writing rules

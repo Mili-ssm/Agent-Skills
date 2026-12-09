@@ -9,11 +9,12 @@ The main model reasons; the `researcher` subagent (Haiku) searches and reads. Ra
 
 ## Dispatch workflow (main conversation)
 
+0. **Memory first**: search memory (`mem search "<topic in English>"`, the `memory` skill); dispatch researchers only for what it leaves open, and record findings a later session would redo.
 1. **Frame** each question so it has a checkable answer: "Which X does official doc Y recommend for Z, as of version V?" beats "research X".
 2. **Split** broad topics into independent questions (≤ 5) and dispatch one `researcher` per question **in parallel**.
 3. **Brief** each researcher with: question, why it matters (decision it feeds), preferred sources, output shape (list, comparison table, yes/no + evidence), max length.
 4. **Reason** in the main thread over the returned findings: reconcile conflicts, decide, cite.
-5. **Re-dispatch** once, only for gaps or conflicts the findings name (a gap still open after that is reported as open); read a page yourself only when one fact is decisive, because raw pages bloat the main context.
+5. **Re-dispatch** once, only for gaps or conflicts the findings name (a gap still open after that is reported as open); when one fact is decisive, re-dispatch one `researcher` with that URL and a one-line question; read a page yourself only for one quick fact, because raw pages bloat the main context.
 
 ## Source hierarchy (the `researcher` applies it)
 
@@ -27,7 +28,7 @@ The main model reasons; the `researcher` subagent (Haiku) searches and reads. Ra
 
 ## Output contract (the `researcher` returns it)
 
-Return this shape in ≤ 300 words (a brief may lower this cap, never raise it):
+Return this shape:
 
 ```markdown
 ## Answer

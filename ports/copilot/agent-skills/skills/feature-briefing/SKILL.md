@@ -12,7 +12,7 @@ A briefing turns "how should we build X?" into a decided, evidenced plan. It run
 Copy and tick:
 
 ```
-- [ ] 1 Frame: goal, success criteria, constraints (Superpowers brainstorming if installed, else `intent-elicitation` in feature mode when the feature extends existing code or docs; otherwise interview the owner directly); then step 2
+- [ ] 1 Frame: goal, success criteria, constraints (Superpowers brainstorming if installed, else `intent-elicitation` in feature mode when the feature extends existing code or docs; otherwise interview the owner directly); stop brainstorming once the design is agreed and go to step 2 (its `writing-plans` hand-off waits for step 5)
 - [ ] 2 Gather evidence in parallel (one message, several subagents)
 - [ ] 3 Synthesize: options matrix
 - [ ] 4 Decide with the owner; record an ADR if significant
@@ -25,6 +25,7 @@ Copy and tick:
 
 | Question | Subagent |
 |---|---|
+| What is already recorded? | main conversation: `mem search`, before any `researcher` |
 | What do our docs, ADRs and code already say or assume? | `consistency-auditor` (mode `change`) |
 | What do official docs and practitioners recommend? | `researcher` × 1–5, one question each |
 | Does it fit the architecture? | `architect` (mode `propose`) |
@@ -44,7 +45,7 @@ Prefer the simplest option that meets ranked quality attributes and is reversibl
 
 **4. Decide**: present the matrix with a recommendation via your tool for asking the user questions (or a direct question in chat); the owner decides. Significant choices → ADR (`decision-records`).
 
-**5–6. Impact and stress-test**: run `change-impact` on the chosen option, then write the plan (Superpowers `writing-plans` if installed), recording each decision with its reason, because the worker briefs that execute it carry them. Dispatch `pre-mortem` once, naming the plan file in the brief, and amend the plan once for its high risks, so the briefing stays bounded. Risks that remain unresolved become kill criteria in the brief.
+**5–6. Impact and stress-test**: run `change-impact` on the chosen option, then write the plan (Superpowers `writing-plans` if installed), recording each decision with its reason, because the worker briefs that execute it carry them. Dispatch `pre-mortem` once, naming the plan file in the brief and passing the request and each input it named (ask which has no task), and amend the plan once for its high risks, so the briefing stays bounded. Risks that remain unresolved become kill criteria in the brief.
 
 **7. Brief output**:
 
@@ -58,7 +59,6 @@ Prefer the simplest option that meets ranked quality attributes and is reversibl
 
 ## Rules
 
-- Superpowers `brainstorming` ends by invoking `writing-plans`: stop it once the design is agreed and resume at step 2, because the plan is written at step 5, after the evidence.
 - Parallelize independent evidence gathering; sequential dispatch wastes wall-clock time.
 - Keep raw research in subagents, because the main context is the expensive one; the main thread holds only distilled findings.
 - Skip steps that add nothing (say which and why).
