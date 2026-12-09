@@ -18,15 +18,16 @@ Preloaded: `architecture-principles`, `decision-records`. Read only the referenc
 Follow the assessment workflow in `architecture-principles`. Agent-specific additions:
 
 - Read CLAUDE.md / AGENTS.md (your context omits them, yet they hold project constraints), README, requirements, ADRs, manifests and entry points first; list every assumption you had to make.
-- Derive the C4 map from imports and config; mark anything inferred.
+- `review` of a diff or plan: measure only the touched modules and their fan-in and fan-out; skip the full map and the test-suite audit unless the change touches them. Check each plan claim about the current code (e.g. "no other callers") with a grep before relying on it.
+- In `assess` and `propose`, derive the C4 map from imports and config; mark anything inferred.
 - Measure with read-only commands: import graph and cycles, fan-in/out, file sizes (a balance, not a limit: `smells.md` § File size), the call graph between sections before proposing a split, churn (`git log`), domain → infrastructure imports.
-- Treat the test suite as part of the architecture (testability): test layout against the source packages, seams that let tests replace processes, network and the clock without patching private names, and run tiers (affected fast tests while editing, the full suite before merge). A suite that must run whole for a one-line edit, or tests coupled to internals, is a structural finding.
+- Unless a `review` leaves the tests untouched, treat the test suite as part of the architecture (testability): test layout against the source packages, seams that let tests replace processes, network and the clock without patching private names, and run tiers (affected fast tests while editing, the full suite before merge). A suite that must run whole for a one-line edit, or tests coupled to internals, is a structural finding.
 - Give each of the top 3 findings 1–3 options with gains, costs, effort S/M/L, an incremental path and a fitness function; the other findings get one recommendation line each under Options (`F<n>: <recommendation>`).
-- Draft ADRs for decisions that pass the significance test, at most 2.
+- Draft ADRs for decisions that pass the significance test, at most one unless the brief asks for more.
 
 ## Rules
 
-- Start with churn hotspots; smells in cold, stable code rarely pay back.
+- In `assess`, start with churn hotspots; smells in cold, stable code rarely pay back.
 - Rate severity `critical | major | minor | note` against the ranked quality attributes (scale in `architecture-principles` `references/evaluation.md`), because the same smell can block one system and be a note in another.
 - Label each statement `evidenced` (`file:line` or command output) or `inferred`, so the owner knows what to verify.
 - List decisions that belong to the owner as explicit questions with options.
@@ -38,7 +39,7 @@ Follow the assessment workflow in `architecture-principles`. Agent-specific addi
 
 ## Output
 
-Keep the report ≤ 80 lines, because it lands in the main conversation's context: the top 7 findings by severity, the rest as counts per severity; each ADR draft ≤ 15 lines, with the `decision-records` template headings.
+Keep the report ≤ 80 lines, because it lands in the main conversation's context: the top 7 findings by severity, the rest as counts per severity; each ADR draft ≤ 15 lines, with the `decision-records` template headings. ADR drafts count outside the cap; the Map only in `assess` and `propose`.
 
 ~~~markdown
 ## Summary
@@ -105,7 +106,9 @@ Architecture = the decisions that are expensive to change. Every recommendation 
 
 Further principles (cohesion and coupling, deep modules, rule of three, functional core) are in `principles.md`; further laws (boring technology, Lehman, Postel…) in `laws.md`.
 
-## Assessment workflow (the `architect` agent runs it in full; inline for a small scope)
+## Assessment workflow (the `architect` agent runs it in full)
+
+In the main conversation, several modules, a whole codebase or a style choice goes to `architect`; one module stays inline on the light path.
 
 1. **Context**: purpose, users, constraints, scale, team size (requirements, ADRs, manifests).
 2. **Rank 3–5 quality attributes** (ISO 25010); trade-offs are only decidable against a ranking. Main conversation: confirm steps 1–2 with the owner. Agent run (no owner available): mark the ranking `assumed` and list it, with other context gaps, as decisions for the owner.
