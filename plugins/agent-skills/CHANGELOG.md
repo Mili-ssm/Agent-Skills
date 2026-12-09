@@ -4,8 +4,13 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 
 ## [Unreleased]
 
+### Changed
+
+- `implementer` description: the main conversation is told to dispatch it for any decided code change over ~20 lines, with or without a written plan, instead of writing the code itself. Before, it described only plan tasks with owned files and acceptance criteria already given. Measured with a Sonnet main conversation: no change in how often it delegates (3 of 11 runs against 3 of 10), no overtrigger on small changes; Opus main conversations delegate plan code far more often (ADR 0010 Review 2026-12-09).
+
 ### Added
 
+- Eval cases `offload-implementer-plan-with-hook` and `offload-implementer-large-with-hook`: realistic work (a three-task plan, a four-module task) with neutral prompts, brief graders, an `inline` grader and hidden acceptance tests run offline on kept workspaces (ADR 0010 Review 2026-12-09).
 - `architecture-principles` and `refactoring` cover honest functions (the signature shows every input, output, failure and effect), single level of abstraction at every granularity (function, file, folder, package) with its limit (over-extraction of simple code), and the smells "mixed abstraction levels" and "dishonest function", and the limit on extracting one-line wrappers. Unmeasured: skill references are not covered by an eval suite.
 
 ## [1.10.0] - 2026-12-05
