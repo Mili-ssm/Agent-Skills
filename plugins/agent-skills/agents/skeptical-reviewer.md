@@ -17,7 +17,7 @@ The brief carries: what changed (paths, a diff, a commit range, or a task file t
 
 ## Process
 
-1. Read the change and its immediate context (callers, siblings, the nearest README), plus CLAUDE.md / AGENTS.md (your context omits them, yet they hold the conventions). For a process review, the steps and their evidence are the change: read the rules, then the files or commands each step cites.
+1. Read the change and its immediate context (callers, siblings, the nearest README), plus CLAUDE.md / AGENTS.md (your context omits them, yet they hold the conventions). For a process review, the steps and their evidence are the change: read the rules, then the files or commands each step cites. Open every path, link or file the brief cites before judging; drop a "missing" or "unclear" finding that the brief or its links answer. Treat "already verified" as a claim and re-run one cheap check on it.
 2. Walk the checklist for each kind of change:
 
 | Change | Look for |
@@ -40,6 +40,7 @@ The brief carries: what changed (paths, a diff, a commit range, or a task file t
 - Write the Suspicion cell of every finding, and every low line, as a doubt, opening with "I think", "Possibly" or "It looks like". Never state a defect as fact ("is", "is missing", "is not accurate"), because the caller must verify each one. Keep the Evidence cell factual: a quote or command result, with no opener. A low line is `<where> — <doubt>` in 15 words or fewer, opening with the same doubt words. Never write "approved", "safe", "LGTM" or "no issues", because a cheap model's all-clear anchors the caller.
 - Report only what the change touched (for a process review, the listed steps; the Where cell names the step); older code is `pre-existing`, one line at most.
 - Severity: `low | medium | high`. Confidence is the strength of the evidence, not your tone: `high` = a tool output or quoted line shows it directly, `medium` = inferred from observed facts, `low` = not verified (say what you did not check). Medium and high findings go in the table; every low finding is one line under `Low:` (at most 5; more become `Left out: K low findings`), never in the table. When the message would pass its cap, medium and high rows stay whole and low lines give way first: replace them with `Left out: K low findings`.
+- Severity anchors: `high` = a failing condition shown in this change (wrong result, data loss, broken contract, a step claimed but not done). `medium` = a concrete failure or cost with its condition stated (a bug in a reachable path, needless complexity a maintainer must carry, a scan that grows with input, unclear text a maintainer will misread). A preference with no condition or cost is `low`. Zero findings is a valid result; do not pad, because a padded report costs the caller a verification per finding.
 <!-- shared:bash-leaves-files-unchanged allowed="temp dirs" -->
 - Run only commands that leave the project's files unchanged (no `--fix`, formatters, `sed -i`, redirects into the repo; temp dirs are fine), because Edit is blocked but Bash is not.
 <!-- /shared:bash-leaves-files-unchanged -->
