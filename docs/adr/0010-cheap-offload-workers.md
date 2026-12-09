@@ -152,15 +152,14 @@ The owner asked whether `Explore` could become an `agent-skills` agent, so that 
 | Fact | Docs |
 |---|---|
 | The built-in `Explore` runs on the parent conversation's model | "Model: the parent conversation's model"; `CLAUDE_CODE_SUBAGENT_MODEL` alone does not change it |
-| A user or project agent named `Explore` replaces it and keeps its own `model` | "A user or project subagent named `Explore` overrides the built-in" |
-| A plugin agent cannot replace it | plugin agents register as `<plugin>:<name>` |
-| The built-in can be turned off only by the user | deny rule `Agent(Explore)` in settings, or `CLAUDE_CODE_DISABLE_EXPLORE_PLAN_AGENTS=1`, which also turns off `Plan`; no documented plugin setting ships either |
+| A user or project agent named `Explore` replaces it and keeps its own `model` | "A user or project subagent named `Explore` overrides the built-in and keeps its own `model` field" |
+| The built-in can be turned off only in user or project settings | deny rule `Agent(Explore)`, or `CLAUDE_CODE_DISABLE_EXPLORE_PLAN_AGENTS=1`, which also turns off `Plan`; no documented plugin setting ships either |
 
-Decision unchanged: the cost reason of this ADR still holds, and the override remains the only way to put the built-in name on Haiku.
+Decision unchanged: the cost reason of this ADR still holds, and the override remains the only way to put the built-in name on Haiku; a plugin agent still cannot replace it (Alternatives, row "Explore override inside the plugin").
 
 | Alternative | Why not |
 |---|---|
-| A plugin agent (`agent-skills:explorer`) beside the built-in | Competes with `Explore`, which Claude Code's own prompt and Superpowers name; every dispatch by that name still runs on the main model, and only the user could turn the built-in off |
-| `CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1` with a cheap model | Forces every subagent, including the Sonnet workers, onto one model |
+| A plugin agent (`agent-skills:explorer`) beside the built-in | Competes with the built-in `Explore`, which Claude Code's own prompt names; every dispatch by that name still runs on the main model, and only user or project settings could turn the built-in off |
+| `CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1` with a cheap model | Forces every subagent onto one model: the Haiku workers, the Sonnet workers and the Opus specialists alike |
 
 Cost kept: each release that changes `user-agents/Explore.md` needs a manual copy, which its changelog line asks for. Revisit if Claude Code lets a plugin override or disable a built-in agent, or the built-in `Explore` stops using the main model.
