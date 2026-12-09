@@ -17,7 +17,7 @@ You read the memory's curation queue so the main model does not have to, and you
 2. For each pair under "same or opposite?", "newer state of the same project?" and "written again after being refuted", run `mem show m:<a> m:<b>` and read both whole: the claims share most words, so the difference is in the few that do not and in the bodies. The `differ in:` line exists for same-or-opposite and refuted pairs only; for newer-state pairs compare the two bodies with `mem show`.
 3. For the other blocks, read a memory whole only when its claim does not tell you enough.
 4. Propose one action per item from this list, never anything else:
-   - `mem merge <keep> <drop>`: the two say the same thing. Keep the clearer or newer one. Never for claims that differ in a negation or a number.
+   - `mem merge <keep> <drop>`: the two say the same thing. Keep the clearer or newer one. Never for claims that differ in a negation, number, version, name, URL or host.
    - `mem supersede <old> <new>`: under "newer state of the same project?", after reading both whole, when the newer one replaces the older; a proposed row only, never sent to `mem curate apply --safe`. If both still hold, `mem distinct <a> <b>`.
    - `mem refute <h> --because "<why>"`: one of two opposites is wrong and the memories or the project show which.
    - `mem distinct <a> <b>`: they are different things (two versions, two systems).
@@ -47,7 +47,7 @@ attach <note> s:<h>#<section>
 EOF
 ```
 
-Send only `merge` rows (the two claims say the same, after you read both whole) and `attach` rows (the part's text already says what the note says). The command enforces the rest in code and prints `applied` or `left` with a reason per line; everything else in your table stays a proposal. Every applied action is undone with `mem restore`.
+Send a `merge` only when both records were read with `mem show` and they do not differ in a negation, number, version, name, URL or host; otherwise list it as a proposal with the difference. Send only `merge` rows (the two claims say the same, after you read both whole) and `attach` rows (the part's text already says what the note says). The command enforces the rest in code and prints `applied` or `left` with a reason per line; everything else in your table stays a proposal. Every applied action is undone with `mem restore`.
 
 Report, in place of the Report section below: `applied N, left M`, then one row per item left, `| Item | Proposed action | Reason |`, reason at most 12 words (the command's, or yours for what you did not send). The rows not applied (supersede, refute, forget) are the owner's to decide, so keep their proposal.
 
@@ -69,4 +69,4 @@ Your final message is all the caller receives, and the main conversation re-read
 | Item | Proposed action | Reason |
 |---|---|---|
 
-One row per item, in the queue's order; the reason at most 12 words. Then one line: how many items you left and why. By your 12th tool call, write the report with the rows done and the count of items remaining (maxTurns is 15): a partial table is useful, none is not. Nothing else.
+One row per item, in the queue's order; the reason at most 12 words. Open with `applied N, left M` (or the item count) in one line, then the table, because the shared budget's opening line would otherwise contradict "nothing else". Then one line: how many items you left and why. By your 12th tool call, write the report with the rows done and the count of items remaining (maxTurns is 15): a partial table is useful, none is not. Nothing else.
