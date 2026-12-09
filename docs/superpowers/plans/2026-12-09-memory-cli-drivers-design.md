@@ -1,7 +1,7 @@
 # Design note: the Rust headless runner and the background drivers (Task 14, second round)
 
 
-Status: accepted 2026-12-09 · pre-mortem folded in (amendments A1–A9), owner rulings D1, D2, D5, D6 recorded in § 3; next R0
+Status: in progress · accepted 2026-12-09, pre-mortem folded in (amendments A1–A9), owner rulings D1, D2, D5, D6 recorded in § 3; next R0
 Research only, at memory-cli `rust/port` 71b7133. Paths: Python under `memory_cli/`, Rust under `rust/`. Parent plan: [2026-12-05-memory-cli-rust-port.md](2026-12-05-memory-cli-rust-port.md) § Task 14; first round: [2026-12-08-memory-cli-pipelines-design.md](2026-12-08-memory-cli-pipelines-design.md) (all its subcommands merged, #123–#131).
 
 ## Conclusion
