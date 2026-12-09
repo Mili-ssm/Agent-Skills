@@ -1,6 +1,6 @@
 # Requirements
 
-Current as of 2026-11-25. Source: owner conversations and `intent-elicitation` interviews (2026-10-27, 2026-11-15). Goals are hard: one changes only by the owner's decision, with a PR and an ADR. A row marked hard restates a goal and changes with it; every other row is a means and is soft: its "Reopen when" column names what would reopen it (ADR 0020).
+Current as of 2026-12-09. Source: owner conversations and `intent-elicitation` interviews (2026-10-27, 2026-11-15). Goals are hard: one changes only by the owner's decision, with a PR and an ADR. A row marked hard restates a goal and changes with it; every other row is a means and is soft: its "Reopen when" column names what would reopen it (ADR 0020).
 
 ## Context
 
@@ -23,6 +23,7 @@ Current as of 2026-11-25. Source: owner conversations and `intent-elicitation` i
 | G6 | Documentation keeps rationale, constraints and gotchas, and drops what is derivable or duplicated. |
 | G7 | For one task, this plugin and Superpowers give one instruction, never two that contradict. |
 | G8 | A change to the plugin does not make the owner's current results worse. |
+| G9 | Subagents are used for the quality of the result (independent verification, a clean context, a prompt written for the role) as well as for the main context and cost (owner, 2026-12-09: the weights vary by subagent, from about 30% cost, 30% context, 40% quality to 40%, 40%, 20%); a subagent keeps its value when it runs on the same model as the main conversation (ADR 0060). |
 
 ## Functional
 
