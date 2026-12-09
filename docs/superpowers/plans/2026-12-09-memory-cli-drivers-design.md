@@ -1,7 +1,7 @@
 # Design note: the Rust headless runner and the background drivers (Task 14, second round)
 
 
-Status: draft, pre-mortem 2026-12-09 folded in (amendments A1–A9) · awaiting owner rulings D1–D5; no code yet
+Status: accepted 2026-12-09 · pre-mortem folded in (amendments A1–A9), owner rulings D1, D2, D5, D6 recorded in § 3; next R0
 Research only, at memory-cli `rust/port` 71b7133. Paths: Python under `memory_cli/`, Rust under `rust/`. Parent plan: [2026-12-05-memory-cli-rust-port.md](2026-12-05-memory-cli-rust-port.md) § Task 14; first round: [2026-12-08-memory-cli-pipelines-design.md](2026-12-08-memory-cli-pipelines-design.md) (all its subcommands merged, #123–#131).
 
 ## Conclusion
@@ -41,7 +41,9 @@ The worlds monkeypatch `mem_child.mem` to run in process (settle_world.py:54, in
 
 resources.py:62-65 keeps children on Python until "the hot commands (`session-index`, `find`) are ported and children call them": both are native now, so the condition is met. Reusable Rust pieces: `status::store_dir` (status.rs:209), `file_journal::take_run_lock` (file_journal.rs:520), `config::state_dir` (config.rs:153), installation lookup (installation.rs, finds the `memory_cli` folder, hence the briefs, resources.py:22-25).
 
-## 3. Rulings needed
+## 3. Rulings
+
+Ruled by the owner 2026-12-09: D1 (a), D2 (a), D5 (a), D6 allowed in `tests/`, marked. D3 and D4 as recommended (coordinator, 2026-12-09; the owner may revisit).
 
 | # | Question | Options | Recommended |
 |---|---|---|---|
