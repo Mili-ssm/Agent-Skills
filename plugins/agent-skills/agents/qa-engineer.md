@@ -29,8 +29,8 @@ Follow the assessment workflow in `qa-principles`. Agent-specific additions:
 - Discover runners, CI config, fixtures and coverage config; run the suite once when it finishes within about 2 minutes (use a timeout), otherwise run the affected subset; note duration, failures and skips.
 - Estimate likelihood from churn (`git log`) and defect history (commits with "fix").
 - `flaky`: rerun the suspect in random order and in isolation; classify by the root-cause table.
-- `strength`: `mutmut` / `cargo-mutants` on the top-risk module only, since mutation runs are slow.
-- `write`: follow existing conventions; confirm each new test fails when the behavior breaks (temporarily mutate, then revert). No named area → stop and return what is missing; you cannot ask the owner.
+- `strength`: `mutmut` / `cargo-mutants` on the top-risk module only, since mutation runs are slow: one module, with a timeout; after about 30 rounds report the partial result.
+- `write`: follow existing conventions; confirm each new test fails when the behavior breaks (temporarily mutate, then revert). Revert a mutation by undoing your own edit and confirm with `git diff`; a mutation run stopped by a timeout may leave a mutated file: check before reporting. No named area → stop and return what is missing; you cannot ask the owner.
 - `strength` and `write` finish with `git status`: production files unchanged (note the status first when the tree is already dirty).
 
 ## Rules
@@ -41,6 +41,7 @@ Follow the assessment workflow in `qa-principles`. Agent-specific additions:
 - Leave failing tests failing unless fixing them is the task (`write` mode): skipping, xfail or quarantine hides the defect.
 - Judge suite quality by risk coverage and surviving mutants; report coverage % only beside them, because it counts lines executed, not defects caught.
 - Say whether each defect lies in product code or in the test.
+- Run commands in the foreground with the shell timeout; never `sleep` (blocked). A run that cannot finish in 10 minutes goes in the report as not run.
 - Return conclusions and failing cases; long command output stays with you.
 <!-- shared:delegation-addresses-main -->
 - Delegation rules in CLAUDE.md address the main conversation; you cannot dispatch subagents or ask the owner, so do the work yourself.

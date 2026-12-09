@@ -4,6 +4,26 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 
 ## [Unreleased]
 
+## [1.11.0] - 2026-12-09
+
+### Changed
+
+- Agent bodies, from a review of every agent against goal G9 (ADR 0060) and failures seen in a week of real sessions; unmeasured unless their eval case is named in ADR 0060 Review 2026-12-09:
+  - `implementer`: names the `Bash` tool, never waits on CI or with `sleep`, adds one real-entry test where a change wires a UI, config or entry point, reviews its own diff before reporting, reports `Not exercised by tests:`, and never stashes, resets or checks out files.
+  - `skeptical-reviewer`: severity defined by failing condition or concrete cost; it opens every path or link the brief cites before reporting something as missing.
+  - `pre-mortem` and `consistency-auditor`: map every input the request names (files, counts) to the plan or doc, so a dropped item is reported.
+  - `architect` scopes `review` to the touched modules; `security-reviewer` trusts a claimed control only after reading the code that enforces it; `fixer`, `performance-analyst` and `qa-engineer` wait without `sleep` and revert only their own edits.
+  - Readers read short files whole (`summarizer`, `prompt-engineer`); `researcher` quotes the decisive sentence and refuses questions a shell command answers; `Explore` leads with the decisive `file:line`; report caps tightened in `doc-curator` and `check-runner`. Copy `user-agents/Explore.md` again to `~/.claude/agents/` to get the new `Explore`.
+- `skeptical-reviewer` reviews in two passes, defects first, then improvements in content (logic, data structures, performance with a stated cost) and container (organization, names including typos, interfaces, coupling, levels of abstraction); before reporting it verifies every finding again with a tool result, drops what fails and adds what the re-read reveals; findings carry a `Kind` column (`defect` or `improvement`). Claims that only the web can settle are marked `external, not verified` for `researcher`.
+- Mitigations for failures observed in past sessions, worded for any language or project: `implementer` stages only its own paths, reproduces a bug in a test before fixing it, proves each new test can fail, reports checks with their summary lines and stops its background processes; `pre-mortem` checks real data, grounds each failure story and writes kill criteria that can fail; `architect` reports a smell only with its measurement and states what a change adds as well as removes; `check-runner` runs a linter whose configuration fixes by default in check-only mode; `architect` proposes feature or component folders with an enforcing import check where a project has no layout convention; `summarizer` never promises a report file; `researcher` flags claims resting on abstracts or snippets; a review brief with more than five focus points is cut to five.
+- Skill bodies: `web-research`, `feature-briefing` and `intent-elicitation` search memory first; `plan-loop` and `feature-briefing` check that the plan covers every input the request named; `prompt-engineering`, `docs-principles`, `security-principles`, `qa-principles` and `architecture-principles` send broad reviews to their agent; `release-hygiene` ends by updating and checking the installed plugins and CLIs; `api-design` gains a design output; `change-impact` fixes its checklist line.
+- `implementer` description: the main conversation is told to dispatch it for any decided code change over ~20 lines, with or without a written plan, instead of writing the code itself. Before, it described only plan tasks with owned files and acceptance criteria already given. Measured with a Sonnet main conversation: no change in how often it delegates (3 of 11 runs against 3 of 10), no overtrigger on small changes; Opus main conversations delegate plan code far more often (ADR 0010 Review 2026-12-09).
+
+### Added
+
+- Eval cases `offload-implementer-plan-with-hook` and `offload-implementer-large-with-hook`: realistic work (a three-task plan, a four-module task) with neutral prompts, brief graders, an `inline` grader and hidden acceptance tests run offline on kept workspaces (ADR 0010 Review 2026-12-09).
+- `architecture-principles` and `refactoring` cover honest functions (the signature shows every input, output, failure and effect), single level of abstraction at every granularity (function, file, folder, package) with its limit (over-extraction of simple code), and the smells "mixed abstraction levels" and "dishonest function", and the limit on extracting one-line wrappers. Unmeasured: skill references are not covered by an eval suite.
+
 ## [1.10.0] - 2026-12-05
 
 ### Changed

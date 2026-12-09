@@ -257,7 +257,15 @@ COPILOT = Target(
     invocation_swaps=(("/agent-skills:", "/"),),  # Copilot invokes plugin skills by their bare name
     label_swaps=(),
     stale_tokens=("/agent-skills:",),
-    rewrites={},
+    # Copilot keeps Claude wording elsewhere; this line names a Claude tool as the only shell tool, so it would be false.
+    rewrites={
+        "agents/implementer.md": (
+            (
+                "- The shell tool is `Bash` (capital B); no other shell tool exists.",
+                "- Call the shell tool by its exact name.",
+            ),
+        ),
+    },
     command_extras=(),
     agent_errors=_copilot_agent_errors,
     manifest=_copilot_manifest,

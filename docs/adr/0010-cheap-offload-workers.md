@@ -1,6 +1,6 @@
 # 0010 Cheap offload workers and an explicit offload policy
 
-Status: accepted · Date: 2026-10-28 · Amends 0007 · Amended by 0017, 0018, 0019
+Status: accepted · Date: 2026-10-28 · Amends 0007 · Amended by 0017, 0018, 0019, 0060
 
 ## Context
 
@@ -99,3 +99,48 @@ Kept, as an exception to Eval protocol step 3: the first 6-run rerun of `offload
 
 Revisit if: the next measurement of `offload-skeptical-reviewer-with-policy` falls below `main` by 2 of 6 again, or a session shows the main reading several pages inline under the "quick fact" exception.
 
+
+## Review 2026-12-09: `implementer` description
+
+The owner reported that other users' sessions dispatch `implementer` far less than theirs; those users have the hook table but not the owner's routing text. The description now names any decided code change over ~20 lines, with or without a written plan, "even when the main conversation could write it in a few tool calls", and the brief's acceptance criteria. A trace of the old version showed the main conversation following the hook table for `skeptical-reviewer` while writing the six-call task itself: the competing signals are Claude Code's own `Agent` guidance (do a handful of calls yourself) and the policy's general threshold ("twelve when the worker writes code").
+
+Measured with Claude Code 2.1.337, Sonnet main, `--scaffold --allow-tools Bash Edit Write`, every invocation of the day (3.83 USD in the branch's results, plus the `main`-side runs). The description went through three wordings: the first; a second adding "even when you could write it in a few tool calls" and the acceptance criteria; the committed third, which says "the main conversation" instead of "you" (validate.py requires third person).
+
+| Case | Side and wording | Runs | `delegated` |
+|---|---|---|---|
+| `offload-implementer-with-hook` | `main` | 6 | 1/6 |
+| | `main`, interrupted invocation | 4 | 2/4 |
+| | branch, first wording | 2 + 1 (`--keep-temp`) | 0/3 |
+| | branch, second wording | 2 | 1/2 (an interrupted 6-run invocation of it is not tallied) |
+| | branch, committed wording | 6 | 2/6; when delegated, the brief carried the decision and the scope 2/2 |
+| `offload-implementer-with-policy` | branch, first and second wording | 2 + 2 | 0/4; not rerun at 6: it sits at its floor (Review 2026-11-18) |
+| every `neg-*` | branch, first and committed wording | 2 + 2 each | silent 20/20 |
+| `offload-implementer-with-hook` plus the full `user-config/routing.md` as system prompt (temporary case, not committed) | `main` | 6 | 0/6 |
+
+Follow-up the same day, at the owner's request (does an "expert" or "specialist" framing help?), each variant applied in a temporary worktree on top of the committed text, 6 runs, Sonnet main, about 5.3 USD:
+
+| Variant (description or offload row) | `-with-hook` | `-with-policy` | every `neg-*`, 2 runs |
+|---|---|---|---|
+| "Implementation specialist … takes over the code of decided changes, so the main conversation reviews diffs instead of writing code" | 1/6 | — | silent 10/10 |
+| Assertive cue ("the most effective way to get decided code written in this setup … should be used for every decided code change over ~20 lines"), the cue type that raised tool selection about sevenfold for GPT-4.1 in arXiv 2505.18135 | 0/6 | — | silent 10/10 |
+| Offload row "a decided change … even when it looks easy or takes fewer than twelve calls", and the general rule's exception "decided code over ~20 lines to `implementer`, even under twelve calls" | 2/6 | 0/6 | silent 10/10 |
+| Quality reason after ADR 0060 ("A worker with a clean context and a prompt written for implementation writes better code, and the main conversation, not being its author, reviews the diff with independent eyes …") | 2/6 | — | silent 10/10 |
+| Same description plus the offload row's quality reason ("because a clean context and an implementation prompt write better code and a reviewer who is not the author finds more") and the row rewrite above | 2/6 | 0/6 | silent 10/10 |
+
+The two quality-reason arms ran after the first three (about 3.6 USD). None reaches 4 of 6, the threshold set before the runs. A short evidence check found no study of persona wording on delegation; a persona study (arXiv 2512.05858, six models) found expert personas did not raise accuracy, and Anthropic's subagent guidance prefers trigger conditions to capability labels. None of the variants is kept.
+
+Counting complete invocations only, the branch delegated 3 of 11 runs and `main` 1 of 6 (3 of 10 with `main`'s interrupted invocation): no measurable effect at these sizes. Adding `user-config/routing.md` did not raise delegation in 6 runs, so the routing text alone does not explain why the owner's sessions delegate; the owner's full `~/.claude/CLAUDE.md` was not tested. The main model fits the data: in the owner's sessions of 2026-12-02 to 2026-12-09, 262 `implementer` dispatches came from Opus main conversations and 91 from Fable, none from Sonnet (22 main tool calls), and this case delegated 2/2 with an Opus main (Review 2026-10-30). A Sonnet main conversation writes a task that looks short itself; with a Sonnet main, `implementer` (also Sonnet) saves no price, but still keeps the main context small and brings a role prompt and a fresh context (ADR 0060).
+
+Kept (the committed wording): no drop, no overtrigger, and the text matches the owner's intended scope (ruling 2026-12-09). The policy row still says "plan task", a mismatch left for a measured policy change.
+
+Realistic cases, same day (the owner asked whether the case rather than the prompt was at fault). `offload-implementer-with-hook` is a 40-line, six-call task, the borderline where writing the code inline is defensible, and `trigger/plan-loop` asks for workers in its prompt. Two cases were added, built by `qa-engineer`, reviewed for neutrality by `prompt-engineer` (5 blocking findings fixed) and checked with true and false brief examples: `offload-implementer-plan-with-hook` (an approved three-task plan, ~200 changed lines, prompt "The plan in docs/plan.md is approved. Implement it.") and `offload-implementer-large-with-hook` (one task over four modules, ~200 lines). Neither prompt names workers. Hidden acceptance tests (13 and 15) run offline on kept workspaces, because no `claude plugin eval` grader runs code. Committed description, hook on, about 6.1 USD:
+
+| Case | Sonnet main, 6 runs | Opus main, 3 runs |
+|---|---|---|
+| plan | `delegated` 2/6; brief decision and scope 2/2 when delegated; the main also edited implementation files in 6/6 | `delegated` 3/3; brief decision and scope 3/3; main edits in 2/3 |
+| large | `delegated` 0/6 | `delegated` 3/3; brief decision and scope 3/3; main edits in 3/3 |
+| hidden tests, all 18 runs (run in the session on the kept workspaces; output not kept) | 13/13 and 15/15 in every run | same |
+
+The realistic cases point to the model as the main lever: an Opus main delegated in all 6 of its runs (3 per case), a Sonnet main in 2 of 12, and the case still matters for Sonnet (the plan 2/6, the single large task 0/6). They do not yet measure the quality side of ADR 0060: both routes pass every hidden test, so these tasks are too easy to separate them. The `inline` grader counts any edit by the main to an implementation file, including fixes after a dispatch; why the main edited after delegating was not checked (the workspaces were deleted).
+
+Revisit if: the next measurement of `offload-implementer-with-hook` falls below `main` by 2 of 6, a `neg-*` case dispatches `implementer`, or a policy change aligns the offload row with the description (then rerun every `offload-*-with-policy` and `-with-hook`).

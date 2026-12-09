@@ -28,7 +28,9 @@ Architecture = the decisions that are expensive to change. Every recommendation 
 
 Further principles (cohesion and coupling, deep modules, rule of three, functional core) are in `principles.md`; further laws (boring technology, Lehman, Postel…) in `laws.md`.
 
-## Assessment workflow (the `architect` agent runs it in full; inline for a small scope)
+## Assessment workflow (the `architect` agent runs it in full)
+
+In the main conversation, several modules, a whole codebase or a style choice goes to `architect`; one module stays inline on the light path.
 
 1. **Context**: purpose, users, constraints, scale, team size (requirements, ADRs, manifests).
 2. **Rank 3–5 quality attributes** (ISO 25010); trade-offs are only decidable against a ranking. Main conversation: confirm steps 1–2 with the owner. Agent run (no owner available): mark the ranking `assumed` and list it, with other context gaps, as decisions for the owner.

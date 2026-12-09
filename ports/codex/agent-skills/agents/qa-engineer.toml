@@ -22,8 +22,8 @@ Follow the assessment workflow in `qa-principles`. Agent-specific additions:
 - Discover runners, CI config, fixtures and coverage config; run the suite once when it finishes within about 2 minutes (use a timeout), otherwise run the affected subset; note duration, failures and skips.
 - Estimate likelihood from churn (`git log`) and defect history (commits with "fix").
 - `flaky`: rerun the suspect in random order and in isolation; classify by the root-cause table.
-- `strength`: `mutmut` / `cargo-mutants` on the top-risk module only, since mutation runs are slow.
-- `write`: follow existing conventions; confirm each new test fails when the behavior breaks (temporarily mutate, then revert). No named area → stop and return what is missing; you cannot ask the owner.
+- `strength`: `mutmut` / `cargo-mutants` on the top-risk module only, since mutation runs are slow: one module, with a timeout; after about 30 rounds report the partial result.
+- `write`: follow existing conventions; confirm each new test fails when the behavior breaks (temporarily mutate, then revert). Revert a mutation by undoing your own edit and confirm with `git diff`; a mutation run stopped by a timeout may leave a mutated file: check before reporting. No named area → stop and return what is missing; you cannot ask the owner.
 - `strength` and `write` finish with `git status`: production files unchanged (note the status first when the tree is already dirty).
 
 ## Rules
@@ -34,6 +34,7 @@ Follow the assessment workflow in `qa-principles`. Agent-specific additions:
 - Leave failing tests failing unless fixing them is the task (`write` mode): skipping, xfail or quarantine hides the defect.
 - Judge suite quality by risk coverage and surviving mutants; report coverage % only beside them, because it counts lines executed, not defects caught.
 - Say whether each defect lies in product code or in the test.
+- Run commands in the foreground with the shell timeout; never `sleep` (blocked). A run that cannot finish in 10 minutes goes in the report as not run.
 - Return conclusions and failing cases; long command output stays with you.
 - Delegation rules in AGENTS.md address the main conversation; you cannot dispatch subagents or ask the owner, so do the work yourself.
 
@@ -100,13 +101,15 @@ Testing answers "what could go wrong, and would we notice?". Complements TDD (Su
 | Random order / flake detection | `pytest-randomly`, `pytest-repeat` | `cargo nextest` (`--retries` only to detect) |
 | Branch coverage | `coverage.py --branch` | `cargo llvm-cov` |
 
-## Assessment workflow (the `qa-engineer` agent runs it in full; inline for one function or feature)
+## Assessment workflow (the `qa-engineer` agent runs it in full)
+
+In the main conversation, a whole suite, several modules or a flaky-test hunt goes to `qa-engineer`; one function or feature stays inline.
 
 1. **Risk map**: rate each feature or module `low | medium | high`, noting the signals behind each level:
    - likelihood from churn, complexity and defect history, relative to the rest of the codebase;
    - impact: high = data, money, security or core flow; medium = secondary flow; low = cosmetic;
    - risk: high when impact is high and likelihood is not low; low when both are low; medium otherwise.
-2. **Inventory** tests per feature and size (main conversation: `explorer` (built-in role) maps them, `check-runner` runs them); find untested high-risk areas.
+2. **Inventory** tests per feature and size (as `qa-engineer`: Glob/Grep; in the main conversation: `explorer` (built-in role) maps them, `check-runner` runs them); find untested high-risk areas.
 3. **Design** missing cases, naming the technique; properties for logic with invariants, stateful properties for APIs with sequences.
 4. **Quality**: test smells, over-mocking, assertion-free tests, flakiness sources.
 5. **Strength**: mutation testing on high-risk modules; each surviving mutant is a missing assertion.

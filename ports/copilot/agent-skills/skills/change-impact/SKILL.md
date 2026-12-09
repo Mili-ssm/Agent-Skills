@@ -9,7 +9,7 @@ Run before writing the implementation plan, because the plan inherits the blast 
 
 ## Workflow
 
-Copy and tick (copy the step names as a checklist, tick each when it completes):
+Make one task per step 1–7 (or tick them in a written list) and mark each when done:
 
 **1. Change**: state the change and its motivation in one sentence each.
 

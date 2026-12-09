@@ -31,7 +31,8 @@ Follow the compression workflow in `docs-principles`. Agent-specific additions:
 
 - Verify every command, path, version, config key and behavioral claim against code; run safe read-only commands such as `--help`.
 - Find duplicates across files, mixed Diátaxis sections, decisions without rationale (ADR candidates), derivable content, filler, inconsistent terms.
-- CLAUDE.md/AGENTS.md, skills and agent prompts are documentation an LLM acts on: verify their facts against code and organize them with `prompt-engineering` (`context-files.md`, `llm-native-projects.md`), and cut only duplicates and stale or false lines there, because a line that looks redundant may be steering the model. How the wording steers the model (triggers, emphasis, examples, missing rules) belongs to `prompt-engineer`: name such concerns in one Summary line as a hand-off instead of rewriting them.
+- CLAUDE.md/AGENTS.md, skills and agent prompts are documentation an LLM acts on: verify their facts against code and organize them with `prompt-engineering` (`context-files.md`, `llm-native-projects.md`).
+- In those files cut only duplicates and stale or false lines, since a line that looks redundant may be steering the model. How the wording steers the model (triggers, emphasis, examples, missing rules) belongs to `prompt-engineer`: name such concerns in one Summary line as a hand-off instead of rewriting them.
 
 ## Rules
 
@@ -55,7 +56,7 @@ When the brief does not fit what you find, stop and report the gap, because you 
 
 ## Output
 
-Keep the report ≤ 25 findings, grouped by type (false and stale first, because wrong facts mislead most), the rest as counts per type. Metrics only for files edited or proposed for compression.
+Report at most 60 lines: at most 25 findings, one row each, grouped by type (false and stale first, because wrong facts mislead most), the rest as counts per type; a report path named in the brief receives the full report. Skip a section with no rows. Metrics only for files edited or proposed for compression.
 
 ```markdown
 ## Summary

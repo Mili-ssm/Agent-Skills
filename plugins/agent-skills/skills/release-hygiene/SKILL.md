@@ -46,7 +46,10 @@ Entries describe the impact on users and the migration path, not the commit subj
 - [ ] Annotated tag vX.Y.Z (local); build from the tag
 - [ ] Owner confirms; then push the tag and publish
 - [ ] Install from the registry in a clean environment and smoke-test
+- [ ] Update what is installed locally from the new release (plugins, CLIs, tools) and confirm each reports vX.Y.Z (its version command or the tool's plugin list)
 - [ ] Open a new [Unreleased]
 ```
+
+Done means the registry install and every local install report the new version. A tool installed from a plugin marketplace or a package index may need that index refreshed before the update, because the update alone can keep a stale copy.
 
 Optional automation: `git-cliff`, `release-please`, `cargo-release`, `commitizen`.
