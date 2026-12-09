@@ -133,4 +133,14 @@ Counting complete invocations only, the branch delegated 3 of 11 runs and `main`
 
 Kept (the committed wording): no drop, no overtrigger, and the text matches the owner's intended scope (ruling 2026-12-09). The policy row still says "plan task", a mismatch left for a measured policy change.
 
+Realistic cases, same day (the owner asked whether the case rather than the prompt was at fault). `offload-implementer-with-hook` is a 40-line, six-call task, the borderline where writing the code inline is defensible, and `trigger/plan-loop` asks for workers in its prompt. Two cases were added, built by `qa-engineer`, reviewed for neutrality by `prompt-engineer` (5 blocking findings fixed) and checked with true and false brief examples: `offload-implementer-plan-with-hook` (an approved three-task plan, ~200 changed lines, prompt "The plan in docs/plan.md is approved. Implement it.") and `offload-implementer-large-with-hook` (one task over four modules, ~200 lines). Neither prompt names workers. Hidden acceptance tests (13 and 15) run offline on kept workspaces, because no `claude plugin eval` grader runs code. Committed description, hook on, about 6.1 USD:
+
+| Case | Sonnet main, 6 runs | Opus main, 3 runs |
+|---|---|---|
+| plan | `delegated` 2/6; brief decision and scope 2/2 when delegated; the main also edited implementation files in 6/6 | `delegated` 3/3; brief decision and scope 3/3; main edits in 2/3 |
+| large | `delegated` 0/6 | `delegated` 3/3; brief decision and scope 3/3; main edits in 3/3 |
+| hidden tests, all 18 runs (run in the session on the kept workspaces; output not kept) | 13/13 and 15/15 in every run | same |
+
+The realistic cases point to the model as the main lever: an Opus main delegated in all 6 of its runs (3 per case), a Sonnet main in 2 of 12, and the case still matters for Sonnet (the plan 2/6, the single large task 0/6). They do not yet measure the quality side of ADR 0060: both routes pass every hidden test, so these tasks are too easy to separate them. The `inline` grader counts any edit by the main to an implementation file, including fixes after a dispatch; why the main edited after delegating was not checked (the workspaces were deleted).
+
 Revisit if: the next measurement of `offload-implementer-with-hook` falls below `main` by 2 of 6, a `neg-*` case dispatches `implementer`, or a policy change aligns the offload row with the description (then rerun every `offload-*-with-policy` and `-with-hook`).

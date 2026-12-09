@@ -10,6 +10,7 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 
 ### Added
 
+- Eval cases `offload-implementer-plan-with-hook` and `offload-implementer-large-with-hook`: realistic work (a three-task plan, a four-module task) with neutral prompts, brief graders, an `inline` grader and hidden acceptance tests run offline on kept workspaces (ADR 0010 Review 2026-12-09).
 - `architecture-principles` and `refactoring` cover honest functions (the signature shows every input, output, failure and effect), single level of abstraction at every granularity (function, file, folder, package) with its limit (over-extraction of simple code), and the smells "mixed abstraction levels" and "dishonest function", and the limit on extracting one-line wrappers. Unmeasured: skill references are not covered by an eval suite.
 
 ## [1.10.0] - 2026-12-05
