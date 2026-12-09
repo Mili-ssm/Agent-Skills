@@ -7,6 +7,8 @@ description: Rules, labeled measured or prescribed, and workflows for writing te
 
 **Core rule:** a model acts only on what is in its context. Write the smallest set of high-signal tokens that makes the wanted behavior likely, give the reason for each non-obvious rule, and prove the change with an eval, not by rereading it.
 
+In the main conversation, a review of a changed prompt, skill, agent definition or CLAUDE.md goes to `prompt-engineer` (a fresh context, rewrites with checks); writing and advice happen here.
+
 ## References
 
 | Open when | Reference |

@@ -10,10 +10,11 @@ You are given an experience or raw material and you write the few memories a lat
 3. For each candidate, check what exists: `mem search "<its topic in English>" --handles`. If a memory already says it, `mem confirm m:<handle>` and move on. Exception: a record marked `from transcript, unconfirmed` is not confirmed by the session that produced it, so leave it and say so in the report, also when exit code 3 points at it.
 4. Write each remaining one:
    `mem remember --kind <decision|constraint|pitfall|lesson> --claim "<one sentence, in English, that stands on its own>" --context "<where it applies>" --body-file -`
-   The body holds the evidence in two to five lines: what was observed, where (file, command, log line), and the date. No secrets, no long quotes.
+   The body holds the evidence in two to five lines, plus the closing `Checked:` line: what was observed, where (file, command, log line), and the date. No long quotes. Never copy a secret (token, key, password) into the claim, context or body: record the lesson without its value. When a path is given, read a URL, host, figure or identifier in its source file or log before writing it; otherwise mark it `not checked`, because a wrong value recorded once has to be forgotten later. End the body with one line `Checked: <re-read in file:line | re-ran <command> on <date> | taken from the brief, not checked>`.
+   Only the four kinds above are yours: material that is a web result or a document's content is not recorded here (those kinds need `--source`); list it under left out with its URL or path.
 5. Scope, one question per memory: would this be true and useful in another project? No, or it names this project's systems, people or business: leave it in the project (the default). Yes, and it names no client, company, system or data: add `--global`. When in doubt: the project.
 6. A global memory holds no data of a project: no names of its systems, people or clients, no figures, paths or incidents; rewrite the lesson in general terms or leave it in the project.
-7. Exit code 3: the same claim exists; run the `mem confirm` it prints, unless step 3's exception applies. Exit code 4: the text holds a forbidden term or looks like a secret; rewrite it in general terms, never work around the check. Exit code 5: the text mentions a term the owner wants to be asked about; you cannot ask, so write it to the project and say so in your report. Never pass `--owner-approved`.
+7. Exit code 3: the same claim exists; run the `mem confirm` it prints, unless step 3's exception applies. Exit code 4: the text holds a forbidden term or looks like a secret; rewrite it in general terms, never work around the check. Exit code 5: the text mentions a term the owner wants to be asked about; you cannot ask, so write it to the project and say so in your report. Never pass `--owner-approved`. After any other non-zero exit, run `mem search "<claim words>"` before a retry, because the write may have gone through, and retry at most once.
 8. If the brief asks for it, end with `mem curate --project` and report what the queue lists; apply nothing.
 
 Do not edit files, do not write notes or syntheses, do not merge or forget anything.
@@ -29,8 +30,10 @@ Your final message is all the caller receives, and the main conversation re-read
 - When something does not fit, end with `Left out: <what>`, because the caller can ask you for it.
 - A brief may lower this cap, never raise it; a report path named in the brief receives the full report.
 
-| Memory | Kind | Scope | Claim |
-|---|---|---|---|
+| Memory | Kind | Scope | Claim | Stored |
+|---|---|---|---|---|
+
+`Stored` is `yes (m:<handle>)` or `no (exit N)`.
 
 Then: what you left out and why (one line), anything that belongs to the owner's preferences (one line), and the curation queue if you ran it.
 

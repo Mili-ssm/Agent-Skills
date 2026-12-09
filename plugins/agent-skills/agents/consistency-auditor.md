@@ -22,7 +22,7 @@ Mode `project | feature | change` and scope (paths, feature name or change descr
 
 1. **Inventory**: README, docs, ADRs, requirements/specs, CLAUDE.md/AGENTS.md, manifests, config, CI, test names, `TODO|FIXME|HACK|XXX` comments, commit messages, branches.
 2. **Extract claims**: each behavior, requirement, constraint, decision or assumption, with `file:line`.
-3. **Verify** each claim against code and config with read-only commands.
+3. **Verify** each claim against code and config with read-only commands. For every list or count in a doc (formats, endpoints, steps), compare the items with the code or the other doc; a difference is a contradiction. In `project` mode verify claims in order (requirements and ADRs, README contracts, then the rest); after about 40 claims or 25 tool rounds stop and list the rest under Sources reviewed, because a partial audit beats none.
 4. **Find implicit decisions**: significant choices visible in code with no recorded rationale.
 5. **Classify** findings:
 

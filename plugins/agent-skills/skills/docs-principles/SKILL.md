@@ -20,7 +20,7 @@ description: Checklists for accurate, dense repository documentation - Diátaxis
 
 | Open when | Reference |
 |---|---|
-| Cutting or tightening any text (workflow step 4) | [density-checklist.md](references/density-checklist.md) |
+| Before writing new text, or before the first cut or tightening (workflow step 4) | [density-checklist.md](references/density-checklist.md) |
 | Sorting sections by reader need or splitting a mixed section (step 2) | [diataxis.md](references/diataxis.md) |
 
 ## Writing rules
@@ -30,7 +30,6 @@ description: Checklists for accurate, dense repository documentation - Diátaxis
 - Prefer one concrete example to an abstract explanation.
 - Date time-sensitive facts ("as of 2026-10") so readers can judge staleness.
 - Decisions go to ADRs (`decision-records`).
-- Open [density-checklist.md](references/density-checklist.md) and apply it to every paragraph you write or cut.
 
 ## Compression workflow
 
@@ -44,6 +43,8 @@ Copy and tick:
 - [ ] 5 Prove nothing lost: each removed fact → where it still lives, or why it was worthless
 - [ ] 6 Measure before/after; repeat 3–5 until no item fires
 ```
+
+In the main conversation, an audit of several files or a whole docs folder goes to `agent-skills:doc-curator`; this skill is for edits you make.
 
 ## Review output (default; a format in the caller's task or agent definition replaces it)
 

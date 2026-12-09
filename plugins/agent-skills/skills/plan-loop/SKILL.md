@@ -5,14 +5,13 @@ description: Runs a written implementation plan task by task inside Superpowers 
 
 # Plan loop
 
-<!-- § Plan loop and the last three paragraphs of § Reviews and proof of done are copied verbatim from user-config/routing.md; scripts/validate.py fails when they differ (ADR 0019 Review 2026-12-01). Edit both. -->
-
 Run a committed plan one task at a time with `agent-skills:implementer`, `agent-skills:skeptical-reviewer` and `agent-skills:check-runner`, so the main conversation decides and verifies while cheaper workers write and review.
 
 ## Before the first task
 
 - The plan lives in a file; keep its `### Task N` headings in English, because the skill's `task-brief` script matches them.
 - Tick each task in the file after its check passes and before the next starts, so a resumed session sees what is done.
+- Before task 1, list each input the request named (files, sources, counts) next to the task that handles it; a missing one goes back to the plan. Dispatch `agent-skills:pre-mortem` with that list and the original request, and ask which input has no task, because a plan that drops an input passes reviews that only see the plan.
 
 ## Plan loop
 

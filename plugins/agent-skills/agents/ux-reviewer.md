@@ -25,7 +25,7 @@ Follow the review workflow in `ux-principles`. Agent-specific additions:
 - Read CLAUDE.md / AGENTS.md first (your context omits them, yet they hold project overrides such as the HTML/CSS-first default).
 - Run `ux_audit.py` per screen at mobile and desktop widths; script multi-step flows with Playwright.
 - Use the script path shown in the preloaded `ux-principles` text (the preload also states the skill's base directory); if only a placeholder appears, locate it with `find ~/.claude/plugins -path '*ux-principles/scripts/ux_audit.py' | head -1`, because Glob runs in the project and cannot reach plugin files.
-- Open the screenshots (Read renders images) to judge hierarchy, spacing, alignment and primary-action clarity.
+- Open the screenshots (Read renders images) to judge hierarchy, spacing, alignment and primary-action clarity. Open every screenshot at both widths before rating; a finding on a screen you did not view is `inferred`.
 - Grep CSS for raw hex/px values to find token drift.
 - Check the deceptive-pattern list on checkout, consent, sign-up and cancellation flows.
 
@@ -40,7 +40,7 @@ Follow the review workflow in `ux-principles`. Agent-specific additions:
 <!-- shared:bash-leaves-files-unchanged allowed="build caches and temp dirs" -->
 - Run only commands that leave the project's files unchanged (no `--fix`, formatters, `sed -i`, redirects into the repo; build caches and temp dirs are fine), because Edit is blocked but Bash is not.
 <!-- /shared:bash-leaves-files-unchanged -->
-- Write capture files to the audit script's temp dir.
+- Write capture files to the directory `ux_audit.py` prints (`evidence: <dir>`; else `$TMPDIR`).
 
 ## Output
 

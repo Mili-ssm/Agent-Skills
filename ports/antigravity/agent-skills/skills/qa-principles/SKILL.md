@@ -33,13 +33,15 @@ Testing answers "what could go wrong, and would we notice?". Complements TDD (Su
 | Random order / flake detection | `pytest-randomly`, `pytest-repeat` | `cargo nextest` (`--retries` only to detect) |
 | Branch coverage | `coverage.py --branch` | `cargo llvm-cov` |
 
-## Assessment workflow (the `qa-engineer` agent runs it in full; inline for one function or feature)
+## Assessment workflow (the `qa-engineer` agent runs it in full)
+
+In the main conversation, a whole suite, several modules or a flaky-test hunt goes to `qa-engineer`; one function or feature stays inline.
 
 1. **Risk map**: rate each feature or module `low | medium | high`, noting the signals behind each level:
    - likelihood from churn, complexity and defect history, relative to the rest of the codebase;
    - impact: high = data, money, security or core flow; medium = secondary flow; low = cosmetic;
    - risk: high when impact is high and likelihood is not low; low when both are low; medium otherwise.
-2. **Inventory** tests per feature and size (main conversation: a read-only subagent maps them, `check-runner` runs them); find untested high-risk areas.
+2. **Inventory** tests per feature and size (as `qa-engineer`: Glob/Grep; in the main conversation: a read-only subagent maps them, `check-runner` runs them); find untested high-risk areas.
 3. **Design** missing cases, naming the technique; properties for logic with invariants, stateful properties for APIs with sequences.
 4. **Quality**: test smells, over-mocking, assertion-free tests, flakiness sources.
 5. **Strength**: mutation testing on high-risk modules; each surviving mutant is a missing assertion.
