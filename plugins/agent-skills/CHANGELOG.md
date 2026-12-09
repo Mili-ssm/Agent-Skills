@@ -4,6 +4,8 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 
 ## [Unreleased]
 
+## [1.11.0] - 2026-12-09
+
 ### Changed
 
 - Agent bodies, from a review of every agent against goal G9 (ADR 0060) and failures seen in a week of real sessions; unmeasured unless their eval case is named in ADR 0060 Review 2026-12-09:

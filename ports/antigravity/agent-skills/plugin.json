@@ -1,7 +1,7 @@
 {
   "name": "agent-skills",
   "description": "Generic specialist skills and agents (architecture, QA, UX/UI, docs, requirements, security, performance) and cheap offload workers that complement Superpowers and Playwright.",
-  "version": "1.10.0",
+  "version": "1.11.0",
   "author": {
     "name": "mili-ssm"
   },
