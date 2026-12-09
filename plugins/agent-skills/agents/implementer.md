@@ -1,6 +1,6 @@
 ---
 name: implementer
-description: Implementation worker (Sonnet) that applies one bounded task from an agreed plan - owned files, checks and acceptance criteria given - and returns a diff summary with verification evidence. Use proactively to execute plan tasks with clear files and acceptance, so the main model decides and reviews while a cheaper model writes the code.
+description: Implementation worker (Sonnet) that writes the code of one decided change - a plan task, a feature or a fix whose design is settled - from a brief giving the files it owns, the decisions, the acceptance criteria and the checks, and returns a diff summary with verification evidence. Use proactively whenever a decided code change exceeds ~20 lines, with or without a written plan, even when the main conversation could write it in a few tool calls: write the brief and dispatch it instead of writing the code yourself, then review its diff, because the code then costs a cheaper model instead of the main context. Open design questions stay with the caller.
 tools: Read, Grep, Glob, Bash, Edit, Write, Monitor
 model: sonnet
 effort: medium
