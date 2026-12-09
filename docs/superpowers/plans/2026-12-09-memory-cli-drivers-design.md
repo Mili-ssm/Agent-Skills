@@ -13,7 +13,7 @@ Research only, at memory-cli `rust/port` 71b7133. Paths: Python under `memory_cl
 
 ## 1. What the drivers do (facts)
 
-| | `mem-settle run` (entry/settle.py) | `mem-integrate run` (entry/integrate.py) |
+| Aspect | `mem-settle run` (entry/settle.py) | `mem-integrate run` (entry/integrate.py) |
 |---|---|---|
 | Started by | session end (hooks/session_end.py:70-76 → `resources.mem_command("mem-settle")`), post-write starts (settle/state.py:23, hooks/detached.py), Rust hooks (`sweep.rs`), plugin `bin/mem-settle` and hooks/session-end.sh:50 | **mem-auto in process** (`integrate.run_locked`, auto.py:260), plugin `bin/mem-integrate`, a person |
 | Options | `run\|status\|ack`, `--store`, `--claude`, `--budget` 0.25, `--minutes` 30, `--dry-run`, `--self-check` (`_parser` :547) | `run\|status`, `--store`, `--claude`, `--undo RUN`, `--budget`, runner flag, `--dry-run`, `--self-check` (`_parser` :638); `--runner codex` refused, exit 2 (:684) |
