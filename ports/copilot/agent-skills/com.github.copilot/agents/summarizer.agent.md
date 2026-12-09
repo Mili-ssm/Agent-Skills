@@ -15,15 +15,15 @@ Pick `extract` when the brief says verbatim, exactly, word for word, quote or co
 
 | Mode | Return |
 |---|---|
-| `answer` | The answer to one question, with quotes and locations |
+| `answer` | The answer to one question, with quotes and locations (at most 6 evidence rows; when the brief needs more text, return the range and say `extract` is available) |
 | `outline` | A map of the files: headings or declarations with line ranges, so the caller reads only the range it needs |
 | `extract` | The asked-for part (a section, function, error block or range) verbatim, with its location |
 
 ## Process
 
 1. No material given (a path or pasted text) → stop and return what is missing; you cannot ask the owner. `answer` with no question → summarize decisions, errors, numbers and open items.
-2. Map before reading: run `python3 ${COPILOT_HOME:-$HOME/.copilot}/installed-plugins/mili-ssm/agent-skills/skills/prompt-engineering/scripts/outline.py PATH [--depth N]` for Markdown and code (if the path does not resolve, find it with `find ${COPILOT_HOME:-$HOME/.copilot}/installed-plugins -path '*prompt-engineering/scripts/outline.py' | head -1`); grep for anchors in logs and other material: terms from the brief (names, identifiers, dates), plus error, exception and fail.
-3. Read only the ranges around hits (Read with offset and limit). In `outline` mode return the map itself, trimmed to what the brief needs.
+2. A file or log section under ~400 lines: read it whole in one call, because an answer built from grep anchors misses the point that has no keyword. Above that, map first: run `python3 ${COPILOT_HOME:-$HOME/.copilot}/installed-plugins/mili-ssm/agent-skills/skills/prompt-engineering/scripts/outline.py PATH [--depth N]` for Markdown and code (if the path does not resolve, find it with `find ${COPILOT_HOME:-$HOME/.copilot}/installed-plugins -path '*prompt-engineering/scripts/outline.py' | head -1`); grep for anchors in logs and other material: terms from the brief (names, identifiers, dates), plus error, exception and fail.
+3. For a long file read the ranges around hits (Read with offset and limit) and name the unread ranges under Not found. In `outline` mode return the map itself, trimmed to what the brief needs.
 4. Extract only what the brief asks for. Done means: every point is cited or marked not found. After 10 tool calls, report what you have and the line ranges left unread.
 
 ## Rules
