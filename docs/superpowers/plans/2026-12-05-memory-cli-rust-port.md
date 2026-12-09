@@ -211,6 +211,16 @@ Kill: a type or key-order difference on an engine-written record after a Rust wr
 
 Post-port idea (owner suggestion 2026-12-07, not scheduled): a typed search `Query` model (filters, scopes, fields, ranking) that the CLI arguments parse into and the engine alone executes; a query DSL would then be one more parser into it. A store-wide filesystem trait for pure unit tests likewise waits until after the port.
 
+Post-port proposal (owner 2026-12-10, open; recommendation recorded, details to confirm before work starts): hooks stop being commands of their own.
+- **Shape.** Each hook event becomes an ordinary command with options: `session-index`, `signal`, `compact-log`, `history commit`, a detached `settle`/`auto` start, and pre-compact's instruction as plugin text. One generic adapter, `mem hook`, runs in one process. A data table shipped by the plugin maps event → command, payload fields → arguments, and output → the host's wrapping.
+- **Output.** Plain text stays the default, because the LLM is the reader. `--json` is added only where a program needs the fields.
+- **Why.**
+  - Commands stay reusable by skills and agents.
+  - Host differences (Claude, Codex, Copilot, Antigravity) live in data, not code.
+  - Wording iterates without a CLI release.
+  - It keeps one process and the CLI's hook guarantees (never a non-zero exit, stdin deadline, hook log, protocol check). Shell scripts would cost one start per command (against the SessionStart budget) and per-OS JSON handling.
+- **When.** After the port, because the port pins the current output as its parity oracle. Exception: a new hook or host before then gets this shape directly.
+
 ### Task 13: Release rehearsal
 Outcome: release workflow builds and tests the wheels, TestPyPI rehearsal from `main` only, Windows install rehearsal; the plugin's `cli-min-version` raised in a coordinated release. Check: install from TestPyPI on the three OSes runs the plugin's host suite.
 **Gate to `main`:** done criteria 1–3 hold; owner approves the merge.
