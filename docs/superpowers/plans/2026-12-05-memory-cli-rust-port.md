@@ -30,7 +30,8 @@ Open gap (found 2026-12-10 while backfilling the issues): tests/parity/test_comp
 
 **Issue-closing backlog (audits of 2026-12-10, #152 #153 #172 #179 #184 #194 #201–#206).** Levers ordered by how many issues each unblocks:
 1. **Windows `installation::install()` returns `None`.** It blocks native hook starts (#203, #205, #206), `init` (#194) and parts of `stats`. Fixing it once is the biggest lever (M–L).
-2. **Shared guards that hand over everywhere.** Sandbox, a bad clock pin, a refused protocol, non-text argv or env, and parse errors are a fallback box in almost every child. Making them native is one design decision across commands (clap errors versus argparse text; a sandbox mode in Rust). It needs a design note before code.
+2. **Owner decisions, 2026-12-10.** At the end of the port, help and parse errors print clap's own text, pinned by native goldens, with Python's exit codes; argparse wording is not reproduced. The guards below get a design note before any code.
+   **Shared guards that hand over everywhere.** Sandbox, a bad clock pin, a refused protocol, non-text argv or env, and parse errors are a fallback box in almost every child. Making them native is one design decision across commands (clap errors versus argparse text; a sandbox mode in Rust). It needs a design note before code.
 3. **Small test-only gaps (S), cheap ticks:**
    - parametrize the shared deferral, lock and registry cases over `restore` (#184);
    - a Windows hand-over test for `init` (#194);
