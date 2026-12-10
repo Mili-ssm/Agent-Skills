@@ -24,7 +24,7 @@ Next:
 
 Working rules from the owner, 2026-12-09/10:
 - One implementer at a time. Reviews, CI waits and read-only workers may run in parallel.
-- Local runs use `pytest -n 2` and `cargo -j 2` under `nice -n 19` while the owner asks for a quiet machine; the full suite goes to CI.
+- Local runs: `pytest -n 10` alone (`-n 6` per agent when two run), cargo default jobs (owner, 2026-12-10 morning: the night limit of `-n 2`/`-j 2` under `nice -n 19` is lifted; it returns only when the owner asks for a quiet machine).
 - Temp folders stay outside /tmp (`--basetemp` and a different `TMPDIR` under /home/mili/.cache), deleted after each run.
 - Merging green PRs is authorized for the porting session.
 
