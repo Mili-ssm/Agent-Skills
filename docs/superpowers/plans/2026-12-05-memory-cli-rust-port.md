@@ -26,6 +26,19 @@ Tracking (owner, 2026-12-10): GitHub issue #150 and its children #151–#209 (on
 
 Open gap (found 2026-12-10 while backfilling the issues): tests/parity/test_compact_log_cli.py, test_protocol_diagnostics_cli.py and test_hook_start_cli.py skip Windows wholesale, so Windows has no evidence for those commands. `mem protocol` runs natively on Windows with no Windows test. Being fixed in task 12wd (brief /home/mili/.cache/memcli-12wd-brief.md). Rule for new briefs: a module-level Windows skip is not allowed; skip single cases, with a reason.
 
+**Issue-closing backlog (audits of 2026-12-10, #152 #153 #172 #179 #184 #194 #201–#206).** Levers ordered by how many issues each unblocks:
+1. **Windows `installation::install()` returns `None`.** It blocks native hook starts (#203, #205, #206), `init` (#194) and parts of `stats`. Fixing it once is the biggest lever (M–L).
+2. **Shared guards that hand over everywhere.** Sandbox, a bad clock pin, a refused protocol, non-text argv or env, and parse errors are a fallback box in almost every child. Making them native is one design decision across commands (clap errors versus argparse text; a sandbox mode in Rust). It needs a design note before code.
+3. **Small test-only gaps (S), cheap ticks:**
+   - parametrize the shared deferral, lock and registry cases over `restore` (#184);
+   - a Windows hand-over test for `init` (#194);
+   - a Windows-capable closed-stdin harness for `hook session-index status` (#203);
+   - a non-text env/argv case in tests/parity/test_hook_cli.py (#201–#206);
+   - a Windows case-insensitive and cross-drive `move` case (#179).
+4. **Native `--hook` for `session-index` (#172), Windows native hooks without installation (#202, #204), and the remaining per-command error wording:** M–L each.
+
+Ticks so far: #152 2/8, #153 1/6, #172 2/(3+4), #179 3/(3+5), #184 3/(3+7), #195 1/5, #201 1/5. The rest are 0. No child is closable yet, because every one still has fallback boxes.
+
 Working rules from the owner, 2026-12-09/10:
 - One implementer at a time. Reviews, CI waits and read-only workers may run in parallel.
 - Local runs: `pytest -n 10` alone (`-n 6` per agent when two run), cargo default jobs (owner, 2026-12-10 morning: the night limit of `-n 2`/`-j 2` under `nice -n 19` is lifted; it returns only when the owner asks for a quiet machine).
