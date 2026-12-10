@@ -6,7 +6,9 @@ Draft rule (owner): re-review and expand this plan right before Phase 1 starts; 
 
 ## Where to resume
 
-**Resume here (2026-12-10, session handoff).** Merged since the note below: #136 12j2 (`synthesis split --preview/--apply`), #137 11d part 1 (`history commit --hook`, `session-start-sync`, `pre-compact`), #138 R2 part 1 (`mem-settle status`/`ack`), #139 (de-flaked capture drain test).
+**Resume here (2026-12-10, night).** Merged: #141 11d2a (`post-compact`), #140 R2b (`mem-settle run`; macOS py3.15 needed one rerun for the known 300 s `uv build` timeout). PR #142 11d2b (`session-end` native; the detached `--tail` stays Python and starts commit, `mem-auto`, `mem-settle`) reviewed plus one fix round (tests only); merge when green. Ruled in review: Python's `handle` starts only capture and tail, so the native hook does too; `harden_env` is Windows-only and Windows defers. Low left: no parity case for the session-end deferral on Windows. Next: item 2 below (`compact-log` and the light commands).
+
+**Earlier note (2026-12-10, session handoff).** Merged since the note below: #136 12j2 (`synthesis split --preview/--apply`), #137 11d part 1 (`history commit --hook`, `session-start-sync`, `pre-compact`), #138 R2 part 1 (`mem-settle status`/`ack`), #139 (de-flaked capture drain test).
 
 Open PRs; their CI waiters died with the session, so check them first (`gh pr checks N`, wait on `gh run view <id> --json status`):
 - **#140 R2b**, native `mem-settle run`, branch rust/task14r2b, worktree /home/mili/.cache/memcli-14r2b. Reviewed (code against Python, tests) plus one fix round. It also raises the CI `test` job timeout to 45 min, because macOS reached 30. Last push 4af5afe fixes a test-harness race: xdist workers copied `target/fast/mem-settle` while another worker relinked it; `process_mode._build_rust_binaries` now keeps private per-process copies and retries. Merge when green.
