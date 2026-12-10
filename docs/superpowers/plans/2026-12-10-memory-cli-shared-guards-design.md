@@ -1,6 +1,6 @@
 # memory-cli Rust port: shared guards design note (sandbox, pinned clock, protocol)
 
-Status: proposed · Date: 2026-12-10 · Owner decision of 2026-12-10: a design note before code. Tracker: memory-cli #150. Evidence: an Explore pass over `rust/port` at c5f9934 (file:line below).
+Status: accepted (owner, 2026-12-10) · Date: 2026-12-10 · Owner decision of 2026-12-10: a design note before code. Tracker: memory-cli #150. Evidence: an Explore pass over `rust/port` at c5f9934 (file:line below).
 
 ## Problem
 
