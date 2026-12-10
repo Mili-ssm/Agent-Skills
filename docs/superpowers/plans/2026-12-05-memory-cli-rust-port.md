@@ -26,6 +26,8 @@ Tracking (owner, 2026-12-10): GitHub issue #150 and its children #151–#209 (on
 
 Open gap (found 2026-12-10 while backfilling the issues): tests/parity/test_compact_log_cli.py, test_protocol_diagnostics_cli.py and test_hook_start_cli.py skip Windows wholesale, so Windows has no evidence for those commands. `mem protocol` runs natively on Windows with no Windows test. Being fixed in task 12wd (brief /home/mili/.cache/memcli-12wd-brief.md). Rule for new briefs: a module-level Windows skip is not allowed; skip single cases, with a reason.
 
+**Found 2026-12-10 (#210 probe): Windows newlines.** Python's text-mode stdout and stderr write `\r\n` on Windows; the binary wrote `\n` for every native command. The shared parity helper compares with `text=True`, which hid it. The fix is in progress on #210's branch: the binary translates where Python writes text mode, and not where Python writes `.buffer` bytes. Follow-up: switch the parity helper to byte comparison on Windows, so every native command is re-proven. Until then, no "verified on Windows" tick rests on a text-mode comparison.
+
 **Issue-closing backlog (audits of 2026-12-10, #152 #153 #172 #179 #184 #194 #201–#206).** Levers ordered by how many issues each unblocks:
 1. **Windows `installation::install()` returns `None`.** It blocks native hook starts (#203, #205, #206), `init` (#194) and parts of `stats`. Fixing it once is the biggest lever (M–L).
 2. **Shared guards that hand over everywhere.** Sandbox, a bad clock pin, a refused protocol, non-text argv or env, and parse errors are a fallback box in almost every child. Making them native is one design decision across commands (clap errors versus argparse text; a sandbox mode in Rust). It needs a design note before code.
