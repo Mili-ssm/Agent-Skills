@@ -68,6 +68,8 @@ Outcome:
 Check: push a docs-only commit to a test branch named like the trigger, and show a full 3-OS run.
 
 ### Task 2: macOS drops `tests/packaging` (owner, 2026-12-10: do it now, ahead of the rest)
+
+**Done 2026-12-10: memory-cli PR #148, merged 10:16.** It applies to all macOS Pythons, because the timeouts hit 3.12, 3.14 and 3.15. The first run had no `uv build` timeouts. The macOS `test` legs still took 1622–1635 s and macOS parity 1472 s: the gain is the removed flake, not wall time. Wall time is Task 3/4's target.
 Outcome: the macOS `test` legs ignore `tests/packaging` on py3.12, as the Windows 3.12 leg does; the `wheel` job keeps covering packaging on macOS.
 
 Check: one PR run without the 300 s `uv build` setup errors, and a macOS `test` wall time compared with #145's.
