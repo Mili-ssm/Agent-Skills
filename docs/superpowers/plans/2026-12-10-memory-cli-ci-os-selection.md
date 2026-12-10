@@ -1,6 +1,6 @@
 # memory-cli CI: affected tests on Windows and macOS (plan, open draft)
 
-Status: proposed · Open draft · Date: 2026-12-10 · Owner request 2026-12-10: stop running the whole suite on every OS for every PR.
+Status: accepted with pre-mortem amendments (2026-12-10) · Open draft · Date: 2026-12-10 · Owner request 2026-12-10: stop running the whole suite on every OS for every PR.
 
 Draft rule (owner): re-review this plan right before Task 1 starts; tasks name outcomes and checks, not steps. Each task is one pull request into the target branch (`rust/port` while the port runs, then `main`).
 
@@ -20,6 +20,43 @@ Done when:
 - **What does not run.** `push` triggers only on `main`, and the nightly schedule runs on the default branch. Nothing runs the full suite after a merge into `rust/port`; today every PR running everything hides that gap.
 - **The macOS timeout.** The macOS `test` legs still run `tests/packaging` on py3.12, whose `uv build` timed out at 300 s three times on 2026-12-10 (#140, #142, #145). Windows dropped it in #78; the `wheel` job covers packaging on every OS.
 
+
+## Pre-mortem (2026-12-10) and amendments
+
+Verified by the coordinator:
+- 18 of the last 20 port commits add `.rs` files, and 9 of 20 touch `rust/mem/src/main.rs`.
+- The Unix handoff `exec`s (`rust/mem/src/fallback.rs`), so the code run before it writes no profraw.
+- 21 files hold `cfg!(windows|target_os)` branches.
+- `schedule` runs `main`'s `ci.yml`.
+
+Amendments, part of the tasks below:
+- **A1 (owner, 2026-12-10).** A new `.rs` file selects the tests that reach its parent module (the file with its `mod`), plus every test file the PR adds or changes. It never selects everything just for being new.
+- **A2 (owner, 2026-12-10).** Task 1 splits into 1a and 1b:
+  - 1a is a PR into `main`. A nightly job runs `gh workflow run ci.yml --ref rust/port` (`actions: write`) and handles the D2 issue.
+  - 1b is a PR into `rust/port` that adds the `push` trigger.
+  - Check: a scheduled run whose `head_branch` is `rust/port`.
+- **A3.** A file whose map entry is empty (code only children or a pre-`exec` path run) selects everything, never nothing.
+- **A4.** The OS-code detector flags `cfg(`, `cfg!(` and `cfg_attr(` with windows, unix or target_os. Unit tests prove it flags `mem-core/src/config.rs` and `mem/src/stdin.rs`.
+- **A5.** The map records its commit. Test files that are absent from the map, or newer than it, join the Windows and macOS selection.
+- **A6.** Collection setup:
+  - `LLVM_PROFILE_FILE=<abs>/<testfile>/%4m.profraw`;
+  - a separate `CARGO_TARGET_DIR` and `MEM_RUST_BIN` for the instrumented build;
+  - the build fails below 80 % profraw yield over parity files;
+  - the `exec`, kill and `env_clear` holes are documented, and A3 covers them.
+- **A7.** `select` gets `actions: read` for the map artifact. A failed fetch selects everything and never fails `select`.
+- **A8.** The D2 job:
+  - job-level `issues: write`, `if: failure()` on non-PR events, and its own concurrency group;
+  - the issue is found by label;
+  - test names come from junit;
+  - a test that passes on one rerun is tagged flaky.
+- **A9.** Task 4 merges only after the in-flight port branches merge, or after each of them gets one full 3-OS run.
+- **Task 0 (spike, before Task 3).** Replay the last 20 port commits under A1 and A3–A5, and report the share that selects everything. Above 50 %, re-plan Task 3 with the owner before building collection.
+
+Kill criteria, in addition to Task 5's:
+- profraw for fewer than 80 % of parity files, or a nightly run over 90 min, stops the D1 rollout;
+- a miss in a file with an empty map entry, or one the detector did not flag, restores the full Windows and macOS run;
+- more than 3 flake-only issue comments a week: quarantine the flaky tests before counting misses.
+
 ## Tasks
 
 ### Task 1: full runs after merge and nightly on the port branch
@@ -30,7 +67,7 @@ Outcome:
 
 Check: push a docs-only commit to a test branch named like the trigger, and show a full 3-OS run.
 
-### Task 2: macOS py3.12 drops `tests/packaging`
+### Task 2: macOS drops `tests/packaging` (owner, 2026-12-10: do it now, ahead of the rest)
 Outcome: the macOS `test` legs ignore `tests/packaging` on py3.12, as the Windows 3.12 leg does; the `wheel` job keeps covering packaging on macOS.
 
 Check: one PR run without the 300 s `uv build` setup errors, and a macOS `test` wall time compared with #145's.
