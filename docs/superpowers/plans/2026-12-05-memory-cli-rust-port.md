@@ -22,6 +22,8 @@ Next:
 5. Done criterion 2: measure the SessionStart p95 in CI.
 6. Task 13.
 
+Tracking (owner, 2026-12-10): GitHub issue #150 and its children #151–#209 (one per route or hook event) are the progress record. Every port PR says `Refs #<child>`. On merge, the child gets a variant table with its evidence (the parity file at the merge commit, and the CI run with the 3-OS legs), and the checklist items the evidence covers get ticked. #195 is the template.
+
 Working rules from the owner, 2026-12-09/10:
 - One implementer at a time. Reviews, CI waits and read-only workers may run in parallel.
 - Local runs: `pytest -n 10` alone (`-n 6` per agent when two run), cargo default jobs (owner, 2026-12-10 morning: the night limit of `-n 2`/`-j 2` under `nice -n 19` is lifted; it returns only when the owner asks for a quiet machine).
