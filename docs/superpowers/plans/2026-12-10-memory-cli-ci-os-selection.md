@@ -26,7 +26,7 @@ Done when:
 Outcome:
 - `ci.yml` runs on `push` to `rust/port` as well as `main`.
 - A scheduled run checks out `rust/port` while it exists. GitHub schedules only the default branch, so this is a dispatch from the nightly job or a matrix over branches.
-- A failed full run on `rust/port` is visible, by issue or notification; the owner chooses which.
+- A failed full run opens an issue listing the failing tests, or comments on the open one (owner, D2 2026-12-10).
 
 Check: push a docs-only commit to a test branch named like the trigger, and show a full 3-OS run.
 
