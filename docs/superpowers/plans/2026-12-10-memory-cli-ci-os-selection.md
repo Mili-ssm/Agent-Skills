@@ -36,7 +36,7 @@ Outcome: the macOS `test` legs ignore `tests/packaging` on py3.12, as the Window
 Check: one PR run without the 300 s `uv build` setup errors, and a macOS `test` wall time compared with #145's.
 
 ### Task 3: Rust changes select by command, not by "all parity"
-Outcome: `scripts/affected.py` maps a changed `rust/` file to the pytest files that exercise it, instead of to all of `RUST_PYTEST`. Approach to be decided, see § Open decisions D1.
+Outcome: `scripts/affected.py` maps a changed `rust/` file to the pytest files that exercise it, instead of to all of `RUST_PYTEST`. Approach: coverage map (owner, D1 2026-12-10).
 
 Fail safe, as today:
 - A file the map does not know, workspace files (`Cargo.toml`, `Cargo.lock`, lints) or `mem-core/src/platform/**` select everything.
@@ -63,17 +63,10 @@ Outcome: a short table in the port plan with PR wall times before and after, plu
 
 Kill criterion: two or more misses that reach a merged `rust/port` in two weeks bring back the full run on PRs for the OS concerned.
 
-## Open decisions (owner)
+## Decisions (owner, 2026-12-10)
 
-- **D1, how Task 3 maps Rust files to tests:**
-  - (a) **Coverage map**, the state of the art in test impact analysis. A nightly Linux run with `cargo llvm-cov`, plus `LLVM_PROFILE_FILE` set per test file in conftest, records which Rust source files each parity file executes. `affected.py` reads the map. `#[cfg(windows)]`/`cfg(target_os)` code is invisible on Linux, so files that hold such code select everything on that OS.
-    - For: precise, and it stays right as code moves.
-    - Against: nightly cost (about 1.5× a parity run), a map artifact to fetch or commit, and more moving parts.
-  - (b) **Static map.** Each `COMMANDS` row in `rust/mem/src/main.rs` names its handler module; a module-level `use` graph of the two crates (parsed like the Python import graph) gives which handlers reach a changed file; a handler maps to `tests/parity/test_<command>*_cli.py` by name.
-    - For: no CI cost, no artifact.
-    - Against: a `use` graph over-approximates (a widely used `mem-core` module selects many commands), and the name convention needs a check that every handler has its parity file.
-  - Recommendation: **(b) first**, because it is cheap and fails safe. Move to (a) only if (b) selects most of the parity suite on typical PRs (measured in Task 5).
-- **D2, Task 1:** how a failed nightly or post-merge run on `rust/port` should reach the owner: a GitHub issue, the existing notification, or nothing beyond the red badge.
+- **D1: coverage map.** A nightly Linux run with `cargo llvm-cov` (`LLVM_PROFILE_FILE` per test file, set in conftest) records which Rust source files each pytest file executes; `affected.py` reads the map (artifact or committed file: settle in the Task 3 brief). Files holding `#[cfg(windows)]`/`cfg(target_os)` code are invisible on Linux and select everything on that OS; a file missing from the map (new) selects everything; a stale map (older than N days) selects everything. Rejected for now: the static `use`-graph map (over-selects on `mem-core` changes).
+- **D2: automatic issue** on a failed post-merge or nightly full run, one open issue updated rather than one per failure.
 
 ## Not in scope
 
