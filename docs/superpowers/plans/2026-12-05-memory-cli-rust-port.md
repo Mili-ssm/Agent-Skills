@@ -24,6 +24,8 @@ Next:
 
 Tracking (owner, 2026-12-10): GitHub issue #150 and its children #151–#209 (one per route or hook event) are the progress record. Every port PR says `Refs #<child>`. On merge, the child gets a variant table with its evidence (the parity file at the merge commit, and the CI run with the 3-OS legs), and the checklist items the evidence covers get ticked. #195 is the template.
 
+Open gap (found 2026-12-10 while backfilling the issues): tests/parity/test_compact_log_cli.py, test_protocol_diagnostics_cli.py and test_hook_start_cli.py skip Windows wholesale, so Windows has no evidence for those commands. `mem protocol` runs natively on Windows with no Windows test. Being fixed in task 12wd (brief /home/mili/.cache/memcli-12wd-brief.md). Rule for new briefs: a module-level Windows skip is not allowed; skip single cases, with a reason.
+
 Working rules from the owner, 2026-12-09/10:
 - One implementer at a time. Reviews, CI waits and read-only workers may run in parallel.
 - Local runs: `pytest -n 10` alone (`-n 6` per agent when two run), cargo default jobs (owner, 2026-12-10 morning: the night limit of `-n 2`/`-j 2` under `nice -n 19` is lifted; it returns only when the owner asks for a quiet machine).
