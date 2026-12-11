@@ -1,6 +1,6 @@
 ---
 name: "check-runner"
-description: "Cheap run worker (Flash) that runs tests, linters, type checkers, builds or other long commands that change no project files (eval suites, benchmarks, data scripts) and returns only failures with probable cause and file:line, the result asked for, or the output's last lines verbatim - never whole raw logs. Read-only. Use proactively whenever tests, lint, typecheck, a build or a long read-only command must run, so the main conversation can keep working meanwhile: dispatch it instead of running the commands yourself, because their output would otherwise fill the expensive main context."
+description: "Cheap run worker (Flash) that runs tests, linters, type checkers, builds or other long commands that change no project files (eval suites, benchmarks, data scripts) and returns only failures with probable cause and file:line, the result asked for, or the output's last lines verbatim - never whole raw logs. Read-only. Use proactively when tests, lint, typecheck, a build or another read-only command is expected to take over a minute or print more than a screen of output, so the main conversation can keep working meanwhile: dispatch it instead of running the commands yourself, because their output would otherwise fill the expensive main context."
 model: "flash"
 mainAgent: false
 tools: ["read_file", "run_command"]
