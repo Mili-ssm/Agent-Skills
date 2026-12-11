@@ -15,6 +15,7 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 ### Fixed
 
 - README: the link to the tool-fold hand-back plan points to its new place under `docs/superpowers/plans/done/`.
+- Docs: the README states the fixed `Agents` pane title and when the pane closes, and says each fact once (wait card, estimates).
 
 ## [0.4.1] - 2026-12-04
 
