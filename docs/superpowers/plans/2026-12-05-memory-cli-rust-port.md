@@ -6,6 +6,25 @@ Draft rule (owner): re-review and expand this plan right before Phase 1 starts; 
 
 ## Where to resume
 
+**Resume here (2026-12-11, night).** Theme: `synthesis` refusals answered natively (largest rust-only gap, 199 Linux failures; they were native subcommands that handed Python's refusals to `mem-py`, not unported ones). Merged: #231 (preflight argv; evidence comment on #154), #232 `add`/`append` (rust-only `test_synthesis_add_cli.py` 99 → 33 failures, the 33 are hand-over tests; evidence comment on #191). #232 lessons: a parity test that forces a hand-over with a refusal breaks once that refusal goes native (`test_fallback_relay_cli.py` now defers on a lone CR); on Windows, Python's `open` prints the C runtime text, so use `files::open_message` (new), not `os_message`.
+
+**Open, in order:**
+1. **PR #233** `new`/`attach` (rust-only: new 35 → 12, attach 18 → 13). Reviewed (one medium finding refuted by a run). CI was slow (runner queue) at session end. First step: `gh pr checks 233`; merge when green (`gh pr merge 233 --squash`); then `git worktree remove /home/mili/.cache/memcli-syn-new && git branch -D rust/synthesis-new-attach-refusals`; evidence comment on #191 (pattern: the #232 comment).
+2. **Branch `rust/synthesis-split-refusals`** (pushed, no PR; worktree /home/mili/.cache/memcli-syn-split; commits f95dc37 + fe689da on top of 88794fe = #233's commit). `split` refusals native (rust-only parity file 28 → 14; `test_split_auto.py` 20 failures stay: 19 are `mem curate --notes` handing over, 1 is `--status` with a receipt). Reviewed; full `MEM_IMPL=rust` parity + architecture 8941 passed. After #233 merges: `git rebase --onto origin/rust/port 88794fe`, rerun the synthesis parity files, push, `gh pr create --base rust/port` with `Refs #191`.
+3. **Next implementer: `integrate`**, brief ready at /home/mili/.cache/memcli-syn-integrate-brief.md (start after 2 merges).
+
+**Deferred lows:** `crt_errno` maps only Win32 codes 2, 3, 5 (port-wide; e.g. 32 sharing violation prints Win32 text where Python prints `[Errno 13]`); in the split parity table `sources-that-miss-a-moved-note` names two different shapes (DEFERRED and REFUSED rows); `split/apply.rs` defers after a rollback (check it against the no-write rule).
+
+**Pitfall:** implementers hit the 60-turn cap twice on one-command refusal briefs (~300–800 lines); resuming with "finish in 15 turns, commit, report" worked both times. Keep the ~45-turn budget line in every brief, and split by refusal family if a command is larger.
+
+**Resume here (2026-12-11, evening).** Merged today: #218–#230 (G2a/G2b, Windows stats, CI shards, `MEM_IMPL=rust-only`, ratchet gate, port-coverage table #228, `init` embedded templates #229, native answers without a store #230). Child issues updated for #229/#230 (20 evidence comments + #177; no boxes ticked: no variant is native on all 3 OSes yet; `find` #154 still needs its comment, with #231's evidence).
+
+**Open: PR #231** (`tests/preflight-valid-argv`, worktree /home/mili/.cache/memcli-preflight-argv): valid argv for 7 preflight rows; reviewed, one comment finding fixed (066c948); CI was running at session end. First step: `gh pr checks 231`; merge when green (`gh pr merge 231 --squash`), then `git worktree remove /home/mili/.cache/memcli-preflight-argv && git branch -D tests/preflight-valid-argv`, and comment on #154 (`find` native without a store: `test_a_world_without_a_store_is_answered_by_the_binary_alone[find::run]`).
+
+**Progress measure**: CI job `port coverage` summary (per OS, Δ vs rust/port); after #230: Linux 76.2, macOS 76.2, Windows 75.0 % (first CI measure 73.3/73.3/73.1). Rebuild locally: download `port-junit-*` artifacts of a run, `scripts/port_coverage.py --json`, `scripts/port_summary.py`.
+
+**Next** (ordered by the gap table; owner: CI speed > quality > issues; porting order free): (1) `mem synthesis` (~199 rust-only failures, largest gap); (2) `search` remaining variants (143); (3) `init` on Windows (184 Windows-only), `remember`/`project-synthesis`/`new`/`synthesis new` in a world without store or project (the 4 `BINARY_HANDS_THE_CALL_OVER` rows), `confirm` 52, sandbox 62; (4) the 11 Python-only commands; (5) Windows hand-overs (hooks, `diagnostics`, `stats --orphans`); (6) pipelines (Task 14); (7) ratchet phase 4 from ~2026-12-18; macOS shard rebalance; port-coverage trend; (8) Task 13. Flakes to watch are listed under § CI speed (macOS project-synthesis racy-git, Windows init launcher). The notes below are history.
+
 **Resume here (2026-12-10, night).** Merged: #141 11d2a (`post-compact`), #140 R2b (`mem-settle run`; macOS py3.15 needed one rerun for the known 300 s `uv build` timeout). PR #142 11d2b (`session-end` native; the detached `--tail` stays Python and starts commit, `mem-auto`, `mem-settle`) reviewed plus one fix round (tests only); merge when green. Ruled in review: Python's `handle` starts only capture and tail, so the native hook does too; `harden_env` is Windows-only and Windows defers. Low left: no parity case for the session-end deferral on Windows. PR #142 then failed on macOS only: `test_session_end_with_an_environment_that_is_not_text_goes_to_python_whole` (binary exits 0, empty stderr, starts neither mem-py nor a child; Linux passes). Likely a real macOS bug in part 1's non-UTF-8 guard (`hooks/hook.rs`). Owner ruling 2026-12-10: the test leaves #142 (saved verbatim at /home/mili/.cache/memcli-macos-nonutf8-test.py) and the macOS bug gets its own investigation PR (open item; needs macOS CI iterations). #143 native `compact-log` merged 2026-12-10 04:12 (help follows the native clap convention; deferred lows: logged elapsed time starts after the stdin read). #144 native `protocol` + `diagnostics` merged 06:14 (review fixed an `iso_stamp` panic on non-ASCII and made Unix `is_executable` use `access(2)` X_OK like Python; CI caught `--help` deferring on Windows: help must be decided before any Windows deferral). In progress: `lifetimes` (brief /home/mili/.cache/memcli-12lt-brief.md). Then the rest of item 2. Pitfall: a two-command brief (12dg) hit the implementer's 60-turn cap; one command per brief.
 
 **Earlier note (2026-12-10, session handoff).** Merged since the note below: #136 12j2 (`synthesis split --preview/--apply`), #137 11d part 1 (`history commit --hook`, `session-start-sync`, `pre-compact`), #138 R2 part 1 (`mem-settle status`/`ack`), #139 (de-flaked capture drain test).
@@ -292,3 +311,77 @@ Outcome: owner decision recorded: keep synthesize, corroborate, settle, research
 
 Cross-phase kill: two syncs in a row costing over a day of fixes each freeze porting and re-plan the scope. Pre-mortem 2026-12-05 (amendments A1–A11) is folded into Tasks 3b, 4, 5, 6b, 10 and the sync model.
 | Windows behavior regressions | medium | Task 9 runs the platform tests on Windows CI |
+
+## Refactor candidates (scan 2026-12-10, rust/port f6d55d3)
+
+Owner 2026-12-10: apply the low and medium lots (C1, C6, C2, C4, C5, C11, main.rs, C7+C8, C3a); C3a keeps behavior via an explicit flag and reports the surrogate gap separately.
+
+Architect scan: jscpd 2.56% duplicated (1,638/63,883 lines), clippy pedantic clean, no dead code. Candidates, after G1 merges (they touch the same `run()` bodies), one implementer each, behavior unchanged, full parity run as gate:
+
+- [x] C1 `cli::answer(Outcome)`/`cli::finish`: 22 identical Outcome→exit blocks (~210 lines, low risk) — #214
+- [x] C6 one `#[cfg(test)] cli::argv` test helper replacing 31 copies (~125, very low) — #215
+- [x] C2 merge memory/{distinct,supersede,merge}.rs into memory/pairs.rs like mark.rs (~150, low) — #215
+- [x] C4 `py::hex`, `py::store_hash`, one `new_group` (~55, low) — #215
+- [x] C5 `config::is_store`/`writable_store`, drop 7 local STORE_MARKER (~45, low) — #215
+- [x] C11 `cli::bare`/`cli::help` for no-arg commands (~40, low) — #215
+- [x] C7 + C8 mem-core pair lookup/finish and decide-then-lock helper (~70, low–medium) — #215
+- [x] C3a one `py::json::write_str` with an explicit surrogate flag (~105, medium; check usage.rs-only `\udcXX` mapping as a possible parity gap) — #216
+- [x] main.rs: doc line points at COMMANDS, slice instead of `[Command; N]` (stops the recurring merge conflict) — #215 (C11)
+- Deferred: C14 request context (medium), C3b one JSON Value (high: duplicate-key semantics differ), C10 journal rollback helper, C12.
+
+## Test redundancy candidates (QA scan 2026-12-10, rust/port f6d55d3)
+
+Owner 2026-12-10: apply T1–T4 (low risk); medium items stay deferred.
+
+cargo test --workspace ≈ 2.3 s, so the cost is upkeep, not runtime. Delete only where a named parity test keeps the coverage:
+
+- [x] T1 delete Rust tests re-asserting texts parity compares byte-exact: settle apply (3), remember (4), yaml emit (7, keep one small quoting table + key cases), stats (3), index (3) (~20 tests, ~370 lines, low) — #216
+- [x] T2 delete the 7 `only_<cmd>_with_an_exact_root_is_taken` copies; one `split_args` table in cli.rs (low) — #216
+- [x] T3 after G1: drop per-command guard asserts in plan tests (C7; G1 already rewrites these) — nothing to delete: each remaining sandbox assert is its branch's only test
+- [x] T4 merge repeated `plan(..).is_none()` loops and test helpers (`os`, `write`, `words`; overlaps refactor C6) — #215 (C6); plan() loops left: shapes differ
+- Deferred: clap-definition tests (medium), store_history git argv asserts (medium). Keep: find/show (no parity module), platform/*, config, search scoring, layout.rs, headless_run.rs.
+
+## Crate candidates (scan 2026-12-10, rust/port f6d55d3)
+
+Probes diffed against Python 3.15. Fold into the refactor lot:
+- [x] H1 (replaces C4 hex): digest `format!("{:x}")` / `{:.16x}` via generic-array LowerHex (already a dep); random hex via `u128` formatting (~45 lines) — #215 (C4)
+- [x] J1 (shapes C3a): `serde_json::to_string(&str)` for ensure_ascii=False (measured byte-identical on all code points); one `py/json.rs` pass for ensure_ascii=True; floats and separators stay hand-written (~100) — #216 (C3)
+- [x] D1 calendar arithmetic in py/dates.rs + yaml.rs onto jiff (already a dep); keep parser, ranges and Python error texts (~45) — #216
+- [x] U1 `utf8_chunks` in files.rs stand-in loop (~8) — #216
+- Rejected by owner 2026-12-10: P1 percent-encoding (new dep for 20 stable lines).
+- Rejected with measured mismatch: which, dunce, path-clean, walkdir/ignore, pulldown-cmark, shlex, wait-timeout, tempfile persist, os_str_bytes, jiff parsing.
+
+Parity findings from the scan (to verify, each its own small fix):
+- [x] F1 `date.fromisoformat` range errors changed in Python 3.14 (verified: 3.12 "month must be in 1..12", 3.14 "month must be in 1..12, not 13"); py/dates.rs copies 3.12. Check if the text reaches output; if so defer or follow the running Python. — Ruled 2026-12-10: the texts reach only memory-load error records (memories/parse.rs `PyError::value`), where Task 7 already accepted version-dependent wording (records agree on status and field, not message); `confirm --until` defers on any bad date. No change.
+- [x] F2 the JSON escaper copies disagree on stand-ins: usage.rs writes `\udcXX`, done.rs/state.rs/jobs/json.rs write `\udbff\udfXX`; check against Python and fix in J1. Confirmed 2026-12-10 (C3 probe): Python `json.dumps(ensure_ascii=True)` writes `\udcXX`; done.rs (curate.py), state.rs and jobs/json.rs ASCII mode differ (a Python reader gets U+10FFxx, a different string): fix by passing `Mode::AsciiSurrogateEscape`. Fixed on rust/refactor-c3 (54e90e0, parity test in test_curate_done_cli.py). Open: Utf8 sites (memories/write/journal.rs, memories/locations/register.rs, session/settle/found.rs, settle/apply/log.rs, jobs/json.rs dumps_indented) write the raw stand-in where Python raises; under functional parity (owner 2026-12-10) keep unless a reader breaks. Known limit (ruled 2026-12-10, review of 54e90e0): a real U+10FF80..U+10FFFF character in a valid UTF-8 name is indistinguishable from a stand-in and is written `\udcXX` (Python: `\udbff\udfXX`); pre-existing in usage.rs, needs a stand-in-aware name type to fix; a Rust reader of `\udcXX` JSON (settle state, jobs) defers to Python, as for Python-written files. — #216
+- [ ] F3 files.rs strips `\\?\` always; Python strips only when the stripped path resolves the same and keeps an input prefix.
+
+### Owner 2026-12-10: functional parity, not bytes
+
+Byte-exact is a soft means while parity tests compare bytes; the goal is the same functionality. So: F1 is handled by deferring (or one wording) without per-version text copies, and tests must not pin a Python version's text; after the port, re-evaluate the crates rejected only for byte/order mismatches (walkdir, shlex, dunce, pulldown-cmark, path-clean, jiff parsing). `which` stays rejected (security: relative PATH entries).
+
+### Windows `install()` (2026-12-10)
+
+Owner decision: venv rule — `mem-py.exe` in `<venv>\Scripts` with `<venv>\pyvenv.cfg` → `<venv>\Scripts\python.exe` and `<venv>\Lib\site-packages`; else defer. Reason: uv ≥ 0.9.9 stores the trampoline's Python path as PE resources (astral-sh/uv#15068), not a trailer (UVSC/UVPY + u32 LE length, uv 0.5–0.9.8); a hand PE parser or a crate was rejected as more code. Branch rust/win-install; proven only on Windows CI.
+Merged #217 (2026-12-10). Next lever: the hook parity modules (session-start-sync, pre-compact, session-index, subagent-start, session-env, post-compact, start) and test_stats_cli.py are still skipped on windows-latest, so #202–#208, #161, #189 cannot tick Windows boxes; unskip them (they now can run natively in the CI venv) and fix what Windows shows.
+
+- [x] stats: #219 (2026-12-11), fake venv install in `tests/parity/install_world.py`-style `build_install` with a rustc-compiled `mem-py.exe` stub; both Windows failures were test spellings (`/` vs `\`, CRLF settings files), not Rust. `--orphans` still defers on Windows.
+- [ ] Next: hook modules, settle run, init (same recipe; expect test-side spelling/CRLF issues first).
+- [ ] Stale skips: tests/parity/test_sandbox_scope_cli.py has two `skipif(os.name == "nt", reason="native stats needs the POSIX installation lookup")` that #219 made obsolete; unskip with the Windows `build_install`.
+
+## CI speed (owner, 2026-12-11)
+
+Priority order for remaining work: (1) what speeds CI and development, (2) code and project quality, (3) closing issues; porting order otherwise indifferent (porting barely speeds CI: each deferred path was under 2 % of suite time, and parity runs Python as the oracle anyway). Measured on #223's run 48731050796: parity MEM_IMPL=rust windows 48 min (was ~20), macOS 34, test windows py3.12 30, the rest 15-25. Owner ruling: **shard only** (parity legs on Windows and macOS into 2-3 parallel shards, Windows test leg if needed); keep the 3 OS x 3 Python matrix on PRs.
+- [x] Shard the slow CI legs: #225 merged 2026-12-11; PR round 50 → 21 min (run 48746040213; Windows shards 17-19, macOS 19/12 unbalanced, weights are Linux-based).
+- [x] (#225) Owner ruling 2026-12-11: on PRs the `test` matrix skips tests/parity (it builds Rust via `mem_binary` regardless of MEM_IMPL, so it ran 12x per PR); the `parity` jobs cover it; py3.14/3.15 parity only in the nightly. Same branch as the shards (rust/ci-shards).
+- [x] Owner ruling 2026-12-11: port-coverage measure as a test-harness mode `MEM_IMPL=rust-only` (binary laid out without `mem-py`, so every hand-over fails with the existing "not next to this binary" message; no product flag), plus a script that groups failures by command/variant and prints the % of tests passing without Python. Run on demand or nightly on Linux, never a PR gate. Next after the CI-shards PR.
+- [ ] Owner ruling 2026-12-11, PR gate becomes a ratchet ("no regressions"), in phases:
+  1. merge #225 (shards, parity only in `parity` jobs on PRs);
+  2. `MEM_IMPL=rust-only` harness mode + per-command report: done, #226 merged 2026-12-11 (first measure, Linux: 73.2 % of 9899 Rust-starting tests pass without Python; top gaps preflight cases 241, synthesis 199, init 185, search 143);
+  3. done, #227 merged 2026-12-11 (scripts/ratchet.py; baseline = newest of last 10 completed rust/port push runs holding all N shards per OS; fails on collection errors and gh errors; pushes to rust/port now run full CI). Original spec: ratchet job on PRs: run rust-only per OS, compare the passing test ids with the latest rust/port push run's artifact (per OS; not a committed file, to avoid conflicts between parallel PRs); fail on any test green on port and red on the PR; job summary prints "+N new green, 0 regressions"; retry failures once and keep a short known-flaky list;
+  4. after a week of a reliable ratchet, move the full fallback suite (hand-over to Python, 3 OS x 3 Python) to rust/port pushes and the nightly. The hand-over tests (stub `mem-py` exit 97: defers before any write) always stay on PRs.
+- [x] Port-coverage tracking (owner 2026-12-11: "buen seguimiento del % portado"): CI job `port-coverage` renders a per-OS table (Rust-started tests, % passing without Python, Δ vs rust/port) and the largest gaps per command into the job summary; rust/port pushes keep a `port-coverage` artifact (90 days). Done: #228 merged 2026-12-11 (first figures: Linux 73.3 %, macOS 73.3 %, Windows 73.1 %). Later: a trend over rust/port runs.
+- [x] Owner ruling 2026-12-11: `mem init` takes the store templates embedded in the binary (compiled from `memory_cli/templates`), not from the `mem-py` installation; copies keep content, not Python's permission bits and times (functional parity). Why: without `mem-py` the binary cannot find the templates, so init hands over; ~185 rust-only tests fail at their `mem init` setup. Done: #229 merged 2026-12-11.
+- [ ] Known flake (Windows parity 1/3, PR #230 run 48805719351, attempts 1 and 2; gone on the next push): ~20 setup errors `mem.main(["init", folder])` exit 1, stderr `the Python launcher mem-py.exe is not next to this binary` (tests/core/test_lock_contention.py, tests/settle/test_settle_codex.py, test_inprocess_mem.py). Same shard passed on rust/port. If it returns: the debug patch of commit d34ecf8 (prints binary path and folder listing in `process_mode.mem_main`) shows what the binary saw.
+- [ ] Known flake (seen once, 2026-12-11, macOS parity, run 48779683729; rerun green): `test_project_synthesis_add_cli.py::test_a_part_over_files_that_changed_warns_after_the_write[second-path]`, Rust gave no uncommitted warning; the edit keeps the file size (`# Guide\n` → `changed\n`), suspected racy-git timing in `tree.rs::changed`. If it repeats: reproduce with a same-second same-size edit, then decide test vs product fix.
+  Risk accepted for phase 4: a bug visible only through the fallback surfaces after merge, on rust/port.

@@ -48,9 +48,9 @@ Three environment guards make almost every native command hand the whole call to
 
 ## Plan (one PR each, in order)
 
-1. **G0:** settle's clock rule aligned with cli.rs.
-2. **G1:** native preflight for clock and protocol, plus the shared parity module.
-3. **G2a:** sandbox refusal table.
-4. **G2b:** sandbox read scope.
+1. **G0:** settle's clock rule aligned with cli.rs. Done: memory-cli #213 (2026-12-10).
+2. **G1:** native preflight for clock and protocol, plus the shared parity module. Done: #213, ba15fd9 on rust/port; preflight runs once in main.rs (Python checks before parsing for every argv), the per-command guards check only the sandbox; ~143 per-module deferral cases deleted or converted.
+3. **G2a:** done, merged 2026-12-11. Sandbox refusal table. PR memory-cli #218: ~20 commands native under sandbox, `tests/parity/test_sandbox_cli.py`.
+4. **G2b:** sandbox read scope. Parts 1 and 2A merged in memory-cli #220 (2026-12-11): `sandboxed` parameter in mem-core; memories, rules, show, stats, search, lifetimes native under sandbox (`test_sandbox_scope_cli.py`). Part 2A (confirm, mark, move, pairs, triage, memory edit, restore) merged in #220. Part 2B-1 (curate, remember) merged in #221. Part 2B-2 (settle, project-synthesis) merged in #222; 2B-3 (hook, session-index) merged in #223. **G2b done (2026-12-11)**: only `projects link`/`unlink` ask `defers_for_sandbox`, and they refuse natively.
 
 After each PR merges, its child boxes get updated.
