@@ -133,11 +133,11 @@ Delegate before pulling large sources, logs or command output into this context,
 | Searching or reading more than 3 files, or an unfamiliar codebase | `Explore` |
 | Running tests, lint, typecheck, a build or another read-only command that you expect to take over a minute or to print more than a screen of output (in the background while you keep working) | `agent-skills:check-runner` |
 | Reading any file over ~200 lines (logs, docs, PDFs, large diffs, source) to answer from it, map it, or pull out a part you cannot locate with grep | `agent-skills:summarizer` |
-| Any web search or web page, except one quick fact from a single page | `agent-skills:researcher`, one per question, in parallel |
+| Any web search or web page, except one quick fact from a single page | `agent-skills:researcher`, one per question, in parallel; with the memory plugin installed, a question its notes may already answer goes first to `memory:memory-researcher`, which researches outside only for what is missing |
 | Writing the code of a plan task (more than ~20 changed lines), even when it looks easy | `agent-skills:implementer`: write its brief, then review its diff instead of writing the code yourself |
 | Mechanical lint/type/test fixes after a change | `agent-skills:fixer` |
 | Verifying a changed web UI in a browser | `agent-skills:ui-verifier` |
-| Before executing any plan, spec or design | `agent-skills:pre-mortem` |
+| Before executing a plan, spec or design with more than ~3 tasks, or one that changes a contract, schema or input handling | `agent-skills:pre-mortem` |
 | Before your final answer, whenever you or a worker (e.g. `implementer`) changed the project since its last review: code, docs, files, a deletion. The review is part of done, because the author is anchored on its own reasoning and a fresh context sees what it no longer does. Run it in the background with the checks, triage every finding yourself and verify the medium/high ones in one call that prints every cited range, except for plan-loop fix rounds (see Routing). A change a review already covered is not reviewed again. After fixing, re-run it once only when the fix reaches beyond the findings (it touches a file or behavior no finding named) (round 2 is the last); otherwise confirm the fix by reading it and the checks | `agent-skills:skeptical-reviewer` |
 
 Keep inline: decisions, edits under ~20 lines, integrating results, reading a range you located with grep, and a short check with its output cut (`| tail`, `-q`), because a dispatch costs more than its few lines. A task whose design is still open is not delegated: settle it here, or ask the owner, then brief it.
@@ -169,7 +169,7 @@ Use skills and agents on your own initiative: the owner rarely names one. When a
 | Need | Use |
 |---|---|
 | Recover or clarify intent, requirements, implicit decisions | `intent-elicitation` skill, only while the intent is unclear, because it interviews the owner; `agent-skills:consistency-auditor` for contradictions and stale decisions |
-| Plan a feature | `feature-briefing` skill when the plan needs evidence from several sources, else Superpowers `brainstorming` (only while the design is open) then `writing-plans`; then `agent-skills:pre-mortem` before executing |
+| Plan a feature | `feature-briefing` skill when the plan needs evidence from several sources, else Superpowers `brainstorming` (only while the design is open) then `writing-plans`; then `agent-skills:pre-mortem` before executing when the offload policy's pre-mortem row applies |
 | Blast radius of a significant change, migration, rollback | `change-impact` skill |
 | Fix a defect | Lint, type, format or import errors, or tests broken by a rename or refactor: `agent-skills:fixer`, no root-cause investigation. Any other defect, a test failing on behavior, or the same error after 2 attempts: Superpowers `systematic-debugging`, then `test-driven-development` |
 | Execute a plan | A code plan with `### Task N` headings: Superpowers `subagent-driven-development` as the loop, with this plugin's agents (§ Plan loop). Any other plan or work: `agent-skills:implementer` per task with a brief per the offload policy, `agent-skills:check-runner` to verify, review per the offload policy's reviewer row |
@@ -233,11 +233,11 @@ Delegate before pulling large sources, logs or command output into this context,
 | Searching or reading more than 3 files, or an unfamiliar codebase | `explore` (built-in agent) |
 | Running tests, lint, typecheck, a build or another read-only command that you expect to take over a minute or to print more than a screen of output (in the background while you keep working) | `check-runner` |
 | Reading any file over ~200 lines (logs, docs, PDFs, large diffs, source) to answer from it, map it, or pull out a part you cannot locate with grep | `summarizer` |
-| Any web search or web page, except one quick fact from a single page | `researcher`, one per question, in parallel |
+| Any web search or web page, except one quick fact from a single page | `researcher`, one per question, in parallel; with the memory plugin installed, a question its notes may already answer goes first to `memory:memory-researcher`, which researches outside only for what is missing |
 | Writing the code of a plan task (more than ~20 changed lines), even when it looks easy | `implementer`: write its brief, then review its diff instead of writing the code yourself |
 | Mechanical lint/type/test fixes after a change | `fixer` |
 | Verifying a changed web UI in a browser | `ui-verifier` |
-| Before executing any plan, spec or design | `pre-mortem` |
+| Before executing a plan, spec or design with more than ~3 tasks, or one that changes a contract, schema or input handling | `pre-mortem` |
 | Before your final answer, whenever you or a worker (e.g. `implementer`) changed the project since its last review: code, docs, files, a deletion. The review is part of done, because the author is anchored on its own reasoning and a fresh context sees what it no longer does. Run it in the background with the checks, triage every finding yourself and verify the medium/high ones in one call that prints every cited range, except for plan-loop fix rounds (see Routing). A change a review already covered is not reviewed again. After fixing, re-run it once only when the fix reaches beyond the findings (it touches a file or behavior no finding named) (round 2 is the last); otherwise confirm the fix by reading it and the checks | `skeptical-reviewer` |
 
 Keep inline: decisions, edits under ~20 lines, integrating results, reading a range you located with grep, and a short check with its output cut (`| tail`, `-q`), because a dispatch costs more than its few lines. A task whose design is still open is not delegated: settle it here, or ask the owner, then brief it.
@@ -269,7 +269,7 @@ Use skills and agents on your own initiative: the owner rarely names one. When a
 | Need | Use |
 |---|---|
 | Recover or clarify intent, requirements, implicit decisions | `intent-elicitation` skill, only while the intent is unclear, because it interviews the owner; `consistency-auditor` for contradictions and stale decisions |
-| Plan a feature | `feature-briefing` skill when the plan needs evidence from several sources, else Superpowers `brainstorming` (only while the design is open) then `writing-plans`; then `pre-mortem` before executing |
+| Plan a feature | `feature-briefing` skill when the plan needs evidence from several sources, else Superpowers `brainstorming` (only while the design is open) then `writing-plans`; then `pre-mortem` before executing when the offload policy's pre-mortem row applies |
 | Blast radius of a significant change, migration, rollback | `change-impact` skill |
 | Fix a defect | Lint, type, format or import errors, or tests broken by a rename or refactor: `fixer`, no root-cause investigation. Any other defect, a test failing on behavior, or the same error after 2 attempts: Superpowers `systematic-debugging`, then `test-driven-development` |
 | Execute a plan | A code plan with `### Task N` headings: Superpowers `subagent-driven-development` as the loop, with this plugin's agents (§ Plan loop). Any other plan or work: `implementer` per task with a brief per the offload policy, `check-runner` to verify, review per the offload policy's reviewer row |
@@ -333,11 +333,11 @@ Delegate before pulling large sources, logs or command output into this context,
 | Searching or reading more than 3 files, or an unfamiliar codebase | `explorer` (built-in role) |
 | Running tests, lint, typecheck, a build or another read-only command that you expect to take over a minute or to print more than a screen of output (spawn it, keep working, and collect its result before your final answer) | `check-runner` |
 | Reading any file over ~200 lines (logs, docs, PDFs, large diffs, source) to answer from it, map it, or pull out a part you cannot locate with grep | `summarizer` |
-| Any web search or web page, except one quick fact from a single page | `researcher`, one per question, in parallel |
+| Any web search or web page, except one quick fact from a single page | `researcher`, one per question, in parallel; with the memory plugin installed, a question its notes may already answer goes first to `memory:memory-researcher`, which researches outside only for what is missing |
 | Writing the code of a plan task (more than ~20 changed lines), even when it looks easy | `implementer`: write its brief, then review its diff instead of writing the code yourself |
 | Mechanical lint/type/test fixes after a change | `fixer` |
 | Verifying a changed web UI in a browser | `ui-verifier` |
-| Before executing any plan, spec or design | `pre-mortem` |
+| Before executing a plan, spec or design with more than ~3 tasks, or one that changes a contract, schema or input handling | `pre-mortem` |
 | Before your final answer, whenever you or a worker (e.g. `implementer`) changed the project since its last review: code, docs, files, a deletion. The review is part of done, because the author is anchored on its own reasoning and a fresh context sees what it no longer does. Spawn it together with the checks and collect its result before your final answer, triage every finding yourself and verify the medium/high ones in one call that prints every cited range, except for plan-loop fix rounds (see Routing). A change a review already covered is not reviewed again. After fixing, re-run it once only when the fix reaches beyond the findings (it touches a file or behavior no finding named) (round 2 is the last); otherwise confirm the fix by reading it and the checks | `skeptical-reviewer` |
 
 Keep inline: decisions, edits under ~20 lines, integrating results, reading a range you located with grep, and a short check with its output cut (`| tail`, `-q`), because a dispatch costs more than its few lines. A task whose design is still open is not delegated: settle it here, or ask the owner, then brief it.
@@ -369,7 +369,7 @@ Use skills and agents on your own initiative: the owner rarely names one. When a
 | Need | Use |
 |---|---|
 | Recover or clarify intent, requirements, implicit decisions | `intent-elicitation` skill, only while the intent is unclear, because it interviews the owner; `consistency-auditor` for contradictions and stale decisions |
-| Plan a feature | `feature-briefing` skill when the plan needs evidence from several sources, else Superpowers `brainstorming` (only while the design is open) then `writing-plans`; then `pre-mortem` before executing |
+| Plan a feature | `feature-briefing` skill when the plan needs evidence from several sources, else Superpowers `brainstorming` (only while the design is open) then `writing-plans`; then `pre-mortem` before executing when the offload policy's pre-mortem row applies |
 | Blast radius of a significant change, migration, rollback | `change-impact` skill |
 | Fix a defect | Lint, type, format or import errors, or tests broken by a rename or refactor: `fixer`, no root-cause investigation. Any other defect, a test failing on behavior, or the same error after 2 attempts: Superpowers `systematic-debugging`, then `test-driven-development` |
 | Execute a plan | A code plan with `### Task N` headings: Superpowers `subagent-driven-development` as the loop, with this plugin's agents (§ Plan loop). Any other plan or work: `implementer` per task with a brief per the offload policy, `check-runner` to verify, review per the offload policy's reviewer row |
@@ -433,11 +433,11 @@ Delegate before pulling large sources, logs or command output into this context,
 | Searching or reading more than 3 files, or an unfamiliar codebase | a read-only subagent |
 | Running tests, lint, typecheck, a build or another read-only command that you expect to take over a minute or to print more than a screen of output (as a subagent, while you keep working) | `check-runner` |
 | Reading any file over ~200 lines (logs, docs, PDFs, large diffs, source) to answer from it, map it, or pull out a part you cannot locate with grep | `summarizer` |
-| Any web search or web page, except one quick fact from a single page | `researcher`, one per question, in parallel |
+| Any web search or web page, except one quick fact from a single page | `researcher`, one per question, in parallel; with the memory plugin installed, a question its notes may already answer goes first to `memory:memory-researcher`, which researches outside only for what is missing |
 | Writing the code of a plan task (more than ~20 changed lines), even when it looks easy | `implementer`: write its brief, then review its diff instead of writing the code yourself |
 | Mechanical lint/type/test fixes after a change | `fixer` |
 | Verifying a changed web UI in a browser | `ui-verifier` |
-| Before executing any plan, spec or design | `pre-mortem` |
+| Before executing a plan, spec or design with more than ~3 tasks, or one that changes a contract, schema or input handling | `pre-mortem` |
 | Before your final answer, whenever you or a worker (e.g. `implementer`) changed the project since its last review: code, docs, files, a deletion. The review is part of done, because the author is anchored on its own reasoning and a fresh context sees what it no longer does. Run it alongside the checks, without blocking, triage every finding yourself and verify the medium/high ones in one call that prints every cited range, except for plan-loop fix rounds (see Routing). A change a review already covered is not reviewed again. After fixing, re-run it once only when the fix reaches beyond the findings (it touches a file or behavior no finding named) (round 2 is the last); otherwise confirm the fix by reading it and the checks | `skeptical-reviewer` |
 
 Keep inline: decisions, edits under ~20 lines, integrating results, reading a range you located with grep, and a short check with its output cut (`| tail`, `-q`), because a dispatch costs more than its few lines. A task whose design is still open is not delegated: settle it here, or ask the owner, then brief it.
@@ -469,7 +469,7 @@ Use skills and agents on your own initiative: the owner rarely names one. When a
 | Need | Use |
 |---|---|
 | Recover or clarify intent, requirements, implicit decisions | `intent-elicitation` skill, only while the intent is unclear, because it interviews the owner; `consistency-auditor` for contradictions and stale decisions |
-| Plan a feature | `feature-briefing` skill when the plan needs evidence from several sources, else Superpowers `brainstorming` (only while the design is open) then `writing-plans`; then `pre-mortem` before executing |
+| Plan a feature | `feature-briefing` skill when the plan needs evidence from several sources, else Superpowers `brainstorming` (only while the design is open) then `writing-plans`; then `pre-mortem` before executing when the offload policy's pre-mortem row applies |
 | Blast radius of a significant change, migration, rollback | `change-impact` skill |
 | Fix a defect | Lint, type, format or import errors, or tests broken by a rename or refactor: `fixer`, no root-cause investigation. Any other defect, a test failing on behavior, or the same error after 2 attempts: Superpowers `systematic-debugging`, then `test-driven-development` |
 | Execute a plan | A code plan with `### Task N` headings: Superpowers `subagent-driven-development` as the loop, with this plugin's agents (§ Plan loop). Any other plan or work: `implementer` per task with a brief per the offload policy, `check-runner` to verify, review per the offload policy's reviewer row |
@@ -564,7 +564,7 @@ Each plugin has its own version and changelog (`plugins/<name>/CHANGELOG.md`); `
 | `consistency-auditor` | Infer intent; find contradictions, stale/implicit decisions | decision-records | sonnet | no |
 | `security-reviewer` | Source→sink review, threat model | security-principles | opus | no |
 | `pre-mortem` | Attack a plan before execution | — | opus | no |
-| `skeptical-reviewer` | Review a finished action (code, docs, layout, deletion, image description) or a task's steps against its rules (process review); hedged findings ranked by improvement, to be verified by the caller | — | haiku | no |
+| `skeptical-reviewer` | Review a finished action (code, docs, layout, deletion, image description), a task's steps against its rules (process review) or a change against a task file's criteria; hedged findings ranked by improvement, to be verified by the caller | — | haiku | no |
 | `researcher` | Offloaded web research, one question, cited | web-research | haiku | no |
 | `check-runner` | Run tests/lint/typecheck/build or another long read-only command; return failures, the result or the last lines verbatim | — | haiku | no |
 | `summarizer` | Read long logs/docs/PDFs/diffs/source; answer one question, outline with line ranges, or extract verbatim | — | haiku | no |
