@@ -1,8 +1,7 @@
 import { expect, test } from 'claude-code/testing'
 import type { ElementQuery, TestBody } from 'claude-code/testing'
-import { agentDots, formatCompactions, formatContext, formatSession } from '../hooks/cycle'
-import { formatAge, formatDuration } from '../hooks/format'
-import type { Usage } from '../types'
+import { agentDots, formatContext } from '../hooks/cycle'
+import { formatAge } from '../hooks/format'
 import {
   BAND,
   notice,
@@ -319,11 +318,62 @@ test('/agents-debug reports compactions with their age and the session tokens', 
   expect(out).toContain('session tokens: 7.0M')
 })
 
-test('a session stored before the compaction fields, with the removed `turns`, formats as before', () => {
-  const old = { durationMs: 90_000, turns: 5, byModel: { opus: { total: 7_000_000, output: 10 } } } as Usage
-  expect(formatSession(old, 0, formatDuration)).toBe('Σ 1m 30s')
-  expect(formatCompactions(old, 13, 1_000_000)).toBeNull()
-  expect(formatCompactions({ ...old, compactions: 2, lastCompactionAt: 1_000_000 - 840_000 }, 13, 1_000_000)).toBe('↻2 14m')
+test('a session stored before the compaction fields, with the removed `turns`, renders on the card and /agents-debug, and a write drops `turns`', async ($, on) => {
+  const old = { durationMs: 90_000, turns: 5, byModel: { opus: { total: 7_000_000, output: 10 } } }
+  const writes: Record<string, unknown>[] = []
+  on('state.get', (_, e, next) => (e.key === 'session' ? { value: { value: { shape: 'usage-1', value: old }, version: 1 } } : next(e)))
+  on('state.set', (_, e, next) => {
+    if (e.key === 'session') {
+      writes.push((e as { value: { value: Record<string, unknown> } }).value.value)
+    }
+    return next(e)
+  })
+  const { line } = await compactionCard($, on, 13)
+  expect(await line()).toMatch(/Σ 1m 3\ds/)
+  expect(await line()).not.toContain('↻')
+  const out = (await $.command.run({ command: 'agents-debug', args: '', origin: { kind: 'composer' } } as never)).text as string
+  expect(out).toContain('compactions: 0')
+  expect(out).toContain('session tokens: 7.0M')
+  await $.turn.complete({ ...done, turnId: 't1', answer: 'ok' } as never)
+  expect(writes.length).toBeGreaterThan(0)
+  expect(writes.every(value => !('turns' in value) && value.durationMs !== undefined)).toBe(true)
+})
+
+/** An idle main card (turn done, settled) after one compaction, mounted once; counts the redraw writes the clock makes. */
+async function idleCompactionCard($: Parameters<TestBody>[0], on: Parameters<TestBody>[1], compactions: number) {
+  let redraws = 0
+  on('state.set', (_, e, next) => {
+    redraws += e.key === 'waitTick' ? 1 : 0
+    return next(e)
+  })
+  const { clock, compact } = await compactionCard($, on, 13)
+  for (let at = 0; at < compactions; at += 1) {
+    await compact({ trigger: 'auto' })
+  }
+  await $.turn.complete({ ...done, turnId: 't1', answer: 'ok' } as never)
+  await clock.advance(5000)
+  const ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
+  return { clock, ui, redraws: () => redraws, text: async () => (await ui.findAll({ type: 'Text' })).map(item => item.text).join('') }
+}
+
+test('an idle card keeps the compaction age true: it redraws once a minute on a card that stays mounted', async ($, on) => {
+  const { clock, ui, redraws, text } = await idleCompactionCard($, on, 1)
+  expect(await text()).toContain('↻1 <1m')
+  const before = redraws()
+  await clock.advance(61_000)
+  expect(await text()).toContain('↻1 1m')
+  await clock.advance(5 * 60_000)
+  expect(await text()).toContain('↻1 6m')
+  expect(redraws() - before).toBeGreaterThanOrEqual(6)
+  await ui.unmount()
+})
+
+test('an idle card with no compaction age draws no minute redraw', async ($, on) => {
+  const { clock, ui, redraws } = await idleCompactionCard($, on, 0)
+  const before = redraws()
+  await clock.advance(5 * 60_000)
+  expect(redraws()).toBe(before)
+  await ui.unmount()
 })
 
 test('context icon by quarters and color by use; agent dots by family', () => {
@@ -479,7 +529,7 @@ async function endedOwner($: Parameters<TestBody>[0], on: Parameters<TestBody>[1
   await $.tool.call({ tool: 'Agent', description: 'Run checks', run_in_background: true } as never)
   await $.turn.complete(done)
   await $.tool.call({ tool: 'Bash', command: 'sleep 150', description: 'sleep 150', run_in_background: true, agentId: 'a1' } as never)
-  await $.turn.complete({ ...done, reason: 'max_turns', agentId: 'a1', turnId: 's1' })
+  await $.turn.complete({ ...done, reason: 'error', agentId: 'a1', turnId: 's1' })
   isEnded = true
   return clock
 }

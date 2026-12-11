@@ -23,9 +23,18 @@ export const EMPTY_CYCLE: Cycle = {
   skills: 0,
   agents: 0,
 }
-// Bump the shape tags when the fields change: an older stored value is then read as absent.
+// Bump a shape tag when a field changes meaning or becomes required: an older stored value is then read as absent.
+// A new optional field needs no bump (a bump would reset the running session's totals).
 export const cycleAtom = atom({ plugin: 'tool-fold', key: 'cycle' } as const, EMPTY_CYCLE, { shape: 'cycle-1' })
 export const sessionAtom = atom({ plugin: 'tool-fold', key: 'session' } as const, EMPTY, { shape: 'usage-1' })
+
+/** Updates the session total; a legacy `turns` (removed field) from an older stored value is dropped on write. */
+async function updateSession($: EngineInterface, change: (before: Usage) => Usage): Promise<void> {
+  await update($, sessionAtom, before => {
+    const { turns: _legacy, ...rest } = before as Usage & { turns?: number }
+    return change(rest)
+  })
+}
 
 // Wait after a turn ends before calling Claude idle, so a follow-up turn or an agent's status can land.
 const SETTLE_MS = 1500
@@ -99,6 +108,9 @@ export function activity(tool: string, input: object, max = DOING_MAX): string {
   return clip(detail === '' ? tool : `${tool} ${detail}`.replace(/^(Agent|Bash|Task) /, ''), max)
 }
 
+// Context share above which the color turns red and the compaction mark shows even at 0.
+const HIGH_CONTEXT = 80
+
 /**
  * The context share as a card shows it: a fill icon by quarters (`○ ◔ ◑ ◕ ●`) and a color by how much is used
  * (green under 50%, amber 50-80%, red above 80%), then the rounded percent: `◔ 13%`. Null while unknown.
@@ -109,7 +121,7 @@ export function formatContext(percent: number | undefined): { text: string; colo
   }
   const used = Math.min(100, Math.max(0, percent))
   const icon = used < 12.5 ? '○' : used < 37.5 ? '◔' : used < 62.5 ? '◑' : used < 87.5 ? '◕' : '●'
-  const color = used < 50 ? '#5f9e6e' : used <= 80 ? '#c49a3c' : '#c0605a'
+  const color = used < 50 ? '#5f9e6e' : used <= HIGH_CONTEXT ? '#c49a3c' : '#c0605a'
   return { text: `${icon} ${Math.round(used)}%`, color, icon }
 }
 
@@ -259,7 +271,7 @@ async function settle($: EngineInterface): Promise<void> {
   const end = lastTurnEnd ?? (await $.clock.now())
   const closed: Cycle = { ...cycle, activeMs: busyMs(cycle, end), busySince: null, endedAt: end, doing: null }
   resetDescription()
-  await update($, sessionAtom, before => ({ ...before, durationMs: before.durationMs + (closed.activeMs - cycle.activeMs) }))
+  await updateSession($, before => ({ ...before, durationMs: before.durationMs + (closed.activeMs - cycle.activeMs) }))
   lastChange = `settled at ${new Date(end).toISOString().slice(11, 19)}`
   await update($, cycleAtom, () => closed)
   await syncTick($)
@@ -291,7 +303,7 @@ export async function onPersonPrompt($: EngineInterface, text: string): Promise<
   const now = await $.clock.now()
   const cycle = await read($, cycleAtom)
   const closed = cycle.busySince === null ? cycle : { ...cycle, activeMs: busyMs(cycle, now) }
-  await update($, sessionAtom, before => ({ ...before, durationMs: before.durationMs + (closed.activeMs - cycle.activeMs) }))
+  await updateSession($, before => ({ ...before, durationMs: before.durationMs + (closed.activeMs - cycle.activeMs) }))
   lastChange = `owner prompt at ${new Date(now).toISOString().slice(11, 19)}`
   await update($, cycleAtom, () => ({ ...EMPTY_CYCLE, startedAt: now, busySince: now, prompt: clip(text, 200) }))
   lastAnswer = ''
@@ -367,7 +379,7 @@ export async function onCycleTurnEnd(
   }
   const { usage } = e
   await update($, cycleAtom, before => ({ ...before, byModel: usage === undefined ? before.byModel : addUsage(before.byModel, usage) }))
-  await update($, sessionAtom, before => ({
+  await updateSession($, before => ({
     ...before,
     byModel: usage === undefined ? before.byModel : addUsage(before.byModel, usage),
   }))
@@ -386,7 +398,9 @@ export async function onCycleCompact($: EngineInterface, e: { trigger: string; a
     return
   }
   const at = await $.clock.now()
-  await update($, sessionAtom, before => ({ ...before, compactions: (before.compactions ?? 0) + 1, lastCompactionAt: at }))
+  await updateSession($, before => ({ ...before, compactions: (before.compactions ?? 0) + 1, lastCompactionAt: at }))
+  // The age shows from now on: keep it true while the card idles.
+  await syncTick($)
 }
 
 /** True once `doing` holds Haiku's phrase rather than a raw call label. */
@@ -415,6 +429,12 @@ export async function cycleDebug($: EngineInterface): Promise<string[]> {
   ]
 }
 
+/** True while the main card draws a compaction age (`↻2 14m`), which only a redraw keeps true. */
+export async function isCompactionAgeShown($: EngineInterface): Promise<boolean> {
+  const [total, cycle] = await Promise.all([read($, sessionAtom), read($, cycleAtom)])
+  return cycle.startedAt !== null && (total.compactions ?? 0) > 0 && total.lastCompactionAt !== undefined
+}
+
 /** True while the cycle's clock runs (Claude works); the card ticks only then. */
 export async function isCycleBusy($: EngineInterface): Promise<boolean> {
   return (await read($, cycleAtom)).busySince !== null
@@ -434,9 +454,6 @@ export function formatSession(total: Usage, openMs: number, formatDuration: (ms:
   const ms = total.durationMs + openMs
   return ms < 1000 ? null : `Σ ${formatDuration(ms)}`
 }
-
-// Context share above which the compaction mark shows even at 0 (the red band of `formatContext`).
-const HIGH_CONTEXT = 80
 
 /** `↻2 14m` (count and age of the last); `↻0` above 80% context with none; null when there is nothing to say. */
 export function formatCompactions(total: Usage, percent: number | undefined, now: number): string | null {

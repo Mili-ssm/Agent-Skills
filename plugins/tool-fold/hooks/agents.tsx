@@ -175,8 +175,8 @@ export const registerAgents: Register = (on, options) => {
     $.ui.status(undefined)
     await $.command.register({ name: 'agents-dock', description: 'Show running agents in the "Agents" pane' })
     await $.command.register({ name: 'agents-debug', description: 'tool-fold: what the agent band and pane see here' })
-    // A reload may drop runs or waits an older version kept: close the pane if nothing is left to show.
-    await closeIdleDock($).catch(() => undefined)
+    // A reload may drop runs or waits an older version kept: the pane title must count what is there now.
+    await retitleDock($).catch(() => undefined)
     await syncTick($)
     await resume($).catch(() => undefined)
     if ((await readRuns($)).some(run => run.status === 'running')) {
@@ -512,8 +512,8 @@ async function openDock($: EngineInterface): Promise<void> {
   await setDocked($, opened.isPlaced)
 }
 
-/** Closes the placed pane once it has no card left to show (the main agent's wait comes and goes with its turns). */
-export async function closeIdleDock($: EngineInterface): Promise<void> {
+/** Retitles the pane with the cards it shows now (the main agent's wait comes and goes with its turns). Never throws. */
+export async function retitleDock($: EngineInterface): Promise<void> {
   if (await readDocked($)) {
     await closeDockWhenIdle($)
   }
