@@ -134,6 +134,21 @@ def test_a_target_module_imports_no_sibling_target_and_no_generator_at_runtime(k
         assert _target_module(value) == key, f"{key}:{lineno} names {value!r}"
 
 
+GENERATOR_FILES = [
+    *PORTKIT.glob("*.py"),
+    *(SCRIPTS / "promptkit").glob("*.py"),
+    SCRIPTS / "port.py",
+]
+
+
+@pytest.mark.parametrize("path", GENERATOR_FILES, ids=lambda p: f"{p.parent.name}/{p.name}")
+def test_generators_never_import_the_checker(path):
+    """ADR 0061: shared prompt-file helpers live in promptkit; validate.py (the checker) depends on them, not the reverse."""
+    for node in _imports(_tree(path)):
+        for name in _imported_modules(node):
+            assert name.split(".")[0] != "validate", f"{path.name} imports {name}"
+
+
 def test_nothing_imports_a_patched_path_by_name_from_core():
     for root in (SCRIPTS, SCRIPTS.parent / "plugins"):
         for path in root.rglob("*.py"):

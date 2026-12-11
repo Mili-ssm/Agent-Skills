@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from typing import TYPE_CHECKING
 
-from validate import as_list, is_true
+from promptkit.frontmatter import as_list, is_true
 
 from portkit import core
 from portkit.core import (

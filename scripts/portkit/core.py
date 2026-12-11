@@ -9,8 +9,8 @@ from pathlib import Path
 from typing import TYPE_CHECKING, TypedDict, Unpack
 
 from promptkit.fragments import strip_markers
+from promptkit.frontmatter import as_list
 from promptkit.models import CATALOG, load_catalog
-from validate import as_list
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping

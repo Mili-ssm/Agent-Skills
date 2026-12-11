@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Unpack
 
 from promptkit.fragments import strip_markers
-from validate import as_list
+from promptkit.frontmatter import as_list
 
 from portkit import core
 from portkit.core import (
