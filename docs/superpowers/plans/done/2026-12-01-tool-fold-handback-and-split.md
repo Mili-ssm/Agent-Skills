@@ -1,8 +1,8 @@
 # tool-fold: hand-back report as Markdown, split `agents.tsx` (A8)
 
-Status: in progress · Tasks 1–12 done 2026-12-01; § Follow-ups open. Started 2026-12-01 on `dev`. Owner chose "report + A8" (2026-12-01). Released in tool-fold 0.2.0 (2026-12-01; minor: new features).
+Status: done · Tasks 1–12 done 2026-12-01; § Follow-ups all closed 2026-12-01. Started 2026-12-01 on `dev`. Owner chose "report + A8" (2026-12-01). Released in tool-fold 0.2.0 (2026-12-01; minor: new features).
 
-**Why** — On VS Code a subagent's hand-back row showed its report as raw Markdown (`↩ ## Findings`, `|---|` tables), whole, because the mod passed a rewritten text to the engine's `UserMessage` row (plain text) and VS Code reports every row expanded. A8 ([study](../../studies/2026-11-24-project-review.md), backlog): split `agents.tsx` at the next tool-fold change.
+**Why** — On VS Code a subagent's hand-back row showed its report as raw Markdown (`↩ ## Findings`, `|---|` tables), whole, because the mod passed a rewritten text to the engine's `UserMessage` row (plain text) and VS Code reports every row expanded. A8 ([study](../../../studies/2026-11-24-project-review.md), backlog): split `agents.tsx` at the next tool-fold change.
 
 ## Tasks
 
@@ -32,6 +32,6 @@ The band seeming to cover the chat end: not a defect (owner, 2026-12-01: the scr
 ## Follow-ups
 
 - **Mod API drift (found 2026-12-01), fixed in tasks 6 and 9.** `ModelCompleteResult` gained an `{ isAnswered: false, reason: "api-error" }` variant with no `text`; every hooks call site now reads it as no answer (`hooks/reply.ts`), and `claude plugin validate` reports 0 type warnings (151 before).
-- **Per-tick slowdown: measured 2026-12-01, negligible in production, no fix** ([follow-up plan](2026-12-01-tool-fold-one-row-and-debt.md) task 4).
-- **Sibling-plan pruning (600 s): tested 2026-12-01** ([follow-up plan](2026-12-01-tool-fold-one-row-and-debt.md) task 2). Was: the test kit's clock does not advance while a model call is pending; a test needs the fake model to answer before the clock moves.
-- **Import cycles left by A8: accepted 2026-12-01** ([follow-up plan](2026-12-01-tool-fold-one-row-and-debt.md) task 3). Were: `agents`↔`waiting` (the dock needs `waitingRuns`), `command-descriptions`→`waiting`→`agents`, `cycle`↔`waiting`, `estimates`↔`plan`.
+- **Per-tick slowdown: measured 2026-12-01, negligible in production, no fix** ([follow-up plan](../2026-12-01-tool-fold-one-row-and-debt.md) task 4).
+- **Sibling-plan pruning (600 s): tested 2026-12-01** ([follow-up plan](../2026-12-01-tool-fold-one-row-and-debt.md) task 2). Was: the test kit's clock does not advance while a model call is pending; a test needs the fake model to answer before the clock moves.
+- **Import cycles left by A8: accepted 2026-12-01** ([follow-up plan](../2026-12-01-tool-fold-one-row-and-debt.md) task 3). Were: `agents`↔`waiting` (the dock needs `waitingRuns`), `command-descriptions`→`waiting`→`agents`, `cycle`↔`waiting`, `estimates`↔`plan`.
