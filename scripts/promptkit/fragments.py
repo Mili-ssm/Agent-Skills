@@ -38,7 +38,7 @@ def _read_fragment(path: Path) -> tuple[str, str | None]:
     target = None
     first, _, rest = text.partition("\n")
     if first.startswith(VERBATIM):
-        target, text = first[len(VERBATIM):].strip(), rest
+        target, text = first[len(VERBATIM) :].strip(), rest
     return text.rstrip("\n"), target
 
 
@@ -78,33 +78,63 @@ def _fence_flags(lines: list[str]) -> tuple[list[bool], int]:
         else:
             flags.append(True)
             m = FENCE.match(line)
-            if m and m.group(1)[0] == fence[0] and len(m.group(1)) >= len(fence) and not line.strip().strip(fence[0]):
+            if (
+                m
+                and m.group(1)[0] == fence[0]
+                and len(m.group(1)) >= len(fence)
+                and not line.strip().strip(fence[0])
+            ):
                 fence = ""
                 opened_at = -1
     return flags, opened_at
+
+
+def _open_block(opened: re.Match[str], current: Block | None, i: int) -> Block:
+    if current:
+        raise FragmentError(
+            f"line {i + 1}: marker '{opened.group(1)}' opens inside unclosed '{current.id}'"
+        )
+    return Block(opened.group(1), dict(ATTR.findall(opened.group(2))), i, -1)
+
+
+def _close_block(closed: re.Match[str], current: Block | None, i: int) -> Block:
+    if not current or current.id != closed.group(1):
+        raise FragmentError(f"line {i + 1}: closing marker '{closed.group(1)}' mismatch")
+    current.end = i
+    return current
+
+
+def _markers(line: str, i: int) -> tuple[re.Match[str] | None, re.Match[str] | None]:
+    """The opening and closing marker matches of an unfenced line; a marker-like line matching neither is an error."""
+    opened, closed = OPEN.match(line), CLOSE.match(line)
+    if not (opened or closed) and line.lstrip().startswith(("<!-- shared:", "<!-- /shared:")):
+        raise FragmentError(
+            f"line {i + 1}: unrecognized shared marker (malformed, or indented 4+ spaces)"
+        )
+    return opened, closed
+
+
+def _reject_fence_swallowing_markers(lines: list[str], unclosed_at: int) -> None:
+    if unclosed_at >= 0 and any(
+        OPEN.match(line) or CLOSE.match(line) for line in lines[unclosed_at:]
+    ):
+        raise FragmentError("unclosed code fence opened before a shared marker")
 
 
 def _blocks(lines: list[str]) -> list[Block]:
     blocks: list[Block] = []
     current: Block | None = None
     flags, unclosed_at = _fence_flags(lines)
-    if unclosed_at >= 0 and any(OPEN.match(line) or CLOSE.match(line) for line in lines[unclosed_at:]):
-        raise FragmentError("unclosed code fence opened before a shared marker")
-    for i, (line, fenced) in enumerate(zip(lines, flags)):
+    _reject_fence_swallowing_markers(lines, unclosed_at)
+    # _fence_flags returns one flag per line, so the lengths are equal by construction
+    for i, (line, fenced) in enumerate(zip(lines, flags, strict=True)):
         if fenced:
             continue
-        opened, closed = OPEN.match(line), CLOSE.match(line)
-        if not (opened or closed) and line.lstrip().startswith(("<!-- shared:", "<!-- /shared:")):
-            raise FragmentError(f"line {i + 1}: unrecognized shared marker (malformed, or indented 4+ spaces)")
+        opened, closed = _markers(line, i)
         if opened:
-            if current:
-                raise FragmentError(f"line {i + 1}: marker '{opened.group(1)}' opens inside unclosed '{current.id}'")
-            current = Block(opened.group(1), dict(ATTR.findall(opened.group(2))), i, -1)
+            current = _open_block(opened, current, i)
         elif closed:
-            if not current or current.id != closed.group(1):
-                raise FragmentError(f"line {i + 1}: closing marker '{closed.group(1)}' mismatch")
-            current.end = i
-            blocks.append(current)
+            blocks.append(_close_block(closed, current, i))
             current = None
     if current:
         raise FragmentError(f"line {current.start + 1}: unclosed marker '{current.id}'")
@@ -146,7 +176,11 @@ def strip_markers(text: str) -> str:
 def drifted(text: str, fragments: dict[str, str]) -> list[str]:
     """Ids of blocks whose content differs from their fragment."""
     lines = text.split("\n")
-    return [b.id for b in _blocks(lines) if lines[b.start + 1 : b.end] != _expand(b, fragments).split("\n")]
+    return [
+        b.id
+        for b in _blocks(lines)
+        if lines[b.start + 1 : b.end] != _expand(b, fragments).split("\n")
+    ]
 
 
 def find_unmarked(text: str, fragments: dict[str, str]) -> list[str]:
@@ -156,7 +190,9 @@ def find_unmarked(text: str, fragments: dict[str, str]) -> list[str]:
     for block in reversed(_blocks(lines)):
         del outside[block.start : block.end + 1]
     rest = "\n" + "\n".join(outside) + "\n"
-    return [k for k, v in fragments.items() if v and not PLACEHOLDER.search(v) and f"\n{v}\n" in rest]
+    return [
+        k for k, v in fragments.items() if v and not PLACEHOLDER.search(v) and f"\n{v}\n" in rest
+    ]
 
 
 def scan_files(root: Path) -> list[Path]:
@@ -168,6 +204,53 @@ def scan_files(root: Path) -> list[Path]:
     return sorted(found)
 
 
+def _file_problems(root: Path, path: Path, fragments: dict[str, str]) -> list[str]:
+    """Drift and unmarked copies in one scanned file."""
+    rel = path.relative_to(root).as_posix()
+    text = path.read_text(encoding="utf-8")
+    problems: list[str] = []
+    try:
+        problems += [
+            f"{rel}: block '{i}' differs from {FRAGMENTS_DIR.as_posix()}/{i}.md"
+            for i in drifted(text, fragments)
+        ]
+        problems += [
+            f"{rel}: text of '{i}' outside a block" for i in find_unmarked(text, fragments)
+        ]
+    except FragmentError as err:
+        problems.append(f"{rel}: {err}")
+    return problems
+
+
+def _verbatim_problems(root: Path, folder: Path, fragments: dict[str, str]) -> list[str]:
+    """Fragments declared `verbatim-in:` whose target file lacks their text."""
+    problems: list[str] = []
+    for frag_id, target in verbatim_targets(folder).items():
+        file = root / target
+        whole = (
+            "\n" + file.read_text(encoding="utf-8").replace("\r\n", "\n") + "\n"
+            if file.is_file()
+            else ""
+        )
+        if f"\n{fragments[frag_id]}\n" not in whole:  # whole lines, like find_unmarked
+            problems.append(
+                f"{target}: text of '{frag_id}' is not verbatim in it (shared/fragments/{frag_id}.md)"
+            )
+    return problems
+
+
+def _user_config_problems(root: Path) -> list[str]:
+    """user-config files are copied raw into evals, users' CLAUDE.md and the README prompt block: markers would leak there."""
+    return [
+        f"{path.relative_to(root).as_posix()}: shared markers are not allowed in user-config"
+        for path in sorted((root / "user-config").glob("*.md"))
+        if any(
+            OPEN.match(line) or CLOSE.match(line)
+            for line in path.read_text(encoding="utf-8").splitlines()
+        )
+    ]
+
+
 def check(root: Path) -> list[str]:
     """Drift, unmarked copies and `verbatim-in:` mismatches under `root`, one message each."""
     folder = root / FRAGMENTS_DIR
@@ -177,28 +260,31 @@ def check(root: Path) -> list[str]:
         return [f"{FRAGMENTS_DIR.as_posix()}: {err}"]
     problems: list[str] = []
     for path in scan_files(root):
-        rel = path.relative_to(root).as_posix()
-        text = path.read_text(encoding="utf-8")
-        try:
-            problems += [f"{rel}: block '{i}' differs from {FRAGMENTS_DIR.as_posix()}/{i}.md" for i in drifted(text, fragments)]
-            problems += [f"{rel}: text of '{i}' outside a block" for i in find_unmarked(text, fragments)]
-        except FragmentError as err:
-            problems.append(f"{rel}: {err}")
-    for frag_id, target in verbatim_targets(folder).items():
-        file = root / target
-        whole = "\n" + file.read_text(encoding="utf-8").replace("\r\n", "\n") + "\n" if file.is_file() else ""
-        if f"\n{fragments[frag_id]}\n" not in whole:  # whole lines, like find_unmarked
-            problems.append(f"{target}: text of '{frag_id}' is not verbatim in it (shared/fragments/{frag_id}.md)")
-    for path in sorted((root / "user-config").glob("*.md")):
-        # copied raw into evals, users' CLAUDE.md and the README prompt block: markers would leak there
-        if any(OPEN.match(line) or CLOSE.match(line) for line in path.read_text(encoding="utf-8").splitlines()):
-            problems.append(f"{path.relative_to(root).as_posix()}: shared markers are not allowed in user-config")
-    return problems
+        problems += _file_problems(root, path, fragments)
+    return problems + _verbatim_problems(root, folder, fragments) + _user_config_problems(root)
+
+
+def _render_file(root: Path, path: Path, fragments: dict[str, str]) -> bool:
+    """Rewrite one file with its blocks filled; False when a marker is malformed."""
+    with path.open(encoding="utf-8", newline="") as f:
+        text = f.read()
+    try:
+        new = render(text, fragments)
+    except FragmentError as err:
+        print(f"{path.relative_to(root).as_posix()}: {err}")
+        return False
+    if new != text:
+        with path.open("w", encoding="utf-8", newline="") as f:
+            f.write(new)
+        print(f"updated {path.relative_to(root).as_posix()}")
+    return True
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Render shared fragments into marked blocks.")
-    parser.add_argument("--check", action="store_true", help="report drift and unmarked copies; change nothing")
+    parser.add_argument(
+        "--check", action="store_true", help="report drift and unmarked copies; change nothing"
+    )
     parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parent.parent.parent)
     args = parser.parse_args(argv)
     root: Path = args.root
@@ -214,18 +300,8 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     status = 0
     for path in scan_files(root):
-        with path.open(encoding="utf-8", newline="") as f:
-            text = f.read()
-        try:
-            new = render(text, fragments)
-        except FragmentError as err:
-            print(f"{path.relative_to(root).as_posix()}: {err}")
+        if not _render_file(root, path, fragments):
             status = 1
-            continue
-        if new != text:
-            with path.open("w", encoding="utf-8", newline="") as f:
-                f.write(new)
-            print(f"updated {path.relative_to(root).as_posix()}")
     return status
 
 
