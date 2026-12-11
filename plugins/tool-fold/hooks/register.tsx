@@ -2,8 +2,8 @@ import { atom, memberOf, read, update } from 'claude-code'
 import type { EngineInterface, Register } from 'claude-code'
 
 import type { GroupCall, ToolRun } from '../types'
-import { isPersonPrompt, onCycleCall, onCycleTurnEnd, onCycleTurnStart, onPersonPrompt } from './cycle'
-import { endAgentCall, endAgentTurn, noteAgentText, registerAgents, retitleDock, startAgentCall, wakeAgentRun } from './agents'
+import { isPersonPrompt, onCycleCall, onCycleCompact, onCycleTurnEnd, onCycleTurnStart, onPersonPrompt } from './cycle'
+import { endAgentCall, endAgentTurn, noteAgentText, registerAgents, closeIdleDock, startAgentCall, wakeAgentRun } from './agents'
 import { agentCard } from './cards'
 import { finishedFor, isMerged, mergedLine, onAgentFinished, onHandBack, reportKey } from './notices'
 import { isAgentLive } from './runs'
@@ -314,7 +314,15 @@ export const register: Register = (on, options) => {
     if (isEnded) {
       await onTurn($, e.agentId, 'end', e.reason, e.answer).catch(() => undefined)
     }
-    await retitleDock($).catch(() => undefined)
+    await closeIdleDock($).catch(() => undefined)
+
+    return result
+  })
+
+  // The session's compaction count and time, shown after the context share. The compaction is not held for it.
+  on('session.compact', async ($, e, next) => {
+    const result = await next(e)
+    await onCycleCompact($, e, result).catch(() => undefined)
 
     return result
   })
@@ -328,7 +336,7 @@ export const register: Register = (on, options) => {
       await wakeAgentRun($, e.agentId).catch(() => undefined)
       await onAgentWoken($, e.agentId, e.text).catch(() => undefined)
     }
-    await retitleDock($).catch(() => undefined)
+    await closeIdleDock($).catch(() => undefined)
 
     return next(e)
   }).catch(($, e, next) => next(e))
@@ -344,7 +352,7 @@ export const register: Register = (on, options) => {
     if (e.origin.kind === 'task-notification') {
       await onAgentFinished($, e.text).catch(() => undefined)
       await onNotification($, e.text).catch(() => undefined)
-      await retitleDock($).catch(() => undefined)
+      await closeIdleDock($).catch(() => undefined)
     }
 
     return next(e)

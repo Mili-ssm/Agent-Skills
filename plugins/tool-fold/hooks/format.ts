@@ -34,6 +34,15 @@ export const formatDuration = (ms: number): string => {
   return `${Math.floor(seconds / 3600)}h ${String(Math.floor((seconds % 3600) / 60)).padStart(2, '0')}m`
 }
 
+/** Minute-granular age: 20000 → `<1m`, 840000 → `14m`, 3725000 → `1h 02m`. */
+export const formatAge = (ms: number): string => {
+  const minutes = Math.floor(Math.max(0, ms) / 60000)
+  if (minutes < 1) {
+    return '<1m'
+  }
+  return minutes < 60 ? `${minutes}m` : `${Math.floor(minutes / 60)}h ${String(minutes % 60).padStart(2, '0')}m`
+}
+
 /** Time left as a rough hint: 45000 → `<1 min`, 180000 → `~3 min`, 3900000 → `~1 h 5 min`. */
 export const formatRemaining = (ms: number): string => {
   const minutes = Math.round(Math.max(0, ms) / 60000)

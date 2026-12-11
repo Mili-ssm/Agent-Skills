@@ -251,9 +251,10 @@ function glyph(ui: Elements, step: Step, frame: string) {
 }
 
 /**
- * The main card's stats line: context share (icon and %, one color by use), a gap, the request's counts dim
- * (calls, skills, agents with one dot per model family), then the session (`Σ time · tokens`) at the far right
- * through a `flexGrow` spacer. The terminal (no Svg) gets the same order on one line, separated by spaces.
+ * The main card's stats line: context share (icon and %, one color by use), the session's compactions dim (`↻2 14m`),
+ * a gap, the request's counts dim (calls, skills, agents with one dot per model family), then the session busy time
+ * (`Σ time`) at the far right. Svg surfaces space the Σ with `space-between`; the terminal (no Svg) gets the same
+ * order on one line, separated by spaces.
  */
 function statsRow(ui: Elements, info: MainInfo) {
   const { Box, Text } = ui
@@ -273,12 +274,15 @@ function statsRow(ui: Elements, info: MainInfo) {
   ]
   const hasCounts = counts.length > 0 || agentParts.length > 0
   const session = info.session ?? ''
+  const compactions = info.compactions ?? ''
+  const hasContext = info.ctx !== null || compactions !== ''
   const terminal = ui.Svg === undefined
   const leftGroup = (
     <Box key="left" flexDirection="row">
       <Text dimColor>{'  '}</Text>
       {info.ctx === null ? null : <Text key="ctx" color={info.ctx.color}>{info.ctx.text}</Text>}
-      {info.ctx !== null && hasCounts ? text('gap', '    ') : null}
+      {compactions === '' ? null : text('compactions', `${info.ctx === null ? '' : ' '}${compactions}`)}
+      {hasContext && hasCounts ? text('gap', '    ') : null}
       {left}
     </Box>
   )
@@ -286,7 +290,7 @@ function statsRow(ui: Elements, info: MainInfo) {
     return (
       <Box key="stats" flexDirection="row" minWidth={0} overflow="hidden">
         {leftGroup}
-        {session === '' ? null : text('session', `${info.ctx === null && !hasCounts ? '' : '   '}${session}`)}
+        {session === '' ? null : text('session', `${!hasContext && !hasCounts ? '' : '   '}${session}`)}
       </Box>
     )
   }

@@ -1,6 +1,8 @@
 import { expect, test } from 'claude-code/testing'
 import type { ElementQuery, TestBody } from 'claude-code/testing'
-import { agentDots, formatContext } from '../hooks/cycle'
+import { agentDots, formatCompactions, formatContext, formatSession } from '../hooks/cycle'
+import { formatAge, formatDuration } from '../hooks/format'
+import type { Usage } from '../types'
 import {
   BAND,
   notice,
@@ -240,7 +242,8 @@ test('the stats line: context first with icon and color, calls, skills, cycle ag
   expect(all.join('')).toContain('◔ 13%    3 calls · 1 skill · ●● 2 agents')
   // The context icon is its own text, colored by use.
   const ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
-  expect(await ui.find({ type: 'Text', text: 'Σ 12s · 7.0M' })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: 'Σ 12s' })).toBeDefined()
+  expect(all.join('')).not.toContain('7.0M')
   expect(await ui.find({ type: 'Box', props: { justifyContent: 'space-between' } } as ElementQuery)).toBeDefined()
   expect((await ui.find({ type: 'Text', text: /^◔ 13%$/ }))?.props.color).toBe('#5f9e6e')
   // (the main card's own model dot comes first, then the stats line's, then the agent cards')
@@ -248,6 +251,79 @@ test('the stats line: context first with icon and color, calls, skills, cycle ag
   // The only agent count outside the stats line is the divider's (cards shown).
   expect(all.filter(text => /agent/i.test(text) && !text.includes('Σ') && !/^── Agents/.test(text) && !/^\s*agents?$|^ \d+ agents?$/.test(text))).toEqual([])
   await ui.unmount()
+})
+
+/** A working main card with the context at `percent`, a Read call and compactions answered by `compact`. */
+async function compactionCard($: Parameters<TestBody>[0], on: Parameters<TestBody>[1], percent: number, saved: Record<string, unknown> = {}) {
+  const clock = engine(on, saved)
+  on('session.usage', () => ({ value: { startedAt: 0, rateLimits: [], context: { window: 200000, tokens: 26000, percent } } }) as never)
+  on('model.complete', () => ({ value: { isAnswered: true, text: 'none', usage: USAGE('claude-haiku-5-5', 10) } }) as never)
+  let skipped = false
+  const messages = [{ role: 'user', text: 'summary', toolUses: [] }]
+  on('session.compact', () => (skipped ? { skip: 'off' } : { messages }) as never)
+  await $.prompt.submit({ text: 'Review the hooks', wait: false, origin: { kind: 'composer' } } as never)
+  await $.turn.start({ text: 'Review the hooks', turnId: 't1' })
+  await $.tool.call({ tool: 'Read', file_path: 'a.ts' } as never)
+  await clock.advance(2000)
+  return {
+    clock,
+    line: async (): Promise<string> => {
+      const ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
+      const all = (await ui.findAll({ type: 'Text' })).map(item => item.text).join('')
+      await ui.unmount()
+      return all
+    },
+    compact: (input: object) => $.session.compact({ messages, ...input } as never),
+    skip: (value: boolean) => void (skipped = value),
+  }
+}
+
+test('the stats line counts the main conversation\'s compactions: none shows nothing below 80%, not a skip, a precompute or a subagent\'s', async ($, on) => {
+  const { line, compact, skip, clock } = await compactionCard($, on, 13)
+  expect(await line()).toContain('◔ 13%    1 call')
+  await compact({ trigger: 'precompute' })
+  await compact({ trigger: 'auto', agentId: 'a1' })
+  skip(true)
+  await compact({ trigger: 'manual' })
+  skip(false)
+  expect(await line()).not.toContain('↻')
+  await compact({ trigger: 'auto' })
+  await clock.advance(60_000)
+  await compact({ trigger: 'manual' })
+  await clock.advance(14 * 60_000)
+  // Two real compactions; the age is the last one's, in whole minutes.
+  expect(await line()).toContain('◔ 13% ↻2 14m    1 call')
+})
+
+test('above 80% context the compaction mark shows at 0, dim', async ($, on) => {
+  const { line } = await compactionCard($, on, 86)
+  expect(await line()).toContain('◕ 86% ↻0    1 call')
+  const ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
+  expect((await ui.find({ type: 'Text', text: ' ↻0' }))?.props.dimColor).toBe(true)
+  await ui.unmount()
+})
+
+test('formatAge: minute granularity', () => {
+  expect([0, 59_999, 60_000, 14 * 60_000 + 59_000, 3_725_000, 7_200_000].map(formatAge)).toEqual(['<1m', '<1m', '1m', '14m', '1h 02m', '2h 00m'])
+})
+
+test('/agents-debug reports compactions with their age and the session tokens', async ($, on) => {
+  const { compact, clock } = await compactionCard($, on, 13)
+  const debug = async () => (await $.command.run({ command: 'agents-debug', args: '', origin: { kind: 'composer' } } as never)).text as string
+  expect(await debug()).toContain('compactions: 0\n')
+  await compact({ trigger: 'auto' })
+  await clock.advance(3 * 60_000)
+  await $.turn.complete({ ...done, turnId: 't1', answer: 'ok', usage: USAGE('claude-opus-5-5', 7_000_000) } as never)
+  const out = await debug()
+  expect(out).toContain('compactions: 1 · last 3m ago')
+  expect(out).toContain('session tokens: 7.0M')
+})
+
+test('a session stored before the compaction fields, with the removed `turns`, formats as before', () => {
+  const old = { durationMs: 90_000, turns: 5, byModel: { opus: { total: 7_000_000, output: 10 } } } as Usage
+  expect(formatSession(old, 0, formatDuration)).toBe('Σ 1m 30s')
+  expect(formatCompactions(old, 13, 1_000_000)).toBeNull()
+  expect(formatCompactions({ ...old, compactions: 2, lastCompactionAt: 1_000_000 - 840_000 }, 13, 1_000_000)).toBe('↻2 14m')
 })
 
 test('context icon by quarters and color by use; agent dots by family', () => {

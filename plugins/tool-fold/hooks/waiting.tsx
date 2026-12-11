@@ -4,7 +4,7 @@ import type { EngineInterface } from 'claude-code'
 import type { AgentRun, EtaSource, WaitKind, WaitTask } from '../types'
 import { commandOf, formatDuration, describeStep } from './format'
 import { isAgentRunning, isBackgroundAgent, isTrackedRun } from './runs'
-import { retitleDock } from './agents'
+import { closeIdleDock } from './agents'
 import { PHRASE_TOKENS, cleanPhrase, isCut, phraseEnd } from './reply'
 import { languageRule } from './language'
 import {
@@ -344,7 +344,7 @@ async function sweep($: EngineInterface): Promise<void> {
   if ((await read($, lingering)).some(item => now - item.endedAt >= LINGER_MS)) {
     await update($, lingering, list => list.filter(item => now - item.endedAt < LINGER_MS))
     await syncTick($)
-    await retitleDock($).catch(() => undefined)
+    await closeIdleDock($).catch(() => undefined)
   }
   const stale: string[] = []
   const idle: WaitTask[] = []
