@@ -29,7 +29,7 @@ Status: accepted · Date: 2026-12-11
 
 ## Consequences
 
-- README H1 and `## Plugin agent-skills` change; the anchors in `PUBLIC_README_HEADINGS` stay.
+- README H1 and `## Plugin agent-skills` change; the anchors in `PUBLIC_README_HEADINGS` stay; an outside link to the old `#agent-skills` anchor now lands at the top of the page.
 - A new doc follows the table; a bare "agent-skills" means the plugin.
 
 ## Revisit if

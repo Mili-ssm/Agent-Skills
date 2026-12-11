@@ -1,6 +1,6 @@
 # Agent-Skills: the mili-ssm plugin marketplace
 
-Three names, three kinds of thing (ADR 0062):
+One repository, one marketplace, four plugins (ADR 0062):
 
 | Name | Kind | Where | Install / ID |
 |---|---|---|---|
