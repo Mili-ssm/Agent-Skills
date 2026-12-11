@@ -4,6 +4,8 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-11
+
 ### Added
 
 - The main card shows how many times the conversation was compacted and how long ago the last one was (`◔ 13% ↻2 14m`), so a drop in the context share has its reason; the age stays true while the card idles (it refreshes once a minute). Above 80% context the mark shows `↻0` with none. `/agents-debug` lists the same count and age.

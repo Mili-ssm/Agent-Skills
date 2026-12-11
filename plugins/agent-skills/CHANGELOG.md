@@ -4,6 +4,8 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 
 ## [Unreleased]
 
+## [1.12.0] - 2026-12-11
+
 ### Changed
 
 - README title and heading now say "plugin agent-skills", apart from the repository and the marketplace `mili-ssm` (ADR 0062); no install command changes.

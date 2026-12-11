@@ -4,6 +4,8 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 
 ## [Unreleased]
 
+## [0.1.5] - 2026-12-11
+
 ### Fixed
 
 - Progress phrases are no longer dropped when Haiku thinks before answering (thinking tokens were counted as a cut reply), a reply cut after its first line still gives that line, and replies that think aloud ("Wait, …", "The user asks …") are filtered as in tool-fold.

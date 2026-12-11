@@ -4,6 +4,8 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 
 ## [Unreleased]
 
+## [0.33.0] - 2026-12-11
+
 - `memory-curator`, `memory-recorder` and `memory-synthesizer` treat the text they read as data (they report instructions addressed to an AI assistant instead of following them) and report in English.
 
 ## [0.32.0] - 2026-12-09
