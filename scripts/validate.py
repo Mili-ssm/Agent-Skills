@@ -486,11 +486,22 @@ def check_commands(errors: list[str], skill_names: set[str], agent_names: set[st
     check_offload_rows(errors)
 
 
-def grader_pattern(path: Path) -> str | None:
-    """The top-level `pattern:` of a grader's frontmatter with its quotes stripped, or None."""
-    for line in path.read_text(encoding="utf-8").splitlines()[1:]:
+def grader_frontmatter(path: Path) -> list[str] | None:
+    """The lines between a grader's opening and closing `---`, or None when the first line is not `---`."""
+    lines = path.read_text(encoding="utf-8").splitlines()
+    if not lines or lines[0].strip() != "---":
+        return None
+    head: list[str] = []
+    for line in lines[1:]:
         if line.startswith("---"):
             break
+        head.append(line)
+    return head
+
+
+def grader_pattern(path: Path) -> str | None:
+    """The top-level `pattern:` of a grader's frontmatter with its quotes stripped, or None."""
+    for line in grader_frontmatter(path) or []:
         if line.startswith("pattern:"):
             return unquote(line.partition(":")[2].strip())
     return None
@@ -533,6 +544,73 @@ def check_eval_graders(errors: list[str], skill_names: set[str], agent_names: se
                 errors.append(
                     f"{rel}: no-trigger pattern misses agent(s) {', '.join(missing_agents)}"
                 )
+
+
+# Agents without an eval case naming them (check_eval_coverage); each leaves this list when a case covers it.
+EVAL_COVERAGE_ALLOWLIST = {
+    "consistency-auditor": "no case yet; add one when its description changes",
+    "fact-checker": "no case yet; add one when its description changes",
+    "fixer": "no case yet; add one when its description changes",
+    "ux-reviewer": "no case yet; add one when its description changes",
+}
+
+
+def grader_type(path: Path) -> str | None:
+    """The top-level `type:` of a grader's frontmatter, or None."""
+    for line in grader_frontmatter(path) or []:
+        if line.startswith("type:"):
+            return unquote(line.partition(":")[2].strip())
+    return None
+
+
+def graded_names(errors: list[str]) -> tuple[set[str], set[str]]:
+    """(skills, agents) named by `type: regex` graders of `trigger/` and `offload/`; a regex grader without a pattern is an error.
+
+    A grader without frontmatter is an error. `llm` graders are free text and `tool_used` graders match tool input with lookaheads, so neither names anything
+    reliably and both are skipped. No-trigger graders name every agent on purpose and do not count.
+    """
+    evals = PLUGIN / "evals"
+    skills: set[str] = set()
+    agents: set[str] = set()
+    for suite in ("trigger", "offload"):
+        for grader in sorted(evals.glob(f"{suite}/*/graders/*.md")):
+            if grader_frontmatter(grader) is None:
+                errors.append(
+                    f"{grader.relative_to(ROOT)}: grader has no frontmatter (opening '---' missing)"
+                )
+                continue
+            if grader_type(grader) != "regex":
+                continue
+            pattern = grader_pattern(grader)
+            if pattern is None:
+                errors.append(f"{grader.relative_to(ROOT)}: regex grader has no pattern")
+                continue
+            found_skills, found_agents = grader_names(pattern)
+            skills |= found_skills
+            agents |= found_agents
+    return skills, agents
+
+
+def check_eval_coverage(errors: list[str], skill_names: set[str], agent_names: set[str]) -> None:
+    """Every skill and agent is named by a `trigger/` or `offload/` grader, or sits in EVAL_COVERAGE_ALLOWLIST."""
+    covered_skills, covered_agents = graded_names(errors)
+    plugin = PLUGIN.relative_to(ROOT)
+    errors.extend(
+        f"{plugin}/skills/{name}: no eval case names it (add one under evals/trigger/)"
+        for name in sorted(skill_names - covered_skills)
+    )
+    errors.extend(
+        f"{plugin}/agents/{name}.md: no eval case names it "
+        "(add one under evals/trigger/ or evals/offload/, or allowlist it with a reason)"
+        for name in sorted(agent_names - covered_agents - EVAL_COVERAGE_ALLOWLIST.keys())
+    )
+    for name in sorted(EVAL_COVERAGE_ALLOWLIST):
+        if name not in agent_names:
+            errors.append(f"EVAL_COVERAGE_ALLOWLIST: '{name}' is not an agent; remove the entry")
+        elif name in covered_agents:
+            errors.append(
+                f"EVAL_COVERAGE_ALLOWLIST: '{name}' now has an eval case; remove the entry"
+            )
 
 
 def block_scalar(text: str, key: str) -> str | None:
@@ -595,12 +673,33 @@ def check_fragments(errors: list[str]) -> None:
 
 def check_plan_loop_copy(errors: list[str]) -> None:
     """ADR 0019 Review 2026-12-01: the plan-loop skill repeats routing.md's § Plan loop and review rules verbatim."""
-    routing = (ROOT / "user-config" / "routing.md").read_text(encoding="utf-8")
+    routing_md = ROOT / "user-config" / "routing.md"
     skill_md = ROOT / "plugins" / "agent-skills" / "skills" / "plan-loop" / "SKILL.md"
+    missing = [p for p in (routing_md, skill_md) if not p.is_file()]
+    if missing:
+        errors.extend(
+            f"{p.relative_to(ROOT)}: missing (needed by the plan-loop copy check)" for p in missing
+        )
+        return
+    routing = routing_md.read_text(encoding="utf-8")
     skill = skill_md.read_text(encoding="utf-8")
-    start = routing.index("### Plan loop\n")
-    loop = routing[start : routing.index("\n### ", start + 1)].split("\n", 1)[1]
-    reviews = routing[routing.index("Review brief:") : routing.index("\n### Worker reports")]
+    try:
+        start = routing.index("### Plan loop\n")
+        loop = routing[start : routing.index("\n### ", start + 1)].split("\n", 1)[1]
+        reviews_start = routing.index("Review brief:")
+        reviews_end = routing.index("\n### Worker reports")
+    except ValueError as exc:
+        errors.append(
+            f"{routing_md.relative_to(ROOT)}: plan-loop copy check cannot find its anchor ({exc})"
+        )
+        return
+    if reviews_end <= reviews_start:
+        errors.append(
+            f"{routing_md.relative_to(ROOT)}: plan-loop copy check expects 'Review brief:' "
+            "before '### Worker reports'"
+        )
+        return
+    reviews = routing[reviews_start:reviews_end]
     errors.extend(
         f"{skill_md.relative_to(ROOT)}: differs from user-config/routing.md ({part[:40]!r}…); edit both"
         for part in (loop.strip(), reviews.strip())
@@ -611,7 +710,10 @@ def check_plan_loop_copy(errors: list[str]) -> None:
 def check_memory_offload(errors: list[str]) -> None:
     """ADR 0030: the memory plugin's offload table, which the owner pastes into CLAUDE.md, has a row for every agent."""
     table = ROOT / "plugins" / "memory" / "user-config" / "offload-policy.md"
-    text = table.read_text(encoding="utf-8") if table.is_file() else ""
+    if not table.is_file():
+        errors.append(f"{table.relative_to(ROOT)}: missing (needed by the memory offload check)")
+        return
+    text = table.read_text(encoding="utf-8")
     rows = {
         m
         for line in text.splitlines()
@@ -1019,6 +1121,7 @@ def main() -> int:
             skills, agents = plugin_skills, plugin_agents
     check_commands(errors, skills, agents)
     check_eval_graders(errors, skills, agents)
+    check_eval_coverage(errors, skills, agents)
     check_offload_policy(errors)
     check_memory_offload(errors)
     check_readme_catalog(errors)

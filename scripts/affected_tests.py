@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
 """Print (or run) the test commands that cover a change, so an edit runs seconds of tests, not the whole gate.
 
-    python3 scripts/affected_tests.py [--base REF] [--slow] [--run] [--only host|scripts|studies|mods] [PATH ...]
+    python3 scripts/affected_tests.py [--base REF] [--slow] [--run] [--only host|scripts|studies|mods|validate] [PATH ...]
 
 No paths: the files changed since `--base` (default `origin/dev`) plus the working tree. Rules, first match wins:
 any `plugins/memory/` path runs the host suite (the plugin layer against the published memory-cli, pinned in
 `plugins/memory/tests/cli-version`; the engine lives in the memory-cli repository); `scripts/`, `shared/`,
 `plugins/agent-skills/` and `user-config/` run the scripts suite (`shared/models.toml`, `scripts/promptkit/`,
 `scripts/port.py` and `scripts/portkit/` also the host suite: it checks memory-cli's Codex model table); `docs/studies/scripts/` the studies suite;
-`plugins/tool-fold/` and `plugins/plan-progress/` their `claude plugin test`. Host runs use `-n auto` and skip
-`slow` tests unless `--slow`. Standard library only, like `scripts/validate.py`.
+`plugins/tool-fold/` and `plugins/plan-progress/` their `claude plugin test`; docs, plugin, port, shared and
+user-config paths (`VALIDATE_PREFIXES`) also run `scripts/validate.py`, once. A path no rule maps prints a note to
+stderr. Host and scripts runs skip `slow` tests unless `--slow`. Standard library only, like `scripts/validate.py`.
 """
 
 from __future__ import annotations
@@ -47,12 +48,24 @@ HOST_CMD = [
     "no:cacheprovider",
 ]
 SCRIPTS_CMD = ["uv", "run", "--with", "pytest", "pytest", "scripts/tests", "-q"]
+VALIDATE_CMD = ["python3", "scripts/validate.py"]
 STUDIES_CMD = ["uv", "run", "--with", "pytest", "pytest", "docs/studies/scripts/tests", "-q"]
 # the derivation behind the Codex model table that plugins/memory/tests/models compares with memory-cli's copy
 HOST_ALSO = ("shared/models.toml", "scripts/promptkit/", "scripts/port.py", "scripts/portkit/")
 SCRIPTS_PREFIXES = ("scripts/", "shared/", "plugins/agent-skills/", "user-config/")
+VALIDATE_PREFIXES = (
+    "docs/",
+    "README.md",
+    "CLAUDE.md",
+    "plugins/",
+    "ports/",
+    "shared/",
+    "user-config/",
+    "user-agents/",
+    ".pre-commit-config.yaml",
+)
 MODS = ("tool-fold", "plan-progress")
-KINDS = ("host", "scripts", "studies", "mods")
+KINDS = ("host", "scripts", "studies", "mods", "validate")
 
 
 class GitError(RuntimeError):
@@ -69,6 +82,8 @@ def _kinds(path: str) -> list[str]:
         kinds.append("studies")
     elif any(path.startswith(f"plugins/{mod}/") for mod in MODS):
         kinds.append("mods")
+    if path.startswith(VALIDATE_PREFIXES):
+        kinds.append("validate")
     return kinds
 
 
@@ -77,22 +92,36 @@ def _command(path: str, kind: str, slow: bool) -> list[str]:
         return [*HOST_CMD, *([] if slow else ["-m", "not slow"])]
     if kind == "mods":
         return ["claude", "plugin", "test", "/".join(path.split("/")[:2])]
-    return SCRIPTS_CMD if kind == "scripts" else STUDIES_CMD
+    if kind == "scripts":
+        return [*SCRIPTS_CMD, *([] if slow else ["-m", "not slow"])]
+    return VALIDATE_CMD if kind == "validate" else STUDIES_CMD
 
 
 def _normalize(path: str) -> str | None:
-    """Repository-relative POSIX path; None for a path outside the repository."""
+    """Repository-relative POSIX path, with a trailing `/` kept for a directory; None outside the repository."""
     if Path(path).is_absolute():
         try:
             path = Path(path).relative_to(ROOT).as_posix()
         except ValueError:
             return None
     rel = posixpath.normpath(path)
-    return None if rel == ".." or rel.startswith("../") else rel
+    if rel == ".." or rel.startswith("../"):
+        return None
+    return rel + "/" if path.endswith("/") and rel != "." else rel
+
+
+def _relative(paths: list[str]) -> list[str]:
+    return [rel for rel in map(_normalize, paths) if rel]
+
+
+def unmapped(paths: list[str]) -> list[str]:
+    """Paths that no rule maps to a suite, including those outside the repository."""
+    rels = [(path, _normalize(path)) for path in paths]
+    return [rel or path for path, rel in rels if not (rel and _kinds(rel))]
 
 
 def _tagged(paths: list[str], slow: bool) -> list[tuple[str, list[str]]]:
-    rels = [rel for rel in map(_normalize, paths) if rel]
+    rels = _relative(paths)
     found = [(kind, _command(path, kind, slow)) for path in rels for kind in _kinds(path)]
     unique: list[tuple[str, list[str]]] = []
     for item in found:
@@ -125,6 +154,12 @@ def changed_paths(base: str) -> list[str]:
     return names
 
 
+def _note_unmapped(paths: list[str], only: str | None) -> None:
+    """Silence is visible only when every kind was asked for."""
+    for path in unmapped(paths) if only is None else []:
+        print(f"affected_tests: no suite covers {path}", file=sys.stderr)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Print or run the tests a change affects.")
     parser.add_argument("paths", nargs="*", metavar="PATH")
@@ -140,6 +175,7 @@ def main(argv: list[str] | None = None) -> int:
     except GitError as err:
         print(f"affected_tests: {err}", file=sys.stderr)
         return 2
+    _note_unmapped(paths, args.only)
     chosen = [argv for kind, argv in _tagged(paths, args.slow) if args.only in {None, kind}]
     for cmd in chosen:
         print(shlex.join(cmd), flush=True)
