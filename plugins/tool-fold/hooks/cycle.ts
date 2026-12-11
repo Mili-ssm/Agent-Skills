@@ -2,13 +2,14 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface, PromptOrigin, Timer, TurnUsage } from 'claude-code'
 
 import type { Cycle, MainInfo, Tally, Usage } from '../types'
+import { formatAge } from './format'
 import { hasRunningAgents } from './runs'
 import { languageRule, rememberRequest } from './language'
 import { PHRASE_TOKENS, phraseEnd, phraseOf } from './reply'
 import { syncTick } from './waiting'
 
 // The interaction cycle (moved here from the usage-band mod, ADR 0016): from the owner's prompt to the next one.
-const EMPTY: Usage = { durationMs: 0, turns: 0, byModel: {} }
+const EMPTY: Usage = { durationMs: 0, byModel: {} }
 export const EMPTY_CYCLE: Cycle = {
   byModel: {},
   startedAt: null,
@@ -22,9 +23,18 @@ export const EMPTY_CYCLE: Cycle = {
   skills: 0,
   agents: 0,
 }
-// Bump the shape tags when the fields change: an older stored value is then read as absent.
+// Bump a shape tag when a field changes meaning or becomes required: an older stored value is then read as absent.
+// A new optional field needs no bump (a bump would reset the running session's totals).
 export const cycleAtom = atom({ plugin: 'tool-fold', key: 'cycle' } as const, EMPTY_CYCLE, { shape: 'cycle-1' })
 export const sessionAtom = atom({ plugin: 'tool-fold', key: 'session' } as const, EMPTY, { shape: 'usage-1' })
+
+/** Updates the session total; a legacy `turns` (removed field) from an older stored value is dropped on write. */
+async function updateSession($: EngineInterface, change: (before: Usage) => Usage): Promise<void> {
+  await update($, sessionAtom, before => {
+    const { turns: _legacy, ...rest } = before as Usage & { turns?: number }
+    return change(rest)
+  })
+}
 
 // Wait after a turn ends before calling Claude idle, so a follow-up turn or an agent's status can land.
 const SETTLE_MS = 1500
@@ -98,6 +108,9 @@ export function activity(tool: string, input: object, max = DOING_MAX): string {
   return clip(detail === '' ? tool : `${tool} ${detail}`.replace(/^(Agent|Bash|Task) /, ''), max)
 }
 
+// Context share above which the color turns red and the compaction mark shows even at 0.
+const HIGH_CONTEXT = 80
+
 /**
  * The context share as a card shows it: a fill icon by quarters (`○ ◔ ◑ ◕ ●`) and a color by how much is used
  * (green under 50%, amber 50-80%, red above 80%), then the rounded percent: `◔ 13%`. Null while unknown.
@@ -108,7 +121,7 @@ export function formatContext(percent: number | undefined): { text: string; colo
   }
   const used = Math.min(100, Math.max(0, percent))
   const icon = used < 12.5 ? '○' : used < 37.5 ? '◔' : used < 62.5 ? '◑' : used < 87.5 ? '◕' : '●'
-  const color = used < 50 ? '#5f9e6e' : used <= 80 ? '#c49a3c' : '#c0605a'
+  const color = used < 50 ? '#5f9e6e' : used <= HIGH_CONTEXT ? '#c49a3c' : '#c0605a'
   return { text: `${icon} ${Math.round(used)}%`, color, icon }
 }
 
@@ -258,7 +271,7 @@ async function settle($: EngineInterface): Promise<void> {
   const end = lastTurnEnd ?? (await $.clock.now())
   const closed: Cycle = { ...cycle, activeMs: busyMs(cycle, end), busySince: null, endedAt: end, doing: null }
   resetDescription()
-  await update($, sessionAtom, before => ({ ...before, durationMs: before.durationMs + (closed.activeMs - cycle.activeMs) }))
+  await updateSession($, before => ({ ...before, durationMs: before.durationMs + (closed.activeMs - cycle.activeMs) }))
   lastChange = `settled at ${new Date(end).toISOString().slice(11, 19)}`
   await update($, cycleAtom, () => closed)
   await syncTick($)
@@ -290,7 +303,7 @@ export async function onPersonPrompt($: EngineInterface, text: string): Promise<
   const now = await $.clock.now()
   const cycle = await read($, cycleAtom)
   const closed = cycle.busySince === null ? cycle : { ...cycle, activeMs: busyMs(cycle, now) }
-  await update($, sessionAtom, before => ({ ...before, durationMs: before.durationMs + (closed.activeMs - cycle.activeMs) }))
+  await updateSession($, before => ({ ...before, durationMs: before.durationMs + (closed.activeMs - cycle.activeMs) }))
   lastChange = `owner prompt at ${new Date(now).toISOString().slice(11, 19)}`
   await update($, cycleAtom, () => ({ ...EMPTY_CYCLE, startedAt: now, busySince: now, prompt: clip(text, 200) }))
   lastAnswer = ''
@@ -366,15 +379,28 @@ export async function onCycleTurnEnd(
   }
   const { usage } = e
   await update($, cycleAtom, before => ({ ...before, byModel: usage === undefined ? before.byModel : addUsage(before.byModel, usage) }))
-  await update($, sessionAtom, before => ({
+  await updateSession($, before => ({
     ...before,
-    turns: before.turns + (e.agentId === undefined ? 1 : 0),
     byModel: usage === undefined ? before.byModel : addUsage(before.byModel, usage),
   }))
   settling?.cancel()
   settling = $.clock.after(SETTLE_MS, () => {
     void settle($)
   })
+}
+
+/**
+ * A compaction that stood on the main conversation counts for the session. Not a `precompute` (it installs nothing),
+ * a skip, or a subagent's or fork's own transcript: the count explains the main context share dropping.
+ */
+export async function onCycleCompact($: EngineInterface, e: { trigger: string; agentId?: string }, result: { skip?: string }): Promise<void> {
+  if (e.agentId !== undefined || e.trigger === 'precompute' || result.skip !== undefined) {
+    return
+  }
+  const at = await $.clock.now()
+  await updateSession($, before => ({ ...before, compactions: (before.compactions ?? 0) + 1, lastCompactionAt: at }))
+  // The age shows from now on: keep it true while the card idles.
+  await syncTick($)
 }
 
 /** True once `doing` holds Haiku's phrase rather than a raw call label. */
@@ -392,12 +418,21 @@ export async function effectiveCycle($: EngineInterface, cycle: Cycle, idleAt: n
 
 /** For `/agents-debug`: the cycle's state. */
 export async function cycleDebug($: EngineInterface): Promise<string[]> {
-  const cycle = await read($, cycleAtom)
+  const [cycle, total] = await Promise.all([read($, cycleAtom), read($, sessionAtom)])
+  const lastAge = total.lastCompactionAt === undefined ? '' : ` · last ${formatAge((await $.clock.now()) - total.lastCompactionAt)} ago`
   const at = (ms: number | null): string => (ms === null ? 'null' : new Date(ms).toISOString().slice(11, 19))
   return [
     `cycle: busySince=${at(cycle.busySince)} startedAt=${at(cycle.startedAt)} endedAt=${at(cycle.endedAt)} openTurns=${openTurns.size} settling=${settling !== undefined}`,
     `cycle last change: ${lastChange}`,
+    `compactions: ${total.compactions ?? 0}${lastAge}`,
+    `session tokens: ${formatTokens(sumTokens(total.byModel))}`,
   ]
+}
+
+/** True while the main card draws a compaction age (`↻2 14m`), which only a redraw keeps true. */
+export async function isCompactionAgeShown($: EngineInterface): Promise<boolean> {
+  const [total, cycle] = await Promise.all([read($, sessionAtom), read($, cycleAtom)])
+  return cycle.startedAt !== null && (total.compactions ?? 0) > 0 && total.lastCompactionAt !== undefined
 }
 
 /** True while the cycle's clock runs (Claude works); the card ticks only then. */
@@ -414,11 +449,19 @@ async function contextPercent($: EngineInterface): Promise<number | undefined> {
   }
 }
 
-/** `Σ 28m 03s · 7.0M` from the session's busy time (plus the open stretch) and tokens; null before any time. */
+/** `Σ 28m 03s` from the session's busy time (plus the open stretch); null before any time. */
 export function formatSession(total: Usage, openMs: number, formatDuration: (ms: number) => string): string | null {
   const ms = total.durationMs + openMs
-  const tokens = sumTokens(total.byModel)
-  return ms < 1000 ? null : `Σ ${formatDuration(ms)}${tokens === 0 ? '' : ` · ${formatTokens(tokens)}`}`
+  return ms < 1000 ? null : `Σ ${formatDuration(ms)}`
+}
+
+/** `↻2 14m` (count and age of the last); `↻0` above 80% context with none; null when there is nothing to say. */
+export function formatCompactions(total: Usage, percent: number | undefined, now: number): string | null {
+  const count = total.compactions ?? 0
+  if (count === 0) {
+    return percent !== undefined && percent > HIGH_CONTEXT ? '↻0' : null
+  }
+  return total.lastCompactionAt === undefined ? `↻${count}` : `↻${count} ${formatAge(now - total.lastCompactionAt)}`
 }
 
 /** What the main card draws besides its header: the stats of the whole request and the activity line. Never writes. */
@@ -438,6 +481,7 @@ export async function mainInfo(
     agents: cycle.agents,
     dots: agentDots(cycle),
     ctx: formatContext(percent),
+    compactions: formatCompactions(total, percent, now),
     session: formatSession(total, cycle.busySince === null ? 0 : Math.max(0, now - cycle.busySince), formatDuration),
   }
 }
