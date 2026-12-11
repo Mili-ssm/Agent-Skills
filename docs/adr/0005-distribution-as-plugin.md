@@ -21,4 +21,4 @@ Install fails in the cloud environment, or a multi-plugin split (e.g. stack skil
 
 ## Review 2026-12-11
 
-This ADR has no `## Alternatives` section: the alternatives considered were not recorded when the decision was taken, and none is reconstructed here. The Decision stands as written; the Status line needs no change.
+This ADR has no `## Alternatives` section: the alternatives considered were not recorded when the decision was taken, and none is reconstructed here. The Decision is superseded by 0008, as the Status line says; this Review changes neither.
