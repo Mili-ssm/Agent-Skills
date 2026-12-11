@@ -4,6 +4,10 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 
 ## [Unreleased]
 
+### Fixed
+
+- Progress phrases are no longer dropped when Haiku thinks before answering (thinking tokens were counted as a cut reply).
+
 ## [0.1.4] - 2026-12-02
 
 ### Changed

@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 
-import { activeTask, bar, cleanPhrase, glyphBar, isPlanPath, parsePlan, progressSvg, withoutFences } from '../hooks/register'
+import { activeTask, bar, cleanPhrase, glyphBar, isPlanPath, parsePlan, phraseOf, PHRASE_TOKENS, progressSvg, withoutFences } from '../hooks/register'
 
 declare const setTimeout: (handler: (value: unknown) => void, ms: number) => unknown
 
@@ -301,4 +301,13 @@ test('cleanPhrase keeps the first line and drops thinking aloud', () => {
   expect(cleanPhrase('"Cerrar R1-T2."')).toBe('Cerrar R1-T2')
   expect(cleanPhrase('Let me count the words first')).toBe('')
   expect(cleanPhrase('')).toBe('')
+})
+
+test('phraseOf keeps a short phrase when thinking tokens push output_tokens past the phrase budget', () => {
+  const reply = (output_tokens: number, text: string) => ({ isAnswered: true as const, text, usage: { output_tokens } })
+  expect(phraseOf(reply(PHRASE_TOKENS + 500, 'Cerrar R1-T2.'))).toBe('Cerrar R1-T2')
+  // Text long enough to have used the budget, or the full budget plus thinking: cut.
+  expect(phraseOf(reply(PHRASE_TOKENS, 'x'.repeat(PHRASE_TOKENS * 3)))).toBe('')
+  expect(phraseOf(reply(PHRASE_TOKENS + 2048, 'Cerrar R1-T2.'))).toBe('')
+  expect(phraseOf({ isAnswered: false })).toBe('')
 })
