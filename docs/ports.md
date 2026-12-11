@@ -1,4 +1,4 @@
-# Using agent-skills from GitHub Copilot, OpenAI Codex and Google Antigravity
+# Using the agent-skills plugin from GitHub Copilot, OpenAI Codex and Google Antigravity
 
 `agent-skills` is written for Claude Code. `scripts/port.py` (command; code in `scripts/portkit/`, one module per target) generates equivalent copies for GitHub Copilot CLI, OpenAI Codex and Google Antigravity under `ports/` (ADR 0015, 0044). The mods (`tool-fold`, `plan-progress`) are Claude-only and are not listed for other tools. What each tool supports of the Claude Code plugin surface, including hooks and Google's Antigravity CLI, is in [platform-parity.md](platform-parity.md).
 

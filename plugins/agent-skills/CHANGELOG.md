@@ -6,6 +6,7 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 
 ### Changed
 
+- README title and heading now say "plugin agent-skills", apart from the repository and the marketplace `mili-ssm` (ADR 0062); no install command changes.
 - `check-runner` description: the main conversation dispatches it proactively only for a command it expects to take over a minute or print more than a screen of output; short checks run inline.
 - Offload policy: `pre-mortem` is dispatched only for plans with more than ~3 tasks or that change a contract, schema or input handling; the `researcher` row now sends a topic the memory may already cover to `memory:memory-researcher` before `researcher`. Migration: if you pasted the offload table into your `CLAUDE.md` or `AGENTS.md`, refresh it from `user-config/offload-policy.md`; do the same for the "Plan a feature" line of `user-config/routing.md` (it now defers to the pre-mortem row).
 - Six skills (`prompt-engineering`, `docs-principles`, `security-principles`, `qa-principles`, `ux-principles`, `architecture-principles`) now route fresh-context reviews to their agents in the description.

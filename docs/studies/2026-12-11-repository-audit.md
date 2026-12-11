@@ -1,6 +1,6 @@
 # Repository audit 2026-12-11
 
-Status: findings fixed on branches `fix/audit-gates`, `refactor/audit-architecture`, `docs/audit-fixes`, `feat/audit-prompts`; the items under § Open remain.
+Status: findings fixed and merged to `dev` in PRs #359–#362; the items under § Open remain.
 
 Scope: the plugins and the generic parts of the repository; memory-cli, `target/` and generated ports were out of scope. Five specialist subagents (architect, qa-engineer, security-reviewer, doc-curator, prompt-engineer) audited in parallel; the main conversation verified every medium and high finding against the code before acting on it.
 
