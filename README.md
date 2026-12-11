@@ -1,6 +1,17 @@
-# agent-skills
+# Agent-Skills: the mili-ssm plugin marketplace
 
-Marketplace `mili-ssm` with four plugins, each installed on its own (ADR 0011): `agent-skills`, `memory` and two opt-in mods.
+One repository, one marketplace, four plugins (ADR 0062):
+
+| Name | Kind | Where | Install / ID |
+|---|---|---|---|
+| `Mili-ssm/Agent-Skills` | GitHub repository (also the local folder name) | this repository | `git clone`; the marketplace source |
+| `mili-ssm` | Marketplace | `.claude-plugin/marketplace.json` | `/plugin marketplace add Mili-ssm/Agent-Skills` |
+| `agent-skills` | Plugin | `plugins/agent-skills/` | `agent-skills@mili-ssm`; subagents `agent-skills:<name>` |
+| `memory` | Plugin | `plugins/memory/` | `memory@mili-ssm`; subagents `memory:<name>` |
+| `plan-progress` | Plugin (mod) | `plugins/plan-progress/` | `plan-progress@mili-ssm` |
+| `tool-fold` | Plugin (mod) | `plugins/tool-fold/` | `tool-fold@mili-ssm` |
+
+The marketplace `mili-ssm` holds four plugins, each installed on its own (ADR 0011): `agent-skills`, `memory` and two opt-in mods.
 
 | Plugin | What | Docs |
 |---|---|---|
@@ -11,7 +22,7 @@ Marketplace `mili-ssm` with four plugins, each installed on its own (ADR 0011): 
 
 `tool-fold` makes offloading to Haiku/Sonnet and its cost visible (ADR 0010) and keeps tool output out of the way until asked for; `plan-progress` tracks Superpowers plans.
 
-## agent-skills
+## Plugin agent-skills
 
 Generic specialist skills and agents (architecture, QA, UX/UI, docs, requirements, security, performance) and cheap offload workers. [Superpowers](https://github.com/obra/superpowers) supplies the methods and the plan loop, and Playwright the browser; this plugin adds the specialist lenses and the agents that do the work ([boundary](docs/requirements.md#superpowers-boundary)). Personal plugin of its owner (ADR 0008).
 

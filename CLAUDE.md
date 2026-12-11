@@ -1,6 +1,6 @@
 # Agent-Skills: maintainer notes
 
-Marketplace `mili-ssm`: the `agent-skills` plugin, the `memory` plugin, two UI mods and generated Copilot/Codex/Antigravity ports. Developed mostly by Claude sessions; this file holds only what the code does not show. The routing text belongs in the user-level `~/.claude/CLAUDE.md`, and so does the offload table for a user who turns the plugin hooks off (sources: `user-config/routing.md` and `user-config/offload-policy.md`, ADR 0012, 0021); the plugins' session start hooks load the offload tables (ADR 0032). Neither text goes here, because a second copy loads twice.
+Repository `Mili-ssm/Agent-Skills` and its marketplace `mili-ssm` (names: README, ADR 0062): the `agent-skills` plugin, the `memory` plugin, two UI mods and generated Copilot/Codex/Antigravity ports. Developed mostly by Claude sessions; this file holds only what the code does not show. The routing text belongs in the user-level `~/.claude/CLAUDE.md`, and so does the offload table for a user who turns the plugin hooks off (sources: `user-config/routing.md` and `user-config/offload-policy.md`, ADR 0012, 0021); the plugins' session start hooks load the offload tables (ADR 0032). Neither text goes here, because a second copy loads twice.
 
 ## Commands
 
