@@ -20,7 +20,7 @@ Opt-in mod of the [`mili-ssm` marketplace](https://github.com/Mili-ssm/Agent-Ski
 - On Desktop, VS Code and mobile running agents draw as cards in the band above the prompt, and no pane opens on its own unless a terminal also draws the session (Desktop does not tell the mod when its docked pane is closed; VS Code's pane title bar cannot be removed).
 - Where the pane is placed on VS Code (`/agents-dock`) the band yields. `/agents-dock` still opens it beside the chat.
 - Where the "Agents" pane is up (not on Desktop, which never reports its close) the band draws no cards, and the pane title counts the cards it shows.
-- `/agents-debug` reports what the band and the pane see.
+- `/agents-debug` reports what the band and the pane see, the session's compactions (`compactions: 2 · last 14m ago`) and its tokens (`session tokens: 7.0M`).
 
 ### Agent card
 
@@ -52,10 +52,11 @@ The main card is the whole request's card (it absorbed `usage-band`, ADR 0016): 
 
 - Waiting card content: the main model; what it waits on as the mission; at the right `≈%` (elapsed over the estimate, held at 99% until done, then `≈99% · over estimate` in place of the time left; only 15 s after the estimate, within that grace it keeps the % and the time left). Never while it waits on an agent, whose own card carries it.
 - Line 3 is Haiku's phrase for what Claude does (`▸ Revisando los hooks`, at most one call every 30 s after new calls; the latest call's label or the prompt until the first lands, the process label while waiting) and, once done, the conclusion of the last answer (`✓ …`, one call per idle moment). A miss leaves the previous text.
-- Line 4: `◔ 13%    10 calls · 2 skills · ●● 3 agents          Σ 28m 03s · 7.0M`:
+- Line 4: `◔ 13% ↻2 14m    10 calls · 2 skills · ●● 3 agents          Σ 28m 03s`:
   - Context share first, its icon filling by quarters and colored softly green `#5f9e6e` under 50% used, amber `#c49a3c` to 80%, red `#c0605a` above.
+  - Then, dim, `↻2 14m`: how many times the main conversation was compacted this session and how long ago the last one was, in whole minutes (`<1m`, `14m`, `1h 02m`; it moves only when the card redraws). Nothing shows before the first compaction, except `↻0` while the context is above 80%. A compaction of a subagent, a skipped one and a precompute do not count.
   - Then a gap and the dim counts of the whole request, one dot per model family the agents used.
-  - The session's busy time and tokens, from the second second on, right-aligned by a `flexGrow` spacer; the terminal keeps the order on one line with spaces.
+  - The session's busy time, from the second second on, at the far right: `space-between` on the Svg surfaces, spaces on the terminal (one line, same order). The session's tokens are in `/agents-debug`.
 - No model call is a turn sample.
 
 ### Wait card
