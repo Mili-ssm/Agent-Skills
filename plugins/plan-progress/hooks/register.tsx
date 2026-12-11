@@ -205,7 +205,7 @@ export function cleanPhrase(reply: string): string {
   const line = reply.split('\n').map(part => part.trim()).find(part => part !== '') ?? ''
   const phrase = line.replace(/^["'«“]+|["'»”.]+$/g, '')
   const isMeta =
-    /^(let me|let's|wait\b|i (will|need|should|think)|okay|ok,|hmm|actually|word count|counting)/i.test(phrase) ||
+    /^(let me|let's|wait[,.!]|i (will|need|should|think)|okay|ok,|hmm|actually|word count|counting (the )?(words?|characters?)\b|the user (message|asks|wants)\b)/i.test(phrase) ||
     /\b(the instruction|the request says|reply with the phrase)\b/i.test(phrase)
   return isMeta || phrase.split(/\s+/).length > 24 ? '' : phrase
 }
@@ -213,10 +213,22 @@ export function cleanPhrase(reply: string): string {
 /** Tokens a phrase reply may use; a reply that used them all was probably cut and is dropped. */
 export const PHRASE_TOKENS = 80
 
-/** The usable phrase of a Haiku reply: '' when it is unanswered, cut by `maxTokens` or thinking aloud. */
+/** Tokens the host adds to `maxTokens` for a model that keeps thinking on (current Haiku): `output_tokens` then counts the thinking too. */
+const THINKING_BUDGET = 2048
+
+/** True when the reply was probably cut mid-word. Copy of `isCut` in tool-fold's hooks/reply.ts (mods cannot import each other); keep the rule in step with it. */
+const isCut = (reply: { text?: string; usage?: { output_tokens?: number } }, maxTokens: number): boolean => {
+  const used = reply.usage?.output_tokens ?? 0
+  return used >= maxTokens + THINKING_BUDGET || (used >= maxTokens && (reply.text ?? '').length >= maxTokens * 2.5)
+}
+
+/** The usable phrase of a Haiku reply: '' when it is unanswered, thinking aloud, or cut by `maxTokens` before its first line ended. */
 export function phraseOf(reply: ({ isAnswered: true; text: string } | { isAnswered: false }) & { usage?: { output_tokens?: number } }, maxTokens = PHRASE_TOKENS): string {
-  const isCut = (reply.usage?.output_tokens ?? 0) >= maxTokens
-  return reply.isAnswered && !isCut ? cleanPhrase(reply.text) : ''
+  if (!reply.isAnswered) {
+    return ''
+  }
+  const isWholeFirstLine = /\S[^\n]*\n/.test(reply.text.trimStart())
+  return isCut(reply, maxTokens) && !isWholeFirstLine ? '' : cleanPhrase(reply.text)
 }
 
 /** True when the path is inside one of the plan folders. */

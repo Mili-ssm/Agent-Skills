@@ -2,7 +2,7 @@ import { atom, memberOf, read, update } from 'claude-code'
 import type { EngineInterface, Register } from 'claude-code'
 
 import type { GroupCall, ToolRun } from '../types'
-import { isPersonPrompt, onCycleCall, onCycleTurnEnd, onCycleTurnStart, onPersonPrompt } from './cycle'
+import { isPersonPrompt, onCycleCall, onCycleCompact, onCycleTurnEnd, onCycleTurnStart, onPersonPrompt } from './cycle'
 import { endAgentCall, endAgentTurn, noteAgentText, registerAgents, retitleDock, startAgentCall, wakeAgentRun } from './agents'
 import { agentCard } from './cards'
 import { finishedFor, isMerged, mergedLine, onAgentFinished, onHandBack, reportKey } from './notices'
@@ -318,6 +318,14 @@ export const register: Register = (on, options) => {
 
     return result
   })
+
+  // The session's compaction count and time, shown after the context share. The compaction is not held for it.
+  on('session.compact', async ($, e, next) => {
+    const result = await next(e)
+    void onCycleCompact($, e, result).catch(() => undefined)
+
+    return result
+  }).catch(($, e, next) => next(e))
 
   // The main loop works again: nothing is waited on idle any more.
   on('turn.start', async ($, e, next) => {

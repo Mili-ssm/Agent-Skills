@@ -6,7 +6,13 @@ import json
 from typing import TYPE_CHECKING, Unpack
 
 from promptkit.fragments import FragmentError
-from validate import FrontmatterError, as_list, check_agent_rules, is_true, parse_frontmatter
+from promptkit.frontmatter import (
+    FrontmatterError,
+    as_list,
+    check_agent_rules,
+    is_true,
+    parse_frontmatter,
+)
 
 from portkit import core
 from portkit.core import (

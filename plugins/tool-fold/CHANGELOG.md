@@ -4,6 +4,21 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-11
+
+### Added
+
+- The main card shows how many times the conversation was compacted and how long ago the last one was (`◔ 13% ↻2 14m`), so a drop in the context share has its reason; the age stays true while the card idles (it refreshes once a minute). Above 80% context the mark shows `↻0` with none. `/agents-debug` lists the same count and age.
+
+### Changed
+
+- The session's token total left the main card (`Σ 28m 03s` now shows the busy time only); `/agents-debug` reports it as `session tokens`.
+
+### Fixed
+
+- README: the link to the tool-fold hand-back plan points to its new place under `docs/superpowers/plans/done/`.
+- Docs: the README says when the `Agents` pane closes and states each fact once, so it is shorter and easier to read (wait card, estimates).
+
 ## [0.4.1] - 2026-12-04
 
 ### Fixed

@@ -33,9 +33,20 @@ import re
 import subprocess
 import sys
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from promptkit import fragments
-from promptkit.models import CATALOG, load_catalog
+from promptkit.frontmatter import (
+    FrontmatterError,
+    as_list,
+    check_agent_rules,
+    is_true,
+    parse_frontmatter,
+    unquote,
+)
+
+if TYPE_CHECKING:
+    from promptkit.frontmatter import Frontmatter
 
 # Repo root = parent of the scripts/ directory, independent of the current working directory.
 ROOT = Path(__file__).resolve().parent.parent
@@ -68,15 +79,9 @@ QUOTED = re.compile(r'["“][^"“”.!?\n]{1,60}["”]')  # a short quoted user
 # Descriptions are injected into the system prompt, so first/second person breaks discovery.
 # "I" is matched in capitals only and skips "I/O"; the other pronouns match in any case.
 PERSON = re.compile(r"(?-i:\bI\b(?!/))|\b(?:we|you|your|our)\b", re.IGNORECASE)
-AGENT_MODELS = frozenset(m.key for m in load_catalog(CATALOG).models("claude")) | {"inherit"}
-AGENT_EFFORTS = frozenset({"low", "medium", "high"})
-FULL_MODEL_ID = re.compile(r"^claude-[a-z0-9][a-z0-9.-]*$")
 REFERENCE_TOC_THRESHOLD = 100
 CONTENTS_WITHIN_LINES = 15  # "near the top"
 CONTENTS_HEADING = re.compile(r"^## Contents\s*$")
-# Frontmatter keys whose `[a, b]` value is a list; elsewhere brackets stay text (argument-hint).
-LIST_KEYS = {"tools", "disallowedTools", "skills"}
-BLOCK_SCALAR = re.compile(r"^[|>][+-]?\d?$")
 # Markdown link targets (fragment and title dropped); local ones name references/ or scripts/,
 # optionally behind ./ or ../ steps.
 LINK_TARGET = re.compile(r"\]\(([^)\s#]+)")
@@ -90,14 +95,6 @@ PLUGIN_REF = re.compile(r"agent-skills:([a-z0-9-]+)")
 GRADER_NAMES = re.compile(
     r"(skill|subagent_type)\\W[{},\d*+?]*\(agent-skills:\)\?(\([^)]*\)|[A-Za-z0-9-]+)"
 )
-
-# Parsed frontmatter: text values, or a list of names for list keys.
-Frontmatter = dict
-
-
-class FrontmatterError(ValueError):
-    """Frontmatter that the mini-parser would misread."""
-
 
 # Paths installed users rely on (ADR 0026): moving one breaks cloud-setup.sh, the skills' printed paths or the READMEs' links.
 CATALOGS = [
@@ -123,80 +120,7 @@ TAG_VERSION = re.compile(r"^(?P<name>.+)-v(?P<version>\d+\.\d+\.\d+(?:-[0-9A-Za-
 EXTRA_RELEASE_PATHS = {"agent-skills": ["ports/", "user-config/", "user-agents/"]}
 
 
-QUOTE_PAIR_LEN = 2  # opening and closing quote
 MIN_TABLE_ROWS = 2  # header and separator
-
-
-def unquote(value: str) -> str:
-    """Strip one pair of matching quotes around a scalar (YAML allows 'x' and "x")."""
-    if (
-        len(value) >= QUOTE_PAIR_LEN
-        and value[0] == value[-1]
-        and value[0] in "'\""
-        and value[0] not in value[1:-1]
-    ):
-        return value[1:-1]
-    return value
-
-
-def frontmatter_lines(text: str) -> list[str]:
-    """Lines between the opening and closing '---'; FrontmatterError when either is missing."""
-    if not text.startswith("---\n"):
-        raise FrontmatterError("missing frontmatter: the file must start with '---'")
-    end = text.find("\n---", 4)
-    if end == -1:
-        raise FrontmatterError("unterminated frontmatter: no closing '---'")
-    return text[4:end].splitlines()
-
-
-def assign_frontmatter_value(data: Frontmatter, key: str, value: str) -> str | None:
-    """Store one `key: value`; return the key when it opens a block list."""
-    if BLOCK_SCALAR.match(value):
-        raise FrontmatterError(
-            f"'{key}' uses a YAML block scalar ('{value}'): write the value on one line"
-        )
-    if key in LIST_KEYS and value.startswith("[") and value.endswith("]"):
-        # Inline list: [a, b, c]
-        data[key] = [unquote(v.strip()) for v in value[1:-1].split(",") if v.strip()]
-        return None
-    if not value:
-        # Start of a block list.
-        data[key] = []
-        return key
-    data[key] = unquote(value)
-    return None
-
-
-def parse_frontmatter_line(raw: str, data: Frontmatter, current_list: str | None) -> str | None:
-    """Apply one frontmatter line to `data`; return the key still collecting "- item" lines."""
-    line = raw.rstrip()
-    if not line or line.lstrip().startswith("#"):
-        return current_list
-    # Continuation item of a block list ("  - foo").
-    if current_list and line.lstrip().startswith("- "):
-        data[current_list].append(unquote(line.lstrip()[2:].strip()))  # type: ignore[union-attr]
-        return current_list
-    if line[0] in " \t":
-        raise FrontmatterError(
-            f"cannot read indented line '{line.strip()}': keep each value on one line"
-        )
-    key, sep, value = line.partition(":")
-    if not sep:
-        raise FrontmatterError(f"cannot read line '{line}': expected 'key: value'")
-    return assign_frontmatter_value(data, key.strip(), value.strip())
-
-
-def parse_frontmatter(text: str) -> Frontmatter:
-    """Parse the YAML subset used here: `key: value`, `key: [a, b]` and `- item` lists, quotes stripped.
-
-    Raises FrontmatterError for what it cannot read faithfully: block scalars (`|`, `>`), values
-    continued on indented lines, lines that are not `key: value`, a missing or unterminated block.
-    """
-    data: Frontmatter = {}
-    current_list: str | None = None  # key currently collecting "- item" lines
-    for raw in frontmatter_lines(text):
-        current_list = parse_frontmatter_line(raw, data, current_list)
-    return data
 
 
 def load_markdown(path: Path, errors: list[str]) -> tuple[str, Frontmatter | None]:
@@ -207,20 +131,6 @@ def load_markdown(path: Path, errors: list[str]) -> tuple[str, Frontmatter | Non
     except FrontmatterError as exc:
         errors.append(f"{path.relative_to(ROOT)}: {exc}")
         return text, None
-
-
-def as_list(value: object) -> list[str]:
-    """Frontmatter list value (`[a, b]`, `- a` lines, or a comma-separated string) as a list of names."""
-    if isinstance(value, list):
-        return [v for v in value if v]
-    if isinstance(value, str):
-        return [v.strip() for v in value.split(",") if v.strip()]
-    return []
-
-
-def is_true(value: object) -> bool:
-    """YAML true as the mini-parser sees it."""
-    return isinstance(value, str) and value.lower() == "true"
 
 
 def check_description(rel: Path, desc: object, errors: list[str]) -> None:
@@ -336,33 +246,6 @@ def check_skills(errors: list[str], plugin: Path) -> set[str]:
         check_reference_toc(skill_dir, errors)
         check_links(skill_dir, errors)
     return names
-
-
-def check_agent_rules(rel: Path, fm: Frontmatter, skill_names: set[str], errors: list[str]) -> None:
-    """ADR 0010: the agent-frontmatter rules shared with scripts/port.py: model, effort, maxTurns, omitClaudeMd, preloads."""
-    model = fm.get("model")
-    if not isinstance(model, str) or not (model in AGENT_MODELS or FULL_MODEL_ID.match(model)):
-        allowed = " | ".join(sorted(AGENT_MODELS))
-        errors.append(f"{rel}: 'model' must be {allowed} or a full claude- id (got {model!r})")
-    effort = fm.get("effort")
-    if not effort:
-        errors.append(f"{rel}: missing 'effort'")
-    elif not isinstance(effort, str) or effort not in AGENT_EFFORTS:
-        errors.append(
-            f"{rel}: 'effort' must be {' | '.join(sorted(AGENT_EFFORTS))} (got {effort!r})"
-        )
-    turns = fm.get("maxTurns")
-    if turns is not None and not (
-        isinstance(turns, str) and re.fullmatch(r"[0-9]+", turns) and int(turns) > 0
-    ):
-        errors.append(f"{rel}: 'maxTurns' must be a positive integer (got {turns!r})")
-    if fm.get("omitClaudeMd") not in {None, "true", "false"}:
-        errors.append(f"{rel}: 'omitClaudeMd' must be true or false")
-    errors.extend(
-        f"{rel}: preloads unknown skill '{skill}'"
-        for skill in as_list(fm.get("skills"))
-        if skill not in skill_names
-    )
 
 
 def check_max_turns(rel: Path, name: str, fm: Frontmatter, errors: list[str]) -> None:
@@ -486,11 +369,22 @@ def check_commands(errors: list[str], skill_names: set[str], agent_names: set[st
     check_offload_rows(errors)
 
 
-def grader_pattern(path: Path) -> str | None:
-    """The top-level `pattern:` of a grader's frontmatter with its quotes stripped, or None."""
-    for line in path.read_text(encoding="utf-8").splitlines()[1:]:
+def grader_frontmatter(path: Path) -> list[str] | None:
+    """The lines between a grader's opening and closing `---`, or None when the first line is not `---`."""
+    lines = path.read_text(encoding="utf-8").splitlines()
+    if not lines or lines[0].strip() != "---":
+        return None
+    head: list[str] = []
+    for line in lines[1:]:
         if line.startswith("---"):
             break
+        head.append(line)
+    return head
+
+
+def grader_pattern(path: Path) -> str | None:
+    """The top-level `pattern:` of a grader's frontmatter with its quotes stripped, or None."""
+    for line in grader_frontmatter(path) or []:
         if line.startswith("pattern:"):
             return unquote(line.partition(":")[2].strip())
     return None
@@ -533,6 +427,73 @@ def check_eval_graders(errors: list[str], skill_names: set[str], agent_names: se
                 errors.append(
                     f"{rel}: no-trigger pattern misses agent(s) {', '.join(missing_agents)}"
                 )
+
+
+# Agents without an eval case naming them (check_eval_coverage); each leaves this list when a case covers it.
+EVAL_COVERAGE_ALLOWLIST = {
+    "consistency-auditor": "no case yet; add one when its description changes",
+    "fact-checker": "no case yet; add one when its description changes",
+    "fixer": "no case yet; add one when its description changes",
+    "ux-reviewer": "no case yet; add one when its description changes",
+}
+
+
+def grader_type(path: Path) -> str | None:
+    """The top-level `type:` of a grader's frontmatter, or None."""
+    for line in grader_frontmatter(path) or []:
+        if line.startswith("type:"):
+            return unquote(line.partition(":")[2].strip())
+    return None
+
+
+def graded_names(errors: list[str]) -> tuple[set[str], set[str]]:
+    """(skills, agents) named by `type: regex` graders of `trigger/` and `offload/`; a regex grader without a pattern is an error.
+
+    A grader without frontmatter is an error. `llm` graders are free text and `tool_used` graders match tool input with lookaheads, so neither names anything
+    reliably and both are skipped. No-trigger graders name every agent on purpose and do not count.
+    """
+    evals = PLUGIN / "evals"
+    skills: set[str] = set()
+    agents: set[str] = set()
+    for suite in ("trigger", "offload"):
+        for grader in sorted(evals.glob(f"{suite}/*/graders/*.md")):
+            if grader_frontmatter(grader) is None:
+                errors.append(
+                    f"{grader.relative_to(ROOT)}: grader has no frontmatter (opening '---' missing)"
+                )
+                continue
+            if grader_type(grader) != "regex":
+                continue
+            pattern = grader_pattern(grader)
+            if pattern is None:
+                errors.append(f"{grader.relative_to(ROOT)}: regex grader has no pattern")
+                continue
+            found_skills, found_agents = grader_names(pattern)
+            skills |= found_skills
+            agents |= found_agents
+    return skills, agents
+
+
+def check_eval_coverage(errors: list[str], skill_names: set[str], agent_names: set[str]) -> None:
+    """Every skill and agent is named by a `trigger/` or `offload/` grader, or sits in EVAL_COVERAGE_ALLOWLIST."""
+    covered_skills, covered_agents = graded_names(errors)
+    plugin = PLUGIN.relative_to(ROOT)
+    errors.extend(
+        f"{plugin}/skills/{name}: no eval case names it (add one under evals/trigger/)"
+        for name in sorted(skill_names - covered_skills)
+    )
+    errors.extend(
+        f"{plugin}/agents/{name}.md: no eval case names it "
+        "(add one under evals/trigger/ or evals/offload/, or allowlist it with a reason)"
+        for name in sorted(agent_names - covered_agents - EVAL_COVERAGE_ALLOWLIST.keys())
+    )
+    for name in sorted(EVAL_COVERAGE_ALLOWLIST):
+        if name not in agent_names:
+            errors.append(f"EVAL_COVERAGE_ALLOWLIST: '{name}' is not an agent; remove the entry")
+        elif name in covered_agents:
+            errors.append(
+                f"EVAL_COVERAGE_ALLOWLIST: '{name}' now has an eval case; remove the entry"
+            )
 
 
 def block_scalar(text: str, key: str) -> str | None:
@@ -595,12 +556,33 @@ def check_fragments(errors: list[str]) -> None:
 
 def check_plan_loop_copy(errors: list[str]) -> None:
     """ADR 0019 Review 2026-12-01: the plan-loop skill repeats routing.md's § Plan loop and review rules verbatim."""
-    routing = (ROOT / "user-config" / "routing.md").read_text(encoding="utf-8")
+    routing_md = ROOT / "user-config" / "routing.md"
     skill_md = ROOT / "plugins" / "agent-skills" / "skills" / "plan-loop" / "SKILL.md"
+    missing = [p for p in (routing_md, skill_md) if not p.is_file()]
+    if missing:
+        errors.extend(
+            f"{p.relative_to(ROOT)}: missing (needed by the plan-loop copy check)" for p in missing
+        )
+        return
+    routing = routing_md.read_text(encoding="utf-8")
     skill = skill_md.read_text(encoding="utf-8")
-    start = routing.index("### Plan loop\n")
-    loop = routing[start : routing.index("\n### ", start + 1)].split("\n", 1)[1]
-    reviews = routing[routing.index("Review brief:") : routing.index("\n### Worker reports")]
+    try:
+        start = routing.index("### Plan loop\n")
+        loop = routing[start : routing.index("\n### ", start + 1)].split("\n", 1)[1]
+        reviews_start = routing.index("Review brief:")
+        reviews_end = routing.index("\n### Worker reports")
+    except ValueError as exc:
+        errors.append(
+            f"{routing_md.relative_to(ROOT)}: plan-loop copy check cannot find its anchor ({exc})"
+        )
+        return
+    if reviews_end <= reviews_start:
+        errors.append(
+            f"{routing_md.relative_to(ROOT)}: plan-loop copy check expects 'Review brief:' "
+            "before '### Worker reports'"
+        )
+        return
+    reviews = routing[reviews_start:reviews_end]
     errors.extend(
         f"{skill_md.relative_to(ROOT)}: differs from user-config/routing.md ({part[:40]!r}…); edit both"
         for part in (loop.strip(), reviews.strip())
@@ -611,7 +593,10 @@ def check_plan_loop_copy(errors: list[str]) -> None:
 def check_memory_offload(errors: list[str]) -> None:
     """ADR 0030: the memory plugin's offload table, which the owner pastes into CLAUDE.md, has a row for every agent."""
     table = ROOT / "plugins" / "memory" / "user-config" / "offload-policy.md"
-    text = table.read_text(encoding="utf-8") if table.is_file() else ""
+    if not table.is_file():
+        errors.append(f"{table.relative_to(ROOT)}: missing (needed by the memory offload check)")
+        return
+    text = table.read_text(encoding="utf-8")
     rows = {
         m
         for line in text.splitlines()
@@ -1019,6 +1004,7 @@ def main() -> int:
             skills, agents = plugin_skills, plugin_agents
     check_commands(errors, skills, agents)
     check_eval_graders(errors, skills, agents)
+    check_eval_coverage(errors, skills, agents)
     check_offload_policy(errors)
     check_memory_offload(errors)
     check_readme_catalog(errors)

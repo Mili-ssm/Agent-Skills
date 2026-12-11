@@ -1,4 +1,4 @@
-"""Import and naming boundaries of scripts/portkit/: shared code knows no target, targets know no sibling.
+"""Import and naming boundaries of scripts/portkit/, scripts/promptkit/ and port.py: shared code knows no target, targets know no sibling, generators never import the checker.
 
 Keys come from TARGETS, so adding a target extends every check without editing this file.
 """
@@ -132,6 +132,55 @@ def test_a_target_module_imports_no_sibling_target_and_no_generator_at_runtime(k
             assert name not in {"portkit.generate", "portkit.verify"}, f"{key} imports {name}"
     for lineno, value in _module_strings(tree):
         assert _target_module(value) == key, f"{key}:{lineno} names {value!r}"
+
+
+GENERATOR_FILES = [
+    *PORTKIT.glob("*.py"),
+    *(SCRIPTS / "promptkit").glob("*.py"),
+    SCRIPTS / "port.py",
+]
+
+
+def _reaches_checker(tree: ast.Module) -> list[str]:
+    """Imported names with a `validate` component: `validate`, `scripts.validate`, `from scripts import validate`."""
+    return [
+        name
+        for node in _imports(tree)
+        for name in _imported_modules(node)
+        if "validate" in name.split(".")
+    ]
+
+
+@pytest.mark.parametrize("path", GENERATOR_FILES, ids=lambda p: f"{p.parent.name}/{p.name}")
+def test_generators_never_import_the_checker(path):
+    """ADR 0061: shared prompt-file helpers live in promptkit; validate.py (the checker) depends on them, not the reverse."""
+    assert _reaches_checker(_tree(path)) == [], path.name
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "import validate",
+        "import scripts.validate",
+        "from validate import as_list",
+        "from scripts import validate",
+        "from scripts.validate import as_list",
+    ],
+)
+def test_the_checker_import_guard_catches_every_import_form(source):
+    assert _reaches_checker(ast.parse(source))
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "import validated",
+        "from promptkit import frontmatter",
+        "from promptkit.frontmatter import as_list",
+    ],
+)
+def test_the_checker_import_guard_ignores_other_modules(source):
+    assert _reaches_checker(ast.parse(source)) == []
 
 
 def test_nothing_imports_a_patched_path_by_name_from_core():

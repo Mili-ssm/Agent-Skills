@@ -50,3 +50,7 @@ Added `tool-fold`: tool calls fold into one pressable line that unfolds the engi
 - The root also holds `user-config/` (ADR 0012) and the generated `ports/` with the Copilot and Codex catalogs (ADR 0015).
 - `claude plugin test`, `claude plugin validate` and `tsc` are manual gates: there is no CI (N5).
 - Recorded so the cost is explicit: `usage-band` and `tool-fold` send recent tool-call descriptions to Haiku for one-line summaries and estimates, at most once every 30 s each, in every session that installs them.
+
+## Review 2026-12-11
+
+- Current mods: `plan-progress` and `tool-fold` (`plugins/` also holds `agent-skills` and `memory`, which are not mods). `usage-band`, still named in the previous review, no longer ships: ADR 0016 merged it into `tool-fold` (its band is the main agent's card) and the plugin was retired.

@@ -9,7 +9,7 @@ import json
 import re
 from typing import TYPE_CHECKING
 
-from validate import as_list
+from promptkit.frontmatter import as_list
 
 from portkit import core
 from portkit.core import (

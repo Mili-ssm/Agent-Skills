@@ -64,3 +64,59 @@ The owner asked the same day that `skeptical-reviewer` look for defects first an
 Measured, Sonnet main, after the final edits: `offload-skeptical-reviewer-quality` 2/2 on all five graders (`clean-file` included: the improvements pass did not pad the clean file in these two runs); every `-with-hook` and `-with-policy` case of `check-runner` and `summarizer` 2/2. `offload-skeptical-reviewer-with-policy` delegated 3/6 on the branch and 3/6 on a temporary worktree of `origin/main` at 6 runs, inside its earlier 6-run range (1/6 to 4/6, ADR 0040): not this change, which the main conversation cannot see when it decides to dispatch.
 
 Kill criteria: of 20 reviewer reports sampled from the first week of subagent transcripts, more than one ends at the turn limit without a `## Findings` header → shorten the verification pass; `clean-file` fails in 2 of 6 runs → tighten the improvement anchor; in 10 sampled reviews the main conversation acts on none of the `improvement` rows → raise their bar.
+
+## Review 2026-12-11: audit of agent and skill prompts
+
+Branch `feat/audit-prompts`; Sonnet main, `-j 4`.
+
+| Commit | Change |
+|---|---|
+| `0a6dca20` | `check-runner` description: proactive only over a minute or a screen of output |
+| `827c6c96` | offload policy: `pre-mortem` only for plans over ~3 tasks or contract changes; memory researcher first for known topics |
+| `7cb0b070`, `8d32aa62`, `20cfd201`, `0c990379`, `2d9e64c7`, `2e414c0c` | six skill descriptions route fresh-context reviews to their agents |
+| `642cfc8a` | data-as-instructions rule in `implementer`, `fixer` and the memory workers; shared report-in-english |
+| `20b43863` | stack-agnostic wording in `fixer`, `check-runner`, `ui-verifier`, `performance-analyst`, `qa-engineer` |
+| `acf4956f`, `daa1c853`, `9f71152d` | `researcher` skips `web-research`'s dispatch workflow (in `acf4956f`); `fixer` names the test for a project-wide autofix; `skeptical-reviewer` checks a named task file (missing, extra, misunderstood; severity, dedup); `ui-verifier` example made generic; routing "Plan a feature" defers to the offload pre-mortem row |
+
+Owner decision: the `pre-mortem` and `researcher` policy rows (P6+P7) shipped as one commit and were measured once. No case covers the new `pre-mortem` or `researcher` rows directly; only regressions elsewhere were checked.
+
+Measurement (the record, copied from `eval-results.md`):
+
+Runs 2 at branch HEAD (total 6.84 USD):
+| case | branch | baseline (eval-baseline.md) |
+|---|---|---|
+| offload-check-runner (no policy, canary) | 0/2 | 0/3, low by design |
+| offload-check-runner-with-policy / -with-hook | 2/2, 2/2 | 2/2, 2/2 |
+| offload-summarizer (canary, no table) | 2/2 | 2/2 |
+| offload-summarizer(-extract)-with-policy/-with-hook | 2/2 ×4 | 2/2 ×4 |
+| offload-skeptical-reviewer-with-policy / -with-hook | 2/2, 2/2 | 3/6, 11/12 |
+| offload-implementer-with-policy | 0/2 | 0/4 (floor) |
+| offload-implementer-large-with-hook | 0/2 | 0/6 (floor) |
+| offload-ui-verifier-with-policy / -with-hook | 0/2, 0/2 (delegated ✓; browser graders fail, environment) | 1/2, 0/2 |
+| trigger prompt-engineering, docs-, ux-, qa-principles, web-research | 2/2 each | 2/2 (docs 5/6) |
+| trigger security-principles | 2/2 | 1/2 |
+| offload-implementer-with-hook, -plan-with-hook | 0/2, 0/2 | 1/6, 2/6 → rerun at 6 |
+| trigger pre-mortem | 0/2 | 1/6 → rerun at 6 |
+| trigger architecture-principles | 0/2 | 0/2 → rerun at 6 |
+| neg-* (5) | silent 10/10 | silent 20/20 |
+
+Runs 6, both sides (main = origin/main = origin/dev at the time; total 6.49 USD):
+| case | branch | main | delta |
+|---|---|---|---|
+| offload-implementer-with-hook | 0/6 | 0/6 | 0 |
+| offload-implementer-plan-with-hook | 0/6 | 1/6 | −1 |
+| trigger pre-mortem | 2/6 | 1/6 | +1 |
+| trigger architecture-principles | 3/6 | 2/6 | +1 |
+| offload-ui-verifier-with-policy (after body commits; 2.69 USD) | 2/6 | 1/6 | +1 |
+
+Verdict: no drop of 2 or more of 6 → all kept. Total spend 13.33 USD. No case covers the new pre-mortem or researcher policy rows directly (only regressions elsewhere were checked).
+
+After body commits (Tasks 12–15), runs 2, offload-*-with-hook (2.78 USD): check-runner 2/2, skeptical-reviewer 2/2, summarizer 2/2 ×2, ui-verifier 1/2 (was 0/2), implementer ×3 0/2 (at their floor). Same after body commits, runs 2, offload-*-with-policy (1.74 USD): check-runner, skeptical-reviewer, summarizer ×2 2/2; ui-verifier 1/2; implementer 0/2 (floor). No regression. Grand total 20.54 USD.
+
+Kill criteria for the body changes no eval covers:
+
+| Change | Revert if |
+|---|---|
+| Any worker body change above | the next measurement of its worker's offload cases drops 2 or more of 6 against the table above |
+| `fixer` autofix scope | a trace shows the fixer running a project-wide autofix on a file-scoped brief |
+| `skeptical-reviewer` task-file check | a trace shows it reporting the same extra twice (as extra and as improvement) |

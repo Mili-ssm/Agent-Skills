@@ -19,12 +19,12 @@ Opt-in mod of the [`mili-ssm` marketplace](https://github.com/Mili-ssm/Agent-Ski
 - On a terminal running agents live in an "Agents" pane, as one borderless card each; `/agents-dock` opens it anywhere (beside the chat, or above the prompt in a narrow VS Code panel).
 - On Desktop, VS Code and mobile running agents draw as cards in the band above the prompt, and no pane opens on its own unless a terminal also draws the session (Desktop does not tell the mod when its docked pane is closed; VS Code's pane title bar cannot be removed).
 - Where the pane is placed on VS Code (`/agents-dock`) the band yields. `/agents-dock` still opens it beside the chat.
-- Where the "Agents" pane is up (not on Desktop, which never reports its close) the band draws no cards, and the pane title counts the cards it shows.
-- `/agents-debug` reports what the band and the pane see.
+- Where the "Agents" pane is up (not on Desktop, which never reports its close) the band draws no cards. The pane title is fixed (`Agents`); the count sits on the card list's `── Agents N ──` line. The pane closes when no card is left to show: the main agent's wait card counts, so it stays while Claude waits on background work, not only while an agent runs.
+- `/agents-debug` reports what the band and the pane see, the session's compactions (`compactions: 2 · last 14m ago`) and its tokens (`session tokens: 7.0M`).
 
 ### Agent card
 
-Shows: mission, model, task progress or a Haiku `≈%` estimate (after any call, at most every 30 s).
+Shows: mission, model, task progress or a Haiku `≈%` estimate ([Estimates](#estimates)).
 
 | Line | Content |
 |---|---|
@@ -36,7 +36,7 @@ Shows: mission, model, task progress or a Haiku `≈%` estimate (after any call,
 - Colors follow the state: running orange, waiting blue, completed green, failed or stopped red.
 - Every card with a `≈%` of more than 5% adds the time left (elapsed × (1 − p) / p): `≈60% · ~3 min`, `<1 min`, `~1 h 5 min`.
 - A running agent with no call in progress 10 s after its last call ended shows `◐ thinking… 1m 20s` instead of that call. Once per such episode a planned run may check on the next tick (1 min after the last check), and the check's `<thinking>` says `thinking for 1m 20s (no tools)`.
-- Order in the pane and the band: the main card first in its own group, then a dim `── Agents N ───` line (count right after the word), then the subagents' cards. The pane title (`Agents · N`) counts subagents only.
+- Order in the pane and the band: the main card first in its own group, then a dim `── Agents N ───` line (count right after the word), then the subagents' cards.
 - A card goes when the last wait's notification says it ended: an agent that ends well or a wait that `completed` lingers 5 s in green at `100%`; a failed one goes at once. A new turn only switches the label.
 - A background agent stays running (and waited on) through turns where the engine lists it `waiting` on its own work, and its own background command counts as its wait even when the Bash result says it ends with the final response. `/agents-debug` lists each run's id, status and background flag.
 
@@ -47,15 +47,16 @@ The main card is the whole request's card (it absorbed `usage-band`, ADR 0016): 
 | State | Card |
 |---|---|
 | Working | `◆ Claude · working` (orange, no estimate, empty track) |
-| Waiting on background work, idle or not (a `Bash` that answered a `backgroundTaskId`, a `Monitor`, a background agent) | `◆ Claude · waiting` (bold, blue; `Claude · in background` while a main turn runs, same card and place). The "Agents" pane and the Desktop band list it first, ahead of every other agent |
+| Waiting on background work, idle or not (a `Bash` that answered a `backgroundTaskId`, a `Monitor`, a background agent) | `◆ Claude · waiting` (bold, blue; `Claude · in background` while a main turn runs, same card and place). |
 | Idle | `◆ Claude · done` (grey line, `✓`), **kept until the owner's next prompt** |
 
-- Waiting card content: the main model; what it waits on as the mission; at the right `≈%` (elapsed over the estimate, held at 99% until done, then `≈99% · over estimate` in place of the time left; only 15 s after the estimate, within that grace it keeps the % and the time left). Never while it waits on an agent, whose own card carries it.
+- Waiting card content: the main model, what it waits on as the mission, the estimate at the right (see [Wait card](#wait-card)).
 - Line 3 is Haiku's phrase for what Claude does (`▸ Revisando los hooks`, at most one call every 30 s after new calls; the latest call's label or the prompt until the first lands, the process label while waiting) and, once done, the conclusion of the last answer (`✓ …`, one call per idle moment). A miss leaves the previous text.
-- Line 4: `◔ 13%    10 calls · 2 skills · ●● 3 agents          Σ 28m 03s · 7.0M`:
+- Line 4: `◔ 13% ↻2 14m    10 calls · 2 skills · ●● 3 agents          Σ 28m 03s`:
   - Context share first, its icon filling by quarters and colored softly green `#5f9e6e` under 50% used, amber `#c49a3c` to 80%, red `#c0605a` above.
+  - Then, dim, `↻2 14m`: how many times the main conversation was compacted this session and how long ago the last one was, in whole minutes (`<1m`, `14m`, `1h 02m`; the card redraws it once a minute while it idles). Nothing shows before the first compaction, except `↻0` while the context is above 80%. A compaction of a subagent, a skipped one and a precompute do not count.
   - Then a gap and the dim counts of the whole request, one dot per model family the agents used.
-  - The session's busy time and tokens, from the second second on, right-aligned by a `flexGrow` spacer; the terminal keeps the order on one line with spaces.
+  - The session's busy time, from the second second on, at the far right: `space-between` on the Svg surfaces, spaces on the terminal (one line, same order).
 - No model call is a turn sample.
 
 ### Wait card
@@ -63,10 +64,9 @@ The main card is the whole request's card (it absorbed `usage-band`, ADR 0016): 
 The main agent's waits are one card for all of them.
 
 - Detail examples: `bash · in background` (the label stays in the mission, never repeated), `waiting for check-runner · bash in background`, `waiting for 2 agents`, `2 background processes`; plugin prefixes stripped.
-- Elapsed since the earliest wait. Estimate, progress and icon from the process whose estimated end is latest, none when only agents are waited on.
-- What it waits on reads as the call's `description`, else, once at launch, Haiku's plain phrase of at most 8 words for the command (language: see [Haiku phrases](#haiku-phrases-for-commands)).
-- Cost: each wait costs one estimate call (plus one for a missing label), and one per turn end.
-- With no estimate the card draws the empty track only.
+- Elapsed since the earliest wait. Estimate, progress and icon from the process whose estimated end is latest; none when only agents are waited on (their own cards carry it), and an empty track with no estimate.
+- At the right `≈%` (elapsed over the estimate, held at 99% until done), then `≈99% · over estimate` in place of the time left once past it; within the 15 s grace after the estimate it keeps the % and the time left.
+- What it waits on reads as the call's `description`, else, once at launch, Haiku's plain phrase of at most 8 words for the command (language: see [Haiku phrases](#haiku-phrases-for-commands)); a missing label costs one extra call, and each wait one estimate call ([Estimates](#estimates)) plus one per turn end.
 - A subagent's card waiting on its process uses that process's estimate. An agent that ends its turn with open waits records no sample.
 
 ### Estimates
@@ -87,7 +87,7 @@ Finished runs under 20 s teach nothing.
 
 **Re-estimates**:
 
-- Haiku is asked for the minutes that REMAIN (`minutes: N`); the total is elapsed + remaining. They run from the clock tick (never a draw), at most every 30 s per item.
+- Haiku is asked for the minutes that REMAIN (`minutes: N`); the total is elapsed + remaining. They run from the clock tick (never a draw), after any call of the item, at most every 30 s per item.
 - When: at 50% and 80% of the current estimate and every tenth of it (5 to 20 min) after that (not for a stated or message estimate), and, once past the estimate, in an overdue wording (answers there only lengthen).
 - An agent's ask also sees its task list and recent calls, and a percent only when it is real (task list or Haiku's `≈%`). A wait's ask never gets one, only the elapsed time.
 - A progress answer counts only if it differs 20% or more from the current total, blended 50/50 with it.
@@ -100,7 +100,6 @@ Finished runs under 20 s teach nothing.
 - A subagent's background shell (an owned wait) ends when the subagent, parked on it (`backgroundWakesOwner`), is woken: the message that starts its turn names the task (`<task-id>`).
 - A shell that dies with the subagent's final response (`backgroundEndsWithFinalResponse`) makes no wait.
 - Safety net, for an owned wait whose agent has ended, with no sample recorded: the main loop gets a notification naming it; or it outlives max(2 × estimate, estimate + 10 min).
-- A rule that dropped it when a main turn ended after the agent completed was removed: a subagent completing while its command runs is the normal case.
 
 ### Step plans for long agents
 
@@ -132,7 +131,7 @@ Long agents show steps instead of a percent (`hooks/plan.tsx`, switched by `PLAN
 - Receives: the mission, the current step with its `done when` criterion, the next step, an activity summary (reads, edits, creations, commands, tests since the start and since the step began), the last 8 calls, the agent's last 3 text blocks (`<agent_says>`, 300 chars each, labelled a claim, not proof) and the thinking state. No minutes, previous step or calendar.
 - Answers evidence first, then the verdict: `evidence: <quote or none>` and `done: yes|no` (`evidencia:` and `terminado: sí|no` are read too).
 - A `yes` advances exactly one step and only if calls were added since the last check and the evidence shares a word with the calls (`none` or an announced plan is downgraded to `no`). A fast following step is caught by the next check, 1 min later.
-- An overdue check that does not advance (a `no`, an ungrounded or call-less `yes`, a timeout or an error) lengthens the step in code to end `max(1 min, half the time already in the step)` after now, so the time left never sits at `~1 min`; the percent never goes back.
+- An overdue check that does not advance (a `no`, an ungrounded or call-less `yes`, a timeout or an error) lengthens the step in code to end `max(1 min, half the time already in the step)` after now, so the time left never sits at `~1 min`.
 - A finished step fixes its real time and the steps still to run are scaled by real over estimated time, 1 to 3: it only lengthens what remains.
 
 **Replan** (`askReplan`, 400 tokens, 15 s)
@@ -157,7 +156,7 @@ Long agents show steps instead of a percent (`hooks/plan.tsx`, switched by `PLAN
   - One that runs a script file shows `Runs <file>` with no Haiku call.
   - A command over 1500 chars is sent as its first 1000 and last 450.
 - `/agents-debug` adds `translations: ok= retried= failed= cached=` and, after any failed try, `tries failed: unanswered:<reason>= cut= filtered= error=`.
-- A reply counts as cut only when it reached `maxTokens` plus the 2048 thinking tokens the host adds for current Haiku, or when its own text could have used `maxTokens`. Reason: `output_tokens` counts the thinking, so comparing it with `maxTokens` alone dropped whole one-line answers (14 of 22 translations, 2026-11-06). The same rule serves mission lines, wait labels and group summaries.
+- A reply counts as cut only when it reached `maxTokens` plus the 2048 thinking tokens the host adds for current Haiku, or when its own text could have used `maxTokens`. Reason: `output_tokens` counts the thinking, so comparing it with `maxTokens` alone dropped whole one-line answers. The same rule serves mission lines, wait labels and group summaries.
 
 ### Unverified against a live session
 
@@ -176,7 +175,7 @@ Similar runs, plan hints and sibling plans compare **terms** (`hooks/terms.ts`),
 - Keywords: the first estimate call at spawn also asks Haiku for 5–8 English keywords (`keywords:` line), stored with the agent's sample (shell-command waits do not ask for them). Similarity is the higher of the summaries' overlap and, only when both sides have keywords, the keywords' overlap, so keywords can raise a score but never lower it. No extra call.
 - Step evidence (`isGrounded`) compares literal words, not terms: with synonyms merged, narration such as "leeré" would count as a Read call.
 
-Decided against or deferred (2026-12-01, evidence in [the plan](https://github.com/Mili-ssm/Agent-Skills/blob/main/docs/superpowers/plans/2026-12-01-tool-fold-handback-and-split.md)):
+Decided against or deferred (2026-12-01, evidence in [the plan](https://github.com/Mili-ssm/Agent-Skills/blob/main/docs/superpowers/plans/done/2026-12-01-tool-fold-handback-and-split.md)):
 
 | Option | Status | Why |
 |---|---|---|

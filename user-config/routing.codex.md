@@ -7,7 +7,7 @@ Use skills and agents on your own initiative: the owner rarely names one. When a
 | Need | Use |
 |---|---|
 | Recover or clarify intent, requirements, implicit decisions | `intent-elicitation` skill, only while the intent is unclear, because it interviews the owner; `consistency-auditor` for contradictions and stale decisions |
-| Plan a feature | `feature-briefing` skill when the plan needs evidence from several sources, else Superpowers `brainstorming` (only while the design is open) then `writing-plans`; then `pre-mortem` before executing |
+| Plan a feature | `feature-briefing` skill when the plan needs evidence from several sources, else Superpowers `brainstorming` (only while the design is open) then `writing-plans`; then `pre-mortem` before executing when the offload policy's pre-mortem row applies |
 | Blast radius of a significant change, migration, rollback | `change-impact` skill |
 | Fix a defect | Lint, type, format or import errors, or tests broken by a rename or refactor: `fixer`, no root-cause investigation. Any other defect, a test failing on behavior, or the same error after 2 attempts: Superpowers `systematic-debugging`, then `test-driven-development` |
 | Execute a plan | A code plan with `### Task N` headings: Superpowers `subagent-driven-development` as the loop, with this plugin's agents (§ Plan loop). Any other plan or work: `implementer` per task with a brief per the offload policy, `check-runner` to verify, review per the offload policy's reviewer row |

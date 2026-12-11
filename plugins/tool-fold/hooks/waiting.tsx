@@ -26,7 +26,7 @@ import {
   OVERDUE_GRACE_MS,
 } from './estimates'
 import type { Anchor, ReaskFields, ReaskKind } from './estimates'
-import { cycleDebug, effectiveCycle, hasDoingPhrase, isCycleBusy, mainInfo } from './cycle'
+import { cycleDebug, effectiveCycle, hasDoingPhrase, isCompactionAgeShown, isCycleBusy, mainInfo } from './cycle'
 
 // The background work the main loop launched and still waits on, oldest first. Written from events, read by the card.
 // Bump the shape tag when WaitTask's fields change: an older stored list is then read as empty.
@@ -114,6 +114,9 @@ const leftOf = (elapsedMs: number, etaMs: number | undefined): number | undefine
 // Module state, reset by a reload (session.start starts it again): the one-second redraw while the card shows.
 let turnStartedAt = 0
 let ticker: { cancel: () => void } | undefined
+// The once-a-minute redraw that keeps a compaction age true while the card idles (the one-second ticker covers the rest).
+const AGE_REDRAW_MS = 60_000
+let ageTicker: { cancel: () => void } | undefined
 
 /** Runs the clock while anything is waited on; stops it otherwise. */
 export async function syncTick($: EngineInterface): Promise<void> {
@@ -127,6 +130,13 @@ export async function syncTick($: EngineInterface): Promise<void> {
   } else if (!isShown && ticker !== undefined) {
     ticker.cancel()
     ticker = undefined
+  }
+  const isAgeOnly = !isShown && (await isCompactionAgeShown($))
+  if (isAgeOnly && ageTicker === undefined) {
+    ageTicker = $.clock.every(AGE_REDRAW_MS, () => void update($, waitTick, n => n + 1))
+  } else if (!isAgeOnly && ageTicker !== undefined) {
+    ageTicker.cancel()
+    ageTicker = undefined
   }
 }
 

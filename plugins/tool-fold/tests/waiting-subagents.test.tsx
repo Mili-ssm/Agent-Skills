@@ -1,6 +1,7 @@
 import { expect, test } from 'claude-code/testing'
 import type { ElementQuery, TestBody } from 'claude-code/testing'
 import { agentDots, formatContext } from '../hooks/cycle'
+import { formatAge } from '../hooks/format'
 import {
   BAND,
   notice,
@@ -240,13 +241,138 @@ test('the stats line: context first with icon and color, calls, skills, cycle ag
   expect(all.join('')).toContain('◔ 13%    3 calls · 1 skill · ●● 2 agents')
   // The context icon is its own text, colored by use.
   const ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
-  expect(await ui.find({ type: 'Text', text: 'Σ 12s · 7.0M' })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: 'Σ 12s' })).toBeDefined()
+  expect(all.join('')).not.toContain('7.0M')
   expect(await ui.find({ type: 'Box', props: { justifyContent: 'space-between' } } as ElementQuery)).toBeDefined()
   expect((await ui.find({ type: 'Text', text: /^◔ 13%$/ }))?.props.color).toBe('#5f9e6e')
   // (the main card's own model dot comes first, then the stats line's, then the agent cards')
   expect((await ui.findAll({ type: 'Text', text: /^●$/ })).map(dot => dot.props.color).slice(1, 3)).toEqual(['#d97aaa', '#46b0b8'])
   // The only agent count outside the stats line is the divider's (cards shown).
   expect(all.filter(text => /agent/i.test(text) && !text.includes('Σ') && !/^── Agents/.test(text) && !/^\s*agents?$|^ \d+ agents?$/.test(text))).toEqual([])
+  await ui.unmount()
+})
+
+/** A working main card with the context at `percent`, a Read call and compactions answered by `compact`. */
+async function compactionCard($: Parameters<TestBody>[0], on: Parameters<TestBody>[1], percent: number, saved: Record<string, unknown> = {}) {
+  const clock = engine(on, saved)
+  on('session.usage', () => ({ value: { startedAt: 0, rateLimits: [], context: { window: 200000, tokens: 26000, percent } } }) as never)
+  on('model.complete', () => ({ value: { isAnswered: true, text: 'none', usage: USAGE('claude-haiku-5-5', 10) } }) as never)
+  let skipped = false
+  const messages = [{ role: 'user', text: 'summary', toolUses: [] }]
+  on('session.compact', () => (skipped ? { skip: 'off' } : { messages }) as never)
+  await $.prompt.submit({ text: 'Review the hooks', wait: false, origin: { kind: 'composer' } } as never)
+  await $.turn.start({ text: 'Review the hooks', turnId: 't1' })
+  await $.tool.call({ tool: 'Read', file_path: 'a.ts' } as never)
+  await clock.advance(2000)
+  return {
+    clock,
+    line: async (): Promise<string> => {
+      const ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
+      const all = (await ui.findAll({ type: 'Text' })).map(item => item.text).join('')
+      await ui.unmount()
+      return all
+    },
+    compact: (input: object) => $.session.compact({ messages, ...input } as never),
+    skip: (value: boolean) => void (skipped = value),
+  }
+}
+
+test('the stats line counts the main conversation\'s compactions: none shows nothing below 80%, not a skip, a precompute or a subagent\'s', async ($, on) => {
+  const { line, compact, skip, clock } = await compactionCard($, on, 13)
+  expect(await line()).toContain('◔ 13%    1 call')
+  await compact({ trigger: 'precompute' })
+  await compact({ trigger: 'auto', agentId: 'a1' })
+  skip(true)
+  await compact({ trigger: 'manual' })
+  skip(false)
+  expect(await line()).not.toContain('↻')
+  await compact({ trigger: 'auto' })
+  await clock.advance(60_000)
+  await compact({ trigger: 'manual' })
+  await clock.advance(14 * 60_000)
+  // Two real compactions; the age is the last one's, in whole minutes.
+  expect(await line()).toContain('◔ 13% ↻2 14m    1 call')
+})
+
+test('above 80% context the compaction mark shows at 0, dim', async ($, on) => {
+  const { line } = await compactionCard($, on, 86)
+  expect(await line()).toContain('◕ 86% ↻0    1 call')
+  const ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
+  expect((await ui.find({ type: 'Text', text: ' ↻0' }))?.props.dimColor).toBe(true)
+  await ui.unmount()
+})
+
+test('formatAge: minute granularity', () => {
+  expect([0, 59_999, 60_000, 14 * 60_000 + 59_000, 3_725_000, 7_200_000].map(formatAge)).toEqual(['<1m', '<1m', '1m', '14m', '1h 02m', '2h 00m'])
+})
+
+test('/agents-debug reports compactions with their age and the session tokens', async ($, on) => {
+  const { compact, clock } = await compactionCard($, on, 13)
+  const debug = async () => (await $.command.run({ command: 'agents-debug', args: '', origin: { kind: 'composer' } } as never)).text as string
+  expect(await debug()).toContain('compactions: 0\n')
+  await compact({ trigger: 'auto' })
+  await clock.advance(3 * 60_000)
+  await $.turn.complete({ ...done, turnId: 't1', answer: 'ok', usage: USAGE('claude-opus-5-5', 7_000_000) } as never)
+  const out = await debug()
+  expect(out).toContain('compactions: 1 · last 3m ago')
+  expect(out).toContain('session tokens: 7.0M')
+})
+
+test('a session stored before the compaction fields, with the removed `turns`, renders on the card and /agents-debug, and a write drops `turns`', async ($, on) => {
+  const old = { durationMs: 90_000, turns: 5, byModel: { opus: { total: 7_000_000, output: 10 } } }
+  const writes: Record<string, unknown>[] = []
+  on('state.get', (_, e, next) => (e.key === 'session' ? { value: { value: { shape: 'usage-1', value: old }, version: 1 } } : next(e)))
+  on('state.set', (_, e, next) => {
+    if (e.key === 'session') {
+      writes.push((e as { value: { value: Record<string, unknown> } }).value.value)
+    }
+    return next(e)
+  })
+  const { line } = await compactionCard($, on, 13)
+  expect(await line()).toMatch(/Σ 1m 3\ds/)
+  expect(await line()).not.toContain('↻')
+  const out = (await $.command.run({ command: 'agents-debug', args: '', origin: { kind: 'composer' } } as never)).text as string
+  expect(out).toContain('compactions: 0')
+  expect(out).toContain('session tokens: 7.0M')
+  await $.turn.complete({ ...done, turnId: 't1', answer: 'ok' } as never)
+  expect(writes.length).toBeGreaterThan(0)
+  expect(writes.every(value => !('turns' in value) && value.durationMs !== undefined)).toBe(true)
+})
+
+/** An idle main card (turn done, settled) after one compaction, mounted once; counts the redraw writes the clock makes. */
+async function idleCompactionCard($: Parameters<TestBody>[0], on: Parameters<TestBody>[1], compactions: number) {
+  let redraws = 0
+  on('state.set', (_, e, next) => {
+    redraws += e.key === 'waitTick' ? 1 : 0
+    return next(e)
+  })
+  const { clock, compact } = await compactionCard($, on, 13)
+  for (let at = 0; at < compactions; at += 1) {
+    await compact({ trigger: 'auto' })
+  }
+  await $.turn.complete({ ...done, turnId: 't1', answer: 'ok' } as never)
+  await clock.advance(5000)
+  const ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
+  return { clock, ui, redraws: () => redraws, text: async () => (await ui.findAll({ type: 'Text' })).map(item => item.text).join('') }
+}
+
+test('an idle card keeps the compaction age true: it redraws once a minute on a card that stays mounted', async ($, on) => {
+  const { clock, ui, redraws, text } = await idleCompactionCard($, on, 1)
+  expect(await text()).toContain('↻1 <1m')
+  const before = redraws()
+  await clock.advance(61_000)
+  expect(await text()).toContain('↻1 1m')
+  await clock.advance(5 * 60_000)
+  expect(await text()).toContain('↻1 6m')
+  expect(redraws() - before).toBeGreaterThanOrEqual(6)
+  await ui.unmount()
+})
+
+test('an idle card with no compaction age draws no minute redraw', async ($, on) => {
+  const { clock, ui, redraws } = await idleCompactionCard($, on, 0)
+  const before = redraws()
+  await clock.advance(5 * 60_000)
+  expect(redraws()).toBe(before)
   await ui.unmount()
 })
 
@@ -403,7 +529,7 @@ async function endedOwner($: Parameters<TestBody>[0], on: Parameters<TestBody>[1
   await $.tool.call({ tool: 'Agent', description: 'Run checks', run_in_background: true } as never)
   await $.turn.complete(done)
   await $.tool.call({ tool: 'Bash', command: 'sleep 150', description: 'sleep 150', run_in_background: true, agentId: 'a1' } as never)
-  await $.turn.complete({ ...done, reason: 'max_turns', agentId: 'a1', turnId: 's1' })
+  await $.turn.complete({ ...done, reason: 'error', agentId: 'a1', turnId: 's1' })
   isEnded = true
   return clock
 }

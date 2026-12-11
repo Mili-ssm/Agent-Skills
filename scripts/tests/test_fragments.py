@@ -56,6 +56,11 @@ def test_params_fill_placeholders() -> None:
         pytest.param(block("", "greet"), "name", id="test_missing_param_fails"),
         pytest.param(block("", "rule", ' extra="x"'), "extra", id="test_unused_param_fails"),
         pytest.param(block("", "nope"), "nope", id="test_unknown_id_fails"),
+        pytest.param(
+            "<!-- shared:rule -->\n<!-- shared:greet -->\n",
+            "line 2: marker 'greet' opens inside unclosed 'rule'",
+            id="test_block_opening_inside_unclosed_block_fails",
+        ),
     ],
 )
 def test_render_raises_fragment_error(text: str, match: str) -> None:
@@ -217,6 +222,14 @@ def test_missing_folder_still_scans_markers(
     out = capsys.readouterr().out
     assert "plugins/p/agents/a.md: unknown fragment id 'rule'" in out
     assert "b.md" not in out
+
+
+def test_render_mode_fails_on_unknown_fragment_id(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    make_root(tmp_path, f"{block('x', 'nope')}\n")
+    assert fr.main(["--root", str(tmp_path)]) == 1
+    assert "plugins/p/agents/a.md: unknown fragment id 'nope'" in capsys.readouterr().out
 
 
 def test_unchanged_render_does_not_write(tmp_path: Path) -> None:

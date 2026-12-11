@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import subprocess
+import sys
 from typing import TYPE_CHECKING
 
 import pytest
@@ -947,3 +948,198 @@ def test_release_tag_outside_git_reports_error(tmp_path, monkeypatch):
     monkeypatch.setenv("GIT_CEILING_DIRECTORIES", str(tmp_path.parent))
     [error] = release_errors("1.0.0")
     assert error.startswith("p: cannot list git tags")
+
+
+# --- plan-loop copy and memory offload table: missing inputs are errors, not crashes -----------------------------
+
+ROUTING = "user-config/routing.md"
+PLAN_LOOP_SKILL = "plugins/agent-skills/skills/plan-loop/SKILL.md"
+LOOP_TEXT = "Loop: one task at a time."
+REVIEW_TEXT = "Review brief: paths, intent."
+ROUTING_TEXT = f"### Plan loop\n\n{LOOP_TEXT}\n\n### Reviews\n\n{REVIEW_TEXT}\n\n### Worker reports and models\n\nx\n"
+SKILL_TEXT = f"---\nname: plan-loop\n---\n{LOOP_TEXT}\n\n{REVIEW_TEXT}\n"
+
+
+def plan_loop_errors(root: Path, monkeypatch: pytest.MonkeyPatch) -> list[str]:
+    monkeypatch.setattr(validate, "ROOT", root)
+    errors: list[str] = []
+    validate.check_plan_loop_copy(errors)
+    return errors
+
+
+def test_plan_loop_copy_identical_passes(tmp_path, monkeypatch):
+    put(tmp_path, ROUTING, ROUTING_TEXT)
+    put(tmp_path, PLAN_LOOP_SKILL, SKILL_TEXT)
+    assert plan_loop_errors(tmp_path, monkeypatch) == []
+
+
+def test_plan_loop_copy_changed_word_names_the_skill(tmp_path, monkeypatch):
+    put(tmp_path, ROUTING, ROUTING_TEXT)
+    put(tmp_path, PLAN_LOOP_SKILL, SKILL_TEXT.replace("one task", "two tasks"))
+    [error] = plan_loop_errors(tmp_path, monkeypatch)
+    assert error.startswith(f"{PLAN_LOOP_SKILL}: differs from user-config/routing.md")
+
+
+@pytest.mark.parametrize("missing", [ROUTING, PLAN_LOOP_SKILL])
+def test_plan_loop_copy_missing_file_is_an_error(tmp_path, monkeypatch, missing):
+    for rel, text in ((ROUTING, ROUTING_TEXT), (PLAN_LOOP_SKILL, SKILL_TEXT)):
+        if rel != missing:
+            put(tmp_path, rel, text)
+    [error] = plan_loop_errors(tmp_path, monkeypatch)
+    assert error.startswith(f"{missing}: missing")
+
+
+@pytest.mark.parametrize("heading", ["### Plan loop\n", "Review brief:", "\n### Worker reports"])
+def test_plan_loop_copy_missing_heading_is_an_error(tmp_path, monkeypatch, heading):
+    put(tmp_path, ROUTING, ROUTING_TEXT.replace(heading, "gone\n", 1))
+    put(tmp_path, PLAN_LOOP_SKILL, SKILL_TEXT)
+    [error] = plan_loop_errors(tmp_path, monkeypatch)
+    assert error.startswith(f"{ROUTING}: plan-loop copy check cannot find its anchor")
+
+
+MEMORY_TABLE = f"{MEMORY}/user-config/offload-policy.md"
+MEMORY_AGENT_PATH = f"{MEMORY}/agents/recorder.md"
+
+
+def memory_offload_errors(root: Path, monkeypatch: pytest.MonkeyPatch) -> list[str]:
+    monkeypatch.setattr(validate, "ROOT", root)
+    errors: list[str] = []
+    validate.check_memory_offload(errors)
+    return errors
+
+
+def test_memory_offload_row_per_agent_passes(tmp_path, monkeypatch):
+    put(tmp_path, MEMORY_AGENT_PATH, "x\n")
+    put(tmp_path, MEMORY_TABLE, "| Situation | Agent |\n| a | `memory:recorder` |\n")
+    assert memory_offload_errors(tmp_path, monkeypatch) == []
+
+
+def test_memory_offload_agent_without_row_fails(tmp_path, monkeypatch):
+    put(tmp_path, MEMORY_AGENT_PATH, "x\n")
+    put(tmp_path, MEMORY_TABLE, "| Situation | Agent |\n")
+    assert memory_offload_errors(tmp_path, monkeypatch) == [
+        f"{MEMORY_TABLE}: no row for `memory:recorder` (ADR 0030)"
+    ]
+
+
+def test_memory_offload_row_for_unknown_agent_fails(tmp_path, monkeypatch):
+    put(tmp_path, MEMORY_AGENT_PATH, "x\n")
+    put(tmp_path, MEMORY_TABLE, "| a | `memory:recorder` |\n| b | `memory:ghost` |\n")
+    assert memory_offload_errors(tmp_path, monkeypatch) == [
+        f"{MEMORY_TABLE}: row for `memory:ghost`, which is not an agent (ADR 0030)"
+    ]
+
+
+def test_memory_offload_missing_table_is_one_missing_file_error(tmp_path, monkeypatch):
+    put(tmp_path, MEMORY_AGENT_PATH, "x\n")
+    put(tmp_path, f"{MEMORY}/agents/other.md", "x\n")
+    assert memory_offload_errors(tmp_path, monkeypatch) == [
+        f"{MEMORY_TABLE}: missing (needed by the memory offload check)"
+    ]
+
+
+def test_plan_loop_copy_misordered_anchors_is_an_error(tmp_path, monkeypatch):
+    routing = "intro\n### Worker reports and models\n\nx\n\n### Plan loop\n\nLoop: one task at a time.\n\n### Reviews\n\nReview brief: paths, intent.\n"
+    put(tmp_path, ROUTING, routing)
+    put(tmp_path, PLAN_LOOP_SKILL, SKILL_TEXT)
+    [error] = plan_loop_errors(tmp_path, monkeypatch)
+    assert error == (
+        f"{ROUTING}: plan-loop copy check expects 'Review brief:' before '### Worker reports'"
+    )
+
+
+# --- eval coverage: every agent and skill is named by a trigger/ or offload/ grader ------------------------------
+
+
+def coverage_errors(agents: set[str]) -> list[str]:
+    errors: list[str] = []
+    validate.check_eval_coverage(errors, {SKILL}, agents)
+    return errors
+
+
+def offload_grader(mini_repo: Path, text: str) -> None:
+    put(mini_repo, f"{GRADERS}/offload/{EXTRA_AGENT}/graders/used.md", text)
+
+
+REGEX_HEAD = "---\ntype: regex\ntarget: trace\n"
+USED_PATTERN = f"pattern: 'subagent_type\\W{{1,8}}(agent-skills:)?{EXTRA_AGENT}\\b'\n---\n"
+
+
+@pytest.fixture
+def allowlist(monkeypatch):
+    entries: dict[str, str] = {}
+    monkeypatch.setattr(validate, "EVAL_COVERAGE_ALLOWLIST", entries)
+    return entries
+
+
+def test_eval_coverage_covered_agent_passes(mini_repo, allowlist):
+    offload_grader(mini_repo, REGEX_HEAD + USED_PATTERN)
+    assert coverage_errors({EXTRA_AGENT}) == []
+
+
+def test_eval_coverage_uncovered_agent_fails(mini_repo, allowlist):
+    # the no-trigger grader of the mini repo names every agent and must not count
+    [error] = coverage_errors({EXTRA_AGENT})
+    assert error.startswith(f"{PLUGIN}/agents/{EXTRA_AGENT}.md: no eval case names it")
+
+
+def test_eval_coverage_uncovered_skill_fails(mini_repo, allowlist):
+    (mini_repo / GRADERS / "trigger" / SKILL / "graders" / "fired.md").unlink()
+    [error] = coverage_errors(set())
+    assert error.startswith(f"{PLUGIN}/skills/{SKILL}: no eval case names it")
+
+
+def test_eval_coverage_allowlisted_agent_passes(mini_repo, allowlist):
+    allowlist[EXTRA_AGENT] = "no case yet"
+    assert coverage_errors({EXTRA_AGENT}) == []
+
+
+def test_eval_coverage_stale_allowlist_entry_covered(mini_repo, allowlist):
+    allowlist[EXTRA_AGENT] = "no case yet"
+    offload_grader(mini_repo, REGEX_HEAD + USED_PATTERN)
+    assert coverage_errors({EXTRA_AGENT}) == [
+        f"EVAL_COVERAGE_ALLOWLIST: '{EXTRA_AGENT}' now has an eval case; remove the entry"
+    ]
+
+
+def test_eval_coverage_stale_allowlist_entry_unknown_agent(mini_repo, allowlist):
+    allowlist["ghost"] = "no case yet"
+    offload_grader(mini_repo, REGEX_HEAD + USED_PATTERN)
+    assert coverage_errors({EXTRA_AGENT}) == [
+        "EVAL_COVERAGE_ALLOWLIST: 'ghost' is not an agent; remove the entry"
+    ]
+
+
+def test_eval_coverage_regex_grader_without_pattern_fails(mini_repo, allowlist):
+    offload_grader(mini_repo, REGEX_HEAD + "---\n")
+    errors = coverage_errors({EXTRA_AGENT})
+    assert f"{GRADERS}/offload/{EXTRA_AGENT}/graders/used.md: regex grader has no pattern" in errors
+
+
+def test_eval_coverage_ignores_llm_graders(mini_repo, allowlist):
+    offload_grader(mini_repo, f"---\ntype: llm\n---\nPASS if {EXTRA_AGENT} ran.\n")
+    [error] = coverage_errors({EXTRA_AGENT})
+    assert error.startswith(f"{PLUGIN}/agents/{EXTRA_AGENT}.md: no eval case names it")
+
+
+def test_main_runs_the_eval_coverage_check(mini_repo, monkeypatch, capsys):
+    """main() must call check_eval_coverage: a marker error from a stub reaches its output and exit code."""
+    monkeypatch.setattr(validate, "check_ports", lambda errors: None)  # spawns port.py
+    monkeypatch.setattr(
+        validate,
+        "check_eval_coverage",
+        lambda errors, skills, agents: errors.append("COVERAGE RAN"),
+    )
+    monkeypatch.setattr(sys, "argv", ["validate.py"])
+    code = validate.main()
+    assert "COVERAGE RAN" in capsys.readouterr().out
+    assert code == 1
+
+
+def test_eval_coverage_grader_without_frontmatter_is_its_own_error(mini_repo, allowlist):
+    offload_grader(mini_repo, "type: regex\n" + USED_PATTERN)
+    errors = coverage_errors({EXTRA_AGENT})
+    assert (
+        f"{GRADERS}/offload/{EXTRA_AGENT}/graders/used.md: grader has no frontmatter "
+        "(opening '---' missing)"
+    ) in errors

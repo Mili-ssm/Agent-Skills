@@ -2,7 +2,7 @@
 
 Status: waiting · Tasks 0–4 done; released in tool-fold 0.3.0 (2026-12-01, #277, tag `tool-fold-v0.3.0`); task 5 waits for the owner's live check. Started 2026-12-01 on `feat/tool-fold-one-row-and-debt` (branched from `docs/cleanup-2026-12-01`, PR #275). Owner request 2026-12-01: "one line instead of two" and the tool-fold technical debt.
 
-**Why** — A background subagent that hands back ends as two dim rows off the terminal: `▸ ↩ <agent> · reported back` (the hand-back) and `✓ "<description>" · completed · 278s` (its task notification). The follow-ups come from [the 0.2.0 plan § Follow-ups](2026-12-01-tool-fold-handback-and-split.md#follow-ups).
+**Why** — A background subagent that hands back ends as two dim rows off the terminal: `▸ ↩ <agent> · reported back` (the hand-back) and `✓ "<description>" · completed · 278s` (its task notification). The follow-ups come from [the 0.2.0 plan § Follow-ups](done/2026-12-01-tool-fold-handback-and-split.md#follow-ups).
 
 **Facts the design rests on** (checked 2026-12-01 on engine 2.1.333; types: the `plugin-authoring` skill's `types/claude-code.d.ts`):
 

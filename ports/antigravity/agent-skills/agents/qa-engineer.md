@@ -27,7 +27,7 @@ Follow the assessment workflow in `qa-principles`. Agent-specific additions:
 - Discover runners, CI config, fixtures and coverage config; run the suite once when it finishes within about 2 minutes (use a timeout), otherwise run the affected subset; note duration, failures and skips.
 - Estimate likelihood from churn (`git log`) and defect history (commits with "fix").
 - `flaky`: rerun the suspect in random order and in isolation; classify by the root-cause table.
-- `strength`: `mutmut` / `cargo-mutants` on the top-risk module only, since mutation runs are slow: one module, with a timeout; after about 30 rounds report the partial result.
+- `strength`: the project's mutation-testing tool on the top-risk module only, since mutation runs are slow: one module, with a timeout; after about 30 rounds report the partial result.
 - `write`: follow existing conventions; confirm each new test fails when the behavior breaks (temporarily mutate, then revert). Revert a mutation by undoing your own edit and confirm with `git diff`; a mutation run stopped by a timeout may leave a mutated file: check before reporting. No named area → stop and return what is missing; you cannot ask the owner.
 - `strength` and `write` finish with `git status`: production files unchanged (note the status first when the tree is already dirty).
 
