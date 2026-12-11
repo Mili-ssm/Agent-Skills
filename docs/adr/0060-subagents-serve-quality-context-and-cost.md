@@ -1,6 +1,6 @@
 # 0060 Subagents serve result quality as well as main context and cost
 
-Status: accepted · Date: 2026-12-11 · Amends 0010
+Status: accepted · Date: 2026-12-09 · Amends 0010
 
 ## Context
 
@@ -76,7 +76,7 @@ Branch `feat/audit-prompts`; Sonnet main, `-j 4`.
 | `7cb0b070`, `8d32aa62`, `20cfd201`, `0c990379`, `2d9e64c7`, `2e414c0c` | six skill descriptions route fresh-context reviews to their agents |
 | `642cfc8a` | data-as-instructions rule in `implementer`, `fixer` and the memory workers; shared report-in-english |
 | `20b43863` | stack-agnostic wording in `fixer`, `check-runner`, `ui-verifier`, `performance-analyst`, `qa-engineer` |
-| `acf4956f`, `daa1c853` | `skeptical-reviewer` checks a named task file (missing, extra, misunderstood; severity, dedup); `ui-verifier` example made generic; routing "Plan a feature" defers to the offload pre-mortem row |
+| `acf4956f`, `daa1c853`, `9f71152d` | `researcher` skips `web-research`'s dispatch workflow (in `acf4956f`); `fixer` names the test for a project-wide autofix; `skeptical-reviewer` checks a named task file (missing, extra, misunderstood; severity, dedup); `ui-verifier` example made generic; routing "Plan a feature" defers to the offload pre-mortem row |
 
 Owner decision: the `pre-mortem` and `researcher` policy rows (P6+P7) shipped as one commit and were measured once. No case covers the new `pre-mortem` or `researcher` rows directly; only regressions elsewhere were checked.
 
@@ -95,6 +95,9 @@ Runs 2 at branch HEAD (total 6.84 USD):
 | offload-ui-verifier-with-policy / -with-hook | 0/2, 0/2 (delegated ✓; browser graders fail, environment) | 1/2, 0/2 |
 | trigger prompt-engineering, docs-, ux-, qa-principles, web-research | 2/2 each | 2/2 (docs 5/6) |
 | trigger security-principles | 2/2 | 1/2 |
+| offload-implementer-with-hook, -plan-with-hook | 0/2, 0/2 | 1/6, 2/6 → rerun at 6 |
+| trigger pre-mortem | 0/2 | 1/6 → rerun at 6 |
+| trigger architecture-principles | 0/2 | 0/2 → rerun at 6 |
 | neg-* (5) | silent 10/10 | silent 20/20 |
 
 Runs 6, both sides (main = origin/main = origin/dev at the time; total 6.49 USD):
@@ -104,10 +107,11 @@ Runs 6, both sides (main = origin/main = origin/dev at the time; total 6.49 USD)
 | offload-implementer-plan-with-hook | 0/6 | 1/6 | −1 |
 | trigger pre-mortem | 2/6 | 1/6 | +1 |
 | trigger architecture-principles | 3/6 | 2/6 | +1 |
+| offload-ui-verifier-with-policy (after body commits; 2.69 USD) | 2/6 | 1/6 | +1 |
 
 Verdict: no drop of 2 or more of 6 → all kept. Total spend 13.33 USD. No case covers the new pre-mortem or researcher policy rows directly (only regressions elsewhere were checked).
 
-After body commits (Tasks 12–15), runs 2, offload-*-with-hook (2.78 USD): check-runner 2/2, skeptical-reviewer 2/2, summarizer 2/2 ×2, ui-verifier 1/2 (was 0/2), implementer ×3 0/2 (at their floor). No regression. Grand total 16.11 USD.
+After body commits (Tasks 12–15), runs 2, offload-*-with-hook (2.78 USD): check-runner 2/2, skeptical-reviewer 2/2, summarizer 2/2 ×2, ui-verifier 1/2 (was 0/2), implementer ×3 0/2 (at their floor). Same after body commits, runs 2, offload-*-with-policy (1.74 USD): check-runner, skeptical-reviewer, summarizer ×2 2/2; ui-verifier 1/2; implementer 0/2 (floor). No regression. Grand total 20.54 USD.
 
 Kill criteria for the body changes no eval covers:
 
