@@ -81,6 +81,7 @@ The `mem` command is a Rust binary shipped as maturin `bindings = "bin"` wheels,
 2. SessionStart (`mem hook session-index`) p95 ≤ 50 ms on Linux and ≤ 150 ms on Windows CI.
 3. The release workflow builds, rehearses and publishes the wheels on the three OSes.
 4. Unported commands (the LLM pipelines, Phase 6) still run through the Python fallback with no user-visible change.
+5. An in-depth review of the whole port has run and its findings are fixed or ruled on (owner, 2026-12-11: completing the last command does not close the port). Task 12z.
 
 ## Owner decisions (2026-12-05)
 
@@ -282,9 +283,12 @@ Post-port proposal (owner 2026-12-10, open; recommendation recorded, details to 
   - It keeps one process and the CLI's hook guarantees (never a non-zero exit, stdin deadline, hook log, protocol check). Shell scripts would cost one start per command (against the SessionStart budget) and per-OS JSON handling.
 - **When.** After the port, because the port pins the current output as its parity oracle. Exception: a new hook or host before then gets this shape directly.
 
+### Task 12z: In-depth review of the whole port (owner, 2026-12-11)
+Outcome: before Task 13, parallel narrow reviews of `rust/port` against `main`, one focus each: parity and semantics per command family, error and edge paths (refusals, partial writes, rollback, non-UTF-8, Windows error text), input handling and file safety (`security-reviewer`), architecture and module boundaries (`architect`), test and CI coverage (`qa-engineer`: what `MEM_IMPL=rust-only` does not exercise), docs against code; plus the deferred lows collected in this plan. Check: every medium/high finding fixed or ruled on in this plan, rust-only parity and the full suite green on the three OSes.
+
 ### Task 13: Release rehearsal
 Outcome: release workflow builds and tests the wheels, TestPyPI rehearsal from `main` only, Windows install rehearsal; the plugin's `cli-min-version` raised in a coordinated release. Check: install from TestPyPI on the three OSes runs the plugin's host suite.
-**Gate to `main`:** done criteria 1–3 hold; owner approves the merge.
+**Gate to `main`:** done criteria 1–3 and 5 hold; owner approves the merge.
 
 ### Task 13b: Distribution channels (after the port is complete)
 Outcome: besides the PyPI wheel (binary inside, as today), `mem-core` as a library crate and `mem` as a binary on crates.io, and standalone binaries per OS on GitHub releases; only once no command needs `mem-py`. Check: `cargo install` and a downloaded binary run the plugin's host suite without Python.
