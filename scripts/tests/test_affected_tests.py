@@ -8,7 +8,9 @@ from pathlib import Path
 import affected_tests
 import pytest
 
-SCRIPTS = ["uv", "run", "--with", "pytest", "pytest", "scripts/tests", "-q"]
+SCRIPTS_ALL = ["uv", "run", "--with", "pytest", "pytest", "scripts/tests", "-q"]
+SCRIPTS = [*SCRIPTS_ALL, "-m", "not slow"]
+VALIDATE = ["python3", "scripts/validate.py"]
 STUDIES = ["uv", "run", "--with", "pytest", "pytest", "docs/studies/scripts/tests", "-q"]
 PIN = (Path(__file__).resolve().parents[2] / "plugins/memory/tests/cli-version").read_text().strip()
 HOST = [
@@ -21,16 +23,30 @@ HOST = [
 @pytest.mark.parametrize(
     ("path", "expected"),
     [
-        ("scripts/validate.py", SCRIPTS),
-        ("plugins/agent-skills/agents/fixer.md", SCRIPTS),
-        ("user-config/routing.md", SCRIPTS),
-        ("docs/studies/scripts/tests/test_x.py", STUDIES),
-        ("plugins/tool-fold/x", ["claude", "plugin", "test", "plugins/tool-fold"]),
-        ("plugins/plan-progress/y", ["claude", "plugin", "test", "plugins/plan-progress"]),
+        ("scripts/validate.py", [SCRIPTS]),
+        ("plugins/agent-skills/agents/fixer.md", [SCRIPTS, VALIDATE]),
+        ("user-config/routing.md", [SCRIPTS, VALIDATE]),
+        ("docs/studies/scripts/tests/test_x.py", [STUDIES, VALIDATE]),
+        ("plugins/tool-fold/x", [["claude", "plugin", "test", "plugins/tool-fold"], VALIDATE]),
+        (
+            "plugins/plan-progress/y",
+            [["claude", "plugin", "test", "plugins/plan-progress"], VALIDATE],
+        ),
+        ("docs/adr/0001-x.md", [VALIDATE]),
+        ("README.md", [VALIDATE]),
+        (".pre-commit-config.yaml", [VALIDATE]),
     ],
 )
-def test_commands_maps_each_rule(path: str, expected: list[str]) -> None:
-    assert affected_tests.commands([path]) == [expected]
+def test_commands_maps_each_rule(path: str, expected: list[list[str]]) -> None:
+    assert affected_tests.commands([path]) == expected
+
+
+def test_scripts_suite_includes_slow_tests_only_on_request() -> None:
+    assert affected_tests.commands(["scripts/validate.py"], slow=True) == [SCRIPTS_ALL]
+
+
+def test_many_validate_paths_run_validate_once() -> None:
+    assert affected_tests.commands(["docs/a.md", "docs/b.md", "README.md"]) == [VALIDATE]
 
 
 @pytest.mark.parametrize(
@@ -47,12 +63,16 @@ def test_commands_maps_each_rule(path: str, expected: list[str]) -> None:
     ],
 )
 def test_memory_plugin_paths_run_the_host_suite_against_the_published_cli(path: str) -> None:
-    assert affected_tests.commands([path]) == [[*HOST, "-m", "not slow"]]
-    assert affected_tests.commands([path], slow=True) == [HOST]
+    assert affected_tests.commands([path]) == [[*HOST, "-m", "not slow"], VALIDATE]
+    assert affected_tests.commands([path], slow=True) == [HOST, VALIDATE]
 
 
-def test_paths_outside_every_suite_select_nothing() -> None:
-    assert affected_tests.commands(["docs/adr/0001-x.md", "README.md"]) == []
+def test_paths_outside_every_suite_select_nothing_and_are_noted(capsys) -> None:
+    assert affected_tests.commands(["foo.txt"]) == []
+    assert affected_tests.main(["foo.txt", "scripts/a.py"]) == 0
+    captured = capsys.readouterr()
+    assert "foo.txt" in captured.err
+    assert "scripts/a.py" not in captured.err
 
 
 def test_dedupes_and_keeps_order() -> None:
@@ -62,7 +82,7 @@ def test_dedupes_and_keeps_order() -> None:
         "scripts/b.py",
         "plugins/memory/hooks/cli.sh",
     ]
-    assert affected_tests.commands(paths) == [SCRIPTS, [*HOST, "-m", "not slow"]]
+    assert affected_tests.commands(paths) == [SCRIPTS, [*HOST, "-m", "not slow"], VALIDATE]
 
 
 @pytest.mark.parametrize(
@@ -75,7 +95,11 @@ def test_dedupes_and_keeps_order() -> None:
     ],
 )
 def test_model_table_sources_also_run_the_host_suite_that_compares_the_codex_table(path) -> None:
-    assert affected_tests.commands([path]) == [[*HOST, "-m", "not slow"], SCRIPTS]
+    assert affected_tests.commands([path]) == [
+        [*HOST, "-m", "not slow"],
+        SCRIPTS,
+        *([VALIDATE] if path.startswith("shared/") else []),
+    ]
 
 
 def test_the_pin_is_read_from_the_one_file() -> None:
@@ -89,7 +113,7 @@ def test_paths_are_normalized_to_repo_relative(tmp_path, monkeypatch) -> None:
         str(tmp_path / "plugins/memory/bin/mem"),
         "/elsewhere/scripts/x.py",
     ]
-    assert affected_tests.commands(paths) == [SCRIPTS, [*HOST, "-m", "not slow"]]
+    assert affected_tests.commands(paths) == [SCRIPTS, [*HOST, "-m", "not slow"], VALIDATE]
 
 
 def _git(cwd, *args: str) -> None:
@@ -159,8 +183,8 @@ def test_run_stops_at_first_failing_command(monkeypatch) -> None:
 
 
 def test_run_skips_a_missing_command_and_continues(monkeypatch, capsys) -> None:
-    calls = _fake_run(monkeypatch, {"uv": 0, "claude": MISSING})
+    calls = _fake_run(monkeypatch, {"uv": 0, "claude": MISSING, "python3": 0})
     paths = ["plugins/tool-fold/x", "plugins/plan-progress/y", "scripts/a.py"]
     assert affected_tests.main(["--run", *paths]) == 0
-    assert [c[0] for c in calls] == ["claude", "claude", "uv"]
+    assert [c[0] for c in calls] == ["claude", "python3", "claude", "uv"]
     assert capsys.readouterr().out.count("skipped") == SKIPPED
