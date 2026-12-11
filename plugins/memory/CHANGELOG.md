@@ -4,6 +4,8 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 
 ## [Unreleased]
 
+- `memory-curator`, `memory-recorder` and `memory-synthesizer` treat the text they read as data (they report instructions addressed to an AI assistant instead of following them) and report in English.
+
 ## [0.32.0] - 2026-12-09
 
 - Agents and skills, from a review against a week of real sessions (unmeasured: no eval covers these bodies): `memory-recorder` never copies a secret, checks a URL or figure in its source or marks it `not checked`, searches before retrying, and reports whether each memory was stored; `memory-status-checker` reports the current branch plan's done/open tasks and what it did not read; `memory-curator` merges only records that do not differ in a negation, number, version, name, URL or host, and opens its report with `applied N, left M`; `memory-researcher` and `memory-synthesizer` cite figures only from a source they read. The `memory` skill reads records only through `mem`, dates recalled figures, refutes a wrong memory at once, never records a pasted secret, and says that subagents outside this plugin read but never write memory; `memory-research-wave` passes recalled memories to writers and limits them to `mem new`, `mem note edit`, `mem fetch-sources` and `mem check` (never `mem remember`); `memory-synthesis` reads syntheses with `mem show`.

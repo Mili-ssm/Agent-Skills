@@ -169,7 +169,7 @@ Use skills and agents on your own initiative: the owner rarely names one. When a
 | Need | Use |
 |---|---|
 | Recover or clarify intent, requirements, implicit decisions | `intent-elicitation` skill, only while the intent is unclear, because it interviews the owner; `agent-skills:consistency-auditor` for contradictions and stale decisions |
-| Plan a feature | `feature-briefing` skill when the plan needs evidence from several sources, else Superpowers `brainstorming` (only while the design is open) then `writing-plans`; then `agent-skills:pre-mortem` before executing |
+| Plan a feature | `feature-briefing` skill when the plan needs evidence from several sources, else Superpowers `brainstorming` (only while the design is open) then `writing-plans`; then `agent-skills:pre-mortem` before executing when the offload policy's pre-mortem row applies |
 | Blast radius of a significant change, migration, rollback | `change-impact` skill |
 | Fix a defect | Lint, type, format or import errors, or tests broken by a rename or refactor: `agent-skills:fixer`, no root-cause investigation. Any other defect, a test failing on behavior, or the same error after 2 attempts: Superpowers `systematic-debugging`, then `test-driven-development` |
 | Execute a plan | A code plan with `### Task N` headings: Superpowers `subagent-driven-development` as the loop, with this plugin's agents (§ Plan loop). Any other plan or work: `agent-skills:implementer` per task with a brief per the offload policy, `agent-skills:check-runner` to verify, review per the offload policy's reviewer row |
@@ -269,7 +269,7 @@ Use skills and agents on your own initiative: the owner rarely names one. When a
 | Need | Use |
 |---|---|
 | Recover or clarify intent, requirements, implicit decisions | `intent-elicitation` skill, only while the intent is unclear, because it interviews the owner; `consistency-auditor` for contradictions and stale decisions |
-| Plan a feature | `feature-briefing` skill when the plan needs evidence from several sources, else Superpowers `brainstorming` (only while the design is open) then `writing-plans`; then `pre-mortem` before executing |
+| Plan a feature | `feature-briefing` skill when the plan needs evidence from several sources, else Superpowers `brainstorming` (only while the design is open) then `writing-plans`; then `pre-mortem` before executing when the offload policy's pre-mortem row applies |
 | Blast radius of a significant change, migration, rollback | `change-impact` skill |
 | Fix a defect | Lint, type, format or import errors, or tests broken by a rename or refactor: `fixer`, no root-cause investigation. Any other defect, a test failing on behavior, or the same error after 2 attempts: Superpowers `systematic-debugging`, then `test-driven-development` |
 | Execute a plan | A code plan with `### Task N` headings: Superpowers `subagent-driven-development` as the loop, with this plugin's agents (§ Plan loop). Any other plan or work: `implementer` per task with a brief per the offload policy, `check-runner` to verify, review per the offload policy's reviewer row |
@@ -369,7 +369,7 @@ Use skills and agents on your own initiative: the owner rarely names one. When a
 | Need | Use |
 |---|---|
 | Recover or clarify intent, requirements, implicit decisions | `intent-elicitation` skill, only while the intent is unclear, because it interviews the owner; `consistency-auditor` for contradictions and stale decisions |
-| Plan a feature | `feature-briefing` skill when the plan needs evidence from several sources, else Superpowers `brainstorming` (only while the design is open) then `writing-plans`; then `pre-mortem` before executing |
+| Plan a feature | `feature-briefing` skill when the plan needs evidence from several sources, else Superpowers `brainstorming` (only while the design is open) then `writing-plans`; then `pre-mortem` before executing when the offload policy's pre-mortem row applies |
 | Blast radius of a significant change, migration, rollback | `change-impact` skill |
 | Fix a defect | Lint, type, format or import errors, or tests broken by a rename or refactor: `fixer`, no root-cause investigation. Any other defect, a test failing on behavior, or the same error after 2 attempts: Superpowers `systematic-debugging`, then `test-driven-development` |
 | Execute a plan | A code plan with `### Task N` headings: Superpowers `subagent-driven-development` as the loop, with this plugin's agents (§ Plan loop). Any other plan or work: `implementer` per task with a brief per the offload policy, `check-runner` to verify, review per the offload policy's reviewer row |
@@ -469,7 +469,7 @@ Use skills and agents on your own initiative: the owner rarely names one. When a
 | Need | Use |
 |---|---|
 | Recover or clarify intent, requirements, implicit decisions | `intent-elicitation` skill, only while the intent is unclear, because it interviews the owner; `consistency-auditor` for contradictions and stale decisions |
-| Plan a feature | `feature-briefing` skill when the plan needs evidence from several sources, else Superpowers `brainstorming` (only while the design is open) then `writing-plans`; then `pre-mortem` before executing |
+| Plan a feature | `feature-briefing` skill when the plan needs evidence from several sources, else Superpowers `brainstorming` (only while the design is open) then `writing-plans`; then `pre-mortem` before executing when the offload policy's pre-mortem row applies |
 | Blast radius of a significant change, migration, rollback | `change-impact` skill |
 | Fix a defect | Lint, type, format or import errors, or tests broken by a rename or refactor: `fixer`, no root-cause investigation. Any other defect, a test failing on behavior, or the same error after 2 attempts: Superpowers `systematic-debugging`, then `test-driven-development` |
 | Execute a plan | A code plan with `### Task N` headings: Superpowers `subagent-driven-development` as the loop, with this plugin's agents (§ Plan loop). Any other plan or work: `implementer` per task with a brief per the offload policy, `check-runner` to verify, review per the offload policy's reviewer row |
@@ -564,7 +564,7 @@ Each plugin has its own version and changelog (`plugins/<name>/CHANGELOG.md`); `
 | `consistency-auditor` | Infer intent; find contradictions, stale/implicit decisions | decision-records | sonnet | no |
 | `security-reviewer` | Source→sink review, threat model | security-principles | opus | no |
 | `pre-mortem` | Attack a plan before execution | — | opus | no |
-| `skeptical-reviewer` | Review a finished action (code, docs, layout, deletion, image description) or a task's steps against its rules (process review); hedged findings ranked by improvement, to be verified by the caller | — | haiku | no |
+| `skeptical-reviewer` | Review a finished action (code, docs, layout, deletion, image description), a task's steps against its rules (process review) or a change against a task file's criteria; hedged findings ranked by improvement, to be verified by the caller | — | haiku | no |
 | `researcher` | Offloaded web research, one question, cited | web-research | haiku | no |
 | `check-runner` | Run tests/lint/typecheck/build or another long read-only command; return failures, the result or the last lines verbatim | — | haiku | no |
 | `summarizer` | Read long logs/docs/PDFs/diffs/source; answer one question, outline with line ranges, or extract verbatim | — | haiku | no |
