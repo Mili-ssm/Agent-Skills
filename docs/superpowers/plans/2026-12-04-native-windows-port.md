@@ -1,6 +1,6 @@
 # Native Windows port of the memory engine and plugin
 
-Status: in progress (stage 1 done 2026-12-04; stage 2 next; pre-mortem amendments A1–A11 applied) · Owner request of 2026-12-04 · Decision: [ADR 0059](../../adr/0059-memory-runs-on-native-windows.md) · Repositories: `memory-cli` (engine, `packages/memory-cli/`, its own git) and Agent-Skills (`plugins/memory/`)
+Status: in progress (stages 1–3 built and released 2026-12-05: memory-cli 0.9.0, memory 0.31.0; open: the real Windows session by the owner or a friend, then delete the temporary Windows workflow; pre-mortem amendments A1–A11 applied) · Owner request of 2026-12-04 · Decision: [ADR 0059](../../adr/0059-memory-runs-on-native-windows.md) · Repositories: `memory-cli` (engine, `packages/memory-cli/`, its own git) and Agent-Skills (`plugins/memory/`)
 
 **Re-review before executing:** stages 1–3 are outlines. Before stage 1, run stage 0 and rewrite the later tasks from what it shows; split any task an `implementer` cannot finish in one brief.
 
@@ -181,7 +181,7 @@ Re-reviewed 2026-12-04 from the [hooks characterization](done/2026-12-04-native-
 
 Split at re-review into `run`, `run.cmd` and the parity test (A9). Design change 2026-12-05: `run.cmd`, not `run.ps1` (spike runs 47462224050 and its rerun, branch `spike/windows-run-cmd`, execution policy Restricted for both editions: PowerShell 5.1 and pwsh 7 run `run.cmd` from `./run` and stdin reaches it intact, Git Bash runs `run`, while a `run.ps1` is refused with "running scripts is disabled"; Restricted is the Windows PowerShell 5.1 desktop default; cmd.exe has no execution policy). `run.cmd` has no `exec`: it always exits 0 (an older CLI without `mem hook` would exit non-zero, and exit 2 blocks in Claude Code), and has no bash fallback (no Git Bash assumed).
 
-- [ ] `hooks/run` (bash, no extension: task 0b) and `hooks/run.cmd` only find `mem` (`MEM_CLI_BIN`, uv tool bin dir, PATH, with `.exe` on Windows), read the cached CLI verdict (never `mem protocol` on the warm path, A2), and exec `mem hook <event>`; when the installed CLI lacks the hook protocol revision, `run` falls back to the bundled bash hooks, which are deleted only one plugin release after `mem hook` ships, so a user on an older `memory-cli` keeps working hooks on Linux and macOS (A4); a parity test asserts both use the same candidate order and messages. `hooks.json` and `codex.json` use `cd "${CLAUDE_PLUGIN_ROOT}/hooks"; ./run <event>` (task 0b), switched entry by entry as each 7.x lands; `run` keeps today's `cli.sh` discovery and cache, `run.cmd` mirrors it (MEM_CLI_BIN, uv tool bin dir, PATH, all `mem.exe`; no cached verdict, so no `mem protocol` ever). Check: launcher tests on Linux and macOS, and on Windows in the temporary Agent-Skills workflow (Q2).
+- [x] `hooks/run` (bash, no extension: task 0b) and `hooks/run.cmd` only find `mem` (`MEM_CLI_BIN`, uv tool bin dir, PATH, with `.exe` on Windows), read the cached CLI verdict (never `mem protocol` on the warm path, A2), and exec `mem hook <event>`; when the installed CLI lacks the hook protocol revision, `run` falls back to the bundled bash hooks, which are deleted only one plugin release after `mem hook` ships, so a user on an older `memory-cli` keeps working hooks on Linux and macOS (A4); a parity test asserts both use the same candidate order and messages. `hooks.json` and `codex.json` use `cd "${CLAUDE_PLUGIN_ROOT}/hooks"; ./run <event>` (task 0b), switched entry by entry as each 7.x lands; `run` keeps today's `cli.sh` discovery and cache, `run.cmd` mirrors it (MEM_CLI_BIN, uv tool bin dir, PATH, all `mem.exe`; no cached verdict, so no `mem protocol` ever). Check: launcher tests on Linux and macOS, and on Windows in the temporary Agent-Skills workflow (Q2).
 
 ### Task 9: Codex hooks on Windows
 
@@ -196,7 +196,7 @@ Split at re-review into `run`, `run.cmd` and the parity test (A9). Design change
 
 ### Task 11: docs, changelogs, versions
 
-- [ ] `memory-cli` README requirements row and CHANGELOG; plugin README and CHANGELOG `[Unreleased]`; `cli-min-version`; ADR 0059 `## Review` with the stage 0 table. Check: `python3 scripts/validate.py`, `claude plugin validate .`.
+- [x] `memory-cli` README requirements row and CHANGELOG; plugin README and CHANGELOG `[Unreleased]`; `cli-min-version`; ADR 0059 `## Review` with the stage 0 table. Check: `python3 scripts/validate.py`, `claude plugin validate .`.
 
 ## Open questions for the owner
 

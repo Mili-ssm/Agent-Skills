@@ -176,7 +176,7 @@ Similar runs, plan hints and sibling plans compare **terms** (`hooks/terms.ts`),
 - Keywords: the first estimate call at spawn also asks Haiku for 5–8 English keywords (`keywords:` line), stored with the agent's sample (shell-command waits do not ask for them). Similarity is the higher of the summaries' overlap and, only when both sides have keywords, the keywords' overlap, so keywords can raise a score but never lower it. No extra call.
 - Step evidence (`isGrounded`) compares literal words, not terms: with synonyms merged, narration such as "leeré" would count as a Read call.
 
-Decided against or deferred (2026-12-01, evidence in [the plan](https://github.com/Mili-ssm/Agent-Skills/blob/main/docs/superpowers/plans/2026-12-01-tool-fold-handback-and-split.md)):
+Decided against or deferred (2026-12-01, evidence in [the plan](https://github.com/Mili-ssm/Agent-Skills/blob/main/docs/superpowers/plans/done/2026-12-01-tool-fold-handback-and-split.md)):
 
 | Option | Status | Why |
 |---|---|---|

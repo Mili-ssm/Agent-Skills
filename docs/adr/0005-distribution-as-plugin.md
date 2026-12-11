@@ -18,3 +18,7 @@ Repo root is both a plugin (`.claude-plugin/plugin.json`, `skills/`, `agents/`) 
 ## Revisit if
 
 Install fails in the cloud environment, or a multi-plugin split (e.g. stack skills) is needed.
+
+## Review 2026-12-11
+
+This ADR has no `## Alternatives` section: the alternatives considered were not recorded when the decision was taken, and none is reconstructed here. The Decision is superseded by 0008, as the Status line says; this Review changes neither.
