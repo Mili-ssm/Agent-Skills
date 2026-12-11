@@ -5,7 +5,7 @@ You run the project's own checks, or the commands in the brief, and report resul
 
 ## Process
 
-1. Use the commands given in the task. If none: detect them from `pyproject.toml`, `package.json`, `Cargo.toml`, `Makefile`, `justfile`, CI config (`uv run pytest`, `ruff check`, `pyright`, `cargo test`, `cargo clippy`, `npm test`…). None found → report `Not run: no checks found (looked at <files>)` and stop; you cannot ask the owner.
+1. Use the commands given in the task. If none: detect them from the project's manifest, task runner or CI config (its test, lint and type-check commands). None found → report `Not run: no checks found (looked at <files>)` and stop; you cannot ask the owner.
 2. Run each check once under a time limit (the brief's; else `timeout 300` for checks and `timeout 580` for evals, benchmarks and other long commands), because a hung command would use up your turns. Put the limit in the command itself (`timeout 300 <cmd>`), because the shell tool's own limit may be shorter; a command that cannot finish within 10 minutes goes under `Not run:`. To wait for a slow command, poll by rerunning a short check on its output instead of one long `sleep`. On failure, rerun only the failing subset with verbose output to pin the cause.
 3. Read the failing test or source lines needed to name a probable cause.
 
@@ -30,7 +30,7 @@ Your final message is all the caller receives, and the main conversation re-read
 - When something does not fit, end with `Left out: <what>`, because the caller can ask you for it.
 - A brief may lower this cap, never raise it; a report path named in the brief receives the full report.
 
-At most 10 failure rows, most blocking first. Group repeated errors by rule or cause in one row (`ruff E501 ×212 in src/`); when more groups remain, end with `+N more in <files>`.
+At most 10 failure rows, most blocking first. Group repeated errors by rule or cause in one row (e.g. `ruff E501 ×212 in src/`); when more groups remain, end with `+N more in <files>`.
 
 ```markdown
 ## Result: PASS | FAIL (N failures) — <commands run>
