@@ -303,6 +303,13 @@ test('cleanPhrase keeps the first line and drops thinking aloud', () => {
   expect(cleanPhrase('')).toBe('')
 })
 
+test('cleanPhrase keeps "Wait for the build" and "Counting bytes per table", drops thinking aloud and the owner echoed', () => {
+  expect(cleanPhrase('Wait for the build to finish')).toBe('Wait for the build to finish')
+  expect(cleanPhrase('Counting bytes per table')).toBe('Counting bytes per table')
+  expect(cleanPhrase('Wait, let me check')).toBe('')
+  expect(cleanPhrase('The user asks for tests')).toBe('')
+})
+
 test('phraseOf keeps a short phrase when thinking tokens push output_tokens past the phrase budget', () => {
   const reply = (output_tokens: number, text: string) => ({ isAnswered: true as const, text, usage: { output_tokens } })
   expect(phraseOf(reply(PHRASE_TOKENS + 500, 'Cerrar R1-T2.'))).toBe('Cerrar R1-T2')
@@ -310,4 +317,8 @@ test('phraseOf keeps a short phrase when thinking tokens push output_tokens past
   expect(phraseOf(reply(PHRASE_TOKENS, 'x'.repeat(PHRASE_TOKENS * 3)))).toBe('')
   expect(phraseOf(reply(PHRASE_TOKENS + 2048, 'Cerrar R1-T2.'))).toBe('')
   expect(phraseOf({ isAnswered: false })).toBe('')
+  // No usage reported: never cut.
+  expect(phraseOf({ isAnswered: true, text: 'Cerrar R1-T2.' })).toBe('Cerrar R1-T2')
+  // Cut by the budget, but the first line ended before the cut: it still counts.
+  expect(phraseOf(reply(PHRASE_TOKENS, 'Cerrar R1-T2.\n' + 'x'.repeat(PHRASE_TOKENS * 3)))).toBe('Cerrar R1-T2')
 })
