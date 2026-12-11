@@ -13,7 +13,7 @@ import port
 import pytest
 from portkit import codex, copilot, core, generate, verify
 from portkit.targets import TARGETS
-from validate import as_list
+from promptkit.frontmatter import as_list
 
 AGENTS = {"implementer", "fixer", "check-runner"}
 
