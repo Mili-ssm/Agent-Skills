@@ -54,7 +54,7 @@ The main card is the whole request's card (it absorbed `usage-band`, ADR 0016): 
 - Line 3 is Haiku's phrase for what Claude does (`▸ Revisando los hooks`, at most one call every 30 s after new calls; the latest call's label or the prompt until the first lands, the process label while waiting) and, once done, the conclusion of the last answer (`✓ …`, one call per idle moment). A miss leaves the previous text.
 - Line 4: `◔ 13% ↻2 14m    10 calls · 2 skills · ●● 3 agents          Σ 28m 03s`:
   - Context share first, its icon filling by quarters and colored softly green `#5f9e6e` under 50% used, amber `#c49a3c` to 80%, red `#c0605a` above.
-  - Then, dim, `↻2 14m`: how many times the main conversation was compacted this session and how long ago the last one was, in whole minutes (`<1m`, `14m`, `1h 02m`; it moves only when the card redraws). Nothing shows before the first compaction, except `↻0` while the context is above 80%. A compaction of a subagent, a skipped one and a precompute do not count.
+  - Then, dim, `↻2 14m`: how many times the main conversation was compacted this session and how long ago the last one was, in whole minutes (`<1m`, `14m`, `1h 02m`; the card redraws it once a minute while it idles). Nothing shows before the first compaction, except `↻0` while the context is above 80%. A compaction of a subagent, a skipped one and a precompute do not count.
   - Then a gap and the dim counts of the whole request, one dot per model family the agents used.
   - The session's busy time, from the second second on, at the far right: `space-between` on the Svg surfaces, spaces on the terminal (one line, same order).
 - No model call is a turn sample.
@@ -87,7 +87,7 @@ Finished runs under 20 s teach nothing.
 
 **Re-estimates**:
 
-- Haiku is asked for the minutes that REMAIN (`minutes: N`); the total is elapsed + remaining. They run from the clock tick (never a draw), at most every 30 s per item.
+- Haiku is asked for the minutes that REMAIN (`minutes: N`); the total is elapsed + remaining. They run from the clock tick (never a draw), after any call of the item, at most every 30 s per item.
 - When: at 50% and 80% of the current estimate and every tenth of it (5 to 20 min) after that (not for a stated or message estimate), and, once past the estimate, in an overdue wording (answers there only lengthen).
 - An agent's ask also sees its task list and recent calls, and a percent only when it is real (task list or Haiku's `≈%`). A wait's ask never gets one, only the elapsed time.
 - A progress answer counts only if it differs 20% or more from the current total, blended 50/50 with it.
@@ -131,7 +131,7 @@ Long agents show steps instead of a percent (`hooks/plan.tsx`, switched by `PLAN
 - Receives: the mission, the current step with its `done when` criterion, the next step, an activity summary (reads, edits, creations, commands, tests since the start and since the step began), the last 8 calls, the agent's last 3 text blocks (`<agent_says>`, 300 chars each, labelled a claim, not proof) and the thinking state. No minutes, previous step or calendar.
 - Answers evidence first, then the verdict: `evidence: <quote or none>` and `done: yes|no` (`evidencia:` and `terminado: sí|no` are read too).
 - A `yes` advances exactly one step and only if calls were added since the last check and the evidence shares a word with the calls (`none` or an announced plan is downgraded to `no`). A fast following step is caught by the next check, 1 min later.
-- An overdue check that does not advance (a `no`, an ungrounded or call-less `yes`, a timeout or an error) lengthens the step in code to end `max(1 min, half the time already in the step)` after now, so the time left never sits at `~1 min`
+- An overdue check that does not advance (a `no`, an ungrounded or call-less `yes`, a timeout or an error) lengthens the step in code to end `max(1 min, half the time already in the step)` after now, so the time left never sits at `~1 min`.
 - A finished step fixes its real time and the steps still to run are scaled by real over estimated time, 1 to 3: it only lengthens what remains.
 
 **Replan** (`askReplan`, 400 tokens, 15 s)

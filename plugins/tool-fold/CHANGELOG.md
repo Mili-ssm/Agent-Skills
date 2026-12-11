@@ -6,7 +6,7 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 
 ### Added
 
-- The main card shows how many times the conversation was compacted and how long ago the last one was (`◔ 13% ↻2 14m`), so a drop in the context share has its reason. Above 80% context the mark shows `↻0` with none. `/agents-debug` lists the same count and age.
+- The main card shows how many times the conversation was compacted and how long ago the last one was (`◔ 13% ↻2 14m`), so a drop in the context share has its reason; the age stays true while the card idles (it refreshes once a minute). Above 80% context the mark shows `↻0` with none. `/agents-debug` lists the same count and age.
 
 ### Changed
 
@@ -15,7 +15,7 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 ### Fixed
 
 - README: the link to the tool-fold hand-back plan points to its new place under `docs/superpowers/plans/done/`.
-- Docs: the README states the fixed `Agents` pane title and when the pane closes, and says each fact once (wait card, estimates).
+- Docs: the README says when the `Agents` pane closes and states each fact once, so it is shorter and easier to read (wait card, estimates).
 
 ## [0.4.1] - 2026-12-04
 
