@@ -5,8 +5,8 @@ from __future__ import annotations
 import tomllib
 from typing import TYPE_CHECKING
 
+from promptkit.frontmatter import as_list
 from promptkit.models import derive_pairs
-from validate import as_list
 
 from portkit.core import (
     CATALOG_DATA,

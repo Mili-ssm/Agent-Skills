@@ -33,9 +33,20 @@ import re
 import subprocess
 import sys
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from promptkit import fragments
-from promptkit.models import CATALOG, load_catalog
+from promptkit.frontmatter import (
+    FrontmatterError,
+    as_list,
+    check_agent_rules,
+    is_true,
+    parse_frontmatter,
+    unquote,
+)
+
+if TYPE_CHECKING:
+    from promptkit.frontmatter import Frontmatter
 
 # Repo root = parent of the scripts/ directory, independent of the current working directory.
 ROOT = Path(__file__).resolve().parent.parent
@@ -68,15 +79,9 @@ QUOTED = re.compile(r'["“][^"“”.!?\n]{1,60}["”]')  # a short quoted user
 # Descriptions are injected into the system prompt, so first/second person breaks discovery.
 # "I" is matched in capitals only and skips "I/O"; the other pronouns match in any case.
 PERSON = re.compile(r"(?-i:\bI\b(?!/))|\b(?:we|you|your|our)\b", re.IGNORECASE)
-AGENT_MODELS = frozenset(m.key for m in load_catalog(CATALOG).models("claude")) | {"inherit"}
-AGENT_EFFORTS = frozenset({"low", "medium", "high"})
-FULL_MODEL_ID = re.compile(r"^claude-[a-z0-9][a-z0-9.-]*$")
 REFERENCE_TOC_THRESHOLD = 100
 CONTENTS_WITHIN_LINES = 15  # "near the top"
 CONTENTS_HEADING = re.compile(r"^## Contents\s*$")
-# Frontmatter keys whose `[a, b]` value is a list; elsewhere brackets stay text (argument-hint).
-LIST_KEYS = {"tools", "disallowedTools", "skills"}
-BLOCK_SCALAR = re.compile(r"^[|>][+-]?\d?$")
 # Markdown link targets (fragment and title dropped); local ones name references/ or scripts/,
 # optionally behind ./ or ../ steps.
 LINK_TARGET = re.compile(r"\]\(([^)\s#]+)")
@@ -90,14 +95,6 @@ PLUGIN_REF = re.compile(r"agent-skills:([a-z0-9-]+)")
 GRADER_NAMES = re.compile(
     r"(skill|subagent_type)\\W[{},\d*+?]*\(agent-skills:\)\?(\([^)]*\)|[A-Za-z0-9-]+)"
 )
-
-# Parsed frontmatter: text values, or a list of names for list keys.
-Frontmatter = dict
-
-
-class FrontmatterError(ValueError):
-    """Frontmatter that the mini-parser would misread."""
-
 
 # Paths installed users rely on (ADR 0026): moving one breaks cloud-setup.sh, the skills' printed paths or the READMEs' links.
 CATALOGS = [
@@ -123,80 +120,7 @@ TAG_VERSION = re.compile(r"^(?P<name>.+)-v(?P<version>\d+\.\d+\.\d+(?:-[0-9A-Za-
 EXTRA_RELEASE_PATHS = {"agent-skills": ["ports/", "user-config/", "user-agents/"]}
 
 
-QUOTE_PAIR_LEN = 2  # opening and closing quote
 MIN_TABLE_ROWS = 2  # header and separator
-
-
-def unquote(value: str) -> str:
-    """Strip one pair of matching quotes around a scalar (YAML allows 'x' and "x")."""
-    if (
-        len(value) >= QUOTE_PAIR_LEN
-        and value[0] == value[-1]
-        and value[0] in "'\""
-        and value[0] not in value[1:-1]
-    ):
-        return value[1:-1]
-    return value
-
-
-def frontmatter_lines(text: str) -> list[str]:
-    """Lines between the opening and closing '---'; FrontmatterError when either is missing."""
-    if not text.startswith("---\n"):
-        raise FrontmatterError("missing frontmatter: the file must start with '---'")
-    end = text.find("\n---", 4)
-    if end == -1:
-        raise FrontmatterError("unterminated frontmatter: no closing '---'")
-    return text[4:end].splitlines()
-
-
-def assign_frontmatter_value(data: Frontmatter, key: str, value: str) -> str | None:
-    """Store one `key: value`; return the key when it opens a block list."""
-    if BLOCK_SCALAR.match(value):
-        raise FrontmatterError(
-            f"'{key}' uses a YAML block scalar ('{value}'): write the value on one line"
-        )
-    if key in LIST_KEYS and value.startswith("[") and value.endswith("]"):
-        # Inline list: [a, b, c]
-        data[key] = [unquote(v.strip()) for v in value[1:-1].split(",") if v.strip()]
-        return None
-    if not value:
-        # Start of a block list.
-        data[key] = []
-        return key
-    data[key] = unquote(value)
-    return None
-
-
-def parse_frontmatter_line(raw: str, data: Frontmatter, current_list: str | None) -> str | None:
-    """Apply one frontmatter line to `data`; return the key still collecting "- item" lines."""
-    line = raw.rstrip()
-    if not line or line.lstrip().startswith("#"):
-        return current_list
-    # Continuation item of a block list ("  - foo").
-    if current_list and line.lstrip().startswith("- "):
-        data[current_list].append(unquote(line.lstrip()[2:].strip()))  # type: ignore[union-attr]
-        return current_list
-    if line[0] in " \t":
-        raise FrontmatterError(
-            f"cannot read indented line '{line.strip()}': keep each value on one line"
-        )
-    key, sep, value = line.partition(":")
-    if not sep:
-        raise FrontmatterError(f"cannot read line '{line}': expected 'key: value'")
-    return assign_frontmatter_value(data, key.strip(), value.strip())
-
-
-def parse_frontmatter(text: str) -> Frontmatter:
-    """Parse the YAML subset used here: `key: value`, `key: [a, b]` and `- item` lists, quotes stripped.
-
-    Raises FrontmatterError for what it cannot read faithfully: block scalars (`|`, `>`), values
-    continued on indented lines, lines that are not `key: value`, a missing or unterminated block.
-    """
-    data: Frontmatter = {}
-    current_list: str | None = None  # key currently collecting "- item" lines
-    for raw in frontmatter_lines(text):
-        current_list = parse_frontmatter_line(raw, data, current_list)
-    return data
 
 
 def load_markdown(path: Path, errors: list[str]) -> tuple[str, Frontmatter | None]:
@@ -207,20 +131,6 @@ def load_markdown(path: Path, errors: list[str]) -> tuple[str, Frontmatter | Non
     except FrontmatterError as exc:
         errors.append(f"{path.relative_to(ROOT)}: {exc}")
         return text, None
-
-
-def as_list(value: object) -> list[str]:
-    """Frontmatter list value (`[a, b]`, `- a` lines, or a comma-separated string) as a list of names."""
-    if isinstance(value, list):
-        return [v for v in value if v]
-    if isinstance(value, str):
-        return [v.strip() for v in value.split(",") if v.strip()]
-    return []
-
-
-def is_true(value: object) -> bool:
-    """YAML true as the mini-parser sees it."""
-    return isinstance(value, str) and value.lower() == "true"
 
 
 def check_description(rel: Path, desc: object, errors: list[str]) -> None:
@@ -336,33 +246,6 @@ def check_skills(errors: list[str], plugin: Path) -> set[str]:
         check_reference_toc(skill_dir, errors)
         check_links(skill_dir, errors)
     return names
-
-
-def check_agent_rules(rel: Path, fm: Frontmatter, skill_names: set[str], errors: list[str]) -> None:
-    """ADR 0010: the agent-frontmatter rules shared with scripts/port.py: model, effort, maxTurns, omitClaudeMd, preloads."""
-    model = fm.get("model")
-    if not isinstance(model, str) or not (model in AGENT_MODELS or FULL_MODEL_ID.match(model)):
-        allowed = " | ".join(sorted(AGENT_MODELS))
-        errors.append(f"{rel}: 'model' must be {allowed} or a full claude- id (got {model!r})")
-    effort = fm.get("effort")
-    if not effort:
-        errors.append(f"{rel}: missing 'effort'")
-    elif not isinstance(effort, str) or effort not in AGENT_EFFORTS:
-        errors.append(
-            f"{rel}: 'effort' must be {' | '.join(sorted(AGENT_EFFORTS))} (got {effort!r})"
-        )
-    turns = fm.get("maxTurns")
-    if turns is not None and not (
-        isinstance(turns, str) and re.fullmatch(r"[0-9]+", turns) and int(turns) > 0
-    ):
-        errors.append(f"{rel}: 'maxTurns' must be a positive integer (got {turns!r})")
-    if fm.get("omitClaudeMd") not in {None, "true", "false"}:
-        errors.append(f"{rel}: 'omitClaudeMd' must be true or false")
-    errors.extend(
-        f"{rel}: preloads unknown skill '{skill}'"
-        for skill in as_list(fm.get("skills"))
-        if skill not in skill_names
-    )
 
 
 def check_max_turns(rel: Path, name: str, fm: Frontmatter, errors: list[str]) -> None:

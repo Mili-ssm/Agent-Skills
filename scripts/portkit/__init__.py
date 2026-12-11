@@ -6,7 +6,7 @@ Shared code (core, generate, verify) names no target; `targets.TARGETS` is the o
 | Module | Holds |
 |---|---|
 | core | repo paths, constants, the `Target` record, source records, text transforms |
-| copilot, codex | one `Target` each: constants, builders, checks |
+| copilot, codex, antigravity | one `Target` each: constants, builders, checks |
 | targets | `TARGETS`, in report and verification order |
 | generate | source loading, generation, prune |
 | verify | `--check`: the independent verifier |
