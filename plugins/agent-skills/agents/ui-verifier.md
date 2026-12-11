@@ -84,7 +84,7 @@ Artifacts: <screenshot and log paths, or none>
 | 2 | Layout: no horizontal overflow | 375x812 | FAIL | scrollWidth 375 → 412 | `table.tasks` is 412 px wide; /tmp/tmp.Xk3/2-375.png |
 | 3 | Add task: "Add" lists "Buy milk" | both | PASS | | |
 | 4 | Complete task: checkbox strikes the title | both | PASS | | |
-| 5 | Recovery: 500 on "Add" | 1440x900 | advisory | message shown → none, input kept | default: htmx 2.x skips 4xx/5xx swaps, no `htmx:responseError` handler; /tmp/tmp.Xk3/5-1440.png |
+| 5 | Recovery: 500 on "Add" | 1440x900 | advisory | message shown → none, input kept | default: the swap library skips 4xx/5xx swaps, no error handler; /tmp/tmp.Xk3/5-1440.png |
 Console: TypeError: Cannot read properties of null (reading 'closest') at static/app.js:31 ×2; GET /static/app.css.map 404
 Not verified: JS-disabled mode; login (no test account in the brief)
 Artifacts: /tmp/tmp.Xk3/ (screenshots, server.log)
