@@ -105,7 +105,10 @@ def _close_block(closed: re.Match[str], current: Block | None, i: int) -> Block:
 
 
 def _markers(line: str, i: int) -> tuple[re.Match[str] | None, re.Match[str] | None]:
-    """The opening and closing marker matches of an unfenced line; a marker-like line matching neither is an error."""
+    """The opening and closing marker matches of an unfenced line.
+
+    A marker-like line matching neither is an error.
+    """
     opened, closed = OPEN.match(line), CLOSE.match(line)
     if not (opened or closed) and line.lstrip().startswith(("<!-- shared:", "<!-- /shared:")):
         raise FragmentError(
@@ -240,7 +243,7 @@ def _verbatim_problems(root: Path, folder: Path, fragments: dict[str, str]) -> l
 
 
 def _user_config_problems(root: Path) -> list[str]:
-    """user-config files are copied raw into evals, users' CLAUDE.md and the README prompt block: markers would leak there."""
+    """Markers in user-config files are errors: they are copied raw into evals, users' CLAUDE.md and the README."""
     return [
         f"{path.relative_to(root).as_posix()}: shared markers are not allowed in user-config"
         for path in sorted((root / "user-config").glob("*.md"))

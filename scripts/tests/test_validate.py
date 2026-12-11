@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import subprocess
+import sys
 from typing import TYPE_CHECKING
 
 import pytest
@@ -1029,17 +1030,28 @@ def test_memory_offload_row_for_unknown_agent_fails(tmp_path, monkeypatch):
     ]
 
 
-def test_memory_offload_missing_table_reports_every_agent_without_crashing(tmp_path, monkeypatch):
+def test_memory_offload_missing_table_is_one_missing_file_error(tmp_path, monkeypatch):
     put(tmp_path, MEMORY_AGENT_PATH, "x\n")
+    put(tmp_path, f"{MEMORY}/agents/other.md", "x\n")
     assert memory_offload_errors(tmp_path, monkeypatch) == [
-        f"{MEMORY_TABLE}: no row for `memory:recorder` (ADR 0030)"
+        f"{MEMORY_TABLE}: missing (needed by the memory offload check)"
     ]
+
+
+def test_plan_loop_copy_misordered_anchors_is_an_error(tmp_path, monkeypatch):
+    routing = "intro\n### Worker reports and models\n\nx\n\n### Plan loop\n\nLoop: one task at a time.\n\n### Reviews\n\nReview brief: paths, intent.\n"
+    put(tmp_path, ROUTING, routing)
+    put(tmp_path, PLAN_LOOP_SKILL, SKILL_TEXT)
+    [error] = plan_loop_errors(tmp_path, monkeypatch)
+    assert error == (
+        f"{ROUTING}: plan-loop copy check expects 'Review brief:' before '### Worker reports'"
+    )
 
 
 # --- eval coverage: every agent and skill is named by a trigger/ or offload/ grader ------------------------------
 
 
-def coverage_errors(allowlist: dict[str, str], agents: set[str]) -> list[str]:
+def coverage_errors(agents: set[str]) -> list[str]:
     errors: list[str] = []
     validate.check_eval_coverage(errors, {SKILL}, agents)
     return errors
@@ -1062,30 +1074,30 @@ def allowlist(monkeypatch):
 
 def test_eval_coverage_covered_agent_passes(mini_repo, allowlist):
     offload_grader(mini_repo, REGEX_HEAD + USED_PATTERN)
-    assert coverage_errors(allowlist, {EXTRA_AGENT}) == []
+    assert coverage_errors({EXTRA_AGENT}) == []
 
 
 def test_eval_coverage_uncovered_agent_fails(mini_repo, allowlist):
     # the no-trigger grader of the mini repo names every agent and must not count
-    [error] = coverage_errors(allowlist, {EXTRA_AGENT})
+    [error] = coverage_errors({EXTRA_AGENT})
     assert error.startswith(f"{PLUGIN}/agents/{EXTRA_AGENT}.md: no eval case names it")
 
 
 def test_eval_coverage_uncovered_skill_fails(mini_repo, allowlist):
     (mini_repo / GRADERS / "trigger" / SKILL / "graders" / "fired.md").unlink()
-    [error] = coverage_errors(allowlist, set())
+    [error] = coverage_errors(set())
     assert error.startswith(f"{PLUGIN}/skills/{SKILL}: no eval case names it")
 
 
 def test_eval_coverage_allowlisted_agent_passes(mini_repo, allowlist):
     allowlist[EXTRA_AGENT] = "no case yet"
-    assert coverage_errors(allowlist, {EXTRA_AGENT}) == []
+    assert coverage_errors({EXTRA_AGENT}) == []
 
 
 def test_eval_coverage_stale_allowlist_entry_covered(mini_repo, allowlist):
     allowlist[EXTRA_AGENT] = "no case yet"
     offload_grader(mini_repo, REGEX_HEAD + USED_PATTERN)
-    assert coverage_errors(allowlist, {EXTRA_AGENT}) == [
+    assert coverage_errors({EXTRA_AGENT}) == [
         f"EVAL_COVERAGE_ALLOWLIST: '{EXTRA_AGENT}' now has an eval case; remove the entry"
     ]
 
@@ -1093,18 +1105,41 @@ def test_eval_coverage_stale_allowlist_entry_covered(mini_repo, allowlist):
 def test_eval_coverage_stale_allowlist_entry_unknown_agent(mini_repo, allowlist):
     allowlist["ghost"] = "no case yet"
     offload_grader(mini_repo, REGEX_HEAD + USED_PATTERN)
-    assert coverage_errors(allowlist, {EXTRA_AGENT}) == [
+    assert coverage_errors({EXTRA_AGENT}) == [
         "EVAL_COVERAGE_ALLOWLIST: 'ghost' is not an agent; remove the entry"
     ]
 
 
 def test_eval_coverage_regex_grader_without_pattern_fails(mini_repo, allowlist):
     offload_grader(mini_repo, REGEX_HEAD + "---\n")
-    errors = coverage_errors(allowlist, {EXTRA_AGENT})
+    errors = coverage_errors({EXTRA_AGENT})
     assert f"{GRADERS}/offload/{EXTRA_AGENT}/graders/used.md: regex grader has no pattern" in errors
 
 
 def test_eval_coverage_ignores_llm_graders(mini_repo, allowlist):
     offload_grader(mini_repo, f"---\ntype: llm\n---\nPASS if {EXTRA_AGENT} ran.\n")
-    [error] = coverage_errors(allowlist, {EXTRA_AGENT})
+    [error] = coverage_errors({EXTRA_AGENT})
     assert error.startswith(f"{PLUGIN}/agents/{EXTRA_AGENT}.md: no eval case names it")
+
+
+def test_main_runs_the_eval_coverage_check(mini_repo, monkeypatch, capsys):
+    """main() must call check_eval_coverage: a marker error from a stub reaches its output and exit code."""
+    monkeypatch.setattr(validate, "check_ports", lambda errors: None)  # spawns port.py
+    monkeypatch.setattr(
+        validate,
+        "check_eval_coverage",
+        lambda errors, skills, agents: errors.append("COVERAGE RAN"),
+    )
+    monkeypatch.setattr(sys, "argv", ["validate.py"])
+    code = validate.main()
+    assert "COVERAGE RAN" in capsys.readouterr().out
+    assert code == 1
+
+
+def test_eval_coverage_grader_without_frontmatter_is_its_own_error(mini_repo, allowlist):
+    offload_grader(mini_repo, "type: regex\n" + USED_PATTERN)
+    errors = coverage_errors({EXTRA_AGENT})
+    assert (
+        f"{GRADERS}/offload/{EXTRA_AGENT}/graders/used.md: grader has no frontmatter "
+        "(opening '---' missing)"
+    ) in errors

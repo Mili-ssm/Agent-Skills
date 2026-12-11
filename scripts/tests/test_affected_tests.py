@@ -75,6 +75,20 @@ def test_paths_outside_every_suite_select_nothing_and_are_noted(capsys) -> None:
     assert "scripts/a.py" not in captured.err
 
 
+@pytest.mark.parametrize(
+    ("path", "expected"),
+    [("docs/", [VALIDATE]), ("scripts/", [SCRIPTS]), ("plugins/tool-fold/", [["claude", "plugin", "test", "plugins/tool-fold"], VALIDATE])],
+)  # fmt: skip
+def test_directory_argument_maps_like_the_files_under_it(path: str, expected) -> None:
+    assert affected_tests.commands([path]) == expected
+    assert affected_tests.unmapped([path]) == []
+
+
+def test_path_outside_the_repository_is_noted(capsys) -> None:
+    assert affected_tests.main(["/etc/hosts"]) == 0
+    assert "no suite covers /etc/hosts" in capsys.readouterr().err
+
+
 def test_dedupes_and_keeps_order() -> None:
     paths = [
         "scripts/a.py",

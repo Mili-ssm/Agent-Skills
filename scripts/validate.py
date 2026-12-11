@@ -486,11 +486,22 @@ def check_commands(errors: list[str], skill_names: set[str], agent_names: set[st
     check_offload_rows(errors)
 
 
-def grader_pattern(path: Path) -> str | None:
-    """The top-level `pattern:` of a grader's frontmatter with its quotes stripped, or None."""
-    for line in path.read_text(encoding="utf-8").splitlines()[1:]:
+def grader_frontmatter(path: Path) -> list[str] | None:
+    """The lines between a grader's opening and closing `---`, or None when the first line is not `---`."""
+    lines = path.read_text(encoding="utf-8").splitlines()
+    if not lines or lines[0].strip() != "---":
+        return None
+    head: list[str] = []
+    for line in lines[1:]:
         if line.startswith("---"):
             break
+        head.append(line)
+    return head
+
+
+def grader_pattern(path: Path) -> str | None:
+    """The top-level `pattern:` of a grader's frontmatter with its quotes stripped, or None."""
+    for line in grader_frontmatter(path) or []:
         if line.startswith("pattern:"):
             return unquote(line.partition(":")[2].strip())
     return None
@@ -546,9 +557,7 @@ EVAL_COVERAGE_ALLOWLIST = {
 
 def grader_type(path: Path) -> str | None:
     """The top-level `type:` of a grader's frontmatter, or None."""
-    for line in path.read_text(encoding="utf-8").splitlines()[1:]:
-        if line.startswith("---"):
-            break
+    for line in grader_frontmatter(path) or []:
         if line.startswith("type:"):
             return unquote(line.partition(":")[2].strip())
     return None
@@ -557,7 +566,7 @@ def grader_type(path: Path) -> str | None:
 def graded_names(errors: list[str]) -> tuple[set[str], set[str]]:
     """(skills, agents) named by `type: regex` graders of `trigger/` and `offload/`; a regex grader without a pattern is an error.
 
-    `llm` graders are free text and `tool_used` graders match tool input with lookaheads, so neither names anything
+    A grader without frontmatter is an error. `llm` graders are free text and `tool_used` graders match tool input with lookaheads, so neither names anything
     reliably and both are skipped. No-trigger graders name every agent on purpose and do not count.
     """
     evals = PLUGIN / "evals"
@@ -565,6 +574,11 @@ def graded_names(errors: list[str]) -> tuple[set[str], set[str]]:
     agents: set[str] = set()
     for suite in ("trigger", "offload"):
         for grader in sorted(evals.glob(f"{suite}/*/graders/*.md")):
+            if grader_frontmatter(grader) is None:
+                errors.append(
+                    f"{grader.relative_to(ROOT)}: grader has no frontmatter (opening '---' missing)"
+                )
+                continue
             if grader_type(grader) != "regex":
                 continue
             pattern = grader_pattern(grader)
@@ -672,12 +686,20 @@ def check_plan_loop_copy(errors: list[str]) -> None:
     try:
         start = routing.index("### Plan loop\n")
         loop = routing[start : routing.index("\n### ", start + 1)].split("\n", 1)[1]
-        reviews = routing[routing.index("Review brief:") : routing.index("\n### Worker reports")]
+        reviews_start = routing.index("Review brief:")
+        reviews_end = routing.index("\n### Worker reports")
     except ValueError as exc:
         errors.append(
             f"{routing_md.relative_to(ROOT)}: plan-loop copy check cannot find its anchor ({exc})"
         )
         return
+    if reviews_end <= reviews_start:
+        errors.append(
+            f"{routing_md.relative_to(ROOT)}: plan-loop copy check expects 'Review brief:' "
+            "before '### Worker reports'"
+        )
+        return
+    reviews = routing[reviews_start:reviews_end]
     errors.extend(
         f"{skill_md.relative_to(ROOT)}: differs from user-config/routing.md ({part[:40]!r}…); edit both"
         for part in (loop.strip(), reviews.strip())
@@ -688,7 +710,10 @@ def check_plan_loop_copy(errors: list[str]) -> None:
 def check_memory_offload(errors: list[str]) -> None:
     """ADR 0030: the memory plugin's offload table, which the owner pastes into CLAUDE.md, has a row for every agent."""
     table = ROOT / "plugins" / "memory" / "user-config" / "offload-policy.md"
-    text = table.read_text(encoding="utf-8") if table.is_file() else ""
+    if not table.is_file():
+        errors.append(f"{table.relative_to(ROOT)}: missing (needed by the memory offload check)")
+        return
+    text = table.read_text(encoding="utf-8")
     rows = {
         m
         for line in text.splitlines()

@@ -98,14 +98,16 @@ def _command(path: str, kind: str, slow: bool) -> list[str]:
 
 
 def _normalize(path: str) -> str | None:
-    """Repository-relative POSIX path; None for a path outside the repository."""
+    """Repository-relative POSIX path, with a trailing `/` kept for a directory; None outside the repository."""
     if Path(path).is_absolute():
         try:
             path = Path(path).relative_to(ROOT).as_posix()
         except ValueError:
             return None
     rel = posixpath.normpath(path)
-    return None if rel == ".." or rel.startswith("../") else rel
+    if rel == ".." or rel.startswith("../"):
+        return None
+    return rel + "/" if path.endswith("/") and rel != "." else rel
 
 
 def _relative(paths: list[str]) -> list[str]:
@@ -113,8 +115,9 @@ def _relative(paths: list[str]) -> list[str]:
 
 
 def unmapped(paths: list[str]) -> list[str]:
-    """Repository paths that no rule maps to a suite."""
-    return [rel for rel in _relative(paths) if not _kinds(rel)]
+    """Paths that no rule maps to a suite, including those outside the repository."""
+    rels = [(path, _normalize(path)) for path in paths]
+    return [rel or path for path, rel in rels if not (rel and _kinds(rel))]
 
 
 def _tagged(paths: list[str], slow: bool) -> list[tuple[str, list[str]]]:
