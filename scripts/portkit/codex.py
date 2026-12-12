@@ -5,7 +5,7 @@ from __future__ import annotations
 import tomllib
 from typing import TYPE_CHECKING
 
-from promptkit.frontmatter import as_list
+from promptkit.frontmatter import as_list, inherits_general_worker_tools
 from promptkit.models import derive_pairs
 
 from portkit.core import (
@@ -262,7 +262,10 @@ def codex_label_model(tier: str) -> str:
 
 def codex_capabilities(fm: dict) -> str:
     """The capabilities the Codex tools rule lists for an agent (optional MCP tools left out)."""
-    return ", ".join(c for t in agent_tools(fm) if (c := TOOL_CAPABILITY[t]))
+    capabilities = [c for t in agent_tools(fm) if (c := TOOL_CAPABILITY[t])]
+    if inherits_general_worker_tools(fm):
+        capabilities.append("authorized available MCP tools")
+    return ", ".join(capabilities)
 
 
 def needs_codex_shell(fm: dict) -> bool:
@@ -298,10 +301,9 @@ def _codex_command_skill(doc: Doc, description: str, body: str) -> str:
 
 def _codex_agent_rules(fm: dict) -> list[str]:
     """The tools rule, and the read-only rule when the agent may not edit."""
-    tools = (
-        f"## Tools\n\nUse only these tools: {codex_capabilities(fm)}. "
-        "Claude Code enforces this list; Codex does not, so it is your rule."
-    )
+    tools = f"## Tools\n\nUse only these tools: {codex_capabilities(fm)}."
+    if not inherits_general_worker_tools(fm):
+        tools += " Claude Code enforces this list; Codex does not, so it is your rule."
     rules = [tools]
     if WRITE_TOOLS & set(as_list(fm.get("disallowedTools"))):
         rules.append(READ_ONLY_RULE)

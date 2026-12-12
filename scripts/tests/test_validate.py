@@ -5,15 +5,12 @@ from __future__ import annotations
 import json
 import subprocess
 import sys
-from typing import TYPE_CHECKING
+from pathlib import Path
 
 import pytest
 import validate
 from conftest import EXTRA_AGENT, MEMORY_AGENT, MEMORY_SKILL, SKILL, run_checks
 from gitrepo import commit_and_tag
-
-if TYPE_CHECKING:
-    from pathlib import Path
 
 PLUGIN = "plugins/agent-skills"
 PLUGIN_JSON = f"{PLUGIN}/.claude-plugin/plugin.json"
@@ -1143,3 +1140,32 @@ def test_eval_coverage_grader_without_frontmatter_is_its_own_error(mini_repo, al
         f"{GRADERS}/offload/{EXTRA_AGENT}/graders/used.md: grader has no frontmatter "
         "(opening '---' missing)"
     ) in errors
+
+
+@pytest.mark.parametrize(
+    "tools,denies,own,valid",
+    [
+        (None, ["Agent", "AskUserQuestion", "Skill"], True, True),
+        (None, ["Agent", "Skill"], True, False),
+        (None, ["Agent", "AskUserQuestion", "Skill", "Bash"], True, False),
+        (["Read"], ["Agent", "AskUserQuestion", "Skill"], True, False),
+        ([], ["Agent", "AskUserQuestion", "Skill"], True, False),
+        (None, ["Agent", "AskUserQuestion", "Skill"], False, False),
+    ],
+)
+def test_general_worker_tools_exception(tools, denies, own, valid):
+    fm = {
+        "name": "general-worker",
+        "description": "Runs work. Use when asked.",
+        "model": "sonnet",
+        "effort": "medium",
+        "maxTurns": "30",
+        "disallowedTools": denies,
+    }
+    if tools is not None:
+        fm["tools"] = tools
+    errors = []
+    validate.check_agent_frontmatter(
+        Path("general-worker.md"), "general-worker", fm, (own, set()), errors
+    )
+    assert (not errors) == valid
