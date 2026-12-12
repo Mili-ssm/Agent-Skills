@@ -123,7 +123,7 @@ Kill criteria for the body changes no eval covers:
 
 ## Review 2026-12-12
 
-The `web-research` description named a Claude-only tool. The `prompt-engineer` description treated Anthropic guidance as applicable across models. Keep the single-page exception and ask for evidence about the target model. The first draft omitted version-sensitive answers and existing system prompts. Restore those triggers.
+The `web-research` description named a Claude-only tool. The `prompt-engineer` description treated Anthropic guidance as applicable across models. Keep the single-page exception and ask for evidence about the target model. The first draft omitted version-sensitive answers and existing system prompts. Restore those triggers. The term "official documentation" is not kept; the `web-research` case, whose prompt asks for official documentation, still fired in every run below.
 
 Claude Code 2.1.346, Sonnet, `claude plugin eval plugins/agent-skills --ablation none --model sonnet -j 4 --runs 2 --max-cost-usd 5 --case '<glob>'`. The two descriptions were present together. A trigger accepts either the skill or the specialist.
 

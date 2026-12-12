@@ -13,7 +13,7 @@ Use the same inputs and tool limits within each role. Report per-run quality, me
 
 ## Results
 
-Keep medium for both roles pending harder tasks. All 12 sessions completed. Each level reached the ceiling for both tasks. Higher effort had greater median latency and estimated cost in these runs.
+Keep medium for both roles pending harder tasks. All 12 sessions completed. Each level reached the maximum quality score for both tasks. Higher effort had greater median latency and estimated cost in these runs.
 
 | Role, requested effort | Quality | Seconds, median [range] | USD, median [range] | Median output tokens |
 |---|---|---|---|---|

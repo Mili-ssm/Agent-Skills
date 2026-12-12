@@ -6,7 +6,7 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 
 ### Changed
 
-- Clarified when to use `web-research` and `prompt-engineer` across hosts. Single-page lookups can stay inline, and prompt audits should use evidence for the target model.
+- The `web-research` and `prompt-engineer` descriptions no longer assume Claude. `web-research` names no host tool; a single quick fact from one page still stays inline. `prompt-engineer` now also triggers on reviewing a changed prompt and asks for evidence about the target model instead of Anthropic guidance only.
 
 ## [1.13.0] - 2026-12-12
 
