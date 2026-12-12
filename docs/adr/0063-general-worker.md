@@ -29,9 +29,9 @@ Prompt rules taken from recorded failures (count of observations): report done a
 |---|---|
 | Keep dispatching the built-in general-purpose agent | Rejected: no report cap or authority rules, and the model is chosen at each dispatch |
 | Name it `worker` or `agent-worker` | Rejected: `worker` collides in Codex; `agent-skills:agent-worker` repeats "agent" and names no function |
-| Retire `check-runner` into it now | Deferred (owner, 2026-12-12): `check-runner` enforces read-only through its tools and no check task has been measured on Sonnet against Haiku |
+| Retire `check-runner` into this worker | Rejected (owner, 2026-12-12): `check-runner` enforces read-only through its tools and no check task has been measured on Sonnet against Haiku |
 | Retire a rarely used agent into it now | None fits: the rare ones are read-only judgment roles (4 calls each for `consistency-auditor`, `security-reviewer`), `fixer` (4) edits code and belongs with `implementer`, and `summarizer` (12) is a Haiku reader with tool-enforced read-only |
-| Add a Haiku `cheap-worker` beside it now (owner's idea, 2026-12-12) | Deferred: a third Haiku worker would overlap `check-runner` and `summarizer`, and a fallback row that also picks a tier is a second routing decision with no measurement. It is the candidate shape for unifying those two: a read-only Haiku worker for running and reading, and this Sonnet worker for tasks with effects |
+| Add a Haiku `cheap-worker` beside it now (owner's idea, 2026-12-12) | Not as a third Haiku worker: it would overlap `check-runner` and `summarizer`, and a fallback row that also picks a tier is a second routing decision. The owner chose later the same day to make it the replacement of those two, as a separate decision (stage 2 of the plan) |
 | Let it invoke `Skill` | Rejected: not available on every host, and it would load manual and command skills |
 
 ## Consequences
@@ -59,5 +59,6 @@ Claude Code 2.1.346, Sonnet main, `claude plugin eval plugins/agent-skills --tru
 | `offload-summarizer-with-policy` with the fallback row present (before the prompt edits) | 2 | 2/2 on its three graders |
 
 - The fallback row raises delegation of an unmatched tool chain from 3/6 (to any subagent) to 4/6 and 5/6 (to this worker). The difference between 4/6 and 5/6 is within run noise at this size; the worker's prompt does not act on the main conversation's choice.
+- The first two runs of the chain case delegated 0/2: its task took four calls, under the eight-call threshold, so the task was lengthened before the runs in the table.
 - Not measured: Codex, Copilot and Antigravity ports; a real MCP server (the boundary case simulates one with a CLI; a local stdio server with a browser was exercised once by hand); any specialist case other than `summarizer`.
-- Cost: USD 1.97 for the final round (CLI estimates), about USD 3 for the earlier ones.
+- Cost: USD 1.94 for the final round (CLI estimates), about USD 3 for the earlier ones.
