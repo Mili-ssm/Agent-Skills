@@ -221,6 +221,11 @@ CASES: list[tuple[str, Callable[[Path], None], str | tuple[str, ...]]] = [
         "turn limit rule missing",
     ),
     (
+        "codex-environment-variant",
+        sub(CODEX_FIXER, "Run checks with a ten-minute limit", "Run checks without a limit"),
+        "instructions do not start with the transformed Claude body",
+    ),
+    (
         "codex-tools-section",
         sub(CODEX_ARCHITECT, "Use only these tools:", "Use these tools:"),
         "tools rule missing or different",

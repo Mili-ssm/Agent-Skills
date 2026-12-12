@@ -9,7 +9,7 @@ Delegate this task instead of doing it inline: <the arguments the user gave with
 
 If no task was given, ask what to offload in one question first.
 
-Pick the worker by the task and send it a brief that stands on its own with the files it names, with the row's fields, because workers start without this conversation. Every brief also carries what only this conversation knows: decisions already taken, each with its reason, and what the worker must not touch. Name a file the worker can open (a committed plan task, a spec, a commit range) instead of restating it; every worker already has its stop rule and report format, so state one only to change it. State the what, the limits and the check, not each step.
+Set `fork_turns` to `"none"` when spawning each worker. Pick the worker for the task and send it a brief that stands on its own with the files it names, with the row's fields, because workers start without this conversation. Every brief also carries what only this conversation knows: decisions already taken, each with its reason, and what the worker must not touch. Name a file the worker can open (a committed plan task, a spec, a commit range) instead of restating it; every worker already has its stop rule and report format, so state one only to change it. State the what, the limits and the check, not each step.
 
 | Task | Worker | Brief fields |
 |---|---|---|

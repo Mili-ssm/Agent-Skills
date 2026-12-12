@@ -1,0 +1,1 @@
+- Run {{commands}} in the foreground with the shell timeout; never `sleep` (blocked). A {{item}} that cannot finish in 10 minutes goes {{destination}}.

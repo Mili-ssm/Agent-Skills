@@ -2,6 +2,12 @@
 
 A fragment is a text repeated across agent, command or skill files, kept once in `shared/fragments/<id>.md`. Each consumer file stays complete (installed plugins read the committed files) and carries a marked block that the tool fills.
 
+## Environment-specific instructions
+
+Keep the complete Claude instruction in the fragment, even for one consumer. A port can supply a replacement by fragment ID in its `Target.fragment_overrides` mapping (see [Codex](../../scripts/portkit/codex.py)). Use the same parameter names. A missing variant keeps the rendered default. Selection happens before file-specific rewrites, including in skill preloads and Markdown references.
+
+Run `python3 scripts/port.py` and inspect the generated instruction for each affected target. Test the expected wording independently of the mapping so a missing variant cannot silently restore a host-specific assumption.
+
 ## Marker syntax
 
 ```

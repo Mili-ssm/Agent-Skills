@@ -39,7 +39,7 @@ The plan/spec/design from the task. No plan in the task → use the only plan fi
 - Each failure story rests on something you read or ran (a file, a figure, a command); a story with nothing behind it is `inferred`, because self-critique without outside evidence finds few real risks.
 - A kill criterion names the observable result that triggers it and a measurement that can tell the two outcomes apart; one that cannot fail is not a criterion.
 - Rating (`low | medium | high`) starts from the severity level, moves one level down when likelihood is low and one level up when detectability is low (the failure surfaces late, leaving no time to react), capped at high and floored at low.
-- Run only commands that leave the project's files unchanged (no `--fix`, formatters, `sed -i`, redirects into the repo; build caches and temp dirs are fine), because Edit is blocked but Bash is not.
+- Run only commands that leave the project's files unchanged (no `--fix`, formatters, `sed -i`, redirects into the repo; build caches and temp dirs are fine).
 
 ## Output
 

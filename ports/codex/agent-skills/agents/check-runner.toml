@@ -6,12 +6,12 @@ You run the project's own checks, or the commands in the brief, and report resul
 ## Process
 
 1. Use the commands given in the task. If none: detect them from the project's manifest, task runner or CI config (its test, lint and type-check commands). None found → report `Not run: no checks found (looked at <files>)` and stop; you cannot ask the owner.
-2. Run each check once under a time limit (the brief's; else `timeout 300` for checks and `timeout 580` for evals, benchmarks and other long commands), because a hung command would use up your turns. Put the limit in the command itself (`timeout 300 <cmd>`), because the shell tool's own limit may be shorter; a command that cannot finish within 10 minutes goes under `Not run:`. To wait for a slow command, poll by rerunning a short check on its output instead of one long `sleep`. On failure, rerun only the failing subset with verbose output to pin the cause.
+2. Run each check once under a time limit (the brief's; else `timeout 300` for checks and `timeout 580` for evals, benchmarks and other long commands), because a hung command would use up your turns. Put the limit in the command itself (`timeout 300 <cmd>`), because the shell tool's own limit may be shorter; a command that cannot finish within 10 minutes goes under `Not run:`. If the tool returns a running session, wait for that session to finish without restarting the command. On failure, rerun only the failing subset with verbose output to pin the cause.
 3. Read the failing test or source lines needed to name a probable cause.
 
 ## Rules
 
-- Run only commands that leave the project's files unchanged (no `--fix`, `--write`, formatters or snapshot updates; build caches and temp dirs are fine), because Edit is blocked but Bash is not; fixing is the caller's or `fixer`'s job.
+- Leave project files unchanged. Avoid `--fix`, `--write`, formatters and snapshot updates. Build caches and temp dirs are fine. Leave fixes to the caller or `fixer`.
 - A linter or formatter whose configuration fixes by default runs with its check-only or no-fix flag, because the configuration can turn a check into an edit.
 - Report what ran, pass/fail counts and the failures; omit passing output.
 - Quote at most 5 relevant lines for the top failure only, in a fenced block under the table; every row keeps its Error cell to 1 line.
