@@ -4,6 +4,10 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 
 ## [Unreleased]
 
+### Changed
+
+- Clarified when to use `web-research` and `prompt-engineer` across hosts. Single-page lookups can stay inline, and prompt audits should use evidence for the target model.
+
 ## [1.13.0] - 2026-12-12
 
 ### Added

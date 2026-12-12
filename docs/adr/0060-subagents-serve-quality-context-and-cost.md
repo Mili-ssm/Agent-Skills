@@ -120,3 +120,19 @@ Kill criteria for the body changes no eval covers:
 | Any worker body change above | the next measurement of its worker's offload cases drops 2 or more of 6 against the table above |
 | `fixer` autofix scope | a trace shows the fixer running a project-wide autofix on a file-scoped brief |
 | `skeptical-reviewer` task-file check | a trace shows it reporting the same extra twice (as extra and as improvement) |
+
+## Review 2026-12-12
+
+The `web-research` description named a Claude-only tool. The `prompt-engineer` description treated Anthropic guidance as applicable across models. Keep the single-page exception and ask for evidence about the target model. The first draft omitted version-sensitive answers and existing system prompts. Restore those triggers.
+
+Claude Code 2.1.346, Sonnet, `claude plugin eval plugins/agent-skills --ablation none --model sonnet -j 4 --runs 2 --max-cost-usd 5 --case '<glob>'`. The two descriptions were present together. A trigger accepts either the skill or the specialist.
+
+| Case | First draft | Final | Trace check on final |
+|---|---|---|---|
+| web-research | 2/2 | 2/2 | Researcher twice, skill first once |
+| prompt-engineering | 2/2 | 2/2 | Skill twice |
+| neg-* | 10/10 | 10/10 | Five cases remained silent |
+
+An additional two runs per positive on the first draft to retain traces also passed. A separate probe asked for a joint audit of two short inline system prompts with conflicting billing handoffs. It required a `prompt-engineer` dispatch. Both 1.13.0 and the candidate scored 0/2, then 0/6 each with the same prompt and tools. These trials show no gain in direct delegation. Revisit with a multi-file audit before extrapolating to plugin reviews.
+
+Because one final web trace went straight to the researcher, reran `web-research` six times per side at concurrency 3. Both passed 6/6. The skill preceded dispatch in 6/6 on 1.13.0 and 5/6 on the candidate, below the two-run drop threshold for reverting. Keep both edits for portability, with no claim of improved routing. The description trials cost USD 4.96 in CLI estimates, including discarded drafts and supplemental probes. The separate [effort pilot](../studies/2026-12-12-claude-agent-effort.md) changes no agent configuration.
