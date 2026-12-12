@@ -256,7 +256,7 @@ Unmeasured changes: <list> → cheapest check
 python3 ${CODEX_HOME:-$HOME/.codex}/plugins/cache/mili-ssm/agent-skills/local/skills/prompt-engineering/scripts/outline.py PATH [PATH...] [--depth N] [--max-entries N]
 ```
 
-It prints each file's headings and declarations with line ranges, computed by a script, not a model; then read only the range you need (Read with offset and limit). Generate it when needed and never store it, because line numbers go stale with every edit. For logs and other material without structure, dispatch `summarizer` instead.
+Use the printed heading and declaration ranges to read just the relevant lines (for example, `sed -n '20,45p' file`). Regenerate the map on demand because edits shift line numbers. For unstructured logs the main conversation can dispatch `summarizer`.
 
 ## Tools
 

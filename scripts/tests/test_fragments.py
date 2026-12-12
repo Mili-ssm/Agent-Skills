@@ -293,3 +293,16 @@ def test_check_reports_a_bad_fragment_without_traceback(tmp_path: Path) -> None:
     make_root(tmp_path, "")
     write(tmp_path / "shared/fragments/bad.md", "```\nx\n")
     assert fr.check(tmp_path) == ["shared/fragments: fragment 'bad' leaves a code fence open"]
+
+
+def test_strip_markers_expands_only_selected_variants() -> None:
+    text = block("original", "greet", ' name="Ana"') + "\n" + block("default")
+    assert strip_markers(text, {"greet": "Hi {{name}}."}) == "Hi Ana.\ndefault"
+    fenced = "```\n" + block("original", "greet", ' name="Ana"') + "\n```"
+    assert strip_markers(fenced, {"greet": "Hi {{name}}."}) == fenced
+
+
+@pytest.mark.parametrize("variant", ["Hi {{missing}}.", "Hi."])
+def test_strip_markers_rejects_invalid_variant_parameters(variant: str) -> None:
+    with pytest.raises(FragmentError):
+        strip_markers(block("original", "greet", ' name="Ana"'), {"greet": variant})

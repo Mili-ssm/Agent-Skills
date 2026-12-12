@@ -4,6 +4,10 @@
 
 > Generated files: never edit `ports/`, `plugins/memory/codex-agents/`, `.github/plugin/marketplace.json`, `.agents/plugins/marketplace.json` or `user-config/{offload-policy,routing}.{copilot,codex,antigravity}.md` or the README block between the `recommended-prompt` markers by hand. Change the Claude source, then run `python3 scripts/port.py`; `scripts/validate.py` fails while they are stale.
 
+## Check the local Codex installation
+
+Run `python3 scripts/check_codex_install.py` from the checkout after `python3 scripts/port.py --check`. It compares the tracked distribution with the local plugin cache, copied roles, explicit enablement settings and both policy blocks in `AGENTS.md` under `CODEX_HOME` (default `~/.codex`). Exit 1 indicates drift or a missing prerequisite. Unrelated roles are ignored. A match verifies local files only. See [environment-specific fragments](../shared/fragments/README.md#environment-specific-instructions) for prompt customization.
+
 ## Install
 
 Install steps for Copilot CLI, Codex and Antigravity are in the [README](../README.md#install); the recommended prompt (offload table and routing) is in [its section](../README.md#recommended-prompt).

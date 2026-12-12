@@ -156,6 +156,8 @@ class Target:
     command_prefix: str  # prepended to every command description before quoting
     policy_preamble: str  # written before the banner of the generated policy and routing files
 
+    fragment_overrides: Mapping[str, str] = field(default_factory=dict)
+
     def __post_init__(self) -> None:
         # `prune` deletes every non-generated file under each role dir: an empty one would resolve to the plugin root.
         if bool(self.source_plugins) != bool(self.roles_dir):
@@ -261,7 +263,7 @@ def swap_all(text: str, swaps: list[tuple[str, str]]) -> str:
 
 def transform(text: str, target: Target, agents: set[str], **kind: Unpack[FileKind]) -> str:
     """All text transforms for one tool; `command` and `agent` add the ones only those files need."""
-    text = strip_markers(text)
+    text = strip_markers(text, target.fragment_overrides)
     text = rewrite(text, target, kind.get("rewrites"))
     text = _resolve_paths(text, target, kind.get("skill"))
     text = swap_all(text, list(target.invocation_swaps))
@@ -290,12 +292,12 @@ def source_files(folder: Path) -> list[Path]:
     ]
 
 
-def skill_file_bytes(path: Path) -> bytes:
+def skill_file_bytes(path: Path, target: Target) -> bytes:
     """A skill file as the ports carry it: Markdown loses its shared-block markers, other files stay byte-exact."""
     data = path.read_bytes()
     if path.suffix != ".md":
         return data
-    return strip_markers(data.decode("utf-8")).encode("utf-8")
+    return strip_markers(data.decode("utf-8"), target.fragment_overrides).encode("utf-8")
 
 
 def is_executable(path: Path) -> bool:
