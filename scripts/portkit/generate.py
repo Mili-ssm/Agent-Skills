@@ -240,10 +240,10 @@ class Generator:
                     text = self.t(doc.text, target, f"skills/{name}/SKILL.md", skill=name)
                     self.put_instruction(dest, text, target)
                 elif path.suffix == ".md" and (key := f"skills/{name}/{inside}") in target.rewrites:
-                    text = self.t(skill_file_bytes(path).decode("utf-8"), target, key, skill=name)
+                    text = self.t(path.read_text(encoding="utf-8"), target, key, skill=name)
                     self.put_instruction(dest, text, target)
                 else:
-                    self.put(dest, skill_file_bytes(path), executable=is_executable(path))
+                    self.put(dest, skill_file_bytes(path, target), executable=is_executable(path))
 
     def commands(self, target: Target) -> None:
         """Commands become user-only skills: neither tool runs Claude command files."""

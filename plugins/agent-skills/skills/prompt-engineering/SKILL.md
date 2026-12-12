@@ -71,4 +71,6 @@ Unmeasured changes: <list> → cheapest check
 python3 ${CLAUDE_SKILL_DIR}/scripts/outline.py PATH [PATH...] [--depth N] [--max-entries N]
 ```
 
+<!-- shared:prompt-engineering-range-read -->
 It prints each file's headings and declarations with line ranges, computed by a script, not a model; then read only the range you need (Read with offset and limit). Generate it when needed and never store it, because line numbers go stale with every edit. For logs and other material without structure, dispatch `summarizer` instead.
+<!-- /shared:prompt-engineering-range-read -->

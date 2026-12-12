@@ -6,6 +6,7 @@ import json
 import re
 import shutil
 import tomllib
+from dataclasses import replace
 from types import SimpleNamespace
 from typing import cast
 
@@ -460,3 +461,67 @@ def test_check_fails_when_a_memory_role_is_stale(tmp_path, monkeypatch, capsys, 
         )
     assert port.main(["--check"]) == 1
     assert "memory-curator.toml" in capsys.readouterr().out
+
+
+def test_fragment_variant_in_agent_skill_preload_and_references(tmp_path, sources):
+    marker = (
+        '<!-- shared:bash-leaves-files-unchanged allowed="temporary files" -->\n'
+        "original text\n<!-- /shared:bash-leaves-files-unchanged -->"
+    )
+    expected = (
+        "- Run only commands that leave the project's files unchanged (no `--fix`, formatters, "
+        "`sed -i`, redirects into the repo; temporary files are fine)."
+    )
+    skill_dir = tmp_path / "sample"
+    skill_dir.mkdir()
+    skill_path = skill_dir / "SKILL.md"
+    skill_path.write_text(marker, encoding="utf-8")
+    for name in ("ordinary.md", "rewritten.md"):
+        (skill_dir / name).write_text(marker + "\nrewrite me", encoding="utf-8")
+    skill = core.Doc("sample", skill_path, marker, {}, marker)
+    agent = replace(
+        sources.agents["fixer"],
+        body=marker,
+        fm={**sources.agents["fixer"].fm, "skills": ["sample"]},
+    )
+    src = replace(sources, skills={"sample": skill}, agents={"fixer": agent})
+    target = replace(
+        codex.CODEX, rewrites={"skills/sample/rewritten.md": (("rewrite me", "rewritten"),)}
+    )
+    gen = generate.Generator(src)
+    gen.skills(target)
+    instructions = gen.instructions(agent, target)
+    assert instructions.count(expected) == 2
+    assert "original text" not in instructions
+    prefix = f"{target.dir}/skills/sample/"
+    for name in ("SKILL.md", "ordinary.md", "rewritten.md"):
+        assert expected in gen.files[prefix + name].data.decode()
+    assert "rewritten" in gen.files[prefix + "rewritten.md"].data.decode()
+    assert core.transform(marker, copilot.COPILOT, set()) == "original text"
+    assert not gen.errors
+
+
+def test_codex_environment_in_real_prompts(sources):
+    files, errors = generate.generate(sources)
+    assert not errors
+    root = codex.CODEX.dir
+    roles = {
+        name: tomllib.loads(files[f"{root}/agents/{name}.toml"].data.decode())[
+            "developer_instructions"
+        ]
+        for name in sources.agents
+    }
+    for body in roles.values():
+        for assumption in (
+            "Edit is blocked",
+            "open it with Read",
+            "Read with offset",
+            "`sleep` (blocked)",
+        ):
+            assert assumption not in body
+    assert "sandbox permissions" in roles["implementer"]
+    assert "## Read-only" not in roles["implementer"]
+    assert "## Read-only" in roles["check-runner"]
+    assert "sed -n" in roles["summarizer"]
+    assert "sed -n" in roles["prompt-engineer"]
+    assert "explicitly asks to use them" in files["user-config/routing.codex.md"].data.decode()

@@ -72,3 +72,9 @@ Parity stage 3 ([plan](../superpowers/plans/done/2026-12-01-port-package.md)) sp
 - **Output changes.** The combined source error "tool 'X' is not in TOOL_MAP and TOOL_CAPABILITY" is now one line per target map, and source-agent errors print per target in `TARGETS` order. The unknown-frontmatter-key source error went from "extend scripts/port.py first" to "extend AGENT_FIELDS in scripts/portkit/core.py first".
 - **Verifier gate.** `scripts/tests/test_port_tamper.py` (an edited, deleted or extra generated file, a stale source, one case per verifier rule) is the regression gate that the moved verifier is as strict; `--check` passing does not prove it.
 - **Stage 4 still edits**, besides `portkit/antigravity.py` and one `TARGETS` line: a generation hook on the record for extra files (Antigravity `rules/`); the prose that names both tools (report "Not mapped" column, `--help` description, module docstring of `port.py`); `validate.py` `CATALOGS` and `PUBLIC_PATHS`; `.gitattributes`; CLAUDE.md § Generated files.
+
+## Review 2026-12-12
+
+Exact sentence rewrites missed Claude tool assumptions in Codex. Use [named fragment variants](../../shared/fragments/README.md#environment-specific-instructions) for these instructions. Unlike the other target settings, the override map defaults to empty so existing targets keep the rendered source. The generated role, skill and reference tests check selection and fallback.
+
+Codex behavior remains unmeasured. Revert the affected variant if a trace shows it causes a worker to edit outside its worktree, restart a running command or ignore a required input. Revisit routing if an implicit request launches a manual skill or an explicit request is refused because of the policy.

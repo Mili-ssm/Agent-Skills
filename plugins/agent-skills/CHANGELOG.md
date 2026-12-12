@@ -4,6 +4,16 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 
 ## [Unreleased]
 
+## [1.13.0] - 2026-12-12
+
+### Added
+
+- Per-host prompt fragments keep the original Claude instructions and let each port supply its own wording. A new read-only installation check compares the Codex cache, roles and policies with the checkout.
+
+### Fixed
+
+- Codex agents now follow host-specific instructions for reading files, using isolated worktrees and waiting on commands. Manual skills remain available on explicit request. After updating, refresh the copied roles and the routing block from `user-config/routing.codex.md`. From a checkout, run `python3 scripts/check_codex_install.py` to check for drift.
+
 ## [1.12.0] - 2026-12-11
 
 ### Changed

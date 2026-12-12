@@ -10,6 +10,10 @@ import re
 import sys
 from dataclasses import dataclass
 from pathlib import Path
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
 
 FRAGMENTS_DIR = Path("shared") / "fragments"
 VERBATIM = "verbatim-in:"
@@ -144,7 +148,7 @@ def _blocks(lines: list[str]) -> list[Block]:
     return blocks
 
 
-def _expand(block: Block, fragments: dict[str, str]) -> str:
+def _expand(block: Block, fragments: Mapping[str, str]) -> str:
     if block.id not in fragments:
         raise FragmentError(f"unknown fragment id '{block.id}'")
     text = fragments[block.id]
@@ -168,11 +172,14 @@ def render(text: str, fragments: dict[str, str]) -> str:
     return out.replace("\n", "\r\n") if crlf else out
 
 
-def strip_markers(text: str) -> str:
+def strip_markers(text: str, overrides: Mapping[str, str] | None = None) -> str:
     lines = text.split("\n")
     for block in reversed(_blocks(lines)):
-        del lines[block.end]
-        del lines[block.start]
+        if overrides and block.id in overrides:
+            lines[block.start : block.end + 1] = _expand(block, overrides).split("\n")
+        else:
+            del lines[block.end]
+            del lines[block.start]
     return "\n".join(lines)
 
 

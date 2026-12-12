@@ -77,7 +77,7 @@ def expected_text(text: str, target: Target, agents: set[str], **kind: Unpack[Fi
         (CLAUDE_PLUGINS, target.base),
     ]
     swaps += target.invocation_swaps
-    text = strip_markers(text)
+    text = strip_markers(text, target.fragment_overrides)
     text = swap_all(text, list(target.rewrites.get(kind.get("rewrites", ""), ())))
     text = swap_all(text, swaps)
     text = _expected_agent_names(text, agents)
@@ -204,12 +204,12 @@ class Verifier:
             key = f"skills/{doc.name}/{inside}"
             if inside != "SKILL.md" and not (path.suffix == ".md" and key in target.rewrites):
                 check.ok(
-                    (core.ROOT / rel).read_bytes() == skill_file_bytes(path),
+                    (core.ROOT / rel).read_bytes() == skill_file_bytes(path, target),
                     "differs from the Claude source",
                 )
                 continue
             if inside != "SKILL.md":
-                source = skill_file_bytes(path).decode("utf-8")
+                source = path.read_text(encoding="utf-8")
                 check.ok(
                     text == self.want(source, target, skill=doc.name, rewrites=key),
                     "is not the transformed Claude file",

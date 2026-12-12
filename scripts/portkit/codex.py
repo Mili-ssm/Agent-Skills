@@ -34,6 +34,40 @@ if TYPE_CHECKING:
     from portkit.verify import Verifier
 
 
+CODEX_FRAGMENT_OVERRIDES = {
+    "isolated-worktree": (
+        "- In an isolated worktree, resolve checkout paths against that worktree so edits stay there. "
+        "Read external inputs only within the brief and sandbox permissions. If a required input is "
+        "inaccessible, report the path and the blocked step."
+    ),
+    "summarizer-range-read": (
+        "3. Read just the ranges around hits with a shell command such as `sed -n '20,45p' file`. "
+        "List unread ranges under Not found. In `outline` mode return the map trimmed to the brief."
+    ),
+    "summarizer-extract": (
+        "- In `extract` mode copy the original lines exactly, preserving indentation and blank lines. "
+        "Exclude line numbers added by tools. At the brief's limit give the line range of the rest."
+    ),
+    "prompt-engineering-range-read": (
+        "Use the printed heading and declaration ranges to read just the relevant lines "
+        "(for example, `sed -n '20,45p' file`). Regenerate the map on demand because edits shift line "
+        "numbers. For unstructured logs the main conversation can dispatch `summarizer`."
+    ),
+    "check-runner-read-only": (
+        "- Leave project files unchanged. Avoid `--fix`, `--write`, formatters and snapshot updates. "
+        "Build caches and temp dirs are fine. Leave fixes to the caller or `fixer`."
+    ),
+    "foreground-no-sleep": (
+        "- Run {{commands}} with a ten-minute limit. If a session is still running, wait on that "
+        "session without restarting it. A {{item}} that cannot finish in 10 minutes goes {{destination}}."
+    ),
+    "bash-leaves-files-unchanged": (
+        "- Run only commands that leave the project's files unchanged (no `--fix`, formatters, "
+        "`sed -i`, redirects into the repo; {{allowed}} are fine)."
+    ),
+}
+
+
 # Claude (model, effort) -> Codex (model, effort), derived from shared/models.toml (levels, costs, effort policy and
 # the Haiku medium pin; ADR 0017). A pair missing here is an error in --check.
 CODEX_PAIRS: dict[tuple[str, str], tuple[str, str]] = derive_pairs(CATALOG_DATA, "claude", "codex")
@@ -108,8 +142,8 @@ CODEX_REWRITES: dict[str, tuple[tuple[str, str], ...]] = {
     ),
     "user-config/routing.md": (
         (
-            "The owner's manual entries to the same skills and agents (slash commands in Claude Code) never auto-trigger",
-            "The owner's manual skill mentions (`$name`) never auto-trigger",
+            "The owner's manual entries to the same skills and agents (slash commands in Claude Code) never auto-trigger, and you cannot run them.",
+            "Run skills marked `allow_implicit_invocation: false` only when the owner explicitly asks to use them by name (including `$name`).",
         ),
         ("agent definition or CLAUDE.md", "agent definition or AGENTS.md"),
         ("rules that are not in `CLAUDE.md` or `AGENTS.md`", "rules that are not in `AGENTS.md`"),
@@ -156,7 +190,7 @@ CODEX_REWRITES: dict[str, tuple[tuple[str, str], ...]] = {
             (
                 "Put the limit in the command itself (`timeout 300 <cmd>`), because the shell tool's own limit may be shorter; "
                 "a command that cannot finish within 10 minutes goes under `Not run:`. "
-                "To wait for a slow command, poll by rerunning a short check on its output instead of one long `sleep`."
+                "If the tool returns a running session, wait for that session to finish without restarting the command."
             ),
         ),
     ),
@@ -167,7 +201,7 @@ CODEX_REWRITES: dict[str, tuple[tuple[str, str], ...]] = {
         ),
         (
             "Use `Monitor` only to wait for a command the harness moved to the background, never `sleep`.",
-            "To wait for a slow command, poll by rerunning a short check instead of one long `sleep`.",
+            "If the tool returns a running session, wait for that session to finish without restarting the browser run.",
         ),
     ),
     "agents/implementer.md": (
@@ -184,10 +218,23 @@ CODEX_REWRITES: dict[str, tuple[tuple[str, str], ...]] = {
                 "When the harness moves a command to the background, wait for it with the waiting tool the harness names "
                 "(in Claude Code, `Monitor` with a condition on its output file), never with `sleep`, which Claude Code blocks."
             ),
-            "To wait for a slow command, poll by rerunning a short check on its output instead of one long `sleep`.",
+            "If the tool returns a running session, wait for that session to finish without restarting the command.",
+        ),
+    ),
+    "agents/prompt-engineer.md": (
+        (
+            "target model → `models.md`",
+            (
+                "target model → Claude-specific guidance in `models.md` (for GPT use evidence from the target "
+                "model or label the suggestion unverified)"
+            ),
         ),
     ),
     "commands/offload.md": (
+        (
+            "Pick the worker by the task",
+            'Set `fork_turns` to `"none"` when spawning each worker. Pick the worker for the task',
+        ),
         (
             "Long runs go in the background, so this conversation keeps working",
             "Long runs are spawned as subagents, so this conversation keeps working",
@@ -419,6 +466,7 @@ CODEX = Target(
     ),
     stale_tokens=tuple(f"({label})" for label in MODEL_LABELS.values()),
     rewrites=CODEX_REWRITES,
+    fragment_overrides=CODEX_FRAGMENT_OVERRIDES,
     command_extras=(("agents/openai.yaml", OPENAI_YAML),),
     agent_errors=_codex_agent_errors,
     manifest=_codex_manifest,
