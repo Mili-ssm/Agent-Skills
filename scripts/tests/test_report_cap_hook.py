@@ -116,7 +116,9 @@ def test_path_a_over_cap_denies_with_the_return_text(tmp_path: Path, plugin: Pat
     assert out["hookSpecificOutput"]["permissionDecisionReason"].startswith(
         "Your report has 131 words; your cap is 100. Deliver it again within 100 words:"
     )
-    assert "Left out: <what>" in out["hookSpecificOutput"]["permissionDecisionReason"]
+    reason = out["hookSpecificOutput"]["permissionDecisionReason"]
+    assert "Left out: <what>" in reason and "only for optional detail" in reason
+    assert "incomplete" in reason and "identify the gap" in reason
 
 
 def test_path_b_over_cap_blocks(tmp_path: Path, plugin: Path) -> None:
