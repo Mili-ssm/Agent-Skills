@@ -1,6 +1,6 @@
 ---
 name: web-research
-description: Research protocol that offloads web searching and reading to the cheap researcher subagent (gpt-6-luna) and returns cited lists, comparisons and conclusions on concrete questions - official docs, best practices, library options, version facts. Use when a task needs current external information, official documentation or community practice from several sources, a comparison of options or a version-sensitive answer (a single quick fact can use WebSearch directly); load it before searching so reading stays out of the main context and every claim comes back sourced.
+description: Delegates web research to the researcher subagent (gpt-6-luna) for a cited answer. Use when a task needs several sources, a comparison of options, current best practices or version-sensitive answers. Load before searching. For one quick fact from a single page, look it up directly.
 ---
 
 # Web Research
