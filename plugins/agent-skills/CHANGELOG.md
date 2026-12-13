@@ -4,6 +4,12 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 
 ## [Unreleased]
 
+## [1.16.0] - 2026-12-13
+
+### Changed
+
+- Implementers are asked to retain skipped checks, remaining fallbacks and pending work when shortening reports. The Claude hook now distinguishes missing required evidence from optional detail. Report limits are unchanged.
+
 ## [1.15.0] - 2026-12-13
 
 ### Added

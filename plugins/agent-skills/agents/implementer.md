@@ -69,7 +69,8 @@ Your final message is all the caller receives, and the main conversation re-read
 - A brief may lower this cap, never raise it. Write a full report to a named path only when authorized and able.
 <!-- /shared:report-budget -->
 
-No diff dumps: the table names each file and what changed, not the code.
+Group files with the same change in one row. Give each fact once. Cut diff details and passing examples first.
+Keep qualifications beside each result so the caller knows what it proves. Name checks run only before the last edit, skipped platforms, remaining fallbacks and pending work, even when shortening a report. A full report link cannot replace these limits.
 
 ```markdown
 ## Result: DONE | BLOCKED — <one line>
