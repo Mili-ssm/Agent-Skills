@@ -31,7 +31,7 @@ Prompt rules taken from recorded failures (count of observations): report done a
 | Name it `worker` or `agent-worker` | Rejected: `worker` collides in Codex; `agent-skills:agent-worker` repeats "agent" and names no function |
 | Retire `check-runner` into this worker | Rejected (owner, 2026-12-12): `check-runner` enforces read-only through its tools and no check task has been measured on Sonnet against Haiku |
 | Retire a rarely used agent into it now | None fits: the rare ones are read-only judgment roles (4 calls each for `consistency-auditor`, `security-reviewer`), `fixer` (4) edits code and belongs with `implementer`, and `summarizer` (12) is a Haiku reader with tool-enforced read-only |
-| Add a Haiku `cheap-worker` beside it now (owner's idea, 2026-12-12) | Not as a third Haiku worker: it would overlap `check-runner` and `summarizer`, and a fallback row that also picks a tier is a second routing decision. The owner chose later the same day to make it the replacement of those two, as a separate decision (stage 2 of the plan) |
+| Add a Haiku `cheap-worker` beside it, or make it the replacement of `check-runner` and `summarizer` (owner's idea, 2026-12-12) | Measured and rejected in ADR 0064: no single name delegated checks as often as `check-runner` |
 | Let it invoke `Skill` | Rejected: not available on every host, and it would load manual and command skills |
 
 ## Consequences
@@ -43,7 +43,7 @@ Prompt rules taken from recorded failures (count of observations): report done a
 ## Revisit if
 
 - Kill criteria: an unauthorized write, submission or account change; a repeated effect after an unknown outcome; a specialist's delegation case dropping 2 or more of 6 with the fallback row present. Any of them removes the fallback row from `user-config/routing.md`, which disables automatic use.
-- After about 50 real dispatches: read the traces, count blocked briefs, unauthorized attempts, reports over the cap and turn-limit stops, and recount calls per agent. Then decide what to unify (`check-runner` and `summarizer` into a read-only Haiku `cheap-worker`, `ui-verifier`, `fixer` with `implementer`) from those counts and from a measured comparison on each specialist's own cases.
+- After about 50 real dispatches: read the traces, count blocked briefs, unauthorized attempts, reports over the cap and turn-limit stops, and recount calls per agent. Then decide what to unify (`ui-verifier`, `fixer` with `implementer`), measuring each merge under ADR 0064's rule from those counts and from a measured comparison on each specialist's own cases.
 
 ## Measurement 2026-12-12
 

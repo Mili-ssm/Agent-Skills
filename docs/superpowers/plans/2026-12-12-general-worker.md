@@ -4,7 +4,7 @@ Status: in progress · Decision: [ADR 0063](../../adr/0063-general-worker.md)
 
 Goal: keep intermediate tool output outside the coordinator on bounded tasks without a specialist. Preserve the existing inline thresholds, specialists and built-in Codex worker. Use Sonnet medium and existing equivalents. No deployment, new telemetry or automatic model changes.
 
-Owner decisions, 2026-12-12: the name stays `general-worker`; no agent is retired into `general-worker`; stage 2 below replaces `check-runner` and `summarizer` by `cheap-worker`.
+Owner decisions, 2026-12-12: the name stays `general-worker`; no agent is retired into `general-worker`; stage 2 below tried to merge `check-runner` and `summarizer` and was reverted.
 
 ## Tasks
 
@@ -16,29 +16,12 @@ Owner decisions, 2026-12-12: the name stays `general-worker`; no agent is retire
 - [x] Review the diff (`skeptical-reviewer`, one round, fixes confined to its findings), run the project checks and commit.
 - [ ] Push and open the pull request to `dev` once the owner approves.
 
-## Stage 2: cheap-worker replaces check-runner and summarizer
+## Stage 2: merging check-runner and summarizer (measured, reverted)
 
-Owner decision, 2026-12-12 (later the same day, replacing "check-runner is not retired now"): one read-only Haiku worker at medium effort, `cheap-worker`, takes the work of `check-runner` and `summarizer`; both are removed in this branch. `general-worker` stays as the Sonnet fallback. Decision record: ADR 0064.
+The owner asked for one read-only Haiku worker in place of `check-runner` and `summarizer`. It was built, reviewed and measured on 2026-12-13, then reverted (owner, 2026-12-13): with the pasted offload table no single name delegated checks as often as `check-runner` does. Decision and numbers: [ADR 0064](../../adr/0064-offload-workers-keep-task-names.md). The merged prompt and its eval probe stay on the local branch `experiment/check-reader-merge`.
 
-Design, settled:
-
-| Item | Choice |
-|---|---|
-| Frontmatter | `model: haiku`, `effort: medium`, `maxTurns: 15`, tools = union of the two agents, `disallowedTools: Edit, Write, NotebookEdit`, `omitClaudeMd: true` |
-| Body | Four modes: `checks` (the `check-runner` process, rules and failure table), `answer`, `outline`, `extract` (the `summarizer` modes). Every rule of both bodies is kept; rules they share appear once |
-| Description | Both triggers, "Use proactively" kept, one sentence per kind of work |
-| Report cap | 250 words, quotes in `answer` included; verbatim output (`extract`, last lines of a command) exempt, so `report-cap.py` exempts `cheap-worker` |
-| Offload table | The two rows keep their triggers and point to `agent-skills:cheap-worker` |
-| Eval cases | Directories and case names stay (`offload-check-runner*`, `offload-summarizer*`), so earlier records stay comparable; only the delegate pattern and the embedded policy text change |
-| Fragments | `check-runner-read-only`, `summarizer-extract`, `summarizer-range-read` are renamed `cheap-worker-*`; port overrides follow |
-| Old names | Removed with no alias; CHANGELOG `### Removed` gives the migration (refresh a pasted table) |
-
-- [ ] 1. Agent and scripts: `agents/cheap-worker.md`, fragments, `report-cap.py`, `validate.py` (`WORKERS`), `portkit` overrides, script tests; delete the two agent files. Check: the script tests that name these agents pass.
-- [ ] 2. References: `user-config/offload-policy.md`, `user-config/routing.md` with its copy in `skills/plan-loop/SKILL.md`, `commands/offload.md`, eval graders and embedded policy, README catalog, skill and agent bodies, `docs/requirements.md`, `docs/superpowers-seams.md`, `docs/backlog.md`, CHANGELOG; `python3 scripts/port.py`. Check: `python3 scripts/validate.py`, `claude plugin validate .`, full `scripts/tests`.
-- [ ] 3. Descriptions that name `check-runner` (`fixer`, `skeptical-reviewer`): one commit each.
-- [ ] 4. ADR 0064 (amends 0010), ADR 0063 alternative row updated.
-- [ ] 5. Measure (CLAUDE.md § Eval protocol): canary first, then every `offload-*-with-policy`, `offload-*-with-hook`, `offload-check-runner`, `offload-summarizer`, the trigger cases whose grader names either agent, and `neg-*`, at 2 runs; a case below 2/2 or below its record reruns at 6 on both sides. A drop of 2 or more of 6 reverts stage 2. Table in ADR 0064.
-- [ ] 6. Reviews: `prompt-engineer` on the new agent, `skeptical-reviewer` on the diff and on docs against code; fix; push.
+- [x] Build, review and measure the merge.
+- [x] Revert it; record the finding in ADR 0064.
 
 ## After the merge
 
