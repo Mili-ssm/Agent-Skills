@@ -14,7 +14,7 @@ Repository `Mili-ssm/Agent-Skills` and its marketplace `mili-ssm` (names: README
 | Opening a pull request | `gh pr create --base dev` (GitHub's default branch is `main`, which only releases may reach); a release: `gh pr create --base main --head dev` |
 | Before a release pull request (`dev` → `main`) | `python3 scripts/validate.py --release` (a changed plugin without a bump, or a tag that disagrees with its `plugin.json`, fails); fix before opening the pull request |
 | After changing agents, skills, commands, `user-config/offload-policy.md` or `user-config/routing.md` | `python3 scripts/port.py` (`--report` prints the mapping; the code lives in `scripts/portkit/`, one module per target) |
-| After changing a mod | `claude plugin validate plugins/<mod>`, `claude plugin test plugins/<mod>`; type-check with `tsc -p plugins/<mod>` after one `claude --plugin-dir plugins/<mod>` |
+| After changing a mod | `claude plugin validate plugins/<mod>`, `claude plugin test plugins/<mod>`; type-check with `tsc -p plugins/<mod>` after one `claude --plugin-dir plugins/<mod>`. Exercise the changed behavior live on each affected surface. Delegate browser checks to `ui-verifier`. Record observed results and name any unavailable surface as unverified |
 | Measuring a description or prompt change | `claude plugin eval plugins/agent-skills --ablation none --model sonnet -j 4 --runs 2 --max-cost-usd 5 --case '<glob>'` (cases from § Eval protocol; one glob per invocation, `{a,b}` is not supported); offload cases add `--scaffold --allow-tools Bash Edit Write` and a sandbox; `trigger/plan-loop` adds `--scaffold` (without it the case runs with no plan file) |
 
 ## Generated files: never edit by hand

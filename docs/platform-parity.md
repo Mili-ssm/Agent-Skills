@@ -62,6 +62,8 @@ Gemini CLI still ships releases (v0.70.0, 2026-11-19) and serves enterprise user
 
 ### Event map
 
+Partial refresh 2026-12-13: Codex `SubagentStop`, Antigravity CLI `PostToolUse` and `Stop`. See [pilot evidence](superpowers/plans/2026-12-12-general-worker.md#stage-5--report-completeness-and-tool-output-2026-12-13).
+
 Our plugins use the bold rows. "≈" marks a near match whose timing differs.
 
 | Claude Code | Codex CLI | Copilot CLI | Antigravity CLI | Gemini CLI |
@@ -69,13 +71,13 @@ Our plugins use the bold rows. "≈" marks a near match whose timing differs.
 | **`SessionStart`** | `SessionStart` (plain stdout becomes context) | `sessionStart` (`additionalContext`) | `SessionStart` (`injectSteps`) | `SessionStart` |
 | **`SessionEnd`** | `SessionEnd` (1 s default, 3 s max) | `sessionEnd` | — | `SessionEnd` |
 | **`SubagentStart`** | `SubagentStart` (stdout becomes context) | `subagentStart` (`additionalContext`; the built-in general-purpose agent emits none) | — | — |
-| `SubagentStop` | `SubagentStop` | `subagentStop` | — | — |
+| `SubagentStop` | [`SubagentStop`](https://developers.openai.com/codex/hooks/#subagentstop) (`decision: block` requests another child turn) | `subagentStop` | — | — |
 | **`PreCompact`** | `PreCompact` | `preCompact` (notification only, no output) | — | `PreCompress` |
 | **`PostCompact`** | `PostCompact` | — | — | — |
 | `UserPromptSubmit` | `UserPromptSubmit` | `userPromptSubmitted` (config-file output dropped); `userPromptTransformed` | ≈ `PreInvocation` (every model call) | ≈ `BeforeAgent` |
 | `PreToolUse` | `PreToolUse` (no `ask`) | `preToolUse` (allow, deny, ask) | `PreToolUse` (six decision values) | `BeforeTool` |
-| `PostToolUse` | `PostToolUse` | `postToolUse`, `postToolUseFailure` | `PostToolUse` (returns only `{}`; no output fields documented) | `AfterTool` |
-| `Stop` | `Stop` | `agentStop` (8 consecutive blocks end the turn) | `Stop` | ≈ `AfterAgent` |
+| `PostToolUse` | `PostToolUse` | `postToolUse`, `postToolUseFailure` | [`PostToolUse`](https://antigravity.google/docs/hooks/) (CLI 1.5.22 exposes `result`, accepts `overwriteResult` before the agent sees it) | `AfterTool` |
+| `Stop` | `Stop` | `agentStop` (8 consecutive blocks end the turn) | `Stop` (`decision: continue`, guard with `continuationActive`; child delivery order undocumented) | ≈ `AfterAgent` |
 | `PermissionRequest` | `PermissionRequest` | `permissionRequest` | — | — |
 | `Notification` | — (`notify` setting) | `notification` | — | `Notification` |
 | 21 more (`Setup`, `FileChanged`, `WorktreeCreate`, …) | — | — | — | — |

@@ -1,6 +1,6 @@
 # 0019 Superpowers supplies the methods and the plan loop; this plugin's agents do the work
 
-Status: accepted · Date: 2026-11-15 · Amends 0010, 0013, 0017
+Status: accepted · Date: 2026-11-15 · Amends 0010, 0013, 0017 · Amended by [0065](0065-independent-plan-tasks-may-run-in-parallel.md)
 
 ## Context
 

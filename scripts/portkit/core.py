@@ -207,6 +207,35 @@ class Blob:
     executable: bool = False
 
 
+# These targets expose local tools, not native MCP operations to this worker.
+LOCAL_WORKER_SCOPE = ("permitted tools or MCP operations", "permitted local tools")
+LOCAL_WORKER_OFFLOAD = (
+    LOCAL_WORKER_SCOPE,
+    (
+        "Other multi-step CLI, MCP or browser work",
+        "Other multi-step local CLI or CLI-driven browser work",
+    ),
+)
+LOCAL_WORKER_REWRITES = {
+    "agents/general-worker.md:description": (
+        (
+            "multi-step MCP, CLI and browser tasks, including Playwright",
+            "multi-step local CLI and browser tasks using an authorized installed CLI",
+        ),
+    ),
+    "agents/general-worker.md": (
+        (
+            "Use only named MCP servers and operations.",
+            "Use only authorized local tools and operations; do not assume native MCP access.",
+        ),
+        (
+            "For browser work, use an isolated session;",
+            "For browser work, use an authorized installed CLI and an isolated session;",
+        ),
+    ),
+}
+
+
 def agent_tools(fm: dict) -> list[str]:
     """Claude tools an agent holds: `tools` minus `disallowedTools`, in source order."""
     if inherits_general_worker_tools(fm):
