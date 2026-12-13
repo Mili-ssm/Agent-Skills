@@ -6,6 +6,8 @@ Draft rule (owner): re-review and expand this plan right before Phase 1 starts; 
 
 ## Where to resume
 
+**State 2026-12-14 (00:45).** #267 merged (591d0d3); children recorded, #150 comment posted. New base `~/.cache/ro-base16.*` on 591d0d3: 85.98 % (9690/11270; unported 1172, byte-exact 367, unclassified 9). Both implementers in fix round 1 (rebased on 591d0d3).
+
 **State 2026-12-13 (23:55, new session).** #270 merged (bff5c80); #267 CI finishing (macOS legs), local check of #267 merged with bff5c80 running (log `~/.cache/memcli-pth-merge-check.log`); merge #267 when both are green, then remove `~/.cache/memcli-pth`. Two implementers running from bff5c80: `rules --unread/--read` + option forms (worktree `~/.cache/memcli-rul`, brief/report `~/.cache/memcli-rul-{brief,report}.md`) and `project-synthesis add` refusals natively (worktree `~/.cache/memcli-psa`, brief/report `~/.cache/memcli-psa-{brief,report}.md`). Each needs a skeptical review, rebase on rust/port, a rust-only comparison (one at a time, base `ro-base15` or a fresh base after #267) and its #150 child updated on merge.
 
 **Resume here (2026-12-13, night close).** First step: dispatch memory-status-checker and name the clone in its brief (`Agent-Skills/packages/memory-cli`, main checkout on rust/port; it could not find it alone).
