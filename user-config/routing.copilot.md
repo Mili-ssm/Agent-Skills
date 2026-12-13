@@ -15,6 +15,7 @@ Use skills and agents on your own initiative: the owner rarely names one. When a
 | A specialist question: an assessment that needs a fresh context (a skill is for work you do yourself) | The agent whose description matches: `architect` (the structure of a codebase, design or plan), `security-reviewer`, `performance-analyst` (something slow, or an optimization to verify), `qa-engineer` (test strategy or coverage gaps), `doc-curator` (a docs audit), `ux-reviewer` (how a UI looks and reads), `fact-checker` (a text against the sources it cites), `prompt-engineer` (a changed prompt, skill, agent definition or CLAUDE.md, even one file; or a trace). `architect` and `security-reviewer` cost the most: use them for work that spans several modules, or a design, plan or security surface under review. Relay every finding of the agent, dropping none, in the owner's reply format, then list the decisions it leaves to the owner |
 | Full project assessment, when the owner asks to assess the whole project | `architect`, `qa-engineer`, `security-reviewer` and `doc-curator` in parallel |
 | Facts from outside the repository | `web-research` skill |
+| A bounded multi-step tool operation that meets the offload threshold and has no specialist | Prefer `general-worker` over a generic subagent. Name permitted tools or MCP operations, targets, authorized effects, any required knowledge skills and a completion check. Keep routine calls inline. |
 
 ### Plans that survive the context
 

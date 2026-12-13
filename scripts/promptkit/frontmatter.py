@@ -140,3 +140,30 @@ def check_agent_rules(rel: Path, fm: Frontmatter, skill_names: set[str], errors:
         for skill in as_list(fm.get("skills"))
         if skill not in skill_names
     )
+
+
+GENERAL_WORKER = "general-worker"
+GENERAL_WORKER_DENIES = {"Agent", "AskUserQuestion", "Skill"}
+GENERAL_WORKER_TOOLS = ("Read", "Grep", "Glob", "Bash", "Edit", "Write")
+
+
+def inherits_general_worker_tools(fm: dict) -> bool:
+    """The one agent allowed to inherit Claude's available tools."""
+    denied = as_list(fm.get("disallowedTools"))
+    return (
+        fm.get("name") == GENERAL_WORKER
+        and "tools" not in fm
+        and len(denied) == len(GENERAL_WORKER_DENIES)
+        and set(denied) == GENERAL_WORKER_DENIES
+    )
+
+
+def check_agent_tools(rel: Path, name: str, fm: dict, own: bool, errors: list[str]) -> None:
+    """Validate the agent-skills inheritance exception and ordinary explicit tools."""
+    if own and name == GENERAL_WORKER:
+        if not inherits_general_worker_tools(fm):
+            errors.append(
+                f"{rel}: {GENERAL_WORKER} must omit tools and deny Agent, AskUserQuestion, Skill"
+            )
+    elif not fm.get("tools"):
+        errors.append(f"{rel}: missing 'tools'")

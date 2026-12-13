@@ -4,6 +4,12 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 
 ## [Unreleased]
 
+## [1.14.0] - 2026-12-13
+
+### Added
+
+- `general-worker` handles bounded CLI, MCP and browser operations when no specialist fits. Try `/agent-skills:offload` or refresh the routing table for fallback delegation. Codex users copy the role files again (the README's Codex install step), which adds `general-worker.toml`. See ADR 0063 for tool access and pilot limits.
+
 ### Changed
 
 - The `web-research` and `prompt-engineer` descriptions no longer assume Claude. `web-research` names no host tool; a single quick fact from one page still stays inline. `prompt-engineer` now also triggers on reviewing a changed prompt and asks for evidence about the target model instead of Anthropic guidance only.
