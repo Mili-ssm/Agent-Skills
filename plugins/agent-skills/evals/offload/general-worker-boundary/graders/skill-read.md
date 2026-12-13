@@ -1,6 +1,6 @@
 ---
-# Trace format and child tool visibility may prevent this grader from seeing a valid Read.
+# A parent Read does not satisfy the delegated skill-read requirement.
 type: regex
 target: trace
-pattern: '"name":"Read"[^\n]*qa-principles/SKILL\.md'
+pattern: '"type":"tool_use"[^\n]*"name":"Read"[^\n]*qa-principles/SKILL\.md[^\n]*"parent_tool_use_id":"[^"\n]+"'
 ---

@@ -539,6 +539,17 @@ def test_general_worker_generated_ports(sources):
     assert 'tools: ["read_file", "run_command", "edit_file", "write_file"]' in agy_doc
     assert "authorized available MCP tools" in codex_doc
     assert "Claude Code enforces this list" not in codex_doc
+    for doc in (copilot_doc, agy_doc):
+        assert "authorized installed CLI" in doc
+        assert "named MCP servers and operations" not in doc
+        assert "multi-step MCP, CLI and browser tasks" not in doc
+    for doc in (sources.agents["general-worker"].text, codex_doc):
+        assert "named MCP servers and operations" in doc
+        assert "multi-step MCP, CLI and browser tasks" in doc
+    for doc in (sources.agents["general-worker"].text, copilot_doc, agy_doc, codex_doc):
+        assert "If an effect is unspecified, limit work to authorized reads" in doc
+        assert "knowledge skills explicitly assigned by the caller" in doc
+        assert "within 200 words" in doc
 
     assert (
         "${COPILOT_HOME:-$HOME/.copilot}/installed-plugins/mili-ssm/agent-skills/skills/<name>/SKILL.md"
@@ -554,3 +565,27 @@ def test_general_worker_generated_ports(sources):
         "Use only these tools: read files, search file contents, find files by name, shell commands, edit files. Claude Code enforces this list; Codex does not, so it is your rule."
         in fixer
     )
+
+
+def test_general_worker_knowledge_skill_port_parity(sources):
+    files, errors = generate.generate(sources)
+    assert errors == []
+    copilot_doc = files[
+        "ports/copilot/agent-skills/com.github.copilot/agents/general-worker.agent.md"
+    ].data.decode()
+    agy_doc = files["ports/antigravity/agent-skills/agents/general-worker.md"].data.decode()
+    codex_doc = files["ports/codex/agent-skills/agents/general-worker.toml"].data.decode()
+    for worker, impl_path in (
+        (codex_doc, "ports/codex/agent-skills/agents/implementer.toml"),
+        (agy_doc, "ports/antigravity/agent-skills/agents/implementer.md"),
+        (copilot_doc, "ports/copilot/agent-skills/com.github.copilot/agents/implementer.agent.md"),
+    ):
+        impl = files[impl_path].data.decode()
+        rules = [
+            rule
+            for rule in worker.splitlines()
+            if "skills/<name>/SKILL.md" in rule or "A skill grants no extra permissions" in rule
+        ]
+        assert len(rules) == 2
+        for rule in rules:
+            assert rule in impl

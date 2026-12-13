@@ -103,6 +103,7 @@ SCRIPT_SWAPS = tuple(
 # Claude source text -> Antigravity text, keyed by the source file (`:description` for a frontmatter description).
 # Every old text must occur in its file, or the port fails: a source edit must not leave a false claim behind.
 ANTIGRAVITY_REWRITES: dict[str, tuple[tuple[str, str], ...]] = {
+    **core.LOCAL_WORKER_REWRITES,
     "skills/prompt-engineering/references/skills-and-agents.md": (
         (
             "path via `${CLAUDE_SKILL_DIR}` (substituted in the body)",
@@ -124,6 +125,7 @@ ANTIGRAVITY_REWRITES: dict[str, tuple[tuple[str, str], ...]] = {
         ),
     ),
     "user-config/routing.md": (
+        core.LOCAL_WORKER_SCOPE,
         (
             "(slash commands in Claude Code)",
             "(slash commands)",
@@ -215,6 +217,7 @@ ANTIGRAVITY_REWRITES: dict[str, tuple[tuple[str, str], ...]] = {
         ),
     ),
     "commands/offload.md": (
+        *core.LOCAL_WORKER_OFFLOAD,
         (
             "Long runs go in the background, so this conversation keeps working",
             "Long runs go to subagents, so this conversation keeps working",

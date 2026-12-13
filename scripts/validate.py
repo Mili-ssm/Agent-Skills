@@ -527,6 +527,30 @@ def first_difference(a: str, b: str) -> int:
     return min(len(la), len(lb)) + 1
 
 
+def check_general_worker_policy(errors: list[str], expected: str) -> None:
+    chain = PLUGIN / "evals/offload/general-worker-chain/case.yaml"
+    routing = ROOT / "user-config/routing.md"
+    if not routing.exists():
+        return  # Checked by PUBLIC_PATHS.
+    rows = [
+        line
+        for line in routing.read_text(encoding="utf-8").splitlines()
+        if line.startswith("|") and "`agent-skills:general-worker`" in line
+    ]
+    if rows and not chain.is_file():
+        errors.append(f"{chain.relative_to(ROOT)}: missing general-worker routing eval")
+        return
+    if chain.is_file():
+        threshold = [
+            line for line in expected.splitlines() if line.startswith("- Delegate an episode")
+        ]
+        prompt = block_scalar(chain.read_text(encoding="utf-8"), "append_system_prompt")
+        if len(threshold) != 1 or len(rows) != 1 or prompt != "\n".join(threshold + rows):
+            errors.append(
+                f"{chain.relative_to(ROOT)}: embed the current delegation threshold and general-worker routing row"
+            )
+
+
 def check_offload_policy(errors: list[str]) -> None:
     """ADR 0010: with-policy offload evals embed user-config/offload-policy.md verbatim (they measure what ships)."""
     cases = sorted((PLUGIN / "evals" / "offload").glob("*-with-policy/case.yaml"))
@@ -536,6 +560,7 @@ def check_offload_policy(errors: list[str]) -> None:
         errors.append(f"{POLICY.relative_to(ROOT)}: missing (offload with-policy evals embed it)")
         return
     expected = POLICY.read_text(encoding="utf-8").rstrip("\n")
+    check_general_worker_policy(errors, expected)
     for case in cases:
         rel = case.relative_to(ROOT)
         embedded = block_scalar(case.read_text(encoding="utf-8"), "append_system_prompt")

@@ -481,6 +481,23 @@ def test_no_trigger_grader_misses_skill(mini_repo):
     ]
 
 
+def test_worker_routing_requires_chain_case(mini_repo):
+    case = f"{GRADERS}/offload/general-worker-chain/case.yaml"
+    put(mini_repo, "user-config/routing.md", "| Work | Use `agent-skills:general-worker` |")
+    assert f"{case}: missing general-worker routing eval" in run_checks(mini_repo)
+
+
+def test_worker_chain_rejects_stale_routing(mini_repo):
+    case = f"{GRADERS}/offload/general-worker-chain/case.yaml"
+    put(mini_repo, case, "append_system_prompt: |\n  - Delegate an episode\n  stale row\n")
+    put(mini_repo, "user-config/routing.md", "| Work | Use `agent-skills:general-worker` |")
+    put(mini_repo, "user-config/offload-policy.md", "- Delegate an episode")
+    errors = run_checks(mini_repo)
+    assert (
+        f"{case}: embed the current delegation threshold and general-worker routing row" in errors
+    )
+
+
 def test_policy_embed_differs(mini_repo):
     case = f"{GRADERS}/offload/summarizer-with-policy/case.yaml"
     edit(mini_repo, "user-config/offload-policy.md", "x", "changed")

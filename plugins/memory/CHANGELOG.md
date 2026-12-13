@@ -4,6 +4,12 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 
 ## [Unreleased]
 
+## [0.34.0] - 2026-12-13
+
+### Changed
+
+- The five Memory agents use the shared report instructions to prioritize required evidence and flag incomplete results. Word limits are unchanged. Refresh separate Codex role copies after updating. Real-use effects remain unmeasured.
+
 ## [0.33.0] - 2026-12-11
 
 - `memory-curator`, `memory-recorder` and `memory-synthesizer` treat the text they read as data (they report instructions addressed to an AI assistant instead of following them) and report in English.
