@@ -37,3 +37,7 @@ Counted in the hook's words, on the covered agents, from the hook log and `docs/
 - a truncated deliverable or a missing mandatory section reported once: exempt that agent or mode;
 - at the after-read seven days after the release, second deliveries average more than 1.0 × cap: revert;
 - follow-ups above 15% of dispatches, or worker USD per run up more than 25% for a covered agent.
+
+## Review 2026-12-13
+
+In 1.16.0 the retry reserves `Left out` for optional detail or an explicit role exception. If required evidence cannot fit, the worker must mark the report incomplete and identify the gap. The [paired review](../superpowers/plans/2026-12-04-report-cap-hook.md#partial-follow-up-2026-12-13) found that shortening could hide verification limits. The word caps, retry count and exemptions stay unchanged.

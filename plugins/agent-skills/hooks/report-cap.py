@@ -187,8 +187,10 @@ def judge(report: Report) -> tuple[int, str]:
 def answer(report: Report, cap: int) -> dict[str, Any]:
     reason = (
         f"Your report has {report.words} words; your cap is {cap}. Deliver it again within {cap} words: "
-        "keep every path, number and quote exact, cut narrative and restated brief, "
-        "and end with `Left out: <what>` for what you dropped."
+        "keep required sections, evidence, qualifications, risks and pending work. "
+        "Keep paths, numbers and quotes exact. Cut repetition and narrative. "
+        "If required content cannot fit, flag the report incomplete and identify the gap. "
+        "Use `Left out: <what>` only for optional detail or an explicit role exception."
     )
     if report.path == "B":
         return {"decision": "block", "reason": reason}
