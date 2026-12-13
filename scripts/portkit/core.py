@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, TypedDict, Unpack
 
 from promptkit.fragments import strip_markers
-from promptkit.frontmatter import as_list
+from promptkit.frontmatter import GENERAL_WORKER_TOOLS, as_list, inherits_general_worker_tools
 from promptkit.models import CATALOG, load_catalog
 
 if TYPE_CHECKING:
@@ -209,6 +209,8 @@ class Blob:
 
 def agent_tools(fm: dict) -> list[str]:
     """Claude tools an agent holds: `tools` minus `disallowedTools`, in source order."""
+    if inherits_general_worker_tools(fm):
+        return list(GENERAL_WORKER_TOOLS)
     blocked = set(as_list(fm.get("disallowedTools")))
     return [tool for tool in as_list(fm.get("tools")) if tool not in blocked]
 

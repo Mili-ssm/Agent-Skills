@@ -10,6 +10,7 @@ from promptkit.frontmatter import (
     FrontmatterError,
     as_list,
     check_agent_rules,
+    check_agent_tools,
     is_true,
     parse_frontmatter,
 )
@@ -161,9 +162,11 @@ def load_sources() -> tuple[Sources, list[str]]:
     agents = load_docs(
         "agents/*.md",
         AGENT_FIELDS,
-        ("name", "description", "tools", "model", "effort"),
+        ("name", "description", "model", "effort"),
         errors,
     )
+    for doc in agents.values():
+        check_agent_tools(doc.path.relative_to(core.ROOT), doc.name, doc.fm, True, errors)
     commands = load_docs("commands/*.md", COMMAND_FIELDS, ("description", "argument-hint"), errors)
     for doc in agents.values():
         check_agent(doc, skills, errors)

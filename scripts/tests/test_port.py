@@ -525,3 +525,32 @@ def test_codex_environment_in_real_prompts(sources):
     assert "sed -n" in roles["summarizer"]
     assert "sed -n" in roles["prompt-engineer"]
     assert "explicitly asks to use them" in files["user-config/routing.codex.md"].data.decode()
+
+
+def test_general_worker_generated_ports(sources):
+    files, errors = generate.generate(sources)
+    assert errors == []
+    copilot_doc = files[
+        "ports/copilot/agent-skills/com.github.copilot/agents/general-worker.agent.md"
+    ].data.decode()
+    agy_doc = files["ports/antigravity/agent-skills/agents/general-worker.md"].data.decode()
+    codex_doc = files["ports/codex/agent-skills/agents/general-worker.toml"].data.decode()
+    assert 'tools: ["read", "search", "execute", "edit"]' in copilot_doc
+    assert 'tools: ["read_file", "run_command", "edit_file", "write_file"]' in agy_doc
+    assert "authorized available MCP tools" in codex_doc
+    assert "Claude Code enforces this list" not in codex_doc
+
+    assert (
+        "${COPILOT_HOME:-$HOME/.copilot}/installed-plugins/mili-ssm/agent-skills/skills/<name>/SKILL.md"
+        in copilot_doc
+    )
+    assert (
+        "${CODEX_HOME:-$HOME/.codex}/plugins/cache/mili-ssm/agent-skills/local/skills/<name>/SKILL.md"
+        in codex_doc
+    )
+    assert "~/.gemini/config/plugins/agent-skills/skills/<name>/SKILL.md" in agy_doc
+    fixer = files["ports/codex/agent-skills/agents/fixer.toml"].data.decode()
+    assert (
+        "Use only these tools: read files, search file contents, find files by name, shell commands, edit files. Claude Code enforces this list; Codex does not, so it is your rule."
+        in fixer
+    )

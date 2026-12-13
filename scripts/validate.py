@@ -40,6 +40,7 @@ from promptkit.frontmatter import (
     FrontmatterError,
     as_list,
     check_agent_rules,
+    check_agent_tools,
     is_true,
     parse_frontmatter,
     unquote,
@@ -59,6 +60,7 @@ AGENT_MAX_LINES = 120
 # Cheap offload workers (ADR 0010): the only agents that may say "Use proactively"; each sets maxTurns and
 # has a row in commands/offload.md. `Explore` is a user-scope agent (user-agents/), so it is not listed.
 WORKERS = {
+    "general-worker",
     "check-runner",
     "summarizer",
     "researcher",
@@ -288,8 +290,7 @@ def check_agent_frontmatter(
     own, skill_names = scope
     if fm.get("name") != name:
         errors.append(f"{rel}: frontmatter name must be '{name}'")
-    if not fm.get("tools"):
-        errors.append(f"{rel}: missing 'tools'")
+    check_agent_tools(rel, name, fm, own, errors)
     check_description(rel, fm.get("description"), errors)
     check_proactive(
         rel, fm.get("description"), own and name in WORKERS, errors
