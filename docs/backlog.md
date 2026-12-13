@@ -1,6 +1,6 @@
 # Backlog: open work by area and priority
 
-Updated: 2026-12-11 · Expires: 2026-12-25
+Updated: 2026-12-13 · Expires: 2026-12-27
 
 **Expiry rule (owner, 2026-11-25):** every edit sets `Updated` to the edit date and `Expires` to 14 days later, so the list cannot sit unmaintained. Past `Expires`, the list is stale: re-check it against its sources before acting on it, then refresh it or delete it.
 
@@ -17,7 +17,7 @@ This file is an index, not a home: the detail, evidence and checks of each item 
 | [Usage follow-ups plan](superpowers/plans/2026-11-18-usage-followups.md) | Item 3g (set aside); item 6, the memory kill read, done 2026-12-02 |
 | Local, unpublished usage study `.local/studies/2026-11-23-weekly-usage.md` | IDs G7–G19 with their cost figures |
 | [Main-context token reduction plan](superpowers/plans/2026-11-27-main-context-token-reduction.md) | Call economy and delegation thresholds, report budget, brief by reference, `skeptical-reviewer` cadence and format, Codex spawn mode, a workflow pilot; owner decisions D1 and D2; its figures in dollars are in the local study `.local/studies/2026-11-27-main-context-token-reduction.md` |
-| [Interaction review follow-ups](superpowers/plans/2026-12-09-interaction-review-followups.md) | A1–A6 from the weekly interaction review of 2026-12-09: standing go-ahead, waiting turns, `implementer` not watching CI, parallel plan tasks, release ends with installed versions, live mod checks; B1–B7 agent prompt bodies under G9; open draft |
+| [Interaction review follow-ups](superpowers/plans/2026-12-09-interaction-review-followups.md) | A1–A6 from the weekly interaction review of 2026-12-09: standing go-ahead, waiting turns, `implementer` not watching CI, parallel plan tasks, release ends with installed versions, live mod checks; B1–B7 agent prompt bodies under G9; A1–A6 local rules in place, merge and behavior checks pending |
 | [Parity plan: Copilot and Antigravity](superpowers/plans/2026-11-28-google-copilot-parity.md) | Stages 1–8 for `agent-skills` and `memory` on Copilot CLI and Antigravity CLI; owner rulings on D1, D2, D4, D5 and D6 (D1 amended 2026-12-01: Antigravity IDE and CLI), with D3 open; stage 3 done 2026-12-01 ([plan](superpowers/plans/done/2026-12-01-port-package.md)), stage 4 merged 2026-12-01 (#281, agent-skills 1.7.0); evidence in the [parity audit](studies/2026-11-28-google-copilot-parity-audit.md) |
 | [Repository audit 2026-12-11](studies/2026-12-11-repository-audit.md) § Open | IDs S1–S4, A3–A5, P3b, E1 |
 
@@ -62,8 +62,9 @@ Done 2026-11-25 (branch `feat/repo-tooling`, ADR 0029): Q1, Q2, Q3, A9, A10, B9�
 
 | Pri | ID | Task | Check |
 |---|---|---|---|
+| medium | — | [General worker pilot](superpowers/plans/2026-12-12-general-worker.md) | ADR 0063 review after about 50 real dispatches, split by host |
 | medium | — | `offload-skeptical-reviewer-with-policy` dispatched the reviewer in 1/6 runs on `main` and 4/6 on the 1.6.0 branch (record 2/2 at two runs): the main writes a 60-line module and answers without a review | ADR 0040 Measurement 2026-11-28; rerun at 6 runs after a change to the review rule |
-| medium | P3 | Order of `mem search`, `web-research` and the offload row for "research X" | One trace |
+| medium | P3 | Research executor checks memory first and reuses supplied findings (local routing) | One trace pending |
 | medium | P5 | `routing.md` restates descriptions; Plan loop loads every turn. 2026-12-01: text compressed (−6%), `plan-loop` skill added as a copy (ADR 0019 Review 2026-12-01) | Trace or eval: does `plan-loop` load on its own when a plan runs? Yes → cut § Plan loop from `routing.md`; no → drop the skill |
 | low | B8 | Re-date model facts in `prompt-engineering` | `web-research` |
 | low | P8 | `Explore` says "Use proactively" outside `WORKERS` (a description change in a public path); the other P8 items were closed 2026-12-01 | Eval protocol |

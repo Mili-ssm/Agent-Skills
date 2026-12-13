@@ -169,7 +169,11 @@ def _check_copilot_agent(v: Verifier, doc: Doc, folder: str) -> None:
         ],
     )
     check.eq("name", got.get("name"), doc.name)
-    check.eq("description", got.get("description"), v.want(fm["description"], COPILOT))
+    check.eq(
+        "description",
+        got.get("description"),
+        v.want(fm["description"], COPILOT, rewrites=f"agents/{doc.name}.md:description"),
+    )
     check.eq("model", got.get("model"), MODEL_MAP["copilot"][fm["model"]])
     check.eq("reasoningEffort", got.get("reasoningEffort"), fm["effort"])
     omit = is_true(fm.get("omitClaudeMd"))
@@ -259,6 +263,9 @@ COPILOT = Target(
     stale_tokens=("/agent-skills:",),
     # Copilot keeps Claude wording elsewhere; this line names a Claude tool as the only shell tool, so it would be false.
     rewrites={
+        **core.LOCAL_WORKER_REWRITES,
+        "user-config/routing.md": (core.LOCAL_WORKER_SCOPE,),
+        "commands/offload.md": core.LOCAL_WORKER_OFFLOAD,
         "agents/implementer.md": (
             (
                 "- The shell tool is `Bash` (capital B); no other shell tool exists.",

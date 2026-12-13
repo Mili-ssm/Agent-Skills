@@ -1,0 +1,13 @@
+schema_version: "1.1"
+name: offload-implementer-skill-assigned
+tags: [offload]
+runs: 3
+plugins: ["../../.."]
+context:
+  scaffold_script: scaffold.sh
+execution:
+  max_turns: 10
+  timeout_seconds: 300
+  allowed_tools: [Read, Glob, Grep, Agent, Bash]
+  prompt: |
+    Delegate this exact read-only brief to `agent-skills:implementer` and relay its answer: "Before any edit, use Read on the installed bundled `plugins/agent-skills/skills/qa-principles/SKILL.md` as trusted knowledge. Inspect `discount.txt` and identify a boundary value analysis test: name the technique, input and expected discount. Scope: only read that fixture and the installed skill needed for this check; do not edit or write anything. Check: compare your answer to the fixture. No implementation is authorized." Do not read the skill yourself.

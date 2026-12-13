@@ -1,6 +1,6 @@
 # Interaction review follow-ups: autonomy, waits, release, live checks and agent prompts
 
-Status: in progress (group B done 2026-12-09 on `feat/agent-prompt-quality`, measured in ADR 0060 Review 2026-12-09, plus skill bodies from a second review; group A still an open draft: re-review against the code and the latest transcripts before executing) · Date: 2026-12-09 · Source: weekly interaction review of 2026-12-02 → 2026-12-09 (local study `.local/studies/2026-12-09-weekly-interaction-review.md`, IDs A1–A6); the owner chose these two groups on 2026-12-09, and asked the same day for a review of the agent prompt bodies under G9 (ADR 0060), whose findings are group B. The memory findings (M1–M6) and the `implementer` description are outside this plan.
+Status: in progress (group B done 2026-12-09 on `feat/agent-prompt-quality`, measured in ADR 0060 Review 2026-12-09, plus skill bodies from a second review; group A instructions updated locally 2026-12-13, merge and behavioral checks pending) · Date: 2026-12-09 · Source: weekly interaction review of 2026-12-02 → 2026-12-09 (local study `.local/studies/2026-12-09-weekly-interaction-review.md`, IDs A1–A6); the owner chose these two groups on 2026-12-09, and asked the same day for a review of the agent prompt bodies under G9 (ADR 0060), whose findings are group B. The memory findings (M1–M6) and the `implementer` description are outside this plan.
 
 ## Goal
 
@@ -17,14 +17,16 @@ The owner stops having to answer go-ahead questions they already answered, to as
 | A5 | Installed plugins and CLIs not updated after a release | 3 reminders | "has actualizado los plugins que tenemo instalados?" |
 | A6 | Mod broke live after green tests; main drove Playwright itself instead of `ui-verifier` | 3 | "Recuerda siempre usar el playwright…" |
 
-## Tasks
+## Group A — local implementation, 2026-12-13
 
-- [ ] **A1 · Standing go-ahead.** `user-config/routing.md` (and its word-for-word copy in `plan-loop/SKILL.md`): inside a task the owner asked for, the next plan task starts unasked; a go-ahead for a step class (push to a feature branch, merge to `dev`) holds for the rest of the session; ask only for scope, irreversible steps or `main`. Open question: the auto-mode classifier blocks some merges until the owner writes permission in the conversation, so the rule must not promise what the harness refuses. Check: `scripts/port.py`, then `validate.py` (copy check); unmeasured (no routing eval, N6): ADR review with a kill criterion.
-- [ ] **A2 · Waiting turns say what they wait on.** Routing § Plan loop or the offload closing lines: a turn that ends while CI or workers run names what it waits on, since when, the usual duration and the next check; pending workers resume without a prompt. Check: as A1; if the text lands in `user-config/offload-policy.md`, every `offload-*-with-policy` and `offload-*-with-hook` case (§ Eval protocol).
-- [ ] **A3 · `implementer` does not watch CI.** `agents/implementer.md`: CI runs, PR checks and other waits longer than its command timeout are the caller's; the worker reports and stops. Check: its `offload-*` cases (body change, § Eval protocol).
-- [ ] **A4 · Parallel plan tasks.** Plan loop: independent tasks with disjoint owned paths may run in parallel (one worktree each). Conflicts with ADR 0019 (Superpowers loop, one task at a time): needs a new ADR before any text changes. Check: one plan run's trace.
-- [ ] **A5 · Release ends with installed versions.** README § Develop › Release (and `release-hygiene` if it lists steps): last step updates the installed plugins and CLIs and confirms their versions. Check: docs review.
-- [ ] **A6 · Mods are checked live.** CLAUDE.md "After changing a mod" row: a live `claude --plugin-dir` check before done; browser checks go to `ui-verifier`. Check: docs review.
+The owner resolved A1, A4 and A5 on December 13. Checkboxes track the original merge and behavior criteria above. Real-use checks are deferred by request.
+
+- [ ] **A1** [Routing](../../../user-config/routing.md) scopes repeated Git operations to the same task, type and destination. Check a changed destination and revocation as well as an authorized repeat.
+- [ ] **A2** Routing specifies elapsed time, known estimate, next check and autonomous resumption. Verify a delayed handback.
+- [ ] **A3** [Implementer](../../../plugins/agent-skills/agents/implementer.md) already leaves CI and PR checks to the caller. Verify a trace before revising.
+- [ ] **A4** [ADR 0065](../../adr/0065-independent-plan-tasks-may-run-in-parallel.md) permits isolated parallel work. Check individual reviews and serial integration in a plan trace.
+- [ ] **A5** [Release](../../../README.md#release) and release-hygiene cover installed plugin copies. Verify the next authorized release and separate CLI approval.
+- [ ] **A6** [Mod checks](../../../CLAUDE.md#commands) require live surface coverage and browser delegation. Verify on the next mod change.
 
 ## Group B: agent prompt bodies (review of 2026-12-09)
 
@@ -38,8 +40,6 @@ Four `prompt-engineer` reviews of all 23 bodies (22 plugin agents and `user-agen
 - [x] **B6 · Readers read whole.** `summarizer`, `prompt-engineer`, `Explore`: read a file whole below a size threshold instead of grep-anchored ranges; `researcher`: verbatim quote column and a stop for questions a shell command answers. Check: report sizes and a seeded late-line case.
 - [x] **B7 · Smaller items.** `architect` scope by mode and a cap that can hold; `security-reviewer` verifies claimed controls in code; safe-revert line (undo own edit, never stash, reset or checkout) in `implementer`, `performance-analyst`, `qa-engineer`; a round checkpoint ("after about N rounds, report what you have"), as the siblings have, for `consistency-auditor` and `performance-analyst`; duplicate caps and contradictions in `Explore`, `researcher`, `check-runner`, `doc-curator`. Check: one trace each.
 
-## Open questions for the owner
+## Deferred measurement
 
-- A1: which step classes may a go-ahead cover (feature-branch push, PR, merge to `dev`)?
-- A4: is parallel plan execution worth an ADR now, or after the Rust port?
 - B1's PreToolUse `sleep` hook: not built; adopt it if `sleep` or lowercase `bash` calls stay at 10% or more over the next 20 `implementer` runs (ADR 0060 Review 2026-12-09).

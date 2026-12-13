@@ -46,7 +46,7 @@ Entries describe the impact on users and the migration path, not the commit subj
 - [ ] Annotated tag vX.Y.Z (local); build from the tag
 - [ ] Owner confirms; then push the tag and publish
 - [ ] Install from the registry in a clean environment and smoke-test
-- [ ] Update what is installed locally from the new release (plugins, CLIs, tools) and confirm each reports vX.Y.Z (its version command or the tool's plugin list)
+- [ ] Update already-installed copies of each published plugin, including separate roles and policies. Verify each host against the released version or tagged files. Ask before updating any CLI.
 - [ ] Open a new [Unreleased]
 ```
 

@@ -5,17 +5,17 @@ description: Runs a written implementation plan task by task inside Superpowers 
 
 # Plan loop
 
-Run a committed plan one task at a time with `implementer`, `skeptical-reviewer` and `check-runner`, so the main conversation decides and verifies while cheaper workers write and review.
+Run a committed plan sequentially by default with `implementer`, `skeptical-reviewer` and `check-runner`, so the main conversation decides and verifies while cheaper workers write and review.
 
 ## Before the first task
 
 - The plan lives in a file; keep its `### Task N` headings in English, because the skill's `task-brief` script matches them.
-- Tick each task in the file after its check passes and before the next starts, so a resumed session sees what is done.
+- Tick each task in the file after its check passes and before the next task starts or, for parallel tasks, before the next integration, so a resumed session sees what is done.
 - Before task 1, list each input the request named (files, sources, counts) next to the task that handles it; a missing one goes back to the plan. Dispatch `pre-mortem` with that list and the original request, and ask which input has no task, because a plan that drops an input passes reviews that only see the plan.
 
 ## Plan loop
 
-Superpowers `subagent-driven-development` supplies the loop (the order, the ledger, one task at a time); this plugin's agents fill both its subagent roles, and where the skill's text differs from these lines, the lines apply:
+Superpowers `subagent-driven-development` supplies the loop (the order and ledger); this plugin's agents fill both its subagent roles, and where the skill's text differs from these lines, the lines apply. Default to one task at a time. Parallel implementation is allowed only for independent tasks with disjoint paths and checks, each in a separate worktree. Verify that each worker can read its brief and shared decisions before dispatch, using absolute paths for external files. Review each task individually, then integrate sequentially, running its checks and updating the ledger before the next integration (ADR 0065).
 
 - **Implementer**: `implementer`, dispatched without a model override: the agent file fixes its `model` tier, replacing the skill's rule to name a model at every dispatch. Its brief points to the task brief file, adds only what the offload policy's brief rule asks for, and says: follow the task's test-then-code steps, commit this task locally, and write the full report (commands run, failing and passing output) to the report path, a deliverable that may be long, while the reply stays short.
 - **Its result**: `DONE` with a non-empty "Open questions / risks" line is done with concerns; a stop for missing input needs context; `BLOCKED — checkpoint` or `BLOCKED — turn budget` means the task is too big: split it.

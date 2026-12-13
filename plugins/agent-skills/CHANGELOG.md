@@ -4,6 +4,20 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 
 ## [Unreleased]
 
+## [1.15.0] - 2026-12-13
+
+### Added
+
+- An optional Codex report hook and isolated CLI probe are available in the repository. The plugin does not install or activate this hook. See the README for setup.
+
+### Changed
+
+- Reports scale to the requested result and identify missing required evidence. Refresh the generated roles and routing together. Real-use effects of the new report and routing rules remain unmeasured.
+- Independent plan tasks may run in isolated worktrees with separate reviews and serial integration. Git permissions stay scoped to the authorized operation, task and destination.
+- After publication, verify updated local plugin copies and ask before upgrading CLIs.
+- Choose the executor before loading skills. Assign installed knowledge skills to `implementer` or `general-worker` in the brief. Refresh both roles and routing together, and remove any local rule that makes the coordinator read skills for delegated edits.
+- `general-worker` accepts trusted installed knowledge skill paths, reports unavailable tools and reserves time for verification and cleanup. Copilot and Antigravity target installed CLIs. Refresh the routing instructions and copy the updated Codex roles when upgrading.
+
 ## [1.14.0] - 2026-12-13
 
 ### Added
