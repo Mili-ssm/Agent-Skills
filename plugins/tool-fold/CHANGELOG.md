@@ -4,6 +4,10 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 
 ## [Unreleased]
 
+### Added
+
+- Agent cards show an icon for `general-worker`.
+
 ## [0.5.0] - 2026-12-11
 
 ### Added

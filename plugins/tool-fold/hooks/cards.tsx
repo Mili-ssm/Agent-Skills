@@ -87,6 +87,7 @@ export const AGENT_ICONS: Record<string, string> = {
   fixer: '✎',
   'doc-curator': '✎',
   'check-runner': '▶',
+  'general-worker': '▶',
   'ui-verifier': '▶',
   'performance-analyst': '▶',
 }
