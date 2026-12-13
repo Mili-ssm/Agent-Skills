@@ -31,7 +31,7 @@ Prompt rules taken from recorded failures (count of observations): report done a
 | Name it `worker` or `agent-worker` | Rejected: `worker` collides in Codex; `agent-skills:agent-worker` repeats "agent" and names no function |
 | Retire `check-runner` into this worker | Rejected (owner, 2026-12-12): `check-runner` enforces read-only through its tools and no check task has been measured on Sonnet against Haiku |
 | Retire a rarely used agent into it now | None fits: the rare ones are read-only judgment roles (4 calls each for `consistency-auditor`, `security-reviewer`), `fixer` (4) edits code and belongs with `implementer`, and `summarizer` (12) is a Haiku reader with tool-enforced read-only |
-| Add a Haiku `cheap-worker` beside it, or make it the replacement of `check-runner` and `summarizer` (owner's idea, 2026-12-12) | Measured and rejected in ADR 0064: no single name delegated checks as often as `check-runner` |
+| Add a Haiku `cheap-worker` beside it, or make it the replacement of `check-runner` and `summarizer` (owner's idea, 2026-12-12) | Measured and rejected in ADR 0064: no single name matched the two separate agents on both rows |
 | Let it invoke `Skill` | Rejected: not available on every host, and it would load manual and command skills |
 
 ## Consequences

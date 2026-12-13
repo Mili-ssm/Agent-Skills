@@ -21,7 +21,7 @@ Claude Code 2.1.346, Sonnet main, `claude plugin eval plugins/agent-skills --tru
 |---|---|---|
 | Base: `check-runner`, `summarizer` (two agents) | 6/6 | 5/6 |
 | Merged, `cheap-worker` | 3/6; 2/6 with "(it runs the checks)" added to the row | 2/2 |
-| Merged, `check-reader` | 6/6 in a scratch copy, then 1/2 and 4/6 on the branch (11/14) | 5/6, 2/2 |
+| Merged, `check-reader` | 6/6 in a scratch copy with the same text; 1/2, then 4/6 on the branch (the formal run against the base's 6/6) | 5/6, 2/2 |
 | Merged, `runner-reader` | 5/6 | 5/6 |
 | Merged, `run-read-worker` | 5/6 | 4/6 |
 | Merged, `check-runner` | 6/6, 6/6 | 2/6 (the main model delegated the read to another agent in the other four) |
@@ -29,9 +29,10 @@ Claude Code 2.1.346, Sonnet main, `claude plugin eval plugins/agent-skills --tru
 - The right answer was returned in every run but one (`runner-reader`, checks, 5/6); the loss is in who does the work, not in the result.
 - With the table loaded by the session-start hook, the merged agent delegated 2/2 on `offload-check-runner-with-hook` and `offload-summarizer-with-hook` under both `cheap-worker` and `check-reader`.
 - A probe of the mode rule (`run this command and give its last lines verbatim`) delegated and ran the command 2/2 as `cheap-worker` and 6/6 and 1/2 as `check-reader`.
-- At 2 runs with the merge in place: `neg-*` 10/10 silent; `offload-skeptical-reviewer-with-policy` and `-with-hook` 2/2; `offload-ui-verifier-with-policy` and `-with-hook` delegated 2/2; `offload-implementer-with-policy` 0/2, `-with-hook` 1/2, `-large-with-hook` 0/2, `-plan-with-hook` 2/2, each within its recorded range (ADR 0060: 0/2, 2/2 and 1/6, 0/2 and 0/6, 2/2 and 2/6).
+- At 2 runs with the merge in place: `neg-*` 10/10 silent; `offload-skeptical-reviewer-with-policy` and `-with-hook` 2/2; `offload-ui-verifier-with-policy` and `-with-hook` delegated 2/2; `offload-implementer-with-policy` 0/2, `-with-hook` 1/2, `-large-with-hook` 0/2, `-plan-with-hook` 2/2, each within its recorded range (ADR 0060: 0/2, 2/2 and 1/6, 0/2 and 0/6, 2/2 and 2/6), so not rerun at 6. The `ui-verifier` quality graders varied (`faq-works` 1/2 and 1/2, `mobile-defect` 2/2 and 0/2); not rerun, because the merge does not touch that agent.
 - One eval trace listed the branch's agents only, so the installed plugin did not leak into the runs.
-- Cost: about USD 18 (CLI estimates), raw results in the owner's local folder `~/.cache/agent-skills-evals/2026-12-13-cheap-worker/`.
+- A first batch was stopped before it finished, to apply the prompt review, and is not counted.
+- Cost: about USD 19 (CLI estimates), raw results in the owner's local folder `~/.cache/agent-skills-evals/2026-12-13-cheap-worker/`.
 
 ## Alternatives
 

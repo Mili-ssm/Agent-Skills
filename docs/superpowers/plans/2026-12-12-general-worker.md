@@ -18,7 +18,7 @@ Owner decisions, 2026-12-12: the name stays `general-worker`; no agent is retire
 
 ## Stage 2: merging check-runner and summarizer (measured, reverted)
 
-The owner asked for one read-only Haiku worker in place of `check-runner` and `summarizer`. It was built, reviewed and measured on 2026-12-13, then reverted (owner, 2026-12-13): with the pasted offload table no single name delegated checks as often as `check-runner` does. Decision and numbers: [ADR 0064](../../adr/0064-offload-workers-keep-task-names.md). The merged prompt and its eval probe stay on the local branch `experiment/check-reader-merge`.
+The owner asked for one read-only Haiku worker in place of `check-runner` and `summarizer`. It was built, reviewed and measured on 2026-12-13, then reverted (owner, 2026-12-13): with the pasted offload table no single name matched the two separate agents on both rows. Decision and numbers: [ADR 0064](../../adr/0064-offload-workers-keep-task-names.md). The merged prompt and its eval probe stay on the local branch `experiment/check-reader-merge`.
 
 - [x] Build, review and measure the merge.
 - [x] Revert it; record the finding in ADR 0064.
