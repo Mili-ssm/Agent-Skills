@@ -6,6 +6,8 @@ Draft rule (owner): re-review and expand this plan right before Phase 1 starts; 
 
 ## Where to resume
 
+**State 2026-12-14 (02:35).** Ready, waiting for #272 to merge, then rebase + whole suite + PR each: `mem passages` (`~/.cache/memcli-pas`, 296102f; ro vs ro-psa: 86.34 %, +148, lost 1 = flaky below) and restore group undo (`~/.cache/memcli-rgu`, f5e1de0 after review round 2; ro comparison not yet run). **Known flaky (pre-existing, fails 2/4 on 46fa634 in rust-only):** `tests/capture/test_capture_auto.py::test_budget_option_reaches_the_session` (reads `--max-budget-usd` 0.1 from the previous call where 0.25 is expected): a quality item to fix.
+
 **State 2026-12-14 (02:05).** #271 merged (46fa634; Windows fix: `platform::files::exists_reads_false` = pathlib `_ignore_error` set common to 3.12–3.15), #190 + #150 updated. #272 (`rules --unread/--read`, rebased on 46fa634, suite 10456 passed, ro +56) open with merge watcher (`~/.cache/memcli-merge-watch.sh 272`); after merge: remove `~/.cache/memcli-rul`, update #188 + #150. Running from 46fa634: restore group undo (`~/.cache/memcli-rgu`, brief/report `memcli-rgu-*.md`) and `mem passages` (`~/.cache/memcli-pas`, `memcli-pas-*.md`).
 
 **State 2026-12-14 (00:45).** #267 merged (591d0d3); children recorded, #150 comment posted. New base `~/.cache/ro-base16.*` on 591d0d3: 85.98 % (9690/11270; unported 1172, byte-exact 367, unclassified 9). Both implementers in fix round 1 (rebased on 591d0d3).
