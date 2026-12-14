@@ -6,6 +6,8 @@ Draft rule (owner): re-review and expand this plan right before Phase 1 starts; 
 
 ## Where to resume
 
+**State 2026-12-14 (03:40).** The "flaky" budget test was a harness race, not product: PR #275 (`session_calls`, merge watcher). Follow-ups from its review: the fake `claude` (tests/support/fakes/claude.py) numbers planned steps with one counter shared by every process, so in process mode a detached corroboration call can take a session step; `tests/capture/test_capture_exclusion.py` counts `world.calls()` the same racy way; the detached pass inherits the budget only through env. Running: `--` separator in `cli/canonical.rs` (`~/.cache/memcli-sep`). #273 watcher running; #274 waits for #273 then a local merged suite.
+
 **State 2026-12-14 (03:00).** #272 merged (2648575; #188 + #150 updated). Open: #273 `mem passages` (merge watcher running) and #274 restore group undo (no watcher yet: after #273 merges, run the whole suite locally on #274 merged with the new rust/port, then watch/merge). After each merge: remove its worktree (`memcli-pas`, `memcli-rgu`), update #156 / #184 + #150.
 
 **State 2026-12-14 (02:35).** Ready, waiting for #272 to merge, then rebase + whole suite + PR each: `mem passages` (`~/.cache/memcli-pas`, 296102f; ro vs ro-psa: 86.34 %, +148, lost 1 = flaky below) and restore group undo (`~/.cache/memcli-rgu`, f5e1de0 after review round 2; ro comparison not yet run). **Known flaky (pre-existing, fails 2/4 on 46fa634 in rust-only):** `tests/capture/test_capture_auto.py::test_budget_option_reaches_the_session` (reads `--max-budget-usd` 0.1 from the previous call where 0.25 is expected): a quality item to fix.
