@@ -31,7 +31,7 @@ Copy and tick:
 | Does it fit the architecture? | `architect` (mode `propose`) |
 | Security, UX or test risks? | `security-reviewer` / `ux-reviewer` (it also critiques a screen spec or mockup) / `qa-engineer` (mode `design`), when relevant |
 | Where does the code change? | `explorer` (built-in role) |
-| What do long specs, logs or tickets say? | `summarizer` |
+| What do long specs, logs or tickets say? | `operator` |
 
 Write each brief to stand alone, because subagents start without this conversation: the question, the decision it feeds, repo paths and scope, the subagent's mode (shown in the table) and a max length, so reports stay small.
 

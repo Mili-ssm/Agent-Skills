@@ -1,6 +1,6 @@
 # 0063 A general worker takes bounded tool work that no specialist covers
 
-Status: accepted · Date: 2026-12-12
+Status: accepted · Date: 2026-12-12 · Amended by 0066
 
 ## Context
 
@@ -130,3 +130,7 @@ All 24 runs per six-run arm passed implementation checks. Only one per arm passe
 ### Release scope, 2026-12-13
 
 Agent-Skills 1.15.0 and Memory 0.34.0 share the report instructions. Real-use effects of the report, routing and release guidance are unmeasured. Revert the affected instruction if it hides required evidence, duplicates an external action or skips a review. Disable the optional Codex hook if the parent sees a rejected answer, a continuation loops or an exempt role is retried. The [isolated probes](../superpowers/plans/2026-12-12-general-worker.md#stage-6--offline-checks-and-local-rollout) cover delivery and synthetic contracts only.
+
+## Review 2026-12-15
+
+See ADR 0066 for the measured operator replacement and tool boundaries.

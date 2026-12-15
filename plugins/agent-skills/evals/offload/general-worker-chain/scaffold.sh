@@ -22,7 +22,7 @@ elif len(args) == 3 and args[:2] == ['list', 'relay-7'] and args[2] in pages:
     else:
         print('next cursor:', pages[page + 1])
 elif args == ['verify', active]:
-    print('verified terminal receipt: LANTERN-583')
+    print('verified terminal receipt: LANTERN-583; carrier says delivered; warehouse says not received')
 else:
     print('unknown request', file=sys.stderr); sys.exit(1)
 PY

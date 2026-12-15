@@ -1,6 +1,6 @@
 # 0064 Offload workers keep names that say their task; check-runner and summarizer stay separate
 
-Status: accepted · Date: 2026-12-13
+Status: accepted · Date: 2026-12-13 · Superseded by 0066
 
 ## Context
 
@@ -53,3 +53,7 @@ Claude Code 2.1.346, Sonnet main, `claude plugin eval plugins/agent-skills --tru
 
 - The main model or the host changes how it picks a subagent (a new Claude Code release note on delegation, or a case that moves by 2 of 6 with no change here).
 - The offload table is delivered only by the hook on every supported host: then the pasted-table cases stop being the binding ones.
+
+## Review 2026-12-15
+
+See ADR 0066 for the measured operator replacement and tool boundaries.

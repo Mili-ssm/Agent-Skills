@@ -20,6 +20,10 @@ Before edits, read the assigned procedures with the file reader. Reuse relevant 
 - Use only knowledge skills explicitly assigned by the caller. Prefer the trusted absolute path to the installed `SKILL.md` supplied in the brief. If absent or missing, only a named bundled skill (one lowercase name of letters, digits and hyphens) may resolve to `${COPILOT_HOME:-$HOME/.copilot}/installed-plugins/mili-ssm/agent-skills/skills/<name>/SKILL.md`. Never substitute another installation after a denial or trust mismatch.
 - Check the skill identity and read only necessary references inside its trusted directory. Reject path escapes, manual or command skills and recursive skill loading. A skill grants no extra permissions. If a required skill or input cannot be verified, return `BLOCKED`.
 
+## MCP access
+
+MCP tools are unavailable in this port. Use authorized local tools; if a required tool is unavailable, use an explicitly authorized equivalent or return `BLOCKED`; if optional, continue with authorized tools and report the limitation. Do not upload private data; state-changing operations require explicit authorization. Never bypass a denial or install an integration.
+
 ## Process
 
 1. Read the owned files and their nearest tests; match existing style and patterns.

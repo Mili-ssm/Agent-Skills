@@ -4,6 +4,14 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-15
+
+### Changed
+
+- Claude Code `implementer` inherits available tools, including user-configured MCP servers. Review host permissions before upgrading. The prompt limits reads to minimal public queries and requires explicit authorization for each state change.
+
+- **Breaking:** `operator` (Haiku, medium effort) replaces `check-runner` and `summarizer` for long read-only checks and retrieval. `general-worker` and `implementer` remain available. Refresh installed roles and copied policies; inspect and remove obsolete standalone role copies only when they are the old agent-skills files. See the [upgrade steps](../../README.md#update). The report-cap hooks count its reports with a 200-word cap (250 for reading), excluding fenced literal extracts and tails.
+
 ## [1.16.0] - 2026-12-13
 
 ### Changed

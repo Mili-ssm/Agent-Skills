@@ -27,11 +27,50 @@ NAME = re.compile(r"[a-z0-9][a-z0-9-]*")
 CAP = re.compile(r'shared:report-budget cap="(\d+) words')
 MAX_TURNS = re.compile(r"^maxTurns:\s*(\d+)\s*$", re.MULTILINE)
 WORD = re.compile(r"\w")
+OUTLINE_LINES = 60
+EXTRACT_LINES = 150
+TAIL_LINES = 40
 
 
 def count_words(text: str) -> int:
     """Whitespace tokens holding a word character: table pipes, rules and bullets do not count."""
     return sum(1 for token in text.split() if WORD.search(token))
+
+
+def operator_measure(text: str) -> tuple[int, int, bool]:  # ruff: ignore[complex-structure, too-many-locals]
+    """Count operator prose and validate the bounded, explicitly labelled verbatim blocks."""
+    lines = text.splitlines()
+    first = lines[0].strip() if lines else ""
+    outline = bool(re.fullmatch(r".+ \(\d+ lines\)", first))
+    cap = 250 if first == "## Answer" or outline else 200
+    invalid = outline and len(lines) > OUTLINE_LINES
+    counted = []
+    extract_lines = tail_lines = 0
+    i = 0
+    while i < len(lines):
+        line = lines[i]
+        if line.strip() == "~~~~" and i > 0:
+            label = lines[i - 1].strip()
+            extract = re.fullmatch(r".+:(\d+)-(\d+)", label)
+            tail = label == "## Literal tail"
+            end = i + 1
+            while end < len(lines) and lines[end].strip() != "~~~~":
+                end += 1
+            if (extract or tail) and end < len(lines):
+                size = end - i - 1
+                if extract:
+                    extract_lines += size
+                else:
+                    tail_lines += size
+                invalid |= extract_lines > EXTRACT_LINES or tail_lines > TAIL_LINES
+                if extract:
+                    start, stop = map(int, extract.groups())
+                    invalid |= start < 1 or stop < start or stop - start + 1 != size
+                i = end + 1
+                continue
+        counted.append(line)
+        i += 1
+    return cap, sum(bool(WORD.search(token)) for token in "\n".join(counted).split()), invalid
 
 
 def data_dir() -> Path:
@@ -167,7 +206,7 @@ def near_turn_limit(report: Report, max_turns: int | None) -> bool:
     return used is None or used >= max_turns - 2
 
 
-def judge(report: Report) -> tuple[int, str]:
+def judge(report: Report) -> tuple[int, str]:  # ruff: ignore[complex-structure]
     """(cap, action) for one report; the action is one of the log's words."""
     if not report.agent_id or not NAME.fullmatch(report.name):
         return 0, "error"
@@ -177,7 +216,15 @@ def judge(report: Report) -> tuple[int, str]:
     if agent is None:
         return 0, "exempt"
     cap, max_turns = agent
-    if report.words <= FACTOR * cap:
+    words, invalid = report.words, False
+    if report.name == "operator":
+        text = (
+            report.data["tool_input"]["message"]
+            if report.path == "A"
+            else report.data["last_assistant_message"]
+        )
+        cap, words, invalid = operator_measure(text)
+    if not invalid and words <= FACTOR * cap:
         return cap, "under"
     if near_turn_limit(report, max_turns):
         return cap, "turns"
@@ -192,6 +239,10 @@ def answer(report: Report, cap: int) -> dict[str, Any]:
         "If required content cannot fit, flag the report incomplete and identify the gap. "
         "Use `Left out: <what>` only for optional detail or an explicit role exception."
     )
+    if report.name == "operator":
+        reason += (
+            " Obey operator limits: outline 60 lines, extract 150 lines, literal tail 40 lines."
+        )
     if report.path == "B":
         return {"decision": "block", "reason": reason}
     return {
