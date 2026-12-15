@@ -52,7 +52,7 @@ Kind: functional (states a goal) or technical (a chosen means); hard or soft as 
 | N8 | Every specialist agent and the UX design workflow have an explicit user-only command; workers are forced with `/agent-skills:offload` (ADR 0012); auto-triggering is a bonus. | G8 | technical, soft | A command needs maintenance, or the owner starts typing them (kept unused, owner 2026-11-15, ADR 0022) |
 | N9 | Reading, checks, browser verification, bounded implementation and multi-step tool operations without a specialist shall be offloadable to Haiku/Sonnet workers; delegation is measured with `evals/offload`. | G1 | functional, hard; the model names are technical, soft | Model tiers or prices change |
 | N10 | A worker's brief carries what only the main conversation knows: goal and acceptance, scope and what not to touch, decisions with their reasons, checks, a stop rule, report bounds; tasks with open design are not delegated (ADR 0013). Measured on the `implementer` offload case. | G1, G8 | technical, soft | Subagents can see the conversation or ask the owner |
-| N11 | Navigation of long files costs no model tokens to compute: `outline.py` prints line ranges on demand and nothing stores line numbers; `summarizer` returns answers, outlines or verbatim extracts and `check-runner` runs any long read-only command, so raw text stays out of the main context (ADR 0014). | G1 | technical, soft | The harness provides outlines natively |
+| N11 | Navigation of long files costs no model tokens to compute: `outline.py` prints line ranges on demand and nothing stores line numbers; `operator` returns answers, outlines or verbatim extracts and runs long read-only checks, so raw text stays out of the main context (ADR 0014). | G1 | technical, soft | The harness provides outlines natively |
 | N12 | Quality attributes rank, in order: maintainability by LLM agents; correctness and safety of background `claude -p` jobs; portability across tools; install size. A trade-off between them follows this order. | G8 | technical, hard (owner confirmed the project review's decision 6, 2026-11-25) | The owner reorders them |
 
 ## Superpowers boundary
@@ -63,9 +63,9 @@ Decided 2026-11-15 (ADR 0019); it applies R5. Evidence, the seams still open and
 |---|---|---|
 | New design | `brainstorming` | `intent-elicitation` + `consistency-auditor` for existing code and docs; `feature-briefing` for evidence, options and the decision |
 | Plan | `writing-plans`, the only plan writer | `change-impact` before the plan, `pre-mortem` after it, `plan-progress` to show it |
-| Plan execution | `subagent-driven-development` as the loop: order, ledger, one task at a time | `implementer` and `skeptical-reviewer` in its two subagent roles; `check-runner` |
+| Plan execution | `subagent-driven-development` as the loop: order, ledger, one task at a time | `implementer` and `skeptical-reviewer` in its two subagent roles; `operator` |
 | Review | `receiving-code-review` (how to treat findings) | `skeptical-reviewer` after every change; `architect`, `security-reviewer`, `ux-reviewer`, `qa-engineer`, `doc-curator` as specialist lenses; `fact-checker` |
-| Proof of done | `verification-before-completion` (the principle) | `check-runner` and `ui-verifier` produce the evidence; a PASS that names its command and result counts |
+| Proof of done | `verification-before-completion` (the principle) | `operator` and `ui-verifier` produce the evidence; a PASS that names its command and result counts |
 | Defects | `systematic-debugging` (root cause) | `fixer` for mechanical errors; `performance-analyst` for measured optimization |
 | Tests | `test-driven-development` (when to test) | `qa-engineer` / `qa-principles` (what to test, test quality) |
 | Branch work | `using-git-worktrees`, `finishing-a-development-branch` | `release-hygiene` |

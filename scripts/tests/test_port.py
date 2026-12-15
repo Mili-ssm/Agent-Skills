@@ -521,8 +521,8 @@ def test_codex_environment_in_real_prompts(sources):
             assert assumption not in body
     assert "sandbox permissions" in roles["implementer"]
     assert "## Read-only" not in roles["implementer"]
-    assert "## Read-only" in roles["check-runner"]
-    assert "sed -n" in roles["summarizer"]
+    assert "## Read-only" in roles["operator"]
+    assert "Monitor" not in roles["operator"]
     assert "sed -n" in roles["prompt-engineer"]
     assert "explicitly asks to use them" in files["user-config/routing.codex.md"].data.decode()
 
@@ -589,3 +589,51 @@ def test_general_worker_knowledge_skill_port_parity(sources):
         assert len(rules) == 2
         for rule in rules:
             assert rule in impl
+
+
+def test_operator_generated_ports(sources):
+    files, errors = generate.generate(sources)
+    assert errors == []
+    paths = (
+        "ports/codex/agent-skills/agents/operator.toml",
+        "ports/antigravity/agent-skills/agents/operator.md",
+        "ports/copilot/agent-skills/com.github.copilot/agents/operator.agent.md",
+    )
+    for path in paths:
+        doc = files[path].data.decode()
+        assert "Monitor" not in doc
+        assert "FFF" not in doc
+        assert "skills/<name>/SKILL.md" in doc
+        assert "timeout 300" in doc
+    for target in ("codex", "antigravity", "copilot"):
+        assert "FFF" not in files[f"user-config/offload-policy.{target}.md"].data.decode()
+    assert "## Read-only" in files[paths[0]].data.decode()
+    assert "## Read-only" in files[paths[1]].data.decode()
+    assert '"edit"' not in files[paths[2]].data.decode().split("---", 2)[1]
+    role = tomllib.loads(files[paths[0]].data.decode())
+    assert (role["model"], role["model_reasoning_effort"]) == codex.CODEX_PAIRS["haiku", "medium"]
+
+
+def test_implementer_mcp_generated_ports(sources):
+    files, errors = generate.generate(sources)
+    assert errors == []
+    source = sources.agents["implementer"]
+    assert "tools" not in source.fm
+    assert set(source.fm["disallowedTools"].split(", ")) == {"Agent", "AskUserQuestion", "Skill"}
+    codex_doc = files["ports/codex/agent-skills/agents/implementer.toml"].data.decode()
+    assert "authorized available MCP tools" in codex_doc
+    for path in (
+        "ports/copilot/agent-skills/com.github.copilot/agents/implementer.agent.md",
+        "ports/antigravity/agent-skills/agents/implementer.md",
+    ):
+        doc = files[path].data.decode()
+        assert "Discover relevant host-provided MCP" not in doc
+        assert "MCP tools are unavailable" in doc
+        assert (
+            'tools: ["read", "search", "execute", "edit"]' in doc
+            or 'tools: ["read_file", "run_command", "edit_file", "write_file"]' in doc
+        )
+    for doc in (source.text, codex_doc):
+        assert "Discover relevant host-provided MCP" in doc
+        assert "Never disclose private data" in doc
+        assert "Any state change needs explicit authorization for that operation and target" in doc

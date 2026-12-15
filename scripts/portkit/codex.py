@@ -5,9 +5,10 @@ from __future__ import annotations
 import tomllib
 from typing import TYPE_CHECKING
 
-from promptkit.frontmatter import as_list, inherits_general_worker_tools
+from promptkit.frontmatter import as_list, inherits_worker_tools
 from promptkit.models import derive_pairs
 
+from portkit import core
 from portkit.core import (
     CATALOG_DATA,
     MARKETPLACE,
@@ -51,7 +52,7 @@ CODEX_FRAGMENT_OVERRIDES = {
     "prompt-engineering-range-read": (
         "Use the printed heading and declaration ranges to read just the relevant lines "
         "(for example, `sed -n '20,45p' file`). Regenerate the map on demand because edits shift line "
-        "numbers. For unstructured logs the main conversation can dispatch `summarizer`."
+        "numbers. For unstructured logs the main conversation can dispatch `operator`."
     ),
     "check-runner-read-only": (
         "- Leave project files unchanged. Avoid `--fix`, `--write`, formatters and snapshot updates. "
@@ -117,6 +118,7 @@ READ_ONLY_RULE = (
 # Every old text must occur in its file, or the port fails: a source edit must not leave a false claim behind.
 CODEX_REWRITES: dict[str, tuple[tuple[str, str], ...]] = {
     "user-config/offload-policy.md": (
+        ("CLI pagination, chained queries or FFF", "CLI pagination or chained queries"),
         (
             "(in the background while you keep working)",
             "(spawn it, keep working, and collect its result before your final answer)",
@@ -168,30 +170,12 @@ CODEX_REWRITES: dict[str, tuple[tuple[str, str], ...]] = {
             "also without overriding its model or effort (its TOML fixes both), which replaces",
         ),
     ),
-    "agents/check-runner.md:description": (
-        (
-            "in the background when the main conversation can keep working meanwhile",
-            "so the main conversation can keep working meanwhile",
-        ),
-    ),
+    "agents/operator.md:description": (core.OPERATOR_REWRITES[0],),
+    "agents/operator.md": core.OPERATOR_REWRITES[1:],
     "agents/skeptical-reviewer.md:description": (
         (
-            "run in the background with check-runner,",
-            "run with check-runner while the main conversation keeps working,",
-        ),
-    ),
-    "agents/check-runner.md": (
-        (
-            (
-                "Set the Bash `timeout` parameter (milliseconds) to the same limit, because its default is 2 minutes and its maximum 10; "
-                "a command that cannot finish within that maximum goes under `Not run:`. "
-                "When the harness moves a command to the background, wait for it with `Monitor` (a condition on its output file), never `sleep`."
-            ),
-            (
-                "Put the limit in the command itself (`timeout 300 <cmd>`), because the shell tool's own limit may be shorter; "
-                "a command that cannot finish within 10 minutes goes under `Not run:`. "
-                "If the tool returns a running session, wait for that session to finish without restarting the command."
-            ),
+            "run in the background with operator,",
+            "run with operator while the main conversation keeps working,",
         ),
     ),
     "agents/ui-verifier.md": (
@@ -231,6 +215,7 @@ CODEX_REWRITES: dict[str, tuple[tuple[str, str], ...]] = {
         ),
     ),
     "commands/offload.md": (
+        core.OPERATOR_OFFLOAD,
         (
             "Pick the worker by the task",
             'Set `fork_turns` to `"none"` when spawning each worker. Pick the worker for the task',
@@ -263,7 +248,7 @@ def codex_label_model(tier: str) -> str:
 def codex_capabilities(fm: dict) -> str:
     """The capabilities the Codex tools rule lists for an agent (optional MCP tools left out)."""
     capabilities = [c for t in agent_tools(fm) if (c := TOOL_CAPABILITY[t])]
-    if inherits_general_worker_tools(fm):
+    if inherits_worker_tools(fm):
         capabilities.append("authorized available MCP tools")
     return ", ".join(capabilities)
 
@@ -302,7 +287,7 @@ def _codex_command_skill(doc: Doc, description: str, body: str) -> str:
 def _codex_agent_rules(fm: dict) -> list[str]:
     """The tools rule, and the read-only rule when the agent may not edit."""
     tools = f"## Tools\n\nUse only these tools: {codex_capabilities(fm)}."
-    if not inherits_general_worker_tools(fm):
+    if not inherits_worker_tools(fm):
         tools += " Claude Code enforces this list; Codex does not, so it is your rule."
     rules = [tools]
     if WRITE_TOOLS & set(as_list(fm.get("disallowedTools"))):

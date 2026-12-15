@@ -1170,9 +1170,10 @@ def test_eval_coverage_grader_without_frontmatter_is_its_own_error(mini_repo, al
         (None, ["Agent", "AskUserQuestion", "Skill"], False, False),
     ],
 )
-def test_general_worker_tools_exception(tools, denies, own, valid):
+@pytest.mark.parametrize("name", ["general-worker", "implementer"])
+def test_general_worker_tools_exception(tools, denies, own, valid, name):
     fm = {
-        "name": "general-worker",
+        "name": name,
         "description": "Runs work. Use when asked.",
         "model": "sonnet",
         "effort": "medium",
@@ -1182,7 +1183,20 @@ def test_general_worker_tools_exception(tools, denies, own, valid):
     if tools is not None:
         fm["tools"] = tools
     errors = []
-    validate.check_agent_frontmatter(
-        Path("general-worker.md"), "general-worker", fm, (own, set()), errors
-    )
+    validate.check_agent_frontmatter(Path(f"{name}.md"), name, fm, (own, set()), errors)
     assert (not errors) == valid
+
+
+@pytest.mark.parametrize("name", ["implementer", "general-worker", "fixer"])
+def test_inherited_tools_restricted_to_workers(name):
+    fm = {
+        "name": name,
+        "description": "Runs work. Use when asked.",
+        "model": "sonnet",
+        "effort": "medium",
+        "maxTurns": "30",
+        "disallowedTools": ["Agent", "AskUserQuestion", "Skill"],
+    }
+    errors = []
+    validate.check_agent_frontmatter(Path(f"{name}.md"), name, fm, (True, set()), errors)
+    assert (not errors) == (name in {"implementer", "general-worker"})

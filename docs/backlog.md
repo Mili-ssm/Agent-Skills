@@ -1,6 +1,6 @@
 # Backlog: open work by area and priority
 
-Updated: 2026-12-13 · Expires: 2026-12-27
+Updated: 2026-12-15 · Expires: 2026-12-29
 
 **Expiry rule (owner, 2026-11-25):** every edit sets `Updated` to the edit date and `Expires` to 14 days later, so the list cannot sit unmaintained. Past `Expires`, the list is stale: re-check it against its sources before acting on it, then refresh it or delete it.
 
@@ -62,6 +62,7 @@ Done 2026-11-25 (branch `feat/repo-tooling`, ADR 0029): Q1, Q2, Q3, A9, A10, B9�
 
 | Pri | ID | Task | Check |
 |---|---|---|---|
+| medium | — | [Read-only operator pilot](superpowers/plans/done/2026-12-15-operator.md) | Recheck delegation and parent context cost on real sessions after the 2.0 migration |
 | medium | — | [General worker pilot](superpowers/plans/2026-12-12-general-worker.md) | ADR 0063 review after about 50 real dispatches, split by host |
 | medium | — | `offload-skeptical-reviewer-with-policy` dispatched the reviewer in 1/6 runs on `main` and 4/6 on the 1.6.0 branch (record 2/2 at two runs): the main writes a 60-line module and answers without a review | ADR 0040 Measurement 2026-11-28; rerun at 6 runs after a change to the review rule |
 | medium | P3 | Research executor checks memory first and reuses supplied findings (local routing) | One trace pending |

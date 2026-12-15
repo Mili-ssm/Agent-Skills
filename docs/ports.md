@@ -12,6 +12,8 @@ Run `python3 scripts/check_codex_install.py` from the checkout after `python3 sc
 
 Install steps for Copilot CLI, Codex and Antigravity are in the [README](../README.md#install); the recommended prompt (offload table and routing) is in [its section](../README.md#recommended-prompt).
 
+For the 2.0.0 role and copied-policy migration, see [Update](../README.md#update). The Codex installation check compares current tracked files; inspect obsolete standalone role files separately.
+
 ## What maps to what
 
 | Claude Code | Copilot CLI | Codex | Antigravity (ADR 0044) |
@@ -70,6 +72,8 @@ Copilot runs the same Claude models: model and effort pass through, and the Copi
 **Sources.** Codex cost: plan credits per token (`learn.chatgpt.com/docs/pricing`, 2026-11-19; `gpt-6.1-sol` costs the same as `gpt-6.2-sol`). Claude cost: API list price per token (Haiku 5.5 $0.10/$0.50 per 1M up to 100K-token prompts, Sonnet $2/$10, Opus $4/$20, Fable $8/$40; Anthropic pricing, 2026-11). Effort does not change the price per token, only how many tokens a task uses. Each tier uses its newest listed version; terra has no 6.2 release, so it stays on `gpt-6.1-terra`. Models as of 2026-11-19 (`codex-rs/models-manager/models.json`); change `shared/models.toml` when the tools' model lists change. The switch to the derived table and its effect: ADR 0029. A pair missing from the table fails `port.py --check`. Copilot falls back to the session model when a listed model is unavailable. Antigravity agents take a tier, not a model: the `antigravity` key of each Claude model in the catalog (ADR 0044), with `inherit` keeping Sonnet workers no dearer than the main conversation.
 
 ## Limits
+
+The Codex `implementer` can use authorized MCP tools exposed by the host. Its task boundaries are prompt instructions. The generated Copilot and Antigravity profiles specify local tools only. No port provisions servers or credentials.
 
 - Unmeasured: neither tool has an eval command, and the descriptions and delegation rules were tuned on Claude.
 - Paths assume the default install folders; with a custom `COPILOT_HOME` or `CODEX_HOME` the generated commands use that variable.
