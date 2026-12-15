@@ -142,26 +142,31 @@ def check_agent_rules(rel: Path, fm: Frontmatter, skill_names: set[str], errors:
     )
 
 
-INHERITING_WORKERS = {"general-worker", "implementer"}
 GENERAL_WORKER_DENIES = {"Agent", "AskUserQuestion", "Skill"}
+WORKER_DENIES = {
+    "general-worker": GENERAL_WORKER_DENIES,
+    "implementer": GENERAL_WORKER_DENIES,
+    "operator": GENERAL_WORKER_DENIES | {"Edit", "Write", "NotebookEdit"},
+}
 GENERAL_WORKER_TOOLS = ("Read", "Grep", "Glob", "Bash", "Edit", "Write")
 
 
 def inherits_worker_tools(fm: dict) -> bool:
     """Agents allowed to inherit Claude's available tools."""
     denied = as_list(fm.get("disallowedTools"))
+    expected = WORKER_DENIES.get(fm.get("name", ""))
     return (
-        fm.get("name") in INHERITING_WORKERS
+        expected is not None
         and "tools" not in fm
-        and len(denied) == len(GENERAL_WORKER_DENIES)
-        and set(denied) == GENERAL_WORKER_DENIES
+        and len(denied) == len(expected)
+        and set(denied) == expected
     )
 
 
 def check_agent_tools(rel: Path, name: str, fm: dict, own: bool, errors: list[str]) -> None:
     """Validate the agent-skills inheritance exception and ordinary explicit tools."""
-    if own and name in INHERITING_WORKERS:
+    if own and name in WORKER_DENIES:
         if not inherits_worker_tools(fm):
-            errors.append(f"{rel}: {name} must omit tools and deny Agent, AskUserQuestion, Skill")
+            errors.append(f"{rel}: {name} must omit tools and deny {sorted(WORKER_DENIES[name])}")
     elif not fm.get("tools"):
         errors.append(f"{rel}: missing 'tools'")

@@ -637,3 +637,44 @@ def test_implementer_mcp_generated_ports(sources):
         assert "Discover relevant host-provided MCP" in doc
         assert "Never disclose private data" in doc
         assert "Any state change needs explicit authorization for that operation and target" in doc
+
+
+def test_operator_inherits_mcp_with_read_only_boundaries(sources):
+    operator = sources.agents["operator"]
+    assert "tools" not in operator.fm
+    assert set(operator.fm["disallowedTools"].split(", ")) == {
+        "Agent",
+        "AskUserQuestion",
+        "Skill",
+        "Edit",
+        "Write",
+        "NotebookEdit",
+    }
+    files, errors = generate.generate(sources)
+    assert not errors
+    codex_doc = files["ports/codex/agent-skills/agents/operator.toml"].data.decode()
+    assert (
+        b'tools: ["read", "search", "execute"]'
+        in files["ports/copilot/agent-skills/com.github.copilot/agents/operator.agent.md"].data
+    )
+    assert (
+        b'tools: ["read_file", "run_command"]'
+        in files["ports/antigravity/agent-skills/agents/operator.md"].data
+    )
+    assert "read-only MCP lookups" in codex_doc
+    assert "authorized available read-only MCP operations" in codex_doc
+    assert (
+        "authorized read-only MCP"
+        in files["ports/codex/agent-skills/skills/offload/SKILL.md"].data.decode()
+    )
+    for doc in (operator.text, codex_doc):
+        assert "named MCP servers, operations and targets" in doc
+        assert "minimal public queries or identifiers" in doc
+        assert "Never upload private content" in doc
+        assert "Never bypass a denial" in doc
+        assert "Decline all" in doc
+    for target in ("copilot", "antigravity"):
+        assert (
+            "authorized read-only MCP"
+            not in files[f"user-config/offload-policy.{target}.md"].data.decode()
+        )

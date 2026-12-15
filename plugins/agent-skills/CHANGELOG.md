@@ -4,6 +4,13 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-15
+
+### Added
+
+- `operator` can use user-configured MCP servers for read-only retrieval in Claude Code and Codex. Name the server, operation and target in the brief. Keep judgment and external writes with `general-worker` when no specialist applies.
+- Refresh copied routing policies and standalone roles. Claude Code now exposes the inherited tool pool to `operator`, with local edit and delegation tools denied. Restrict write operations in host permissions for enforcement.
+
 ## [2.0.0] - 2026-12-15
 
 ### Changed

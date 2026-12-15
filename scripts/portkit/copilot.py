@@ -264,11 +264,7 @@ COPILOT = Target(
     # Copilot keeps Claude wording elsewhere; this line names a Claude tool as the only shell tool, so it would be false.
     rewrites={
         **core.LOCAL_WORKER_REWRITES,
-        "agents/operator.md:description": (core.OPERATOR_REWRITES[0],),
-        "agents/operator.md": core.OPERATOR_REWRITES[1:],
-        "user-config/offload-policy.md": (
-            ("CLI pagination, chained queries or FFF", "CLI pagination or chained queries"),
-        ),
+        "user-config/offload-policy.md": (("CLI or authorized read-only MCP", "CLI"),),
         "user-config/routing.md": (core.LOCAL_WORKER_SCOPE,),
         "commands/offload.md": core.LOCAL_WORKER_OFFLOAD,
         "agents/implementer.md": (
