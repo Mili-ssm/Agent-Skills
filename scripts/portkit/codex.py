@@ -118,7 +118,6 @@ READ_ONLY_RULE = (
 # Every old text must occur in its file, or the port fails: a source edit must not leave a false claim behind.
 CODEX_REWRITES: dict[str, tuple[tuple[str, str], ...]] = {
     "user-config/offload-policy.md": (
-        ("CLI pagination, chained queries or FFF", "CLI pagination or chained queries"),
         (
             "(in the background while you keep working)",
             "(spawn it, keep working, and collect its result before your final answer)",
@@ -170,8 +169,7 @@ CODEX_REWRITES: dict[str, tuple[tuple[str, str], ...]] = {
             "also without overriding its model or effort (its TOML fixes both), which replaces",
         ),
     ),
-    "agents/operator.md:description": (core.OPERATOR_REWRITES[0],),
-    "agents/operator.md": core.OPERATOR_REWRITES[1:],
+    "agents/operator.md": (core.OPERATOR_REWRITES[2],),
     "agents/skeptical-reviewer.md:description": (
         (
             "run in the background with operator,",
@@ -215,7 +213,6 @@ CODEX_REWRITES: dict[str, tuple[tuple[str, str], ...]] = {
         ),
     ),
     "commands/offload.md": (
-        core.OPERATOR_OFFLOAD,
         (
             "Pick the worker by the task",
             'Set `fork_turns` to `"none"` when spawning each worker. Pick the worker for the task',

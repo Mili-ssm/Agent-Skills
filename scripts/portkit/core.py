@@ -209,32 +209,36 @@ class Blob:
 
 # These targets expose local tools, not native MCP operations to this worker.
 LOCAL_WORKER_SCOPE = ("permitted tools or MCP operations", "permitted local tools")
-OPERATOR_OFFLOAD = ("known multi-step CLI or authorized FFF search", "known multi-step CLI")
+OPERATOR_OFFLOAD = ("multi-step CLI or authorized read-only MCP", "multi-step CLI")
 LOCAL_WORKER_OFFLOAD = (
     OPERATOR_OFFLOAD,
     LOCAL_WORKER_SCOPE,
     (
-        "Other MCP servers or multi-step CLI or browser work",
-        "Other multi-step local CLI or CLI-driven browser work",
+        "Judgment, writes or other multi-step CLI or browser work",
+        "Judgment, writes or other multi-step local CLI or CLI-driven browser work",
     ),
 )
 OPERATOR_REWRITES = (
-    ("CLI and FFF lookups", "CLI lookups"),
+    ("CLI and read-only MCP lookups", "CLI lookups"),
     (
-        "Choose relevant assigned knowledge skills and proactively use authorized available FFF operations.",
+        "Choose relevant assigned knowledge skills and proactively use authorized available read-only MCP operations.",
         "Choose relevant assigned knowledge skills.",
     ),
     (
         "Set the Bash `timeout` parameter (milliseconds) to the same limit, because its default is 2 minutes and its maximum 10; a command that cannot finish within that maximum goes under `Not run:`. When the harness moves a command to the background, wait for it with `Monitor` (a condition on its output file), never `sleep`.",
         "Put the limit in the command itself; a command that cannot finish within 10 minutes goes under `Not run:`. If the tool returns a running session, wait for it without restarting the command.",
     ),
-    (
-        "Use FFF to find files or names when authorized and available; use Grep for exclusions, context and regex, and confirm absence with Grep.",
-        "Use search tools to find files or names, and confirm absence with a content search.",
-    ),
 )
 
 LOCAL_WORKER_REWRITES = {
+    "agents/operator.md:description": (OPERATOR_REWRITES[0],),
+    "agents/operator.md": (
+        *OPERATOR_REWRITES[1:],
+        (
+            "Use only named MCP servers, operations and targets. Send only minimal public queries or identifiers the brief authorizes for that server. Never upload private content.",
+            "Use only authorized local tools and targets.",
+        ),
+    ),
     "agents/general-worker.md:description": (
         (
             "multi-step MCP, CLI and browser tasks, including Playwright",
@@ -256,10 +260,9 @@ LOCAL_WORKER_REWRITES = {
 
 def agent_tools(fm: dict) -> list[str]:
     """Claude tools an agent holds: `tools` minus `disallowedTools`, in source order."""
-    if inherits_worker_tools(fm):
-        return list(GENERAL_WORKER_TOOLS)
+    available = GENERAL_WORKER_TOOLS if inherits_worker_tools(fm) else as_list(fm.get("tools"))
     blocked = set(as_list(fm.get("disallowedTools")))
-    return [tool for tool in as_list(fm.get("tools")) if tool not in blocked]
+    return [tool for tool in available if tool not in blocked]
 
 
 def rename_agents(text: str, agents: set[str]) -> str:

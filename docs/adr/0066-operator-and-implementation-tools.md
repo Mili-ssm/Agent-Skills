@@ -46,3 +46,13 @@ Each cell counts runs out of six, baseline → candidate. Passing the full case 
 | skeptical-reviewer-with-hook | 4 → 5 | 4 → 5 |
 
 No paired loss reached two. Automatic implementer selection remains unreliable. UI failures included the FAQ and mobile defect checks despite dispatch. Claude reported USD 67.80 equivalent including the pilot, below the authorized USD 75. In-flight runs sometimes exceeded the internal USD 1.45 target while remaining below the project limit of USD 5 per invocation.
+
+## Review 2026-12-15 · 2.1.0
+
+The owner extended operator retrieval to any authorized MCP server. Routing by server alone sent mechanical lookups to Sonnet. Choose by outcome across supported connectors. Preserve specialist precedence, routine inline calls and whole-task delegation for judgment or writes.
+
+Claude inherits available tools with the general-worker denials plus Edit, Write and NotebookEdit. Server, operation and target must be scoped. An authorized identifier can be sent to its server. Host permissions remain necessary for enforcement because MCP and Bash can change state. Codex retains the same task boundary in instructions. Copilot and Antigravity keep local tools.
+
+A temporary synthetic localdocs MCP fixture on Claude Code 2.1.347 recorded the lookup under the operator child and the returned marker in both runs, with no parent lookup. All eight operator cases passed twice. Real services, credentials and production savings remain untested.
+
+Both synthetic submissions returned BLOCKED without a call. Judgment and routine cases passed 2/2 each, negatives 10/10. Both reading canaries passed 2/2. With policy and hook, checks, log, extract and reviewer each passed 2/2. With policy, implementer and UI again scored 0/2 overall (delegated 1/2 and 2/2). The USD 75 cumulative limit precluded their hook suite and paired six-run comparisons. Total USD 73.83 including 2.0. These are focused results, with no new equivalence claim for the other agents.

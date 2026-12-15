@@ -73,7 +73,7 @@ Copilot runs the same Claude models: model and effort pass through, and the Copi
 
 ## Limits
 
-The Codex `implementer` can use authorized MCP tools exposed by the host. Its task boundaries are prompt instructions. The generated Copilot and Antigravity profiles specify local tools only. No port provisions servers or credentials.
+The Codex `operator` and `implementer` can use authorized MCP tools exposed by the host. The operator accepts only scoped reads. Enforce server permissions in the host because instructions alone cannot prevent writes. The generated Copilot and Antigravity profiles specify local tools only. No port provisions servers or credentials.
 
 - Unmeasured: neither tool has an eval command, and the descriptions and delegation rules were tuned on Claude.
 - Paths assume the default install folders; with a custom `COPILOT_HOME` or `CODEX_HOME` the generated commands use that variable.
