@@ -1,6 +1,6 @@
 {
   "name": "agent-skills",
-  "version": "1.16.0",
+  "version": "2.0.0",
   "description": "Generic specialist skills and agents (architecture, QA, UX/UI, docs, requirements, security, performance) and cheap offload workers that complement Superpowers and Playwright.",
   "author": { "name": "mili-ssm" },
   "repository": "https://github.com/Mili-ssm/Agent-Skills",
@@ -15,7 +15,7 @@
     "report_cap": {
       "type": "boolean",
       "title": "Return over-long worker reports once",
-      "description": "When an agent-skills worker's report runs past 1.3 times its word cap, sends it back once to be shortened, so less text lands in the main conversation; the worker then writes its report twice. Not for summarizer. Logs one line per report (agent type, word counts, no report text) to report-cap/log.jsonl in the plugin's data folder. Turn it off if a shortened report ever drops something you need.",
+      "description": "When an agent-skills worker's report runs past 1.3 times its word cap, sends it back once to be shortened, so less text lands in the main conversation; the worker then writes its report twice. Operator literal extracts and tails in fences are excluded from the count. Logs one line per report (agent type, word counts, no report text) to report-cap/log.jsonl in the plugin's data folder. Turn it off if a shortened report ever drops something you need.",
       "default": true
     }
   }

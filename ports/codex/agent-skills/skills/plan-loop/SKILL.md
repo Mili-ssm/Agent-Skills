@@ -5,7 +5,7 @@ description: Runs a written implementation plan task by task inside Superpowers 
 
 # Plan loop
 
-Run a committed plan sequentially by default with `implementer`, `skeptical-reviewer` and `check-runner`, so the main conversation decides and verifies while cheaper workers write and review.
+Run a committed plan sequentially by default with `implementer`, `skeptical-reviewer` and `operator`, so the main conversation decides and verifies while cheaper workers write and review.
 
 ## Before the first task
 
@@ -28,6 +28,6 @@ Superpowers `subagent-driven-development` supplies the loop (the order and ledge
 
 Review brief: what changed as paths, a staged diff or a commit range; the intent in one line; rules that are not in `AGENTS.md`; what is already verified; the round number and the findings already rejected.
 
-**Rounds**: round 1 reviews the change (in the plan loop, right after the task commit); round 2 reviews the fixes only when they reach beyond the findings (a file or behavior no finding named). There is no round 3, whatever the offload rules say about re-running: confirm the last fixes from their report, a `check-runner` run and your own reading.
+**Rounds**: round 1 reviews the change (in the plan loop, right after the task commit); round 2 reviews the fixes only when they reach beyond the findings (a file or behavior no finding named). There is no round 3, whatever the offload rules say about re-running: confirm the last fixes from their report, a `operator` run and your own reading.
 
-A `check-runner` PASS is evidence when its report names the command and the result; read its `Not run:` line. Before a commit you make yourself, a push or a pull request, rerun yourself the single command that proves the acceptance criterion (the task's named test, or the build) and keep only its summary line.
+An `operator` PASS is evidence when its report names the command and the result; read its `Not run:` line. Before a commit you make yourself, a push or a pull request, rerun yourself the single command that proves the acceptance criterion (the task's named test, or the build) and keep only its summary line.

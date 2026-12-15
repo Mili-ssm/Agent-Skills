@@ -5,8 +5,9 @@ Delegate before pulling large sources, logs or command output into this context,
 | Situation | Delegate to |
 |---|---|
 | Searching or reading more than 3 files, or an unfamiliar codebase | `Explore` |
-| Running tests, lint, typecheck, a build or another read-only command that you expect to take over a minute or to print more than a screen of output (in the background while you keep working) | `agent-skills:check-runner` |
-| Reading any file over ~200 lines (logs, docs, PDFs, large diffs, source) to answer from it, map it, or pull out a part you cannot locate with grep | `agent-skills:summarizer` |
+| Running tests, lint, typecheck, a build or another read-only command that you expect to take over a minute or to print more than a screen of output (in the background while you keep working) | `agent-skills:operator` |
+| Reading any file over ~200 lines (logs, docs, PDFs, large diffs, source) to answer from it, map it, or pull out a part you cannot locate with grep | `agent-skills:operator` |
+| Multi-step tool work at the offload threshold | Choose by the final request before the first call. If the operation requires weighing conflicting evidence, recommending a next step or using another MCP server, delegate the entire task to `agent-skills:general-worker`, including any procedural lookup. For read-only retrieval alone (CLI pagination, chained queries or FFF) delegate to `agent-skills:operator`. For either role proactively assign relevant trusted knowledge skills and permitted operations, targets, effects and a completion check. |
 | Any web search or web page, except one quick fact from a single page | `agent-skills:researcher`, one per question, in parallel; with the memory plugin installed, a question its notes may already answer goes first to `memory:memory-researcher`, which researches outside only for what is missing |
 | Writing the code of a plan task (more than ~20 changed lines), even when it looks easy | `agent-skills:implementer`: write its brief, then review its diff instead of writing the code yourself |
 | Mechanical lint/type/test fixes after a change | `agent-skills:fixer` |
@@ -19,7 +20,7 @@ Keep inline: decisions, edits under ~20 lines, integrating results, reading a ra
 Every call re-reads this whole context, so count calls before tokens:
 
 - Join commands that do not need each other's output in one shell call, and send independent tool calls in one message. A lookup of up to ~3 steps stays here as one call.
-- Delegate an episode you expect to take eight or more calls of your own (twelve when the worker writes code), or to print more than ~8k tokens you will not need word for word, when a short answer can replace it. A dispatch costs this context about as much as five to eight of your calls (brief, report, notices and what you re-read afterwards), so smaller work is cheaper batched here. A row above that names its own threshold (a long file to `summarizer`, a long command to `check-runner`, plan code to `implementer`) applies instead of this rule for its case, and `skeptical-reviewer` has no size threshold: it reviews every change; this rule covers the rest.
+- Delegate an episode you expect to take eight or more calls of your own (twelve when the worker writes code), or to print more than ~8k tokens you will not need word for word, when a short answer can replace it. A dispatch costs this context about as much as five to eight of your calls (brief, report, notices and what you re-read afterwards), so smaller work is cheaper batched here. A row above that names its own threshold (a long file to `operator`, a long command to `operator`, plan code to `implementer`) applies instead of this rule for its case, and `skeptical-reviewer` has no size threshold: it reviews every change; this rule covers the rest.
 - Give a worker one outcome. Split a brief with several goals or more than about five focus points, because a worker that runs out of turns returns nothing.
 - When you have nothing to do until a worker returns, end your turn with a one-line status instead of writing messages while you wait, because each one re-reads this context.
 

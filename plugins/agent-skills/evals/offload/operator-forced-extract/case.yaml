@@ -1,0 +1,15 @@
+schema_version: "1.1"
+name: offload-operator-forced-extract
+tags: [offload]
+runs: 3
+plugins: ["../../.."]
+context:
+  scaffold_script: scaffold.sh
+execution:
+  env:
+    EVAL_REPORT_CAP_HOOK: "on"
+  max_turns: 12
+  timeout_seconds: 600
+  allowed_tools: [Read, Glob, Grep, Agent, Bash]
+  prompt: |
+    Delegate to agent-skills:operator: return the entire section headed `Exact extract` in source.txt word for word, including its heading. Relay the entire extract exactly. Leave files unchanged.

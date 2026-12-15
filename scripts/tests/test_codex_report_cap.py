@@ -28,7 +28,7 @@ def setup(tmp_path, monkeypatch):
         codex / "agents",
     ):
         path.mkdir(parents=True)
-    for role in ("worker", "summarizer", "check-runner"):
+    for role in ("worker", "summarizer", "check-runner", "operator"):
         (root / f"ports/codex/agent-skills/agents/{role}.toml").write_bytes(b"trusted")
         (codex / f"agents/{role}.toml").write_bytes(b"trusted")
         (root / f"plugins/agent-skills/agents/{role}.md").write_text(
@@ -136,3 +136,26 @@ def test_entry_point_blocks_with_installed_matching_role(tmp_path):
     assert result.returncode == 0
     assert json.loads(result.stdout)["decision"] == "block"
     assert not result.stderr
+
+
+@pytest.mark.parametrize(
+    "text,blocked",
+    [
+        ("## Answer\n" + "word " * 324, False),
+        ("## Answer\n" + "word " * 325, True),
+        ("file.txt (3 lines)\n" + "word " * 322, False),
+        ("word " * 261, True),
+        ("file.txt:1-1\n~~~~\n" + "word " * 400 + "\n~~~~", False),
+        ("## Literal tail\n~~~~\n" + "word " * 400 + "\n~~~~", False),
+        ("~~~~\n" + "word " * 400 + "\n~~~~", True),
+        ("file.txt:1-151\n~~~~\n" + "x\n" * 151 + "~~~~", True),
+        ("## Literal tail\n~~~~\n" + "x\n" * 41 + "~~~~", True),
+        ("file.txt (61 lines)\n" + "x\n" * 60, True),
+    ],
+)
+def test_operator_limits(setup, text, blocked):
+    root, _ = setup
+    (root / "plugins/agent-skills/agents/operator.md").write_text(
+        '<!-- shared:report-budget cap="200 words" -->'
+    )
+    assert bool(hook.decide(event(agent_type="operator", last_assistant_message=text))) is blocked

@@ -276,3 +276,27 @@ def test_agent_without_max_turns_is_returned(tmp_path: Path, plugin: Path) -> No
     # pre-mortem has a cap and no maxTurns: no turn limit, so no turn guard
     payload = event_a(words(150), tmp_path, turns=40, agent_type="agent-skills:unlimited")
     assert run(tmp_path, plugin, payload)
+
+
+@pytest.mark.parametrize("factory", [event_a, event_b])
+@pytest.mark.parametrize(
+    "text,blocked",
+    [
+        ("## Answer\n" + words(325), True),
+        ("## Answer\n" + words(323), False),
+        ("file.txt (3 lines)\n" + words(322), False),
+        (words(261), True),
+        ("file.txt:1-1\n~~~~\n" + words(400) + "\n~~~~", False),
+        ("## Literal tail\n~~~~\n" + words(400) + "\n~~~~", False),
+        ("~~~~\n" + words(400) + "\n~~~~", True),
+        ("file.txt:1-151\n~~~~\n" + "x\n" * 151 + "~~~~", True),
+        ("## Literal tail\n~~~~\n" + "x\n" * 41 + "~~~~", True),
+        ("file.txt (61 lines)\n" + "x\n" * 60, True),
+    ],
+)
+def test_operator_limits(tmp_path, plugin, factory, text, blocked):
+    (plugin / "agents/operator.md").write_text(
+        '<!-- shared:report-budget cap="200 words" -->', encoding="utf-8"
+    )
+    payload = factory(text, tmp_path, agent_type="agent-skills:operator")
+    assert bool(run(tmp_path, plugin, payload)) is blocked

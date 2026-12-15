@@ -61,8 +61,7 @@ AGENT_MAX_LINES = 120
 # has a row in commands/offload.md. `Explore` is a user-scope agent (user-agents/), so it is not listed.
 WORKERS = {
     "general-worker",
-    "check-runner",
-    "summarizer",
+    "operator",
     "researcher",
     "implementer",
     "fixer",
