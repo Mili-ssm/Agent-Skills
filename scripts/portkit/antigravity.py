@@ -115,7 +115,7 @@ ANTIGRAVITY_REWRITES: dict[str, tuple[tuple[str, str], ...]] = {
         ),
     ),
     "user-config/offload-policy.md": (
-        ("CLI pagination, chained queries or FFF", "CLI pagination or chained queries"),
+        ("CLI or authorized read-only MCP", "CLI"),
         (
             "(in the background while you keep working)",
             "(as a subagent, while you keep working)",
@@ -160,8 +160,6 @@ ANTIGRAVITY_REWRITES: dict[str, tuple[tuple[str, str], ...]] = {
             "also without a model override, which replaces",
         ),
     ),
-    "agents/operator.md:description": (core.OPERATOR_REWRITES[0],),
-    "agents/operator.md": core.OPERATOR_REWRITES[1:],
     "agents/skeptical-reviewer.md:description": (
         (
             "run in the background with operator,",

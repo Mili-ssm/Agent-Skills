@@ -34,8 +34,11 @@ def agent_text(name: str, worker: bool) -> str:
         "Use proactively when delegating it." if worker else "Use when asked for it."
     )
     turns = "maxTurns: 10\n" if worker else ""
-    if name in {"general-worker", "implementer"}:
-        return f"---\nname: {name}\ndescription: {desc}\ndisallowedTools: [Agent, AskUserQuestion, Skill]\neffort: low\nmodel: haiku\n{turns}---\nBody.\n"
+    if name in {"general-worker", "implementer", "operator"}:
+        denies = "Agent, AskUserQuestion, Skill" + (
+            ", Edit, Write, NotebookEdit" if name == "operator" else ""
+        )
+        return f"---\nname: {name}\ndescription: {desc}\ndisallowedTools: [{denies}]\neffort: low\nmodel: haiku\n{turns}---\nBody.\n"
     return f"---\nname: {name}\ndescription: {desc}\ntools: [Read, Grep]\neffort: low\nmodel: haiku\n{turns}---\nBody.\n"
 
 
