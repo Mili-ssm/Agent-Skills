@@ -481,6 +481,11 @@ cargo test --workspace ≈ 2.3 s, so the cost is upkeep, not runtime. Delete onl
 - [x] T4 merge repeated `plan(..).is_none()` loops and test helpers (`os`, `write`, `words`; overlaps refactor C6) — #215 (C6); plan() loops left: shapes differ
 - Deferred: clap-definition tests (medium), store_history git argv asserts (medium). Keep: find/show (no parity module), platform/*, config, search scoring, layout.rs, headless_run.rs.
 
+### Parity test trim (audit 2026-12-16, owner decision 2026-12-17)
+Suite 5,456 (main) → 19,156 (rust/port); tests/parity 81 → 13,243 cases. qa-engineer audit: ~3,100 parity cases (23 %) are matrix breadth over one code path; nothing created by mistake, nothing skipped everywhere. Owner: trim the low-risk items now (preflight × 53 commands ~2,016 with pure Rust unit tests of `preflight` instead; search duplicate ~190; store-path-no-folder ~160; settle due ~98), items 2/3/7 (remember options × kind, sandbox × 7 commands, terms) only after reading the code each dimension reaches. ~1,050 hand-over cases die with `mem-py`: convert as commands go native (standing OK); at Task 13b capture Python outputs as golden fixtures. Brief: /home/mili/.cache/memcli-test-trim-brief.md.
+- [ ] Low-risk trim PR (items 1, 4, 5, 6)
+- [ ] Items 2, 3, 7 after a code read
+
 ## Crate candidates (scan 2026-12-10, rust/port f6d55d3)
 
 Probes diffed against Python 3.15. Fold into the refactor lot:
