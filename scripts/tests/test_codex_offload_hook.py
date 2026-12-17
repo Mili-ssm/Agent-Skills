@@ -46,12 +46,6 @@ def set_option(tmp_path: Path, content: str | bytes) -> None:
     (folder / "offload_policy").write_bytes(data)
 
 
-def write_agents(tmp_path: Path, text: str, folder: str = ".codex") -> None:
-    config = tmp_path / "home" / folder
-    config.mkdir(parents=True, exist_ok=True)
-    (config / "AGENTS.md").write_text(text, encoding="utf-8")
-
-
 def test_silent_without_option_file(tmp_path: Path, script: Path) -> None:
     assert not run(tmp_path, script)
 
@@ -70,26 +64,13 @@ def test_prints_policy_verbatim_when_true(tmp_path: Path, script: Path, content:
     assert run(tmp_path, script) == POLICY
 
 
-def test_silent_when_agents_md_holds_the_heading(tmp_path: Path, script: Path) -> None:
+def test_prints_even_when_agents_md_holds_the_heading(tmp_path: Path, script: Path) -> None:
+    """No pasted-copy check: the option alone decides (plan D2)."""
     set_option(tmp_path, "true\n")
-    write_agents(tmp_path, f"# Mine\n\n{HEADING}\n\ntext\n")
-    assert not run(tmp_path, script)
-
-
-def test_prints_when_agents_md_only_mentions_the_heading(tmp_path: Path, script: Path) -> None:
-    set_option(tmp_path, "true\n")
-    write_agents(tmp_path, f"see {HEADING} elsewhere\n")
+    config = tmp_path / "home" / ".codex"
+    config.mkdir(parents=True)
+    (config / "AGENTS.md").write_text(f"{HEADING}\n", encoding="utf-8")
     assert run(tmp_path, script) == POLICY
-
-
-def test_codex_home_wins_over_home(tmp_path: Path, script: Path) -> None:
-    set_option(tmp_path, "true\n")
-    other = tmp_path / "home" / "other"
-    write_agents(tmp_path, f"{HEADING}\n")  # under $HOME/.codex, ignored
-    write_agents(tmp_path, "# Mine\n", "other")
-    assert run(tmp_path, script, CODEX_HOME=str(other)) == POLICY
-    write_agents(tmp_path, f"{HEADING}\n", "other")
-    assert not run(tmp_path, script, CODEX_HOME=str(other))
 
 
 def test_xdg_config_home_is_used(tmp_path: Path, script: Path) -> None:
@@ -105,8 +86,16 @@ def test_missing_policy_file_is_silent(tmp_path: Path, script: Path) -> None:
     assert not run(tmp_path, script)
 
 
-def test_unset_home_is_silent(tmp_path: Path, script: Path) -> None:
+def test_unset_home_without_xdg_is_silent(tmp_path: Path, script: Path) -> None:
+    set_option(tmp_path, "true\n")
     assert not run(tmp_path, script, unset_home=True)
+
+
+def test_unset_home_with_xdg_still_reads_the_option(tmp_path: Path, script: Path) -> None:
+    xdg = tmp_path / "xdg"
+    (xdg / "agent-skills").mkdir(parents=True)
+    (xdg / "agent-skills" / "offload_policy").write_text("true\n", encoding="utf-8")
+    assert run(tmp_path, script, unset_home=True, XDG_CONFIG_HOME=str(xdg)) == POLICY
 
 
 def test_codex_json_shape() -> None:

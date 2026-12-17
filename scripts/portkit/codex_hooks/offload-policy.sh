@@ -3,9 +3,8 @@
 # scripts/port.py from user-config/offload-policy.codex.md) as plain standard output, which Codex adds to the context.
 # Silent, and always exit 0, whatever happens: a failing hook would disturb every session (ADR 0032).
 # Codex sets no plugin option variables: the option is the first line of ${XDG_CONFIG_HOME:-$HOME/.config}/agent-skills/offload_policy.
-# Prints only when:
-#  1. that line, whitespace stripped, is exactly "true" (opt-in, as the memory plugin does, ADR 0038);
-#  2. ${CODEX_HOME:-$HOME/.codex}/AGENTS.md does not hold the table heading as an exact line (a pasted copy wins).
+# Prints only when that line, whitespace stripped, is exactly "true" (opt-in, as the memory plugin does, ADR 0038).
+# It does not look for a pasted copy in AGENTS.md: whoever turns the option on deletes the paste, or loads the table twice.
 base="${XDG_CONFIG_HOME:-${HOME:+$HOME/.config}}"
 [ -n "$base" ] || exit 0
 line=""
@@ -13,10 +12,6 @@ line=""
 line="${line#"${line%%[![:space:]]*}"}"
 line="${line%"${line##*[![:space:]]}"}"
 [ "$line" = "true" ] || exit 0
-config="${CODEX_HOME:-${HOME:+$HOME/.codex}}"
-if [ -n "$config" ] && grep -qxF '## Offload policy (main conversation only)' "$config/AGENTS.md" 2>/dev/null; then
-  exit 0
-fi
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" 2>/dev/null && pwd)" || exit 0
 [ -r "$here/offload-policy.md" ] && cat "$here/offload-policy.md" 2>/dev/null
 exit 0
