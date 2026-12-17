@@ -316,7 +316,12 @@ class Generator:
             pasted = f"{text.rstrip(chr(10))}\n"
             self.put(target.policy, f"{target.policy_preamble}{POLICY_BANNER}\n\n{pasted}")
             for rel, source, executable in target.copied_files:
-                self.put(f"{target.dir}/{rel}", source.read_bytes(), executable=executable)
+                try:
+                    data = source.read_bytes()
+                except OSError as exc:
+                    self.errors.append(f"{source}: {exc}")
+                    continue
+                self.put(f"{target.dir}/{rel}", data, executable=executable)
             if target.policy_copy:
                 self.put(f"{target.dir}/{target.policy_copy}", pasted)
             text = self.t(self.src.routing, target, "user-config/routing.md")

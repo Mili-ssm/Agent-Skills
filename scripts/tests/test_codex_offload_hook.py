@@ -1,4 +1,4 @@
-"""scripts/portkit/codex_hooks: the Codex offload hook prints the table only when opted in and not pasted."""
+"""scripts/portkit/codex_hooks: the Codex offload hook prints the table only when opted in."""
 
 from __future__ import annotations
 

@@ -325,12 +325,12 @@ def test_codex_hook_policy_is_the_pasted_text_without_banner(sources):
     files, _ = generate.generate(sources)
     hook = files[f"{codex.CODEX.dir}/hooks/offload-policy.md"].data.decode()
     generated = (core.ROOT / codex.CODEX.policy).read_text(encoding="utf-8")
-    banner_line, blank, pasted = generated.partition("\n")[0], "\n", generated.split("\n", 2)[2]
+    banner_line, blank, pasted = generated.split("\n", 2)
     assert banner_line == core.POLICY_BANNER
     assert hook == pasted
     assert hook.startswith("## Offload policy (main conversation only)\n")
     assert core.POLICY_BANNER not in hook
-    assert blank
+    assert not blank
 
 
 @pytest.mark.parametrize(
