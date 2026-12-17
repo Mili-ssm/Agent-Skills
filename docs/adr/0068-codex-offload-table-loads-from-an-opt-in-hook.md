@@ -41,6 +41,8 @@ Unmeasured delivery change: no eval covers the ports.
 - Whether hooks run in the Codex VS Code extension is open (ADR 0036).
 - After turning the option on, the user deletes the pasted table; subagent threads then stop loading it.
 
+- On Claude Code the same table delivered by hook scored 3 of 6 below the pasted text on the reviewer-dispatch case (ADR 0032 Measurement 2026-12-17). No eval covers Codex, so a Codex user who turns the option on may lose that rule's effect: the README says so.
+
 ## Revisit if
 
 - A Codex session with the option on and no pasted copy lacks the table, or receives it truncated.

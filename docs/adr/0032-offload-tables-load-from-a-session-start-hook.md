@@ -77,3 +77,20 @@ Sonnet main model, `--runs 2`, `--scaffold --allow-tools Bash Edit Write`, both 
 - `implementer` at 0/2 matches its record (ADR 0017 `## Measurement 2026-11-26`).
 - `ui-verifier` fails on its two browser graders in both arms because no browser launches in the eval sandbox (backlog 3g, set aside by the owner on 2026-11-26); it is dispatched in every run.
 - Unmeasured: the `memory` hook, the skip check, and the undocumented eval marker; each has a kill criterion above.
+
+## Measurement 2026-12-17
+
+Sonnet main model, `--runs 6`, `--scaffold --allow-tools Bash Edit Write`, both arms the same day on `dev` at `caed85e0` (agent-skills 2.1.0); canary passed (table absent in the bare case 0 of 2, present with the hook 2 of 2). Cost 4.22 USD (`-with-policy`), 4.50 USD (`-with-hook`), about 9.9 USD with canaries. No run errored or hit the turn cap.
+
+| Case | `-with-policy` | `-with-hook` |
+|---|---|---|
+| `offload-check-runner` | 5/6 | 6/6 |
+| `offload-skeptical-reviewer` | 3/6 | 0/6 |
+| `offload-summarizer` | 6/6 | 6/6 |
+| `offload-implementer` | 0/6 (`delegated` 0/6) | 0/6 (`delegated` 1/6) |
+| `offload-ui-verifier` | 0/6 | 1/6 |
+| `offload-summarizer-extract` | not run (budget) | not run |
+
+- `offload-skeptical-reviewer` scores 3 of 6 below its twin with the hook: the first kill criterion fires. Its grader is the dispatch of the reviewer after a change; the rule it measures sits in the table's reviewer row and its closing "Before you reply" line. Not confirmed: that the table was present in those six hook runs (no trace kept); the other hook cases passing argues it was. The `-with-policy` arm at 3/6 is itself low, so the size of the gap is uncertain.
+- `implementer` and `ui-verifier` fail in both arms for the causes recorded on 2026-11-26.
+- Pending owner decision: the criterion's action (default `false` for `agent-skills`, the hook stays opt-in). The owner's machine keeps the pasted table.

@@ -84,7 +84,7 @@ Optional, to stop pasting the offload table (ADR 0068): turn on the plugin's `Se
 mkdir -p ~/.config/agent-skills && echo true > ~/.config/agent-skills/offload_policy
 ```
 
-Then run `/hooks` in Codex and trust the hook: Codex skips an untrusted hook silently, and every plugin update that changes `hooks/codex.json` needs trusting again. With the option on and the table still pasted it loads twice. Windows has no hook (it exits at once): keep pasting.
+Then run `/hooks` in Codex and trust the hook: Codex skips an untrusted hook silently, and every plugin update that changes `hooks/codex.json` needs trusting again. With the option on and the table still pasted it loads twice. Windows has no hook (it exits at once): keep pasting. Unmeasured on Codex: on Claude Code the hook-delivered table triggered the after-change review less often than the pasted one (ADR 0032 Measurement 2026-12-17), so keep the paste if that rule matters to you.
 
 </details>
 
