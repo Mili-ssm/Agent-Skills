@@ -4,6 +4,8 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 
 ## [Unreleased]
 
+## [3.0.0] - 2026-12-17
+
 ### Added
 
 - Codex: the plugin now prints the offload table at session start from a hook, on by default once you trust it in the Codex CLI's `/hooks` (again after each update that changes it). **If the table is pasted in `~/.codex/AGENTS.md`, it loads twice after you trust the hook:** delete the paste, or keep it and turn the hook off (the command is in the README's Codex install section). Windows keeps the pasted table. On Claude Code the hook-delivered table triggered the after-change review less often than the pasted one, and Codex is unmeasured: keep the paste with the hook off if that rule matters to you (ADR 0068).
