@@ -310,13 +310,15 @@ class Generator:
             self.put(target.catalog, dumps_json(target.catalog_data(plugin, owner)))
 
     def policies(self) -> None:
-        """The offload policy with bare agent names and the tool's own name for the built-in explorer."""
+        """The offload policy with bare agent names and the tool's own name for the built-in explorer, plus the tool's extra files."""
         for target in TARGETS:
             text = self.t(self.src.policy, target, "user-config/offload-policy.md")
-            self.put(
-                target.policy,
-                f"{target.policy_preamble}{POLICY_BANNER}\n\n{text.rstrip(chr(10))}\n",
-            )
+            pasted = f"{text.rstrip(chr(10))}\n"
+            self.put(target.policy, f"{target.policy_preamble}{POLICY_BANNER}\n\n{pasted}")
+            for rel, source, executable in target.copied_files:
+                self.put(f"{target.dir}/{rel}", source.read_bytes(), executable=executable)
+            if target.policy_copy:
+                self.put(f"{target.dir}/{target.policy_copy}", pasted)
             text = self.t(self.src.routing, target, "user-config/routing.md")
             self.put_instruction(
                 target.routing,

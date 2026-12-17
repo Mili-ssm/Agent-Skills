@@ -1,0 +1,17 @@
+{
+  "description": "Prints the offload table at session start when the offload_policy option file says true and AGENTS.md has no pasted copy",
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${PLUGIN_ROOT}/hooks/offload-policy.sh\"",
+            "commandWindows": "exit 0",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}
