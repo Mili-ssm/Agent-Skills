@@ -1,6 +1,6 @@
 # 0032 Offload tables load from a session start hook
 
-Status: accepted · Date: 2026-11-26 · Amends 0021, 0012
+Status: accepted · Date: 2026-11-26 · Amends 0021, 0012 · Amended by 0068
 
 ## Context
 

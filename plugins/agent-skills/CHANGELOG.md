@@ -4,6 +4,10 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 
 ## [Unreleased]
 
+### Added
+
+- Codex: the plugin can print the offload table at session start, so you can delete the pasted copy from `~/.codex/AGENTS.md`. It is off by default: run `mkdir -p ~/.config/agent-skills && echo true > ~/.config/agent-skills/offload_policy`, then trust the hook in `/hooks` (again after each update that changes it). Windows keeps the pasted table. Leave the paste in with the option on and the table loads twice.
+
 ## [2.1.0] - 2026-12-15
 
 ### Added

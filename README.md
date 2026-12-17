@@ -78,6 +78,14 @@ mkdir -p ~/.codex/agents && cp ~/.codex/plugins/cache/mili-ssm/agent-skills/loca
 
 Then add the prompt from [Recommended prompt](#recommended-prompt) (its OpenAI Codex section) to `~/.codex/AGENTS.md`; the files are also [`offload-policy.codex.md`](user-config/offload-policy.codex.md) and [`routing.codex.md`](user-config/routing.codex.md). Repeat the role-file copy after each plugin update.
 
+Optional, to stop pasting the offload table (ADR 0068): turn on the plugin's `SessionStart` hook, trust it, then delete the pasted table from `~/.codex/AGENTS.md`.
+
+```bash
+mkdir -p ~/.config/agent-skills && echo true > ~/.config/agent-skills/offload_policy
+```
+
+Then run `/hooks` in Codex and trust the hook: Codex skips an untrusted hook silently, and every plugin update that changes `hooks/codex.json` needs trusting again. With the option on and the table still pasted it loads twice. Windows has no hook (it exits at once): keep pasting.
+
 </details>
 
 <details>
@@ -110,7 +118,7 @@ mkdir -p ~/.claude/agents && cp user-agents/Explore.md ~/.claude/agents/
 # add to ~/.claude/settings.json: "env": {"CLAUDE_CODE_SUBAGENT_MODEL": "sonnet"}
 ```
 
-**Claude Code:** nothing to paste for the offload table. The plugin's `SessionStart` hook prints it at session start, after `/clear` and after a compaction (implemented, ADR 0032; evals: no case dropped against the pasted table at 2 runs per case, too few to claim equivalence or a gain). It stays silent when the option `offload_policy` is `false` (`/plugin configure agent-skills@mili-ssm`) and when `~/.claude/CLAUDE.md` already holds the table, so users who pasted it need do nothing. Turn the option off if the table reaches the session another way (an `@import`, a project `CLAUDE.md`, account instructions), or it loads twice. Either way, paste the routing text from [`user-config/routing.md`](user-config/routing.md): a Claude Code user may paste the whole block below (the hook sees the pasted table's heading and stays silent, so nothing loads twice) or leave out its "Offload policy" section and let the hook load it. **Copilot CLI and Codex:** no hook parity; paste both files (below). Without the table, force a worker per task with `/agent-skills:offload <task>` (the table raised `check-runner` and `summarizer` delegation from 0–2/3 to 3/3, ADR 0010).
+**Claude Code:** nothing to paste for the offload table. The plugin's `SessionStart` hook prints it at session start, after `/clear` and after a compaction (implemented, ADR 0032; evals: no case dropped against the pasted table at 2 runs per case, too few to claim equivalence or a gain). It stays silent when the option `offload_policy` is `false` (`/plugin configure agent-skills@mili-ssm`) and when `~/.claude/CLAUDE.md` already holds the table, so users who pasted it need do nothing. Turn the option off if the table reaches the session another way (an `@import`, a project `CLAUDE.md`, account instructions), or it loads twice. Either way, paste the routing text from [`user-config/routing.md`](user-config/routing.md): a Claude Code user may paste the whole block below (the hook sees the pasted table's heading and stays silent, so nothing loads twice) or leave out its "Offload policy" section and let the hook load it. **Copilot CLI:** no hook parity; paste both files (below). **Codex:** paste both files, or turn on the opt-in hook to skip the table ([Install](#install), ADR 0068). Without the table, force a worker per task with `/agent-skills:offload <task>` (the table raised `check-runner` and `summarizer` delegation from 0–2/3 to 3/3, ADR 0010).
 
 The cloud script turns the table hook off (`offload_policy: false`; `AGENT_SKILLS_OFFLOAD_HOOK=1` keeps it on), because the owner's account preferences already carry the table. It can also write the table for you: with `AGENT_SKILLS_OFFLOAD_POLICY=1` it writes it between two marker comments in `~/.claude/CLAUDE.md` and replaces that block on every run, so updates apply. It is off by default because account-level preferences may already carry the table, and a second copy costs context twice.
 
