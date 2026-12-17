@@ -4,6 +4,10 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 
 ## [Unreleased]
 
+### Removed
+
+- The agents no longer mention the optional `fff` and `ast-grep` search tools, and no agent lists the `fff` tools: six agents (`architect`, `consistency-auditor`, `doc-curator`, `fact-checker`, `security-reviewer`, `skeptical-reviewer`) and the `Explore` override lose `fff` (it answered `0 matches` outside the folder the session started in). To keep using a search tool, describe it in your own instructions and name it in the brief; `operator`, `implementer` and `general-worker` still inherit your MCP servers. Copy `user-agents/Explore.md` again if you installed it (ADR 0067).
+
 ## [2.1.0] - 2026-12-15
 
 ### Added

@@ -30,7 +30,6 @@ You clear mechanical errors with minimal edits and stop when checks pass or a re
 <!-- shared:delegation-addresses-main -->
 - Delegation rules in CLAUDE.md address the main conversation; you cannot dispatch subagents or ask the owner, so do the work yourself.
 <!-- /shared:delegation-addresses-main -->
-- For a search or rewrite by code structure (every call to a function, a pattern across files), `ast-grep run -p '<pattern>' -l <lang>` (add `-r '<replacement>' -U` to rewrite) is more exact than a regex when `command -v ast-grep` finds it; never its alias `sg`, which can be an unrelated system command. A pattern that matches nothing proves nothing: confirm with Grep.
 
 ## Output
 
