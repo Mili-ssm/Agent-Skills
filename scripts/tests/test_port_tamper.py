@@ -290,6 +290,11 @@ CASES: list[tuple[str, Callable[[Path], None], str | tuple[str, ...]]] = [
         "keys (no version, no commands) is",
     ),
     (
+        "codex-manifest-hooks-key",
+        edit_json(f"{CODEX}/.codex-plugin/plugin.json", lambda d: d.update(hooks="./x.json")),
+        "hooks is './x.json'",
+    ),
+    (
         "copilot-catalog-entry",
         edit_json(".github/plugin/marketplace.json", _copilot_catalog),
         "listed plugins is",
@@ -484,6 +489,26 @@ DRIFT_CASES: list[tuple[str, Callable[[Path], None], str]] = [
         "drift-executable-bit",
         toggle_exec(OUTLINE),
         f"{OUTLINE}: executable bit differs",
+    ),
+    (
+        "drift-codex-hook-script-content",
+        append(f"{CODEX}/hooks/offload-policy.sh", "# tamper\n"),
+        f"{CODEX}/hooks/offload-policy.sh: differs from the generated version",
+    ),
+    (
+        "drift-codex-hook-script-executable-bit",
+        toggle_exec(f"{CODEX}/hooks/offload-policy.sh"),
+        f"{CODEX}/hooks/offload-policy.sh: executable bit differs",
+    ),
+    (
+        "drift-codex-hook-json",
+        sub(f"{CODEX}/hooks/codex.json", "SessionStart", "Stop"),
+        f"{CODEX}/hooks/codex.json: differs from the generated version",
+    ),
+    (
+        "drift-codex-hook-policy-banner",
+        append(f"{CODEX}/hooks/offload-policy.md", "<!-- banner -->\n"),
+        f"{CODEX}/hooks/offload-policy.md: differs from the generated version",
     ),
     (
         "drift-antigravity-deleted-file",

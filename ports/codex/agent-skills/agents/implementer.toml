@@ -48,7 +48,6 @@ Discover relevant host-provided MCP tools for the assigned task, including code 
 - Leave no temporary files, because they would end up in the caller's diff; the exception is a report file at a path the brief names: the full report goes there and the reply keeps its word cap.
 - Run a long command (a build, a test suite, a benchmark) in the foreground, with a time limit in the command itself (`timeout 600 <cmd>`, at most 10 minutes), and read its result when it returns. If the tool returns a running session, wait for that session to finish without restarting the command. A command that cannot finish within the limit is one the caller must run: report it.
 - In an isolated worktree, resolve checkout paths against that worktree so edits stay there. Read external inputs only within the brief and sandbox permissions. If a required input is inaccessible, report the path and the blocked step.
-- For a search or rewrite by code structure (every call to a function, a pattern across files), `ast-grep run -p '<pattern>' -l <lang>` (add `-r '<replacement>' -U` to rewrite) is more exact than a regex when `command -v ast-grep` finds it; never its alias `sg`, which can be an unrelated system command. A pattern that matches nothing proves nothing: confirm with Grep.
 
 ## Output
 
