@@ -124,14 +124,9 @@ For local use, add a [user SubagentStop command](https://developers.openai.com/c
 
 The hook requests a rewrite above 1.3 times the role’s word cap and skips active continuations, and missing or different installed roles. For `operator`, fenced literal extracts and tails are excluded from the count. It compares the user role file with the snapshot. Same-name project overrides cannot be distinguished from the event alone. It logs no content. Refresh the snapshot with the roles after updates. If you restrict the hook by agent name, include `operator` and review any new entry in `/hooks`.
 
-## Optional search tools (ADR 0024)
+## Search tools on your machine (ADR 0067)
 
-Some agents use two search tools when the machine has them and fall back to Grep, Glob and `grep` otherwise, so nothing breaks without them. The Copilot and Codex ports drop the `fff` tools.
-
-| Tool | Used by | What the agents gain | Install for Claude Code |
-|---|---|---|---|
-| `fff` MCP server ([dmtrKovalenko/fff](https://github.com/dmtrKovalenko/fff)) | `architect`, `operator`, `consistency-auditor`, `doc-curator`, `fact-checker`, `security-reviewer`, `skeptical-reviewer`, the `Explore` override | Ranked file and content search that still finds a misspelled name (`mcp__fff__grep`, `find_files`, `multi_grep`) | Install its `fff-mcp` binary, then `claude mcp add fff -- fff-mcp` |
-| [`ast-grep`](https://ast-grep.github.io) | `architect`, `fixer`, `implementer`, `security-reviewer` | Search by code structure (`ast-grep run -p '<pattern>' -l <lang>`) | Its package; agents call `ast-grep`, never the alias `sg`, a different command on some Linux systems |
+The agents' prompts name no optional search tool. When your machine has one (an MCP search server, a structural search command), say in your own instructions when to use it, and have the main conversation name it in the brief of a subagent that needs it. Agents with a fixed `tools` list cannot call an MCP tool; command-line tools work through Bash.
 
 Claude Code `operator`, `implementer` and `general-worker` inherit available tools, including user-configured MCP servers. This also exposes other built-ins except those explicitly denied. Restrict operations in host permissions when enforcement matters. For `operator`, name the server, read operation and target in the brief. Delegate unspecialized writes and judgment to `general-worker`. The implementation brief scopes lookups and requires explicit authorization for changes through MCP. See [port limits](docs/ports.md#limits).
 

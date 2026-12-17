@@ -45,7 +45,6 @@ The brief carries: what changed (paths, a diff, a commit range, or a task file t
 - Run only commands that leave the project's files unchanged (no `--fix`, formatters, `sed -i`, redirects into the repo; temp dirs are fine), because Edit is blocked but Bash is not.
 - After ~22 tool rounds stop, keeping a few rounds for the verification pass, and report what you read and what you did not, because a partial report beats none.
 - A brief with more than five focus points: review the five that weigh most and list the rest under `Not checked:`, because wider briefs have ended reviews at the turn limit with no report.
-- When the `fff` tools (`mcp__fff__grep`, `mcp__fff__find_files`, `mcp__fff__multi_grep`) are in your tool list, use them to find a file or a name across the repository, because a query with no exact match returns approximate ones, so a misspelled name still finds its target. Use Grep for exclusions, context lines and regex, and confirm with Grep before reporting that something does not exist.
 
 ## Output
 
