@@ -93,4 +93,4 @@ Sonnet main model, `--runs 6`, `--scaffold --allow-tools Bash Edit Write`, both 
 
 - `offload-skeptical-reviewer` scores 3 of 6 below its twin with the hook: the first kill criterion fires. Its grader is the dispatch of the reviewer after a change; the rule it measures sits in the table's reviewer row and its closing "Before you reply" line. Not confirmed: that the table was present in those six hook runs (no trace kept); the other hook cases passing argues it was. The `-with-policy` arm at 3/6 is itself low, so the size of the gap is uncertain.
 - `implementer` and `ui-verifier` fail in both arms for the causes recorded on 2026-11-26.
-- Pending owner decision: the criterion's action (default `false` for `agent-skills`, the hook stays opt-in). The owner's machine keeps the pasted table.
+- Owner decision 2026-12-17: the default stays on, against the criterion's action. A user who pastes nothing is better served by the hook than by no table (canary: 0 of 2 without, 2 of 2 with); the README now tells users who want the review rule at full strength to paste the table and turn the option off, as the owner's machine does.

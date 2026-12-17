@@ -1,4 +1,4 @@
-# 0068 The Codex port prints the offload table from an opt-in session start hook
+# 0068 The Codex port prints the offload table from a session start hook
 
 Status: accepted · Date: 2026-12-17 · Amends 0032
 
@@ -14,8 +14,8 @@ The Codex port gains `hooks/codex.json`, `hooks/offload-policy.sh` and `hooks/of
 
 | # | Decision | Reason |
 |---|---|---|
-| D1 | Opt-in: prints only when the first line of `${XDG_CONFIG_HOME:-$HOME/.config}/agent-skills/offload_policy` is `true` after stripping whitespace | Same convention and default as `memory` on Codex (ADR 0038); nobody gets a second copy by default |
-| D2 | No pasted-copy check: the option alone decides | Whoever turns it on deletes the paste; a check is partial (project `AGENTS.md`, CRLF), adds edge cases and lets a stale paste silence the current table |
+| D1 | On by default, as on Claude Code: silent only when the first line of `${XDG_CONFIG_HOME:-$HOME/.config}/agent-skills/offload_policy` is `false` after stripping whitespace (owner, 2026-12-17) | A user who pastes nothing gets the table once the hook is trusted; hook against no table is the comparison that matters for that user (ADR 0032 canary: 0 of 2 without, 2 of 2 with). The first draft was opt-in, as `memory` is on Codex (ADR 0038) |
+| D2 | No pasted-copy check: the option alone decides (owner, 2026-12-17) | A check is partial (project `AGENTS.md`, CRLF), adds edge cases and lets a stale paste silence the current table. Cost: a user with the table pasted loads it twice after trusting the hook, until they delete the paste or turn the option off; the owner tells current users |
 | D3 | Always exit 0, print nothing on any failure | A failing hook disturbs every session (ADR 0032) |
 | D4 | Hand-written sources live in `scripts/portkit/codex_hooks/`; `codex.py` copies them and writes `offload-policy.md` | Target-specific sources sit beside their generator, outside the Claude plugin |
 | D5 | The generated Codex manifest gains `"hooks": "./hooks/codex.json"` | ADR 0036: the field selects the hooks file |
@@ -28,7 +28,7 @@ Unmeasured delivery change: no eval covers the ports.
 
 | Option | Rejected because |
 |---|---|
-| On by default | A user with a pasted table would load it twice without choosing it |
+| Opt-in (first draft) | A user who sets up little would never get the table |
 | Pasted-copy check, as the Claude hook and the `memory` Codex hook have | See D2: partial, more edge cases, a stale paste hides the current table. The two hooks therefore differ on Codex: `memory` stays silent beside a paste, `agent-skills` loads twice |
 | Batch or PowerShell twin for Windows | YAGNI (D6): one more script to keep in step for a platform the owner does not use |
 
@@ -36,15 +36,14 @@ Unmeasured delivery change: no eval covers the ports.
 
 - An untrusted hook does not run: the Codex CLI asks in `/hooks`, the VS Code extension never asks and skips it without a warning (`plugins/memory/README.md`); the user must trust it in the CLI, and every change to `hooks/codex.json` needs trusting again (ADR 0038).
 - Windows users keep pasting the table.
-- Option on with the paste left in loads the table twice.
+- A current Codex user has the table pasted: once they trust the new hook it loads twice (about 1,450 tokens more) until they delete the paste or write `false` to the option file. Nothing changes for them before they trust it.
 - The hook output size cap is undocumented. The table arrived whole in the live check (5,766 of 5,767 bytes, the trailing newline; plan Task 4a, 2026-12-17).
 - Whether hooks run in the Codex VS Code extension is open (ADR 0036).
-- After turning the option on, the user deletes the pasted table; subagent threads then stop loading it.
-
-- On Claude Code the same table delivered by hook scored 3 of 6 below the pasted text on the reviewer-dispatch case (ADR 0032 Measurement 2026-12-17). No eval covers Codex, so a Codex user who turns the option on may lose that rule's effect: the README says so.
+- After deleting the pasted table, subagent threads stop loading it.
+- On Claude Code the same table delivered by hook scored 3 of 6 below the pasted text on the reviewer-dispatch case (ADR 0032 Measurement 2026-12-17). No eval covers Codex, so a Codex user who relies on the hook alone may lose that rule's effect: the README says so, and the owner's own install keeps the paste with the option off.
 
 ## Revisit if
 
-- A Codex session with the option on and no pasted copy lacks the table, or receives it truncated.
-- A VS Code extension session with the option on lacks the table.
+- A Codex session with a trusted hook, the default option and no pasted copy lacks the table, or receives it truncated.
+- A VS Code extension session with a trusted hook lacks the table.
 - Codex documents a hook output cap below the table size.

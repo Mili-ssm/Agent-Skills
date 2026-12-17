@@ -1,4 +1,4 @@
-"""scripts/portkit/codex_hooks: the Codex offload hook prints the table only when opted in."""
+"""scripts/portkit/codex_hooks: the Codex offload hook prints the table unless the option file says false."""
 
 from __future__ import annotations
 
@@ -46,27 +46,26 @@ def set_option(tmp_path: Path, content: str | bytes) -> None:
     (folder / "offload_policy").write_bytes(data)
 
 
-def test_silent_without_option_file(tmp_path: Path, script: Path) -> None:
-    assert not run(tmp_path, script)
+def test_prints_without_option_file(tmp_path: Path, script: Path) -> None:
+    assert run(tmp_path, script) == POLICY
 
 
-@pytest.mark.parametrize("content", ["", "\n", "false\n", "True\n", "yes\n", "truex\n", "1\n"])
-def test_silent_unless_option_is_true(tmp_path: Path, script: Path, content: str) -> None:
-    set_option(tmp_path, content)
-    assert not run(tmp_path, script)
-
-
-@pytest.mark.parametrize(
-    "content", ["true", "true\n", "  true  \n", "true\r\n", "\ttrue \r\nsecond\n"]
-)
-def test_prints_policy_verbatim_when_true(tmp_path: Path, script: Path, content: str) -> None:
+@pytest.mark.parametrize("content", ["", "\n", "true\n", "False\n", "no\n", "falsex\n", "0\n"])
+def test_prints_unless_option_is_false(tmp_path: Path, script: Path, content: str) -> None:
     set_option(tmp_path, content)
     assert run(tmp_path, script) == POLICY
 
 
+@pytest.mark.parametrize(
+    "content", ["false", "false\n", "  false  \n", "false\r\n", "\tfalse \r\nsecond\n"]
+)
+def test_silent_when_option_is_false(tmp_path: Path, script: Path, content: str) -> None:
+    set_option(tmp_path, content)
+    assert not run(tmp_path, script)
+
+
 def test_prints_even_when_agents_md_holds_the_heading(tmp_path: Path, script: Path) -> None:
     """No pasted-copy check: the option alone decides (plan D2)."""
-    set_option(tmp_path, "true\n")
     config = tmp_path / "home" / ".codex"
     config.mkdir(parents=True)
     (config / "AGENTS.md").write_text(f"{HEADING}\n", encoding="utf-8")
@@ -76,26 +75,25 @@ def test_prints_even_when_agents_md_holds_the_heading(tmp_path: Path, script: Pa
 def test_xdg_config_home_is_used(tmp_path: Path, script: Path) -> None:
     xdg = tmp_path / "xdg"
     (xdg / "agent-skills").mkdir(parents=True)
-    (xdg / "agent-skills" / "offload_policy").write_text("true\n", encoding="utf-8")
-    assert run(tmp_path, script, XDG_CONFIG_HOME=str(xdg)) == POLICY
+    (xdg / "agent-skills" / "offload_policy").write_text("false\n", encoding="utf-8")
+    assert not run(tmp_path, script, XDG_CONFIG_HOME=str(xdg))
 
 
 def test_missing_policy_file_is_silent(tmp_path: Path, script: Path) -> None:
-    set_option(tmp_path, "true\n")
     (script.parent / "offload-policy.md").unlink()
     assert not run(tmp_path, script)
 
 
-def test_unset_home_without_xdg_is_silent(tmp_path: Path, script: Path) -> None:
-    set_option(tmp_path, "true\n")
-    assert not run(tmp_path, script, unset_home=True)
+def test_unset_home_without_xdg_prints_the_default(tmp_path: Path, script: Path) -> None:
+    set_option(tmp_path, "false\n")  # unreachable without HOME: the default applies
+    assert run(tmp_path, script, unset_home=True) == POLICY
 
 
 def test_unset_home_with_xdg_still_reads_the_option(tmp_path: Path, script: Path) -> None:
     xdg = tmp_path / "xdg"
     (xdg / "agent-skills").mkdir(parents=True)
-    (xdg / "agent-skills" / "offload_policy").write_text("true\n", encoding="utf-8")
-    assert run(tmp_path, script, unset_home=True, XDG_CONFIG_HOME=str(xdg)) == POLICY
+    (xdg / "agent-skills" / "offload_policy").write_text("false\n", encoding="utf-8")
+    assert not run(tmp_path, script, unset_home=True, XDG_CONFIG_HOME=str(xdg))
 
 
 def test_codex_json_shape() -> None:

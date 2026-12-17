@@ -1,5 +1,5 @@
 {
-  "description": "Prints the offload table at session start when the offload_policy option file says true",
+  "description": "Prints the offload table at session start unless the offload_policy option file says false",
   "hooks": {
     "SessionStart": [
       {
