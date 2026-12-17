@@ -433,7 +433,7 @@ def _codex_report_cells(src: Sources) -> tuple[str, ...]:
         "No knob for it",
         "`user-config/offload-policy.codex.md`: bare agent names, `Explore` becomes `explorer` (built-in role)",
         "`user-config/routing.codex.md` and the README block: same naming as the policy",
-        "`.codex-plugin/plugin.json` (no version, no commands, `hooks` key); `hooks/` (opt-in `SessionStart` script printing the offload policy, its `codex.json` and `offload-policy.md`); `.agents/plugins/marketplace.json` (lists agent-skills and memory)",
+        "`.codex-plugin/plugin.json` (no version, no commands, `hooks` key); `hooks/` (`SessionStart` script printing the offload policy unless its option file says false, its `codex.json` and `offload-policy.md`); `.agents/plugins/marketplace.json` (lists agent-skills and memory)",
         "-",
     )
 
