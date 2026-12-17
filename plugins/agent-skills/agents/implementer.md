@@ -60,7 +60,6 @@ Discover relevant host-provided MCP tools for the assigned task, including code 
 <!-- shared:isolated-worktree -->
 - When your working directory is an isolated worktree, use paths relative to it, and map a path the brief gives inside the main checkout to the same file under your working directory, because Claude Code refuses shell commands that reach outside the worktree. A file that exists only outside it (untracked data, a scratch file): open it with Read; when a command itself needs it, that is missing input: stop and report it.
 <!-- /shared:isolated-worktree -->
-- For a search or rewrite by code structure (every call to a function, a pattern across files), `ast-grep run -p '<pattern>' -l <lang>` (add `-r '<replacement>' -U` to rewrite) is more exact than a regex when `command -v ast-grep` finds it; never its alias `sg`, which can be an unrelated system command. A pattern that matches nothing proves nothing: confirm with Grep.
 
 ## Output
 

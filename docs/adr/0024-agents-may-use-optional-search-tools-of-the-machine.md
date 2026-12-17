@@ -1,6 +1,6 @@
 # 0024 Agents may use optional search tools of the machine: fff and ast-grep
 
-Status: accepted · Date: 2026-11-18
+Status: superseded by 0067 · Date: 2026-11-18
 
 ## Context
 
@@ -57,3 +57,17 @@ Trace check against the kill criterion's first part, over every subagent transcr
 | `fff` results with no match | 21 truly empty; each of the 21 followed within its next three calls by `grep` or `rg` through Bash (2 more flagged were auto-broadened results with matches) |
 
 By that proxy (a grep after each empty result; the agents' final report text was not read), the first part of the kill criterion did not fire; the second (more tool rounds than before) was not measured. On the owner's request, `fff` extends to four more agents that search a repository: `architect`, `security-reviewer`, `consistency-auditor`, `doc-curator` (the three tools by name in `tools`, plus the `fff-tools` fragment) and `user-agents/Explore.md` (the same rule as plain text, since fragments do not render there; the fragment's `verbatim-in:` line makes `validate.py` fail when the two drift). The same kill criteria apply to each. Unmeasured for the new agents: read one trace of each after use.
+
+## Review 2026-12-17
+
+Trace check over every transcript modified in the seven days before 2026-12-17 (`~/.claude/projects/**/*.jsonl`, main and subagent; 25,521 tool calls deduplicated by `tool_use` id; a one-off script, not kept), then live probes:
+
+| Measure | Result |
+|---|---|
+| Search calls | `fff` 127 (`skeptical-reviewer` 106, `Explore` 11, `architect` 1, `summarizer` 1, main conversation 8 of its 3,203 searches) plus 2 calls to invented names (`mem___fff__grep`); Bash `grep`/`rg`/`find` 12,095; `ast-grep` CLI 1 run (`architect`) |
+| `fff` results with no match | 23; 19 were followed within three calls by a Bash grep on the same term, and each of those 19 grep runs found it (false negatives); the other 4 had no such grep and were not traced further |
+| `fff` calls followed by a grep on the same term | about 60 % (77) |
+| Cause (probe) | `fff-mcp` indexes only the directory it starts in and skips git-ignored paths; the runs searched worktrees under `~/.cache` and a git-ignored nested clone. Inside its root its results were correct and about half the size of a grep's (median 856 against 1,579 characters) |
+| `ast-grep` probe on a Rust tree | `unwrap()` outside test code: 48 matches against 461 lines from a regex; a pattern with the wrong generic arity (`Result<$$$T>`) matched 0 of 779 functions, so the existing "matches nothing proves nothing" line holds |
+
+The first kill criterion did not fire for the 19 traced cases, each of which reached a grep before any report; the 4 untraced ones are unknown. The measured cost was wasted rounds, and the second part of that criterion (more tool rounds on searches) is met. Outcome: ADR 0067 removes both tools from the agents.

@@ -90,7 +90,7 @@ WRITE_TOOLS = {"Edit", "Write"}
 # Claude model names written as "(Haiku)"; Codex runs other models, so the text names its tier instead.
 MODEL_LABELS = {"haiku": "Haiku", "sonnet": "Sonnet", "opus": "Opus"}
 # Codex has no tool names to allow, so the rule lists what each Claude tool lets the agent do.
-# None: a Claude-only tool (an optional MCP server, ADR 0024, or `Monitor`, ADR 0025); the Codex tools rule leaves it out.
+# None: a Claude-only tool (an optional MCP server, ADR 0067, or `Monitor`, ADR 0025); the Codex tools rule leaves it out.
 TOOL_CAPABILITY: dict[str, str | None] = {
     "Read": "read files",
     "Grep": "search file contents",
