@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import tomllib
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 from promptkit.frontmatter import as_list, inherits_worker_tools
@@ -269,9 +270,19 @@ def _codex_agent_errors(fm: dict, rel: object) -> list[str]:
     return errors
 
 
+HOOKS_JSON = "./hooks/codex.json"
+# Hand-written sources of the opt-in offload hook (ADR 0068), copied as they are beside the policy text it prints.
+HOOK_SOURCES = Path(__file__).parent / "codex_hooks"
+
+
 def _codex_manifest(plugin: dict) -> tuple[str, dict]:
     # No version on purpose: Codex caches an unversioned plugin under `local`, which CODEX_ROOT and the skills' printed paths rely on.
-    data = {"name": PLUGIN_NAME, "description": plugin["description"], "skills": "./skills"}
+    data = {
+        "name": PLUGIN_NAME,
+        "description": plugin["description"],
+        "skills": "./skills",
+        "hooks": HOOKS_JSON,
+    }
     return ".codex-plugin/plugin.json", data
 
 
@@ -391,16 +402,17 @@ def _check_codex_command(v: Verifier, doc: Doc, loaded: Loaded) -> None:
 
 
 def _check_codex_manifest(v: Verifier, plugin: dict) -> None:
-    """The manifest carries the Claude plugin's name and description, no version, no commands."""
+    """The manifest carries the Claude plugin's name and description, the hooks file, no version, no commands."""
     rel = f"{CODEX.dir}/.codex-plugin/plugin.json"
     if (got := v.json_file(rel)) is not None:
         check = Check(v.errors, rel)
         check.eq(
             "keys (no version, no commands)",
             list(got),
-            ["name", "description", "skills"],
+            ["name", "description", "skills", "hooks"],
         )
         check.eq("skills", got.get("skills"), "./skills")
+        check.eq("hooks", got.get("hooks"), HOOKS_JSON)
         check.eq("description", got.get("description"), plugin.get("description"))
 
 
@@ -421,7 +433,7 @@ def _codex_report_cells(src: Sources) -> tuple[str, ...]:
         "No knob for it",
         "`user-config/offload-policy.codex.md`: bare agent names, `Explore` becomes `explorer` (built-in role)",
         "`user-config/routing.codex.md` and the README block: same naming as the policy",
-        "`.codex-plugin/plugin.json` (no version, no commands); `.agents/plugins/marketplace.json` (lists agent-skills and memory)",
+        "`.codex-plugin/plugin.json` (no version, no commands, `hooks` key); `hooks/` (`SessionStart` script printing the offload policy unless its option file says false, its `codex.json` and `offload-policy.md`); `.agents/plugins/marketplace.json` (lists agent-skills and memory)",
         "-",
     )
 
@@ -466,4 +478,9 @@ CODEX = Target(
     report_cells=_codex_report_cells,
     command_prefix="",
     policy_preamble="",
+    copied_files=(
+        ("hooks/offload-policy.sh", HOOK_SOURCES / "offload-policy.sh", True),
+        ("hooks/codex.json", HOOK_SOURCES / "codex.json", False),
+    ),
+    policy_copy="hooks/offload-policy.md",
 )

@@ -157,6 +157,10 @@ class Target:
     policy_preamble: str  # written before the banner of the generated policy and routing files
 
     fragment_overrides: Mapping[str, str] = field(default_factory=dict)
+    # Files only this tool ships, relative to the plugin folder: (destination, source file, executable) copied as
+    # they are, and the destination of the policy text as pasted (no banner), "" for none.
+    copied_files: tuple[tuple[str, Path, bool], ...] = ()
+    policy_copy: str = ""
 
     def __post_init__(self) -> None:
         # `prune` deletes every non-generated file under each role dir: an empty one would resolve to the plugin root.

@@ -4,6 +4,10 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 
 ## [Unreleased]
 
+### Added
+
+- Codex: the plugin now prints the offload table at session start from a hook, on by default once you trust it in the Codex CLI's `/hooks` (again after each update that changes it). **If the table is pasted in `~/.codex/AGENTS.md`, it loads twice after you trust the hook:** delete the paste, or keep it and turn the hook off (the command is in the README's Codex install section). Windows keeps the pasted table. On Claude Code the hook-delivered table triggered the after-change review less often than the pasted one, and Codex is unmeasured: keep the paste with the hook off if that rule matters to you (ADR 0068).
+
 ### Removed
 
 - The agents no longer mention the optional `fff` and `ast-grep` search tools, and no agent lists the `fff` tools: six agents (`architect`, `consistency-auditor`, `doc-curator`, `fact-checker`, `security-reviewer`, `skeptical-reviewer`) and the `Explore` override lose `fff` (it answered `0 matches` outside the folder the session started in). To keep using a search tool, describe it in your own instructions and name it in the brief; `operator`, `implementer` and `general-worker` still inherit your MCP servers. Copy `user-agents/Explore.md` again if you installed it (ADR 0067).

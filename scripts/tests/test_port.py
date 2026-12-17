@@ -304,6 +304,35 @@ def test_generated_catalogs_list_memory_for_codex_only():
     assert [p["name"] for p in copilot_data["plugins"]] == ["agent-skills"]
 
 
+def test_codex_port_ships_the_offload_hook(sources):
+    files, errors = generate.generate(sources)
+    assert errors == []
+    hooks = codex.CODEX.dir + "/hooks"
+    assert sorted(f for f in files if f.startswith(hooks)) == [
+        f"{hooks}/codex.json",
+        f"{hooks}/offload-policy.md",
+        f"{hooks}/offload-policy.sh",
+    ]
+    assert files[f"{hooks}/offload-policy.sh"].executable
+    assert not files[f"{hooks}/codex.json"].executable
+    for name in ("offload-policy.sh", "codex.json"):
+        assert files[f"{hooks}/{name}"].data == (codex.HOOK_SOURCES / name).read_bytes()
+    manifest = json.loads(files[f"{codex.CODEX.dir}/.codex-plugin/plugin.json"].data)
+    assert manifest["hooks"] == "./hooks/codex.json"
+
+
+def test_codex_hook_policy_is_the_pasted_text_without_banner(sources):
+    files, _ = generate.generate(sources)
+    hook = files[f"{codex.CODEX.dir}/hooks/offload-policy.md"].data.decode()
+    generated = (core.ROOT / codex.CODEX.policy).read_text(encoding="utf-8")
+    banner_line, blank, pasted = generated.split("\n", 2)
+    assert banner_line == core.POLICY_BANNER
+    assert hook == pasted
+    assert hook.startswith("## Offload policy (main conversation only)\n")
+    assert core.POLICY_BANNER not in hook
+    assert not blank
+
+
 @pytest.mark.parametrize(
     ("plugins", "fragment"),
     [

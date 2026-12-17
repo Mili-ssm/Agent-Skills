@@ -76,7 +76,15 @@ Codex plugins cannot carry agents, so copy the role files from the installed plu
 mkdir -p ~/.codex/agents && cp ~/.codex/plugins/cache/mili-ssm/agent-skills/local/agents/*.toml ~/.codex/agents/
 ```
 
-Then add the prompt from [Recommended prompt](#recommended-prompt) (its OpenAI Codex section) to `~/.codex/AGENTS.md`; the files are also [`offload-policy.codex.md`](user-config/offload-policy.codex.md) and [`routing.codex.md`](user-config/routing.codex.md). Repeat the role-file copy after each plugin update.
+Then add the routing text from [Recommended prompt](#recommended-prompt) (its OpenAI Codex section, without the "Offload policy" part: the hook below loads that) to `~/.codex/AGENTS.md`; the files are [`routing.codex.md`](user-config/routing.codex.md) and, for those who keep the hook off, [`offload-policy.codex.md`](user-config/offload-policy.codex.md). Repeat the role-file copy after each plugin update.
+
+The plugin's `SessionStart` hook prints the offload table (ADR 0068), so you need not paste it. It runs only once trusted: run the Codex CLI in a terminal, open `/hooks` and trust it (the VS Code extension never asks and skips an untrusted hook without a warning); every plugin update that changes `hooks/codex.json` needs trusting again. If the table is already pasted in `~/.codex/AGENTS.md`, it then loads twice: delete the paste after a new session shows the table, or keep the paste and turn the hook off:
+
+```bash
+d="${XDG_CONFIG_HOME:-$HOME/.config}/agent-skills" && mkdir -p "$d" && echo false > "$d/offload_policy"
+```
+
+Windows has no hook (it exits at once): keep pasting. Unmeasured on Codex: on Claude Code the hook-delivered table triggered the after-change review less often than the pasted one (ADR 0032 Measurement 2026-12-17), so keep the paste and turn the hook off if that rule matters to you.
 
 </details>
 
@@ -110,7 +118,7 @@ mkdir -p ~/.claude/agents && cp user-agents/Explore.md ~/.claude/agents/
 # add to ~/.claude/settings.json: "env": {"CLAUDE_CODE_SUBAGENT_MODEL": "sonnet"}
 ```
 
-**Claude Code:** nothing to paste for the offload table. The plugin's `SessionStart` hook prints it at session start, after `/clear` and after a compaction (implemented, ADR 0032; evals: no case dropped against the pasted table at 2 runs per case, too few to claim equivalence or a gain). It stays silent when the option `offload_policy` is `false` (`/plugin configure agent-skills@mili-ssm`) and when `~/.claude/CLAUDE.md` already holds the table, so users who pasted it need do nothing. Turn the option off if the table reaches the session another way (an `@import`, a project `CLAUDE.md`, account instructions), or it loads twice. Either way, paste the routing text from [`user-config/routing.md`](user-config/routing.md): a Claude Code user may paste the whole block below (the hook sees the pasted table's heading and stays silent, so nothing loads twice) or leave out its "Offload policy" section and let the hook load it. **Copilot CLI and Codex:** no hook parity; paste both files (below). Without the table, force a worker per task with `/agent-skills:offload <task>` (the table raised `check-runner` and `summarizer` delegation from 0–2/3 to 3/3, ADR 0010).
+**Claude Code:** nothing to paste for the offload table. The plugin's `SessionStart` hook prints it at session start, after `/clear` and after a compaction (implemented, ADR 0032; evals at 6 runs per case, 2026-12-17: equal to the pasted table on two cases, but the after-change review fired in 0 of 6 runs against 3 of 6, so paste the table and turn the option off if that rule matters to you). It stays silent when the option `offload_policy` is `false` (`/plugin configure agent-skills@mili-ssm`) and when `~/.claude/CLAUDE.md` already holds the table, so users who pasted it need do nothing. Turn the option off if the table reaches the session another way (an `@import`, a project `CLAUDE.md`, account instructions), or it loads twice. Either way, paste the routing text from [`user-config/routing.md`](user-config/routing.md): a Claude Code user may paste the whole block below (the hook sees the pasted table's heading and stays silent, so nothing loads twice) or leave out its "Offload policy" section and let the hook load it. **Copilot CLI:** no hook parity; paste both files (below). **Codex:** paste the routing text; the plugin's hook loads the table once trusted, or paste the table and turn the hook off ([Install](#install), ADR 0068). Without the table, force a worker per task with `/agent-skills:offload <task>` (the table raised `check-runner` and `summarizer` delegation from 0–2/3 to 3/3, ADR 0010).
 
 The cloud script turns the table hook off (`offload_policy: false`; `AGENT_SKILLS_OFFLOAD_HOOK=1` keeps it on), because the owner's account preferences already carry the table. It can also write the table for you: with `AGENT_SKILLS_OFFLOAD_POLICY=1` it writes it between two marker comments in `~/.claude/CLAUDE.md` and replaces that block on every run, so updates apply. It is off by default because account-level preferences may already carry the table, and a second copy costs context twice.
 
@@ -132,7 +140,7 @@ Claude Code `operator`, `implementer` and `general-worker` inherit available too
 
 ## Recommended prompt
 
-Paste the block for your tool into your `CLAUDE.md`, `AGENTS.md` or Copilot instructions (Claude Code users may leave out the "Offload policy" section and let the hook load it, but must paste the routing text, ADR 0032): it holds the offload table and the routing table (which skill, agent or command for which need). Sources: [`offload-policy.md`](user-config/offload-policy.md), [`routing.md`](user-config/routing.md).
+Paste the block for your tool into your `CLAUDE.md`, `AGENTS.md` or Copilot instructions (Claude Code users may leave out the "Offload policy" section and let the hook load it, but must paste the routing text, ADR 0032; Codex users may do the same once they trust its hook, [Install](#install)): it holds the offload table and the routing table (which skill, agent or command for which need). Sources: [`offload-policy.md`](user-config/offload-policy.md), [`routing.md`](user-config/routing.md).
 
 <!-- BEGIN generated: recommended-prompt -->
 
@@ -588,7 +596,7 @@ Each plugin has its own version and changelog (`plugins/<name>/CHANGELOG.md`); `
 | Manual (shell) | `claude plugin marketplace update mili-ssm && claude plugin update agent-skills@mili-ssm` (same for each plugin), then `/reload-plugins` or a new session. `plugin update` alone does not refresh the marketplace copy |
 | Manual (session) | `/plugin` → Marketplaces → `mili-ssm` → Update marketplace (refreshes and updates) |
 | Copilot CLI | `copilot plugin marketplace update mili-ssm && copilot plugin update agent-skills@mili-ssm` |
-| Codex | `codex plugin marketplace upgrade mili-ssm`, then copy the role files again ([Install](#install)) |
+| Codex | `codex plugin marketplace upgrade mili-ssm`, then copy the role files again ([Install](#install)); trust the offload hook again in `/hooks` when `hooks/codex.json` changed |
 | Antigravity | `git pull`, then `agy plugin install ./ports/antigravity/agent-skills` again (IDE: copy the folder again) |
 
 **Upgrading to agent-skills 2.0.0:** `operator` replaces `check-runner` and `summarizer`. Refresh the plugin and generated roles, then inspect copied standalone roles in your host configuration and remove the two obsolete files only if they are the old agent-skills copies. Refresh any pasted or imported offload and routing policy blocks from `user-config/`, preserving your own edits. Refresh the optional Codex report hook snapshot with the roles. Restart the host or reload plugins and verify the available roles and policy.
