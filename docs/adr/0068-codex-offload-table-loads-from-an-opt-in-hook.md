@@ -29,15 +29,15 @@ Unmeasured delivery change: no eval covers the ports.
 | Option | Rejected because |
 |---|---|
 | On by default | A user with a pasted table would load it twice without choosing it |
-| Pasted-copy check, as on Claude | See D2: partial, more edge cases, a stale paste hides the current table |
+| Pasted-copy check, as the Claude hook and the `memory` Codex hook have | See D2: partial, more edge cases, a stale paste hides the current table. The two hooks therefore differ on Codex: `memory` stays silent beside a paste, `agent-skills` loads twice |
 | Batch or PowerShell twin for Windows | YAGNI (D6): one more script to keep in step for a platform the owner does not use |
 
 ## Consequences
 
-- Codex skips an untrusted hook silently; the user must trust it in `/hooks`, and every change to `hooks/codex.json` needs trusting again (ADR 0038).
+- An untrusted hook does not run: the Codex CLI asks in `/hooks`, the VS Code extension never asks and skips it without a warning (`plugins/memory/README.md`); the user must trust it in the CLI, and every change to `hooks/codex.json` needs trusting again (ADR 0038).
 - Windows users keep pasting the table.
 - Option on with the paste left in loads the table twice.
-- The hook output size cap is undocumented: about 5.4 KB arrived whole in the spike, the table is about 5.8 KB.
+- The hook output size cap is undocumented. The table arrived whole in the live check (5,766 of 5,767 bytes, the trailing newline; plan Task 4a, 2026-12-17).
 - Whether hooks run in the Codex VS Code extension is open (ADR 0036).
 - After turning the option on, the user deletes the pasted table; subagent threads then stop loading it.
 

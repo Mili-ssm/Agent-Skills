@@ -81,10 +81,10 @@ Then add the prompt from [Recommended prompt](#recommended-prompt) (its OpenAI C
 Optional, to stop pasting the offload table (ADR 0068): turn on the plugin's `SessionStart` hook, trust it, then delete the pasted table from `~/.codex/AGENTS.md`.
 
 ```bash
-mkdir -p ~/.config/agent-skills && echo true > ~/.config/agent-skills/offload_policy
+d="${XDG_CONFIG_HOME:-$HOME/.config}/agent-skills" && mkdir -p "$d" && echo true > "$d/offload_policy"
 ```
 
-Then run `/hooks` in Codex and trust the hook: Codex skips an untrusted hook silently, and every plugin update that changes `hooks/codex.json` needs trusting again. With the option on and the table still pasted it loads twice. Windows has no hook (it exits at once): keep pasting. Unmeasured on Codex: on Claude Code the hook-delivered table triggered the after-change review less often than the pasted one (ADR 0032 Measurement 2026-12-17), so keep the paste if that rule matters to you.
+Then run the Codex CLI in a terminal, open `/hooks` and trust the hook: the VS Code extension never asks and skips an untrusted hook without a warning, and every plugin update that changes `hooks/codex.json` needs trusting again. Delete the paste only after a new session shows the table. With the option on and the table still pasted it loads twice. Windows has no hook (it exits at once): keep pasting. Unmeasured on Codex: on Claude Code the hook-delivered table triggered the after-change review less often than the pasted one (ADR 0032 Measurement 2026-12-17), so keep the paste if that rule matters to you.
 
 </details>
 
@@ -145,7 +145,7 @@ Claude Code `operator`, `implementer` and `general-worker` inherit available too
 
 ## Recommended prompt
 
-Paste the block for your tool into your `CLAUDE.md`, `AGENTS.md` or Copilot instructions (Claude Code users may leave out the "Offload policy" section and let the hook load it, but must paste the routing text, ADR 0032): it holds the offload table and the routing table (which skill, agent or command for which need). Sources: [`offload-policy.md`](user-config/offload-policy.md), [`routing.md`](user-config/routing.md).
+Paste the block for your tool into your `CLAUDE.md`, `AGENTS.md` or Copilot instructions (Claude Code users may leave out the "Offload policy" section and let the hook load it, but must paste the routing text, ADR 0032; Codex users may do the same once they turn its opt-in hook on, [Install](#install)): it holds the offload table and the routing table (which skill, agent or command for which need). Sources: [`offload-policy.md`](user-config/offload-policy.md), [`routing.md`](user-config/routing.md).
 
 <!-- BEGIN generated: recommended-prompt -->
 
@@ -601,7 +601,7 @@ Each plugin has its own version and changelog (`plugins/<name>/CHANGELOG.md`); `
 | Manual (shell) | `claude plugin marketplace update mili-ssm && claude plugin update agent-skills@mili-ssm` (same for each plugin), then `/reload-plugins` or a new session. `plugin update` alone does not refresh the marketplace copy |
 | Manual (session) | `/plugin` → Marketplaces → `mili-ssm` → Update marketplace (refreshes and updates) |
 | Copilot CLI | `copilot plugin marketplace update mili-ssm && copilot plugin update agent-skills@mili-ssm` |
-| Codex | `codex plugin marketplace upgrade mili-ssm`, then copy the role files again ([Install](#install)) |
+| Codex | `codex plugin marketplace upgrade mili-ssm`, then copy the role files again ([Install](#install)); with the offload hook on, trust it again in `/hooks` when `hooks/codex.json` changed |
 | Antigravity | `git pull`, then `agy plugin install ./ports/antigravity/agent-skills` again (IDE: copy the folder again) |
 
 **Upgrading to agent-skills 2.0.0:** `operator` replaces `check-runner` and `summarizer`. Refresh the plugin and generated roles, then inspect copied standalone roles in your host configuration and remove the two obsolete files only if they are the old agent-skills copies. Refresh any pasted or imported offload and routing policy blocks from `user-config/`, preserving your own edits. Refresh the optional Codex report hook snapshot with the roles. Restart the host or reload plugins and verify the available roles and policy.
