@@ -11,8 +11,8 @@ import { PHRASE_TOKENS, phraseEnd, phraseOf } from './reply'
 import { languageRule } from './language'
 import { onAgentWoken, onNotification, onToolCall, onTurn } from './waiting'
 
-// Calls drawn as the engine draws them, which also end a run: a question is the person's turn.
-const UNTOUCHED = new Set(['AskUserQuestion'])
+// Calls that end a run and keep their native UI so the person can answer or open a file.
+const UNTOUCHED = new Set(['AskUserQuestion', 'SendUserFile'])
 // Calls the engine itself folds into a count line (its ToolGroup), where no ToolUse row is drawn:
 // they never join a run, or a run's header would sit on a row that never shows.
 const ENGINE_FOLDED = new Set(['Read', 'Grep', 'Glob', 'LS'])
