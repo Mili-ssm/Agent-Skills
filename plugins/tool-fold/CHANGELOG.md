@@ -4,6 +4,12 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-18
+
+### Fixed
+
+- Files delivered with `SendUserFile` stay visible in the chat and can be opened without expanding a tool group.
+
 ## [0.6.0] - 2026-12-13
 
 ### Added
