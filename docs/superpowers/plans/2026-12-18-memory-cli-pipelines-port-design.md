@@ -49,7 +49,7 @@ S is one brief, M two or three. Each ends with review, at most one fix round and
 - [x] **K1 driver kit** (S, after K2; changes nothing under `tests/` that K2 owns). Settle's private pieces move to the shared modules; `save_status` takes keep-null (settle) or drop-null (capture, corroborate). Check: settle suites unchanged, the golden files of P2, the architecture test.
 - [ ] **K3 interrupt** (S, added 2026-12-18). Rust left the model session running on Ctrl+C, where Python kills it; the shared kit now kills it on SIGINT, SIGTERM, SIGHUP and the Windows console events. Every driver installs it for a real run. Check: SIGINT compared with Python in each driver.
 - [ ] **R research** (M, flips). Core, shareable page text and pdftotext, driver. Check: 25 process cases, a refusal corpus compared with Python.
-- [ ] **S1 synthesize core** (M). Parsers, scope guard, units, reference answers. Check: differential corpus of reports.
+- [x] **S1 synthesize core** (M). Parsers, scope guard, units, reference answers. Check: differential corpus of reports.
 - [ ] **S2 synthesize driver** (M, flips). Topics, loop, backfill. Check: process world comparing arguments, run folder and store. Until A2, Python auto keeps its own synthesize, so one cross-version case shares the done list.
 - [ ] **I integrate** (M, unrouted). Run, reconcile, undo, status. Check: the world, and a kill with the intent on disk.
 - [ ] **A1 split and auto** (M, unrouted). Includes `mem synthesis split --status` with a receipt and the table of skipped auto tests.
