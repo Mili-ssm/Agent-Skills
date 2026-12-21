@@ -75,3 +75,5 @@ Check after the model change (ADR 0007 "Revisit if"), same plugin text, 2.1.354.
 | `pre-mortem` | Opus 5.6 | 6/6 | — |
 
 A Sonnet 5.6 main conversation does not dispatch `pre-mortem` from its description alone; the routing row and `/agent-skills:premortem` remain the routes. The runs set no effort, so a lower default on 5.6 is a possible cause, not a tested one. No description changed here; the follow-up is in `docs/backlog.md` (General).
+
+The same day `gpt-6.3-astra` replaced `gpt-6.2-astra` in the catalog: it is the newest listed Astra and costs the same credits per token (200 input, 10 cached input, 1,000 output per 1M). Its level stays 4.25: the ruling that Fable maps 1:1 by effort to Astra (owner, 2026-11-19) carries over to the newest Astra. No agent cell uses Astra, so no agent changed.
