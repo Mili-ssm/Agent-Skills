@@ -16,6 +16,18 @@ Kill criteria: the Rust guard accepts any URL or address Python refuses → bloc
 
 **Owner ruling 2026-12-17 (functional parity, group C).** Not 1:1 bytes: same or better behaviour. Refusals and explanations may use Rust wording when exit code, stream, effects and carried information match; machine-read output stays byte-compared. Clean up while porting (Python-wording code, dead hand-overs). A note or store file must read the same on Linux, macOS and Windows. Group C (303 rare inputs) is no longer parked; it is ported after the current pair, in batches of 30–50: C1 text reading that decides cross-OS readability (CR/CRLF, BOM, non-UTF-8, Unicode headings, pathlib stems, synthesis text: ~100) ported properly; C2 corrupt or odd inputs (corrupt registry, odd logs and state, ints past 128 bits, lone surrogates, odd hook payloads, int/date spellings, non-text env, deleted cwd: ~200) get a sane native answer, usually a clear refusal with no write, not Python's quirk.
 
+**State 2026-12-22 (session in progress; the note of 2026-12-18 below keeps the detail of each task).**
+
+- **#370** (synthesize): its two Windows failures were a test defect, the unmasked `wall=Ns` of the run log; fixed in d0bf4fc2, CI running.
+- **#371** (`rust/r2-research-driver`): research and the unrouted integrate driver joined, stacked on #370, CI running at the same time. After #370 merges: join with rust/port by `git merge -s ours` once the trees are proven equal, push, merge.
+- **Implementers at work**, one per worktree, reports in /home/mili/.cache:
+  - C1b `mem-capture run` (memcli-c1, memcli-c1run-report.md)
+  - A1a split driver (memcli-a1, memcli-a1split-report.md)
+  - A1b `synthesis split --undo` and `--status` with a receipt; `--recover` was native already (memcli-a1b, branch rust/a1b-split-undo, memcli-a1undo-report.md)
+  - B1a first half of corroborate/decide.py (memcli-b1, branch rust/b1-corroborate-core, memcli-b1core-report.md)
+- **Queued:** B1b (fill and reword half of decide.py), B1c (corroborate/state.py: journal, undo, status, ack), A1c (auto), C2.
+- **Owner, 2026-12-22:** several agents in parallel are allowed this session; the local load limit stays (cheap tests and lints only, the rest in CI).
+
 **Resume here (2026-12-18, session close).** First step: dispatch memory-status-checker, naming the clone `Agent-Skills/packages/memory-cli`, then check #370.
 
 - **Progress.** `mem` commands: rust-only 96.1 % on Linux (12,230 of 12,726 at #368; about 496 left). Pipelines, not in that figure: about 6,000 of 14,000 Python lines written in Rust (synthesize, research, integrate), none merged yet.
