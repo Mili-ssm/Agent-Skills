@@ -60,7 +60,7 @@ level = 3.25
 cost = 20
 
 [[vendors.codex.models]]
-id = "gpt-6.2-astra"
+id = "gpt-6.3-astra"
 level = 4.25
 cost = 80
 
@@ -81,5 +81,5 @@ reason = "owner 2026-11-19 cell ruling (terra high -> sol low), docs/ports.md §
 
 [[overrides]]
 from = ["opus", "xhigh"]
-to = ["gpt-6.2-astra", "low"]
+to = ["gpt-6.3-astra", "low"]
 reason = "owner 2026-11-19 cell ruling (sol high -> astra low), docs/ports.md § Models"

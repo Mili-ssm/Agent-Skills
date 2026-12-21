@@ -4,6 +4,10 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 
 ## [Unreleased]
 
+### Changed
+
+- Documentation only, no installed file changes: the Codex equivalence table in the repository (`docs/ports.md`) names `gpt-6.3-astra` instead of `gpt-6.2-astra` as the top Codex model, at the same credits per token. No agent runs on it.
+
 ## [3.1.1] - 2026-12-21
 
 ### Changed

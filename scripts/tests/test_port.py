@@ -262,7 +262,7 @@ def test_models_block_is_regenerated_and_requires_markers():
         f"{core.MODELS_END}\noutro\n"
     )
     assert "stale" not in out
-    assert "| Fable 5.2 (`fable`) | `gpt-6.2-astra` low |" in out
+    assert "| Fable 5.2 (`fable`) | `gpt-6.3-astra` low |" in out
     assert generate.models_block("no markers", core.CATALOG_DATA) is None
 
 
@@ -274,8 +274,8 @@ def test_ports_doc_block_is_current():
 def test_unused_max_cells_follow_the_effort_policy():
     assert codex.CODEX_PAIRS["haiku", "max"] == ("gpt-6.1-terra", "low")
     assert codex.CODEX_PAIRS["sonnet", "max"] == ("gpt-6.2-sol", "low")
-    assert codex.CODEX_PAIRS["opus", "max"] == ("gpt-6.2-astra", "low")
-    assert codex.CODEX_PAIRS["fable", "max"] == ("gpt-6.2-astra", "xhigh")
+    assert codex.CODEX_PAIRS["opus", "max"] == ("gpt-6.3-astra", "low")
+    assert codex.CODEX_PAIRS["fable", "max"] == ("gpt-6.3-astra", "xhigh")
     assert copilot.COPILOT_MODELS["fable"] == "claude-fable-5.2"
 
 
