@@ -4,6 +4,12 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 
 ## [Unreleased]
 
+## [3.1.0] - 2026-12-21
+
+### Added
+
+- Optional standalone core-skill routing profiles for Codex and Claude Code. Existing defaults remain unchanged; see the README for installation and rollback.
+
 ## [3.0.0] - 2026-12-17
 
 ### Added
