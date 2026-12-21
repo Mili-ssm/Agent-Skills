@@ -582,6 +582,12 @@ An `operator` PASS is evidence when its report names the command and the result;
 
 <!-- END generated: recommended-prompt -->
 
+## Optional core-skill routing profile
+
+From the matching release tag, run `python3 scripts/core_skill_profile.py NEW_DIR` for Codex or `python3 scripts/core_skill_profile.py --host claude NEW_DIR` for Claude Code. The destination must be new. Copy the three generated user skills (`delegation`, `workflow-routing`, `review-workflow`), including `workflow-routing/reminder.md`, into `~/.codex/skills/` for Codex or `~/.claude/skills/` for Claude Code. The profile uses the installed plugin's `plan-loop`. Regenerate and recopy the profile from the matching tag after each plugin update.
+
+Back up your global `AGENTS.md` or `CLAUDE.md` and existing user skills first. Replace only the pasted Agent-Skills offload policy and routing blocks with generated `core-skills.md`. Preserve personal rules and Memory instructions. The exact heading `## Core skills (main conversation only)` in the global file, three nonempty user `SKILL.md` files and the reminder select the short SessionStart message. Existing disable and deduplication behavior remains in effect. Re-enable the `offload_policy` option if you previously set it to `false` and want the hook message. If the profile is incomplete, the hook falls back to the legacy policy. To roll back, restore the backups and use the legacy policy and routing blocks.
+
 ## Other tools (Copilot, Codex, Antigravity)
 
 `agent-skills` also installs in GitHub Copilot CLI, OpenAI Codex and Google Antigravity from generated copies under `ports/`; the mods stay Claude-only. Install steps are in [Install](#install); what maps to what and the limits: [docs/ports.md](docs/ports.md) (ADR 0015, 0044).

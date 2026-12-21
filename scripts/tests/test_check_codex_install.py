@@ -1,4 +1,6 @@
+import importlib.util
 import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -72,3 +74,31 @@ def test_missing_home_and_invalid_config(tmp_path):
     result = run(tmp_path)
     assert result.returncode == 1
     assert "config.toml" in result.stdout and "AGENTS.md" in result.stdout
+
+
+def test_core_profile_and_drift(tmp_path):
+    repo = SCRIPT.parent.parent
+    home = tmp_path / "home"
+    profile = tmp_path / "profile"
+    subprocess.run(
+        [sys.executable, str(repo / "scripts/core_skill_profile.py"), str(profile)], check=True
+    )
+    home.mkdir()
+    shutil.copytree(profile / "skills", home / "skills")
+    (home / "AGENTS.md").write_bytes((profile / "core-skills.md").read_bytes())
+    spec = importlib.util.spec_from_file_location("check_install", SCRIPT)
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    drift = []
+    module.check_policies(repo, home, drift)
+    assert not drift
+    (home / "skills/delegation/SKILL.md").write_text("changed")
+    (home / "skills/workflow-routing/reminder.md").unlink()
+    (home / "AGENTS.md").write_text(
+        (home / "AGENTS.md").read_text() + "\n## Offload policy (main conversation only)\n"
+    )
+    module.check_policies(repo, home, drift)
+    assert any("delegation/SKILL.md" in item for item in drift)
+    assert any("reminder.md" in item for item in drift)
+    assert any("Offload policy" in item for item in drift)

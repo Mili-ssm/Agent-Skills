@@ -3,6 +3,8 @@
 import argparse
 import os
 import subprocess
+import sys
+import tempfile
 import tomllib
 from pathlib import Path
 
@@ -97,6 +99,9 @@ def check_policies(repo: Path, home: Path, drift: list[str]) -> None:
     except (OSError, UnicodeError):
         body = ""
         drift.append(f"missing or unreadable: {agents}")
+    if "## Core skills (main conversation only)" in body.splitlines():
+        check_core_profile(repo, home, body, drift)
+        return
     for name in ("offload-policy", "routing"):
         policy = repo / f"user-config/{name}.codex.md"
         try:
@@ -105,6 +110,47 @@ def check_policies(repo: Path, home: Path, drift: list[str]) -> None:
                 drift.append(f"policy drift: {policy} in {agents}")
         except (OSError, UnicodeError, IndexError):
             drift.append(f"missing or invalid: {policy}")
+
+
+def check_core_profile(repo: Path, home: Path, body: str, drift: list[str]) -> None:
+    headings = (
+        "## Offload policy (main conversation only)",
+        "## Routing: which skill, agent or command for which need",
+    )
+    drift.extend(
+        f"duplicate policy: {heading} in {home / 'AGENTS.md'}"
+        for heading in headings
+        if heading in body.splitlines()
+    )
+    with tempfile.TemporaryDirectory() as temporary:
+        expected = Path(temporary) / "profile"
+        try:
+            subprocess.run(
+                [sys.executable, str(repo / "scripts/core_skill_profile.py"), str(expected)],
+                check=True,
+                capture_output=True,
+            )
+            check_generated_profile(expected, home, body, drift)
+        except (OSError, UnicodeError, subprocess.CalledProcessError) as exc:
+            drift.append(f"cannot generate core skills profile: {exc}")
+
+
+def check_generated_profile(expected: Path, home: Path, body: str, drift: list[str]) -> None:
+    index = (expected / "core-skills.md").read_text(encoding="utf-8").strip()
+    if not index or index not in body:
+        drift.append(f"core skills index drift: {home / 'AGENTS.md'}")
+    for relative in (
+        "delegation/SKILL.md",
+        "workflow-routing/SKILL.md",
+        "review-workflow/SKILL.md",
+        "workflow-routing/reminder.md",
+    ):
+        source, target = expected / "skills" / relative, home / "skills" / relative
+        try:
+            if source.read_bytes() != target.read_bytes():
+                drift.append(f"different: {target}")
+        except OSError:
+            drift.append(f"missing or unreadable: {target}")
 
 
 def check(repo: Path, home: Path) -> int:
