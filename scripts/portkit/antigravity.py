@@ -299,7 +299,7 @@ def _antigravity_models_tables(catalog: Catalog) -> list[str]:
     """The Claude model -> `model` tier table."""
     rows = ["| Claude model | Antigravity `model` |", "|---|---|"]
     rows += [
-        f"| `{m.key}` | `{m.antigravity}` |" for m in catalog.models("claude") if m.antigravity
+        f"| {m.label} | `{m.antigravity}` |" for m in catalog.models("claude") if m.antigravity
     ]
     return ["\n".join(rows)]
 

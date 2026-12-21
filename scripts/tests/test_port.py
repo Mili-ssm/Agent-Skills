@@ -262,7 +262,7 @@ def test_models_block_is_regenerated_and_requires_markers():
         f"{core.MODELS_END}\noutro\n"
     )
     assert "stale" not in out
-    assert "| `fable` | `gpt-6.2-astra` low |" in out
+    assert "| Fable 5.2 (`fable`) | `gpt-6.2-astra` low |" in out
     assert generate.models_block("no markers", core.CATALOG_DATA) is None
 
 
