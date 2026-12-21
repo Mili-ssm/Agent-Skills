@@ -11,6 +11,17 @@ line=""
 line="${line#"${line%%[![:space:]]*}"}"
 line="${line%"${line##*[![:space:]]}"}"
 [ "$line" = "false" ] && exit 0
+profile_config="${CODEX_HOME:-${HOME:+$HOME/.codex}}"
+if [ -n "$profile_config" ] && grep -qxF '## Core skills (main conversation only)' "$profile_config/AGENTS.md" 2>/dev/null; then
+  complete=true
+  for file in delegation/SKILL.md workflow-routing/SKILL.md review-workflow/SKILL.md workflow-routing/reminder.md; do
+    [ -s "$profile_config/skills/$file" ] && [ -r "$profile_config/skills/$file" ] || complete=false
+  done
+  if [ "$complete" = true ]; then
+    cat "$profile_config/skills/workflow-routing/reminder.md" 2>/dev/null
+    exit 0
+  fi
+fi
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" 2>/dev/null && pwd)" || exit 0
 [ -r "$here/offload-policy.md" ] && cat "$here/offload-policy.md" 2>/dev/null
 exit 0
