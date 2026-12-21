@@ -55,3 +55,23 @@ Extended by ADR 0031: pre-commit installs the commit and push hooks; `git config
 ## Review 2026-12-01
 
 This review answers the revisit trigger "a third vendor is ported": the generator was prepared for it before Antigravity lands. `scripts/port.py` stays the command and its code lives in `scripts/portkit/`, with the catalog-derived `CODEX_PAIRS` and `COPILOT_MODELS` inside the Codex and Copilot modules; a third vendor is mainly one module plus one `TARGETS` line. Layout, the `Target` record, the `roles_dir` guard, the output changes and the remaining stage-4 edits: [ADR 0015 Review 2026-12-01](0015-ports-for-copilot-and-codex.md). The Decision stands.
+
+## Review 2026-12-21
+
+Claude Code 2.1.354 resolves `opus` to Opus 5.6 and `sonnet` to Sonnet 5.6 (observed with `claude -p --model <alias>`). Owner ruling the same day: every equivalence that referred to Opus 5.5 or Sonnet 5.5 refers to 5.6.
+
+- The catalog gains `release` per Claude model, and the generated tables name it (``Opus 5.6 (`opus`)``). Codex and Antigravity targets, levels, costs and agent efforts stay: prices did not change, and Anthropic publishes no capability score of 5.6 against 5.5 that would move a level. It does report that Sonnet 5.6 costs about 10% more per task at default levels in Claude Code and often beats 5.5 even at `low`.
+- The `copilot` ids stay at 5.5, because they are the ids Copilot runs, not references, and GitHub lists no 5.6 (`docs/ports.md` § Models).
+
+Check after the model change (ADR 0007 "Revisit if"), same plugin text, 2.1.354. A sample, not the whole suite:
+
+| Case | Main model | Result | Reference |
+|---|---|---|---|
+| `neg-*` (5 cases) | Sonnet 5.6 | 10/10 silent | 10/10 |
+| `web-research`, `prompt-engineering`, `refactoring`, `security-principles`, `change-impact` | Sonnet 5.6 | 2/2 each | — |
+| `offload-skeptical-reviewer-with-policy`, `offload-check-runner-with-policy` | Sonnet 5.6 | 2/2 each | — |
+| `offload-implementer-with-policy` | Opus 5.6 | 0/2 | 0/2 to 0/6 in earlier records (floor, ADR 0017, 0040, 0060) |
+| `pre-mortem` | Sonnet 5.6 | **0/2, then 0/6** | Sonnet 5.5 the same day: 5/6 |
+| `pre-mortem` | Opus 5.6 | 6/6 | — |
+
+A Sonnet 5.6 main conversation does not dispatch `pre-mortem` from its description alone; the routing row and `/agent-skills:premortem` remain the routes. The runs set no effort, so a lower default on 5.6 is a possible cause, not a tested one. No description changed here; the follow-up is in `docs/backlog.md` (General).

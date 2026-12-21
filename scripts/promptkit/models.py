@@ -25,6 +25,12 @@ class Model:
     cost: float
     copilot: str | None = None
     antigravity: str | None = None
+    release: str | None = None  # the release an alias stands for, e.g. "Opus 5.6"
+
+    @property
+    def label(self) -> str:
+        """How the generated tables name the model."""
+        return f"{self.release} (`{self.key}`)" if self.release else f"`{self.key}`"
 
 
 @dataclass(frozen=True)
@@ -95,6 +101,7 @@ def _load_catalog(path: Path) -> Catalog:
                 float(m["cost"]),
                 m.get("copilot"),
                 m.get("antigravity"),
+                m.get("release"),
             )
             for m in body["models"]
         ]

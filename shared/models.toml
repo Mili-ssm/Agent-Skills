@@ -6,10 +6,13 @@ effort_step = 0.25          # grade = level + effort_step * index(effort)
 never = ["max"]             # never chosen as a target effort
 xhigh_only_on_top = true    # the next model at low beats the previous at xhigh (owner, 2026-11-25)
 
-# alias = the agent frontmatter value; copilot = the Copilot CLI id (portkit.copilot.COPILOT_MODELS);
+# alias = the agent frontmatter value; release = the version Claude Code resolves it to (2.1.354 or later), the
+# reference of every equivalence below: update it when a new release ships.
+# copilot = the Copilot CLI id (portkit.copilot.COPILOT_MODELS); it stays at 5.5 until GitHub lists 5.6 (docs/ports.md § Models);
 # antigravity = the Antigravity agent `model` value ("flash", "inherit" or "pro", ADR 0044).
 [[vendors.claude.models]]
 alias = "haiku"
+release = "Haiku 5.5"
 level = 1
 cost = 1
 copilot = "claude-haiku-5.5"
@@ -17,6 +20,7 @@ antigravity = "flash"
 
 [[vendors.claude.models]]
 alias = "sonnet"
+release = "Sonnet 5.6"
 level = 2
 cost = 20
 copilot = "claude-sonnet-5.5"
@@ -24,6 +28,7 @@ antigravity = "inherit"
 
 [[vendors.claude.models]]
 alias = "opus"
+release = "Opus 5.6"
 level = 3
 cost = 40
 copilot = "claude-opus-5.5"
@@ -31,6 +36,7 @@ antigravity = "pro"
 
 [[vendors.claude.models]]
 alias = "fable"
+release = "Fable 5.2"
 level = 4.25  # equal to astra: owner 2026-11-19, "Fable maps 1:1 by effort to astra"
 cost = 80
 copilot = "claude-fable-5.2"

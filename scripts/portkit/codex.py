@@ -335,7 +335,7 @@ def _codex_models_tables(catalog: Catalog) -> list[str]:
     rows = ["| Claude model | " + " | ".join(efforts) + " |", "|---|" + "---|" * len(efforts)]
     for model in catalog.models("claude"):
         cells = [" ".join((f"`{pairs[model.key, e][0]}`", pairs[model.key, e][1])) for e in efforts]
-        rows.append(f"| `{model.key}` | " + " | ".join(cells) + " |")
+        rows.append(f"| {model.label} | " + " | ".join(cells) + " |")
     return [vendor_table(catalog, "codex", "Codex"), "\n".join(rows)]
 
 

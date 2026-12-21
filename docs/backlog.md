@@ -1,6 +1,6 @@
 # Backlog: open work by area and priority
 
-Updated: 2026-12-15 · Expires: 2026-12-29
+Updated: 2026-12-21 · Expires: 2027-01-04
 
 **Expiry rule (owner, 2026-11-25):** every edit sets `Updated` to the edit date and `Expires` to 14 days later, so the list cannot sit unmaintained. Past `Expires`, the list is stale: re-check it against its sources before acting on it, then refresh it or delete it.
 
@@ -42,6 +42,7 @@ Done 2026-11-25 (branch `feat/repo-tooling`, ADR 0029): Q1, Q2, Q3, A9, A10, B9�
 |---|---|---|---|---|
 | medium | S1 | Memory hooks run a project's own `./run` when the plugin folder is gone (audit 2026-12-11) | S | Open; needs the ADR 0059 PowerShell spike |
 | medium | S2 | Read-only workers' Bash is limited only by prose: a per-agent Bash allowlist hook | M | Open |
+| medium | — | Claude 5.6 follow-up ([ADR 0029 Review 2026-12-21](adr/0029-shared-text-and-model-catalog.md)): `pre-mortem` fires 0/8 from a Sonnet 5.6 main (5.5: 5/6; Opus 5.6: 6/6), so test effort `high` and a sharper description; repeat the worker effort pilot on 5.6; run the trigger and offload cases left out; move the `copilot` ids when GitHub lists 5.6 | S | Open |
 | low | S3, S4 | `find-claude.sh` relative PATH; `report-cap.py` shared `/tmp` fallback | S | Open |
 | medium | A3 | One shared prose-rewrite set for Codex and Antigravity ports | M | Open |
 | low | A4, A5 | Memory Codex policy `sed` port into portkit; import-time globals, tool-fold cycle fence | M | Open |
