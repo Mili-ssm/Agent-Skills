@@ -4,6 +4,12 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 
 ## [Unreleased]
 
+## [3.1.1] - 2026-12-21
+
+### Changed
+
+- Opus 5.6 and Sonnet 5.6: Claude Code 2.1.354 or later runs the `opus` and `sonnet` agents on them; run `claude update` if yours is older. Your organization can restrict the versions. If your main conversation runs Sonnet 5.6, ask for the pre-mortem by name or with `/agent-skills:premortem`: in our tests it did not dispatch `pre-mortem` by itself (0 of 8), while Opus 5.6 did (6 of 6). Agent efforts are unchanged. The `prompt-engineering` skill's model guide covers both models. The Codex and Antigravity equivalence tables now name Opus 5.6 and Sonnet 5.6 as their reference; the models they map to do not change. The Copilot port stays on Opus 5.5 and Sonnet 5.5 until GitHub lists the new ones.
+
 ## [3.1.0] - 2026-12-21
 
 ### Added

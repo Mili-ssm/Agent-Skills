@@ -108,7 +108,7 @@ Our plugins use the bold rows. "≈" marks a near match whose timing differs.
 | Headless | `claude -p` | `codex exec` | `copilot -p` | `agy -p` |
 | Status line | command | built-in items only | command (experimental) | command |
 | UI plugin API (mods) | yes | no | no | no |
-| Claude models | yes | no | yes | Opus 5.5 and Sonnet 5.5 on paid plans ([models page](https://antigravity.google/docs/models?tab=cli), first-pass reading, not fact-checked) |
+| Claude models | yes | no | yes | Opus 5.5 and Sonnet 5.5 on paid plans ([models page](https://antigravity.google/docs/models?tab=cli), first-pass reading, not fact-checked); no 5.6 listed on 2026-12-21 |
 
 ---
 

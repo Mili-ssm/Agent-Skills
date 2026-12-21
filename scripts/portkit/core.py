@@ -376,5 +376,5 @@ def catalog_plugins(target: Target) -> list[tuple[str, str]]:
 def vendor_table(catalog: Catalog, vendor: str, label: str) -> str:
     """One vendor's models with level and relative cost."""
     rows = [f"| {label} model | Level | Relative cost per token |", "|---|---|---|"]
-    rows += [f"| `{m.key}` | {m.level:g} | {m.cost:g} |" for m in catalog.models(vendor)]
+    rows += [f"| {m.label} | {m.level:g} | {m.cost:g} |" for m in catalog.models(vendor)]
     return "\n".join(rows)
