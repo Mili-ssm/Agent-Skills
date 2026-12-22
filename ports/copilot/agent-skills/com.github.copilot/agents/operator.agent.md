@@ -1,6 +1,6 @@
 ---
 name: "operator"
-description: "Read-only summarizer and check runner (Haiku). Use proactively to answer questions about long documents, transcripts, logs, diffs or source files with exact quotes and locations. For files over 200 lines, delegate before reading or searching unless the caller already knows the range. Find why a build or deployment failed in a large log. Run tests, lint and builds expected to take over a minute or print more than a screen. Use for retrieval-only CLI lookups at 8+ calls or ~8k output tokens. If the end goal includes weighing conflicting evidence or recommending action, send the whole lookup to general-worker. Keep short lookups inline."
+description: "Read-only reader and retriever (Haiku). Use proactively to answer questions about long documents, transcripts, logs, diffs or source files with exact quotes and locations. For files over 200 lines, delegate before reading, searching or printing them with `cat` or `sed` unless the caller already knows the range. Find why a build, CI run or deployment failed in a large log. Use for retrieval-only CLI lookups at 8+ calls or ~8k output tokens. Runs checks when asked. If the end goal includes weighing conflicting evidence or recommending action, send the whole lookup to general-worker. Keep short lookups inline."
 tools: ["read", "search", "execute"]
 model: "claude-haiku-5.5"
 reasoningEffort: "medium"
