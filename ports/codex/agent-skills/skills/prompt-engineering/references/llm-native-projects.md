@@ -24,7 +24,7 @@ How to shape a repository so coding agents work in it reliably and cheaply. Evid
 ## Feedback loops
 
 - Give every task a check the agent can run itself (tests, typecheck, lint, a validator script): prescribed by Claude Code docs as the single most useful practice, because the agent closes its own loop.
-- Checks print failures compactly; a cheap worker (`operator`) runs long ones in the background and returns failures, not logs.
+- Checks print failures compactly; long ones run in the background with their output cut, and a cheap worker (`operator`) finds the failure in a long log.
 - Encode conventions in validators, not prose, when they can be checked (this repo: `scripts/validate.py`).
 
 ## Specs, plans and decisions

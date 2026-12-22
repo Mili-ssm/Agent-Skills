@@ -11,8 +11,8 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 ### Changed
 
 - Higher turn limits: `implementer` 60 to 120, `general-worker` 30 to 60, `performance-analyst` 40 to 80. A run that goes wrong can cost more before it stops. `implementer` no longer stops at rounds 24 and 48, because it cannot count its turns.
-- `operator` is for reading and retrieval. The offload policy sends it long logs and any reading of more than ~200 lines, also through `cat`, `sed` or `git show`. Long checks now stay in the main conversation, in the background with their output cut; ask for `operator` or use `/agent-skills:offload` to delegate one. **If you pasted the offload or routing table, paste it again.**
-- A worker that ends its turn with `WAITING: <command>` is not done: it resumes when the command ends.
+- `operator` is for reading and retrieval. The offload policy sends it long logs and any reading of more than ~200 lines, also through `cat`, `sed` or `git show`. Long checks now stay in the main conversation, in the background with their output cut; ask for `operator` or use `/agent-skills:offload` to delegate one. The skills that sent test runs to `operator` say the same. **If you pasted the offload or routing table, paste it again; if you use the core-skill profile, generate it again and replace its index in your global file.**
+- A worker that ends its turn with `WAITING: <command>` is not done: it resumes when the command ends. A worker cut at its turn limit is resumed once, to leave its work safe and report; what is left is then split.
 - `skeptical-reviewer` compares with the merge base before it reports a removal, and no longer suggests redesigns of behavior a port shares with its original.
 - `ui-verifier` no longer lists the `Monitor` tool; `performance-analyst` lists `SendMessage`.
 - Documentation only, no installed file changes: the Codex equivalence table in the repository (`docs/ports.md`) names `gpt-6.3-astra` instead of `gpt-6.2-astra` as the top Codex model, at the same credits per token. No agent runs on it.

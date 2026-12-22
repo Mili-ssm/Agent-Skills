@@ -5,7 +5,7 @@ description: Runs a written implementation plan task by task inside Superpowers 
 
 # Plan loop
 
-Run a committed plan sequentially by default with `implementer`, `skeptical-reviewer` and `operator`, so the main conversation decides and verifies while cheaper workers write and review.
+Run a committed plan sequentially by default with `implementer` and `skeptical-reviewer`, so the main conversation decides and verifies while cheaper workers write and review.
 
 ## Before the first task
 

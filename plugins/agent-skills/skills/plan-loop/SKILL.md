@@ -5,7 +5,7 @@ description: Runs a written implementation plan task by task inside Superpowers 
 
 # Plan loop
 
-Run a committed plan sequentially by default with `agent-skills:implementer`, `agent-skills:skeptical-reviewer` and `agent-skills:operator`, so the main conversation decides and verifies while cheaper workers write and review.
+Run a committed plan sequentially by default with `agent-skills:implementer` and `agent-skills:skeptical-reviewer`, so the main conversation decides and verifies while cheaper workers write and review.
 
 ## Before the first task
 
