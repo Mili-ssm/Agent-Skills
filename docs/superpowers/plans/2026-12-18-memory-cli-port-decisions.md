@@ -96,3 +96,16 @@ Parity with Python, kept: a group that a hand `mem restore` undid counts as comm
 Fixed: a `mem` command that ended with code 0 as an interrupt came counts as applied; changelog claims (numbers in a finding's quote is no difference; two accepted sources on two sites; the Python fallback of --self-check); a parity case for the fact its quote does not cover; the name of the killed-run case.
 Rejected, verified: session flags ARE asserted on every call (`known_differences` in research_run_world.py); ports are checked on every hop (net/fetch.rs); `UNROUTED_BINARIES` is empty only until the next unrouted driver (integrate) lands; the Windows temporary folder inside the profile stays accepted.
 For A2: test_research_start_cli.py and test_synthesize_start_cli.py differ only in names: make one shared start test, parametrized by entry, when the third one is needed. The synthesize twin of the killed-run case has the same overstated name.
+
+## CI across midnight UTC (2026-12-22)
+The test clock pins today at the start of each worker, but files get the real time: a run that crosses 00:00 UTC made `mem remember --seen-on` refuse every lesson of the capture tests ("mem failed (2)", 26 tests, #370). Reproduced by moving the pinned day back by one. Fix, with C1b: the apply step passes the earlier of the transcript's day and today, in Python and Rust.
+
+## Reviews of 2026-12-22
+- **C1a** (fe78717b): the skip decisions of `apply.py` (temporary project, not a memory of this project or global any more, a command that raises) were missing from the core; C1b ports them. Rejected: lone surrogates, the cost of `echo_reason`.
+- **A1a pure half** (f73c813e): a malformed split intent is distinct from none (it was the way to overwrite it); a claim that is not text is read; declined keys compare without order. An empty `claim:` reads as "", not "None" (accepted difference).
+- **A1a driver** (25dd80cf): two rows of its case table lacked a proof; they go with A1c. Rejected: the cost of a session lost on an interrupt and a declined list that is not UTF-8 (both as in Python). Convention: a driver recognises an interrupt by `interrupt::requested()`, never by the error's class.
+- **A1b** (6a9f58a2): tests for member paths outside the store added, all refused already. Rejected: receipts with integers past 128 bits stay refused.
+- **B1a** (e50fb697): the temporary-project rule and the tracked handles become explicit inputs of `counted_projects` and `collect` (with B1b). Rejected: the sort of file names that are not UTF-8, a model id with a lone surrogate.
+
+## Corroborate journal (B1c, 2026-12-22): parity kept
+Python writes the journal row after the change it covers: a kill in between leaves one change that `mem-corroborate undo` does not see (`mem restore` still can, from the curation log). Undo also has no list of allowed folders and does not detect an altered backup. Rust does the same. After the port, worth improving: write the backup and a row before the change.

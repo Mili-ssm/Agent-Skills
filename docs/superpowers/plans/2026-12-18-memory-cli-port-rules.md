@@ -116,3 +116,6 @@ The CI `parity` jobs run the WHOLE suite under `MEM_IMPL=rust` (tests/commands, 
 The owner's machine froze and other work runs on it. Until the owner lifts this: pytest `-n 2` at most, `CARGO_BUILD_JOBS=2`, everything heavy under `nice -n 19`, and one heavy job (build, clippy, pytest) at a time. Run only the targeted test files locally; the whole suite and the rust-only measurement run in CI on the pull request.
 Run every heavy command (cargo build, clippy, test, pytest) through the shared lock, so two agents never load the machine together: `flock /home/mili/.cache/memcli-heavy.lock nice -n 19 env CARGO_BUILD_JOBS=2 <command>`. Waiting on it is normal: use a long timeout and never delete the lock file.
 CI also runs `cargo shear` (no unused dependency) and `cargo deny`: when code moves or goes, check that each dependency of the crate's Cargo.toml is still named in its sources.
+
+## Lint exactly as CI does (2026-12-22)
+The lint job runs over the whole repository, golden generators under rust/ included. Before a pull request: `uv run --group dev ruff check --no-fix . && uv run --group dev ruff format --check .`, and `uv run --group dev basedpyright --warnings` (the last one through the lock).
