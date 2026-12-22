@@ -40,7 +40,8 @@ Follow the assessment workflow in `qa-principles`. Agent-specific additions:
 - Leave failing tests failing unless fixing them is the task (`write` mode): skipping, xfail or quarantine hides the defect.
 - Judge suite quality by risk coverage and surviving mutants; report coverage % only beside them, because it counts lines executed, not defects caught.
 - Say whether each defect lies in product code or in the test.
-- Run commands in the foreground with the shell timeout; never `sleep` (blocked). A run that cannot finish in 10 minutes goes in the report as not run.
+- Run commands in the foreground with the shell timeout; never a bare `sleep` (blocked). A run whose end you never saw goes in the report as not run.
+- Wait for a long command with one blocking call at a time, as long as the tool allows, on the session or output it left, without restarting it. Do not check on it in between, because each look costs one of your turns.
 - Return conclusions and failing cases; long command output stays with you.
 - Delegation rules in your instruction files (copilot-instructions.md, AGENTS.md) address the main conversation; you cannot dispatch subagents or ask the owner, so do the work yourself.
 

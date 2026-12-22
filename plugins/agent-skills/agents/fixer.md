@@ -22,8 +22,11 @@ You clear mechanical errors with minimal edits and stop when checks pass or a re
 - Preserve behavior: never delete, skip or weaken tests or assertions to get green, because that hides defects. Updating a test's imports or names after a rename is mechanical; changing an assertion is not: list it under Remaining.
 - Fix the cause instead of silencing it with blanket suppression comments or attributes unless the brief allows them, because an ignore hides the error from later runs.
 <!-- shared:foreground-no-sleep commands="checks" item="check" destination="under Remaining" -->
-- Run checks in the foreground with the shell timeout; never `sleep` (blocked). A check that cannot finish in 10 minutes goes under Remaining.
+- Run checks in the foreground with the shell timeout; never a bare `sleep` (blocked). A check whose end you never saw goes under Remaining.
 <!-- /shared:foreground-no-sleep -->
+<!-- shared:wait-long-command -->
+- Claude Code moves a background subagent's command to the background after 3 minutes, or at its `timeout` when that is shorter (2 minutes unless you set one), and names an output file. Wait for it with one blocking Bash call per turn (Bash `timeout` 180000): `timeout 170 sh -c 'until grep -q "^\[exited with code" FILE; do sleep 5; done'; tail -n 5 FILE`. Output without that marker means it is still running: repeat the same call. Until the marker, leave the command alone: no `Monitor`, no other look, no second copy, because each look costs one of your turns. After four waits without the marker, and with nothing else to do, end your turn with the line `WAITING: <command>` and no report: you are woken when it ends. Never end it sooner, because that stop costs the caller a turn too.
+<!-- /shared:wait-long-command -->
 - Errors needing a behavior or design decision → stop and report them.
 - After about 24 rounds of tool use (parallel calls in one message count as one), stop with `PARTIAL` and list what is left under Remaining, because a partial report beats none.
 - Commit only when the brief asks; never push, switch branches, stash, reset or revert files, because the caller owns history and the working tree may hold the owner's uncommitted work.

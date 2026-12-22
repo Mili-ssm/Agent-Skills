@@ -9,7 +9,7 @@ import pytest
 import usage_dispatch_value as dv
 
 SINCE = "2000-01-01T00:00:00"
-IMPLEMENTER_CAP = 60  # maxTurns of plugins/agent-skills/agents/implementer.md
+IMPLEMENTER_CAP = 120  # maxTurns of plugins/agent-skills/agents/implementer.md
 FRAME = (
     "Another Claude session sent a message:\n"
     '<agent-message from="abc123">\n'
@@ -85,7 +85,7 @@ def test_both_texts_count_and_the_report_is_the_handback_body(tmp_path: Path) ->
     )
     main = dv.parse_main(path, SINCE, set())
     dispatch = main.dispatches["t1"]
-    assert len(main.seen_notice) == 2  # ruff: ignore[magic-value-comparison]
+    assert len(main.seen_notice) == 2
     assert dispatch.side_chars >= len(HANDBACK) + len(NOTIFICATION)
     assert dispatch.texts == {"handback", "notification"}
     assert dispatch.report_text == "## Result: DONE\nsee foo.md"
@@ -201,7 +201,7 @@ def test_run_turns_include_calls_before_the_window(tmp_path: Path) -> None:
     )
     run = dv.parse_run(path, "2026-01-01T00:00:10")
     assert run is not None
-    assert run.turns == 3  # ruff: ignore[magic-value-comparison]
+    assert run.turns == 3
     one_call = dv.usd({"input_tokens": 1, "output_tokens": 1}, "sonnet")[0]
     assert run.cost == pytest.approx(one_call)
     assert dv.parse_run(path, "2026-01-01T00:01:00") is None

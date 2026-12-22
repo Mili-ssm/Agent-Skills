@@ -51,6 +51,7 @@ TOOL_MAP: dict[str, str | None] = {
     "WebFetch": "web",
     "Skill": None,
     "Monitor": None,
+    "SendMessage": None,
     "mcp__fff__grep": None,
     "mcp__fff__find_files": None,
     "mcp__fff__multi_grep": None,
@@ -258,6 +259,7 @@ COPILOT = Target(
     agent_suffix=".agent.md",
     source_plugins=(),
     roles_dir="",
+    fragment_overrides=core.HOST_FRAGMENTS,
     invocation_swaps=(("/agent-skills:", "/"),),  # Copilot invokes plugin skills by their bare name
     label_swaps=(),
     stale_tokens=("/agent-skills:",),
