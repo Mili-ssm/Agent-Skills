@@ -24,7 +24,7 @@ Kill criteria: the Rust guard accepts any URL or address Python refuses → bloc
 | 2 | `rust/z2-settle-start` (memcli-i1) | D1 (0beb81e6, reviewed: 28 usage and value refusals native) and Z2 (`mem-settle` started after a global write) | Z2: report /home/mili/.cache/memcli-z2-report.md, review; then join after #371 and open one pull request |
 
 **Then:**
-- With #371 merged: drop its three `test_research_run.py` lines from `tests/ratchet-flaky.txt` (they also excuse a real failure of those cases), tick R, I, A1, A2, C1, C2, B1 to B4 in the pipelines design, remove the worktrees memcli-{r1,c1,b1,b1c,b3b,b4,b5}.
+- With #371 merged: drop its three `test_research_run.py` lines from `tests/ratchet-flaky.txt` (they also excuse a real failure of those cases), tick R, I, A1, A2, C1, C2, B1 to B4 in the pipelines design, and remove the worktree memcli-c1 with the local branches it holds (r2, c2, b1 to b5, a1, a1b, z1).
 - The tests of the `mem` commands that still need Python (488 on Linux before D1, Z1 and Z3 count). The 487 ids of the run at 3fd1e09d are in /home/mili/.cache/memcli-ci371/unported-ids.json, 183 of them with the hand-over reason; judging by their names, about 344 assert the hand-over itself.
 - Windows hand-overs left in the hooks: `session-env`, `session-index`, `subagent-start`, `post-compact` (list in /home/mili/.cache/memcli-z3-report.md).
 - Task 12z (whole-port review).
@@ -34,7 +34,7 @@ Kill criteria: the Rust guard accepts any URL or address Python refuses → bloc
 - **CI and midnight UTC:** a run that crosses 00:00 UTC fails the capture tests ("mem failed (2)") until the fix in `rust/c2-capture-auto` merges: rerun the failed jobs.
 - **Accepted by me, the owner may object:** the automatic fill keeps a short form the user wrote during the run (Python overwrites it).
 - **Owner, 2026-12-22:** several agents in parallel were allowed for that session; four implementers on separate worktrees worked without conflicts. The local load limit stays.
-- **Leftovers for the owner to approve:** /home/mili/.cache/pytest-tmp-b2 (214 MB, a permission check refused its removal) and older test folders, pytest-tmp-ro-mrg2-7way alone holds 40 GB.
+- **Cleanup done on 2026-12-22 (owner):** 93 GB freed; only the worktrees memcli-c1 and memcli-i1 are left. Clean up again at each merge.
 - Rulings and review outcomes of the day: [decisions](2026-12-18-memory-cli-port-decisions.md).
 
 **Earlier note (2026-12-18, session close; replaced by the one above, kept for the detail of its tasks).**
