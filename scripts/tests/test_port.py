@@ -620,6 +620,25 @@ def test_general_worker_knowledge_skill_port_parity(sources):
             assert rule in impl
 
 
+def test_ports_carry_no_claude_waiting_or_messaging_mechanics(sources):
+    """The 3-minute move, its output marker and `SendMessage` exist only in Claude Code (ADR 0069)."""
+    files, errors = generate.generate(sources)
+    assert errors == []
+    conduct = {path: file for path, file in files.items() if "subagent-conduct/SKILL.md" in path}
+    implementers = {path: file for path, file in files.items() if "/agents/implementer" in path}
+    assert len(conduct) == len(implementers) == 3
+    for path, file in files.items():
+        if not path.endswith((".md", ".toml")):
+            continue
+        text = file.data.decode()
+        for mechanic in ("exited with code", "SendMessage", "after 3 minutes"):
+            assert mechanic not in text, f"{path} names {mechanic!r}"
+    for file in (*conduct.values(), *implementers.values()):
+        text = file.data.decode()
+        assert "one blocking call at a time" in text
+        assert "Only your final message reaches the caller" in text
+
+
 def test_operator_generated_ports(sources):
     files, errors = generate.generate(sources)
     assert errors == []

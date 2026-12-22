@@ -37,6 +37,7 @@ if TYPE_CHECKING:
 
 
 CODEX_FRAGMENT_OVERRIDES = {
+    **core.HOST_FRAGMENTS,
     "isolated-worktree": (
         "- In an isolated worktree, resolve checkout paths against that worktree so edits stay there. "
         "Read external inputs only within the brief and sandbox permissions. If a required input is "
@@ -103,6 +104,7 @@ TOOL_CAPABILITY: dict[str, str | None] = {
     "WebFetch": "fetch web pages",
     "Skill": "use skills",
     "Monitor": None,
+    "SendMessage": None,
     "mcp__fff__grep": None,
     "mcp__fff__find_files": None,
     "mcp__fff__multi_grep": None,
@@ -119,10 +121,6 @@ READ_ONLY_RULE = (
 # Every old text must occur in its file, or the port fails: a source edit must not leave a false claim behind.
 CODEX_REWRITES: dict[str, tuple[tuple[str, str], ...]] = {
     "user-config/offload-policy.md": (
-        (
-            "(in the background while you keep working)",
-            "(spawn it, keep working, and collect its result before your final answer)",
-        ),
         (
             "Run it in the background with the checks,",
             "Spawn it together with the checks and collect its result before your final answer,",
@@ -171,37 +169,20 @@ CODEX_REWRITES: dict[str, tuple[tuple[str, str], ...]] = {
         ),
     ),
     "agents/operator.md": (core.OPERATOR_REWRITES[2],),
-    "agents/skeptical-reviewer.md:description": (
-        (
-            "run in the background with operator,",
-            "run with operator while the main conversation keeps working,",
-        ),
-    ),
     "agents/ui-verifier.md": (
         (
             "in one Bash call with the `timeout` parameter set to 5\u20139 minutes (300000\u2013540000 ms), because the 2-minute default would kill it, and because",
             "in one shell call wrapped in `timeout 540`, because a browser run can take minutes, and because",
         ),
         (
-            "Use `Monitor` only to wait for a command the harness moved to the background, never `sleep`.",
-            "If the tool returns a running session, wait for that session to finish without restarting the browser run.",
+            "When the harness moves that call to the background, wait for it as Rules says.",
+            "If the call returns before the flows end, wait for it as Rules says.",
         ),
     ),
     "agents/implementer.md": (
         (
             "- The shell tool is `Bash` (capital B); no other shell tool exists.",
             "- The shell tool is the one this harness names; call it by its exact name.",
-        ),
-        (
-            "with the shell tool's timeout set to its expected duration (in Claude Code the Bash `timeout` parameter, at most 10 minutes)",
-            "with a time limit in the command itself (`timeout 600 <cmd>`, at most 10 minutes)",
-        ),
-        (
-            (
-                "When the harness moves a command to the background, wait for it with the waiting tool the harness names "
-                "(in Claude Code, `Monitor` with a condition on its output file), never with `sleep`, which Claude Code blocks."
-            ),
-            "If the tool returns a running session, wait for that session to finish without restarting the command.",
         ),
     ),
     "agents/prompt-engineer.md": (

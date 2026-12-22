@@ -4,9 +4,25 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 
 ## [Unreleased]
 
+## [3.2.0] - 2026-12-22
+
+### Added
+
+- `subagent-conduct`: a skill for subagents, not for you or the main conversation. `implementer`, `general-worker` and `performance-analyst` preload it: they wait for long commands without polling, leave each unit of work safe before the next, message the main conversation during a run only when it changes something, stop on a wrong premise and keep failures and assumptions in short reports. For a long task on a built-in worker, ask it to load `agent-skills:subagent-conduct` (ADR 0069).
+
 ### Changed
 
+- Higher turn limits: `implementer` 60 to 120, `general-worker` 30 to 60, `performance-analyst` 40 to 80. A run that goes wrong can cost more before it stops. `implementer` no longer stops at rounds 24 and 48, because it cannot count its turns.
+- `operator` is for reading and retrieval. The offload policy sends it long logs and any reading of more than ~200 lines, also through `cat`, `sed` or `git show`. Long checks now stay in the main conversation, in the background with their output cut; ask for `operator` or use `/agent-skills:offload` to delegate one. The skills that sent test runs to `operator` say the same. **If you pasted the offload or routing table, paste it again; if you use the core-skill profile, generate it again and replace its index in your global file.**
+- A worker that ends its turn with `WAITING: <command>` is not done: it resumes when the command ends. A worker cut at its turn limit is resumed once, to leave its work safe and report; what is left is then split.
+- `skeptical-reviewer` compares with the merge base before it reports a removal, and no longer suggests redesigns of behavior a port shares with its original.
+- `ui-verifier` no longer lists the `Monitor` tool; `performance-analyst` lists `SendMessage`.
 - Documentation only, no installed file changes: the Codex equivalence table in the repository (`docs/ports.md`) names `gpt-6.3-astra` instead of `gpt-6.2-astra` as the top Codex model, at the same credits per token. No agent runs on it.
+
+### Fixed
+
+- `fixer`, `operator`, `qa-engineer` and `ui-verifier` were told to wait for commands in a way Claude Code no longer allows: it moves a subagent's command to the background after 3 minutes.
+- The `doc-curator` description says that it edits only with `Mode: apply` in the brief, as its instructions do. The `qa-principles` description is shorter, because the skill listing cut it before "flaky tests". `general-worker` points to `operator` for plain retrieval.
 
 ## [3.1.1] - 2026-12-21
 

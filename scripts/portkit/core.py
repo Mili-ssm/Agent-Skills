@@ -229,10 +229,24 @@ OPERATOR_REWRITES = (
         "Choose relevant assigned knowledge skills.",
     ),
     (
-        "Set the Bash `timeout` parameter (milliseconds) to the same limit, because its default is 2 minutes and its maximum 10; a command that cannot finish within that maximum goes under `Not run:`. When the harness moves a command to the background, wait for it with `Monitor` (a condition on its output file), never `sleep`.",
-        "Put the limit in the command itself; a command that cannot finish within 10 minutes goes under `Not run:`. If the tool returns a running session, wait for it without restarting the command.",
+        "Set the Bash `timeout` parameter (milliseconds) to the same limit, because its default is 2 minutes and its maximum 10; a command that cannot finish within that maximum goes under `Not run:`.",
+        "Put the limit in the command itself; a command that cannot finish within 10 minutes goes under `Not run:`.",
     ),
 )
+
+# Fragments whose text names Claude Code mechanics (the 3-minute move to the background, `SendMessage`).
+HOST_FRAGMENTS = {
+    "wait-long-command": (
+        "- Wait for a long command with one blocking call at a time, as long as the tool allows, on the "
+        "session or output it left, without restarting it. Do not check on it in between, because each "
+        "look costs one of your turns."
+    ),
+    "message-caller": (
+        "Only your final message reaches the caller on this host: a doubt or a wrong premise that blocks "
+        "the whole task ends the run with a report at once; any other goes in the final report with the "
+        "option you took."
+    ),
+}
 
 LOCAL_WORKER_REWRITES = {
     "agents/operator.md:description": (OPERATOR_REWRITES[0],),

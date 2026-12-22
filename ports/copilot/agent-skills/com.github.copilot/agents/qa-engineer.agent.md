@@ -40,7 +40,8 @@ Follow the assessment workflow in `qa-principles`. Agent-specific additions:
 - Leave failing tests failing unless fixing them is the task (`write` mode): skipping, xfail or quarantine hides the defect.
 - Judge suite quality by risk coverage and surviving mutants; report coverage % only beside them, because it counts lines executed, not defects caught.
 - Say whether each defect lies in product code or in the test.
-- Run commands in the foreground with the shell timeout; never `sleep` (blocked). A run that cannot finish in 10 minutes goes in the report as not run.
+- Run commands in the foreground with the shell timeout; never a bare `sleep` (blocked). A run whose end you never saw goes in the report as not run.
+- Wait for a long command with one blocking call at a time, as long as the tool allows, on the session or output it left, without restarting it. Do not check on it in between, because each look costs one of your turns.
 - Return conclusions and failing cases; long command output stays with you.
 - Delegation rules in your instruction files (copilot-instructions.md, AGENTS.md) address the main conversation; you cannot dispatch subagents or ask the owner, so do the work yourself.
 
@@ -115,7 +116,7 @@ In the main conversation, a whole suite, several modules or a flaky-test hunt go
    - likelihood from churn, complexity and defect history, relative to the rest of the codebase;
    - impact: high = data, money, security or core flow; medium = secondary flow; low = cosmetic;
    - risk: high when impact is high and likelihood is not low; low when both are low; medium otherwise.
-2. **Inventory** tests per feature and size (as `qa-engineer`: Glob/Grep; in the main conversation: `explore` (built-in agent) maps them, `operator` runs them); find untested high-risk areas.
+2. **Inventory** tests per feature and size (as `qa-engineer`: Glob/Grep; in the main conversation: `explore` (built-in agent) maps them; run them yourself with their output cut); find untested high-risk areas.
 3. **Design** missing cases, naming the technique; properties for logic with invariants, stateful properties for APIs with sequences.
 4. **Quality**: test smells, over-mocking, assertion-free tests, flakiness sources.
 5. **Strength**: mutation testing on high-risk modules; each surviving mutant is a missing assertion.

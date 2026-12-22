@@ -32,6 +32,7 @@ Sources (current as of 2026-10): Anthropic *Skill authoring best practices* (pla
 | Output | A condensed report with a format and a length bound; raw tool output stays inside |
 | Delegation scope | Parallel, isolated or independent work; direct tools for simple lookups (models over-delegate) |
 | Offload triggers | Measured here ([ADR 0010](https://github.com/Mili-ssm/Agent-Skills/blob/main/docs/adr/0010-cheap-offload-workers.md), [ADR 0012](https://github.com/Mili-ssm/Agent-Skills/blob/main/docs/adr/0012-ui-verifier-worker.md)): descriptions alone moved delegation little; a short trigger table in the main conversation's CLAUDE.md made it reliable; Opus delegated code only after its row was rewritten with a size threshold, a review step and "even when it looks easy" |
+| Turn limit | A worker does not see how many turns it has used: a rule that named a round was followed in 0 of 78 runs ([ADR 0069](https://github.com/Mili-ssm/Agent-Skills/blob/main/docs/adr/0069-subagents-preload-a-conduct-skill.md)). Tie checkpoints to events (a unit done, a premise proved wrong) |
 | Interaction | Subagents cannot ask the user mid-task: interactive work runs in skills; agents return the gap instead |
 | Preload | `skills:` injects full skill content at start; keep preloads few |
 | Paths | `${CLAUDE_PLUGIN_ROOT}` is substituted in a plugin agent's body; Glob runs in the project and did not reach plugin files (observed here) |
@@ -50,6 +51,6 @@ A worker sees none of the conversation. Measured here ([ADR 0013](https://github
 3. **Decisions already taken, each with its reason**, so it neither reopens nor contradicts them.
 4. **Checks**: the commands that prove the result.
 
-Name a file the worker can open (a committed plan task, a spec, a commit range) instead of restating it, and write out only what exists nowhere but here. Every worker already has its stop rule and its report format: state one only to change it. For a built-in explorer, request the answer with its decisive source and any uncertainty that changes the next action. A brief to `Explore` still states a length, because that agent's report format is not ours on every tool.
+Name a file the worker can open (a committed plan task, a spec, a commit range) instead of restating it, and write out only what exists nowhere but here. Every worker already has its stop rule and its report format: state one only to change it. Tell a built-in worker with a long task to load `agent-skills:subagent-conduct`. For a built-in explorer, request the answer with its decisive source and any uncertainty that changes the next action. A brief to `Explore` still states a length, because that agent's report format is not ours on every tool.
 
 State the what, the limits and the check, not each step. A task whose design is still open is not delegated: settle it first (Cognition, *Don't build multi-agents*: actions carry implicit decisions, and workers that cannot see them make conflicting ones).

@@ -1,6 +1,6 @@
 ---
 name: qa-principles
-description: Test design and test strategy toolkit - ISTQB techniques, SFDPOT and HICCUPPS heuristics, property-based, stateful and mutation testing, test doubles, test smells and flaky-test causes. Use when deciding which test cases to write for a function or feature, assessing a test suite or strategy, hunting coverage gaps, or fixing flaky tests, but not for the red-green-refactor loop itself (Superpowers test-driven-development); load it before answering so each case names its technique and the risk it covers. This skill is for work the main conversation does itself (writing, designing, deciding); an assessment of test strategy or coverage gaps that needs a fresh context goes to the `qa-engineer` subagent.
+description: Test design and strategy - which test cases to write, coverage gaps, flaky tests, suite assessment (boundary values, decision tables, property-based and mutation testing, test doubles). Use when deciding what to test for a function or feature, assessing a suite, hunting coverage gaps or fixing flaky tests, not for the red-green-refactor loop (Superpowers test-driven-development); load it before answering so each case names its technique and the risk it covers. For a fresh-context assessment, use the `qa-engineer` subagent.
 ---
 
 # QA Principles
@@ -41,7 +41,7 @@ In the main conversation, a whole suite, several modules or a flaky-test hunt go
    - likelihood from churn, complexity and defect history, relative to the rest of the codebase;
    - impact: high = data, money, security or core flow; medium = secondary flow; low = cosmetic;
    - risk: high when impact is high and likelihood is not low; low when both are low; medium otherwise.
-2. **Inventory** tests per feature and size (as `qa-engineer`: Glob/Grep; in the main conversation: `explorer` (built-in role) maps them, `operator` runs them); find untested high-risk areas.
+2. **Inventory** tests per feature and size (as `qa-engineer`: Glob/Grep; in the main conversation: `explorer` (built-in role) maps them; run them yourself with their output cut); find untested high-risk areas.
 3. **Design** missing cases, naming the technique; properties for logic with invariants, stateful properties for APIs with sequences.
 4. **Quality**: test smells, over-mocking, assertion-free tests, flakiness sources.
 5. **Strength**: mutation testing on high-risk modules; each surviving mutant is a missing assertion.
