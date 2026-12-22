@@ -16,25 +16,38 @@ Kill criteria: the Rust guard accepts any URL or address Python refuses → bloc
 
 **Owner ruling 2026-12-17 (functional parity, group C).** Not 1:1 bytes: same or better behaviour. Refusals and explanations may use Rust wording when exit code, stream, effects and carried information match; machine-read output stays byte-compared. Clean up while porting (Python-wording code, dead hand-overs). A note or store file must read the same on Linux, macOS and Windows. Group C (303 rare inputs) is no longer parked; it is ported after the current pair, in batches of 30–50: C1 text reading that decides cross-OS readability (CR/CRLF, BOM, non-UTF-8, Unicode headings, pathlib stems, synthesis text: ~100) ported properly; C2 corrupt or odd inputs (corrupt registry, odd logs and state, ints past 128 bits, lone surrogates, odd hook payloads, int/date spellings, non-text env, deleted cwd: ~200) get a sane native answer, usually a clear refusal with no write, not Python's quirk.
 
-**Resume here (2026-12-22, second session).** Every background process and the hooks are written in Rust; they are in PR #371, whose CI is running. First step: PR #371.
+**Resume here (2026-12-22, session close).** #371 is merged (40d06afc): every background process and the hooks run in Rust. One pull request is open, **#372** (`rust/z2-settle-start`, worktree /home/mili/.cache/memcli-i1, head c135c8f2), its CI running at close. First step: #372.
 
-| Order | Branch (worktree under /home/mili/.cache) | Holds | Left to do |
-|---|---|---|---|
-| 1 | `rust/r2-research-driver` (memcli-c1, 76f0a839), **PR #371** | research, integrate, auto, split, capture, corroborate, hook starts (Z1), Codex hooks (Z3); each part reviewed | CI green, then `gh pr merge 371 -R Mili-ssm/memory-cli --squash --delete-branch --match-head-commit <head>`. A red Windows job: read its log first, the failures so far were tests that asserted a hand-over now gone, and one lost character |
-| 2 | `rust/z2-settle-start` (memcli-i1) | D1 (0beb81e6, reviewed: 28 usage and value refusals native) and Z2 (`mem-settle` started after a global write) | Z2: report /home/mili/.cache/memcli-z2-report.md, review; then join after #371 and open one pull request |
+1. **#372**: settle start and native refusals (Z2, D1), `mem check` without Python, `mem-corroborate undo` fails closed, whole-store loads on four threads. Each part was reviewed. The joined branch passed clippy, the Rust tests and the layout test locally; its joined parity run was stopped at close, so the CI is the proof, and the only one for Windows and macOS. Green: `gh pr merge 372 -R Mili-ssm/memory-cli --squash --delete-branch --match-head-commit <head>`, then remove the worktree memcli-i1. `mem check` alone regressing on a store: run the binary with no `mem-py` beside it, it prints the reason of the hand-over.
+2. Drop the three `test_research_run.py` lines from `tests/ratchet-flaky.txt` once the ratchet baseline comes from a rust/port run at or after 40d06afc; they also excuse a real failure.
+3. **Audit findings** ([quality](../../studies/2026-12-22-memory-cli-rust-audit-quality.md), [performance](../../studies/2026-12-22-memory-cli-rust-audit-performance.md)). Done in #372: undo of F1, performance 1 and 2. Open, one pull request each, in this order:
+   - rest of F1: one state-file reader that tells missing from unreadable, and the failures nobody sees (reword and digest say "the step failed" with no reason);
+   - F3 typed stop, F4 one runner of `mem` with a time limit, F2 shared start, run and close of the drivers;
+   - F5 one store transaction, and the two import cycles (may run in parallel with the line above);
+   - performance 3 (writes parse the store twice);
+   - at the close of the port: F8 (16 files embedded from `memory_cli/`), F6 (hand-over machinery), F7 (one definition per command line).
+4. The `mem` command tests that still need Python: 445 on Linux in the rust-only run of #371; about 344 of an earlier 487 assert the hand-over itself, judging by names (ids: /home/mili/.cache/memcli-ci371/unported-ids.json, run at 3fd1e09d).
+5. Windows hand-overs left in the hooks: `session-env`, `session-index`, `subagent-start`, `post-compact` (list in /home/mili/.cache/memcli-z3-report.md).
+6. Task 12z (whole-port review), then the release.
 
-**Then:**
-- With #371 merged: drop its three `test_research_run.py` lines from `tests/ratchet-flaky.txt` (they also excuse a real failure of those cases), tick R, I, A1, A2, C1, C2, B1 to B4 in the pipelines design, and remove the worktree memcli-c1 with the local branches it holds (r2, c2, b1 to b5, a1, a1b, z1).
-- The tests of the `mem` commands that still need Python (488 on Linux before D1, Z1 and Z3 count). The 487 ids of the run at 3fd1e09d are in /home/mili/.cache/memcli-ci371/unported-ids.json, 183 of them with the hand-over reason; judging by their names, about 344 assert the hand-over itself.
-- Windows hand-overs left in the hooks: `session-env`, `session-index`, `subagent-start`, `post-compact` (list in /home/mili/.cache/memcli-z3-report.md).
-- Task 12z (whole-port review).
+**Waiting for the owner:**
+
+| Question | Recommended |
+|---|---|
+| Design for a store ten times larger? Then performance 4 (tokenizer) and the `curate` pairing are needed: at 10x, session start took 738 ms (budget 500) and `curate` did not end in 100 s | not answered |
+| `--budget` of zero or not a number | refuse |
+| `synthesize-*` transcripts | delete after 30 days, as the others |
+| `MEM_CLAUDE`, read only by research | read by every driver |
+| Self-checks shipped in the binary | one shared |
+| Seeded random golden cases that only Python can regenerate | drop |
+| F2 to F5 now or after the close | now, if they do not delay the port |
+| Fix the broken link that `mem check` reports in one global memory (`google-antigravity-loads-agents-md-gemini-md-and`, line 3, looks like an example of link syntax) | write the example as code |
 
 - **Joining a branch after a squash merge:** `git merge -s ours origin/rust/port` only after `git rev-parse <sha>^{tree}` is equal for the merged head and origin/rust/port.
-- **Measured in the CI of #371 at bbe2e23c, rust-only:** Linux 96.3 % (12,725 of 13,213), macOS 96.3 % (12,706 of 13,191), Windows 96.3 % (11,726 of 12,174). The figure leaves the pipelines out.
-- **CI and midnight UTC:** a run that crosses 00:00 UTC fails the capture tests ("mem failed (2)") until the fix in `rust/c2-capture-auto` merges: rerun the failed jobs.
+- **Measured in the CI of #371 at 307c6dd8, rust-only:** Linux 96.7 % (12,967 of 13,412), macOS 96.7 % (12,948 of 13,390), Windows 96.5 % (11,965 of 12,403), 0 regressions. The pipelines count now: they have native drivers. #372 is not in it.
 - **Accepted by me, the owner may object:** the automatic fill keeps a short form the user wrote during the run (Python overwrites it).
 - **Owner, 2026-12-22:** several agents in parallel were allowed for that session; four implementers on separate worktrees worked without conflicts. The local load limit stays.
-- **Cleanup done on 2026-12-22 (owner):** 93 GB freed; only the worktrees memcli-c1 and memcli-i1 are left. Clean up again at each merge.
+- **Cleanup (owner, 2026-12-22):** at each merge remove its worktree, merged local branches, builds and test folders. Left at close: the worktree memcli-i1, and the local branches `rust/k3-interrupt-pr` and `rust/task14r2-run`, which hold commits that are in no remote branch checked (look before deleting).
 - Rulings and review outcomes of the day: [decisions](2026-12-18-memory-cli-port-decisions.md).
 
 **Earlier note (2026-12-18, session close; replaced by the one above, kept for the detail of its tasks).**

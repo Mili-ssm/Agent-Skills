@@ -48,18 +48,18 @@ S is one brief, M two or three. Each ends with review, at most one fix round and
 - [x] **K2 test kit** (S, first). A process world for drivers beside the in-process one: `settle_run_world.py` becomes `driver_world`, on Windows too (drop the `RUN` skip or record why it stays). Integrate tests that patch nothing move to it; those that patch internals stay, and `integrate/test_run.py` leaves `AUDITED`. A test-only list `UNROUTED_BINARIES`, separate from `BINARIES`, is built by the harness. Check: one case proves that the Rust process started and no Python driver did; 0 ratchet regressions; no new skips.
 - [x] **K1 driver kit** (S, after K2; changes nothing under `tests/` that K2 owns). Settle's private pieces move to the shared modules; `save_status` takes keep-null (settle) or drop-null (capture, corroborate). Check: settle suites unchanged, the golden files of P2, the architecture test.
 - [x] **K3 interrupt** (S, added 2026-12-18). Rust left the model session running on Ctrl+C, where Python kills it; the shared kit now kills it on SIGINT, SIGTERM, SIGHUP and the Windows console events. Every driver installs it for a real run. Check: SIGINT compared with Python in each driver.
-- [ ] **R research** (M, flips). Core, shareable page text and pdftotext, driver. Check: 25 process cases, a refusal corpus compared with Python.
+- [x] **R research** (M, flips). Core, shareable page text and pdftotext, driver. Check: 25 process cases, a refusal corpus compared with Python.
 - [x] **S1 synthesize core** (M). Parsers, scope guard, units, reference answers. Check: differential corpus of reports.
 - [x] **S2 synthesize driver** (M, flips). Topics, loop, backfill. Check: process world comparing arguments, run folder and store. Until A2, Python auto keeps its own synthesize, so one cross-version case shares the done list.
-- [ ] **I integrate** (M, unrouted). Run, reconcile, undo, status. Check: the world, and a kill with the intent on disk.
-- [ ] **A1 split and auto** (M, unrouted). Includes `mem synthesis split --status` with a receipt and the table of skipped auto tests. Three briefs: **A1a** the automatic split (worktree memcli-a1, running since 2026-12-18); **A1b** `mem synthesis split --undo`, `--recover` and `--status` with a receipt, which still go to Python (notes/split.rs header) and which the automatic split calls, so they must be native before A2; **A1c** auto itself, with the process cases that also prove A1a.
-- [ ] **A2 flip of integrate and auto** (S). Registration, pyproject and tests only. test_auto_process.py starts through the harness; test_sibling_binary.py uses `mem-auto` as its unported example and needs another. Check: Python undoes a Rust run and the reverse.
-- [ ] **C1 capture core and `run`** (M). Extract, Codex rollout, validate, window, apply. Check: transcripts of both hosts.
-- [ ] **C2 capture auto, sweep, exclude, ack** (M, flips). Check: 146 process cases; session files read by both versions. Corroborate is still Python then: the shared function that starts a Python entry is named in the brief and tested on Windows.
-- [ ] **B1 corroborate decide, journal, undo** (M). Check: fingerprints equal to Python's; undo across versions.
-- [ ] **B2 corroborate run and Applier** (M, unrouted). Claude and Codex.
-- [ ] **B3 corroborate fill and reword** (M, unrouted).
-- [ ] **B4 corroborate digest, auto, command line** (M, flips). Check: 89 process cases.
+- [x] **I integrate** (M, unrouted). Run, reconcile, undo, status. Check: the world, and a kill with the intent on disk.
+- [x] **A1 split and auto** (M, unrouted). Includes `mem synthesis split --status` with a receipt and the table of skipped auto tests. Three briefs: **A1a** the automatic split (worktree memcli-a1, running since 2026-12-18); **A1b** `mem synthesis split --undo`, `--recover` and `--status` with a receipt, which still go to Python (notes/split.rs header) and which the automatic split calls, so they must be native before A2; **A1c** auto itself, with the process cases that also prove A1a.
+- [x] **A2 flip of integrate and auto** (S). Registration, pyproject and tests only. test_auto_process.py starts through the harness; test_sibling_binary.py uses `mem-auto` as its unported example and needs another. Check: Python undoes a Rust run and the reverse.
+- [x] **C1 capture core and `run`** (M). Extract, Codex rollout, validate, window, apply. Check: transcripts of both hosts.
+- [x] **C2 capture auto, sweep, exclude, ack** (M, flips). Check: 146 process cases; session files read by both versions. Corroborate is still Python then: the shared function that starts a Python entry is named in the brief and tested on Windows.
+- [x] **B1 corroborate decide, journal, undo** (M). Check: fingerprints equal to Python's; undo across versions.
+- [x] **B2 corroborate run and Applier** (M, unrouted). Claude and Codex.
+- [x] **B3 corroborate fill and reword** (M, unrouted).
+- [x] **B4 corroborate digest, auto, command line** (M, flips). Check: 89 process cases.
 - [ ] **Z start sites** (M). Hooks start the drivers directly, `session-end --tail`, `maybe_start` in remember and edit, the Codex host's hook forms (not sized yet). Check: the start log shows no Python.
 
 Rounds of two implementers, at most one flip in each: K2; K1; R with S1; S2; I with C1; A1; A2; C2; B1; B2 then B3; B4; Z. Only flips touch `hatch_build.py`, `resources.py`, `pyproject.toml` and `driver.rs`.

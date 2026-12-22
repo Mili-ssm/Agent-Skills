@@ -130,3 +130,10 @@ Three parts, one pull request each:
 - **Z1 hooks**: `hooks/hook/detached.rs` starts the sibling binary (`mem` itself, or a registered entry) and the interpreter only when that file is missing; `mem hook session-end --tail` runs in Rust (commit within 30 s, then `mem-auto` and `mem-settle`). Branch `rust/z1-hook-starts`, on top of the capture switch.
 - **Z2 settle after a global write**: `remember` and `memory edit` hand over whole ("a global write that may start a settle run") only because the start is Python's (`settle/state.py maybe_start`). After batch D1, which edits the same files.
 - **Z3 Codex host**: its hook forms read options from config files, which only Python does (`hooks/options.py`).
+
+## Fixes and reviews of 2026-12-22, close
+- **Run lock**: `jobs::take_lock` returns a `RunLock` that unlocks when dropped, because closing the file is not enough while a child that another thread is starting still has the handle.
+- **Tests**: each driver world has its own temporary folder (`driver_world.own_temp`); without `TMP`, Python and Rust fall back to different folders on Windows and macOS. A lock is waited for after `taskkill`, which returns before the grandchildren end.
+- **Undo fails closed**, unlike Python (accepted): before an action only `NotFound` counts as absent; an unlistable folder used to mark every record in it as created. A file unreadable after the action gets a row with no hash, which undo refuses. An unreadable file fails its one edit, so a paid reword pass keeps its state.
+- **Parallel loads**: cap 4 threads, 32 items per thread, by measurement; session start may reach eight (two loads at once), measured faster. Rejected: a parsed-record cache and a hand-written YAML fast path (correctness risk).
+- **Rejected in review**: `ſ` read as `s` in `Sources:`; own temporary folders for test_corroborate_state_cli.py and test_corroborate_applier.py (they pass on every OS).
