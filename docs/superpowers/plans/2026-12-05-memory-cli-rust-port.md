@@ -25,7 +25,7 @@ Kill criteria: the Rust guard accepts any URL or address Python refuses → bloc
 
 **Then:**
 - With #371 merged: drop its three `test_research_run.py` lines from `tests/ratchet-flaky.txt` (they also excuse a real failure of those cases), tick R, I, A1, A2, C1, C2, B1 to B4 in the pipelines design, remove the worktrees memcli-{r1,c1,b1,b1c,b3b,b4,b5}.
-- The tests of the `mem` commands that still need Python (488 on Linux before D1, Z1 and Z3 count). Each id with its reason: /home/mili/.cache/memcli-ci371/unported-ids.json, of the run at 3fd1e09d; about 344 assert the hand-over itself.
+- The tests of the `mem` commands that still need Python (488 on Linux before D1, Z1 and Z3 count). The 487 ids of the run at 3fd1e09d are in /home/mili/.cache/memcli-ci371/unported-ids.json, 183 of them with the hand-over reason; judging by their names, about 344 assert the hand-over itself.
 - Windows hand-overs left in the hooks: `session-env`, `session-index`, `subagent-start`, `post-compact` (list in /home/mili/.cache/memcli-z3-report.md).
 - Task 12z (whole-port review).
 
