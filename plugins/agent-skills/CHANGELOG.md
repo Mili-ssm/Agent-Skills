@@ -4,6 +4,8 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 
 ## [Unreleased]
 
+## [3.2.0] - 2026-12-22
+
 ### Added
 
 - `subagent-conduct`: a skill for subagents, not for you or the main conversation. `implementer`, `general-worker` and `performance-analyst` preload it: they wait for long commands without polling, leave each unit of work safe before the next, message the main conversation during a run only when it changes something, stop on a wrong premise and keep failures and assumptions in short reports. For a long task on a built-in worker, ask it to load `agent-skills:subagent-conduct` (ADR 0069).
