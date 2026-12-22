@@ -109,3 +109,9 @@ The test clock pins today at the start of each worker, but files get the real ti
 
 ## Corroborate journal (B1c, 2026-12-22): parity kept
 Python writes the journal row after the change it covers: a kill in between leaves one change that `mem-corroborate undo` does not see (`mem restore` still can, from the curation log). Undo also has no list of allowed folders and does not detect an altered backup. Rust does the same. After the port, worth improving: write the backup and a row before the change.
+
+## Later reviews of 2026-12-22
+- **B1b** (7d90747e, b1786b45): kept as Python: `reword_state_after` carries `spent` over to a newer version of a lesson, so one refusal there ends its retries; looks unintended, improve after the port. Accepted difference: a reword state whose `lessons` is no object reads as empty (Python raises). For B3: a short form with a lone surrogate is refused, not stored with U+FFFD.
+- **B1c** (13d3b05b, fixed in d55f3ea8), accepted differences from Python: `seen.json` is written before the `undone` marker, so a failed write can be retried; an unreadable file refuses the undo (Python takes it for gone).
+- **C1b**: `mem` is found before the session is paid for; `under_temp` uses one temporary folder as `tempfile.gettempdir()` picks it; the home folder on Windows comes from `account_home` everywhere, which makes the parent search native there.
+- **#371 on macOS** (703bcbcf): `killpg` answers EPERM, not ESRCH, for a group whose members have all exited; `kill_tree` takes it as gone when the child has exited.
