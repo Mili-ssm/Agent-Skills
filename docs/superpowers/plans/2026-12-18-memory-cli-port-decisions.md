@@ -118,3 +118,5 @@ Python writes the journal row after the change it covers: a kill in between leav
 - **C2a** (fix 6ee72e05): capture resolves broken `workspace.toml`, remote links and stale registry flags natively, registry writes included, for capture only. Left for later: a project that still cannot be read is looked up again at every sweep; the project is resolved twice per session. Kept as in Python: the day count after a kill in a window, a shrunk transcript in the sweep.
 - **B2a**: `Spend::spent_up` follows Python (only over the Codex cap); the rule "unknown spend refuses every later session" was a mistake of the brief.
 - **A2**: `mem-auto` and `mem-integrate` leave `[project.scripts]`, as research and synthesize did: an editable install runs them with `python -m memory_cli --bin`.
+- **B3a**: the automatic fill keeps a short form the user wrote during the run; Python overwrites it. Accepted, because a text of the user is never overwritten. An unreadable attempts file refuses the pass with no write.
+- **B4b**: a digest or state file Python alone can read (NaN) is refused with no write.

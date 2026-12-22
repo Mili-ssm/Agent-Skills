@@ -16,17 +16,33 @@ Kill criteria: the Rust guard accepts any URL or address Python refuses → bloc
 
 **Owner ruling 2026-12-17 (functional parity, group C).** Not 1:1 bytes: same or better behaviour. Refusals and explanations may use Rust wording when exit code, stream, effects and carried information match; machine-read output stays byte-compared. Clean up while porting (Python-wording code, dead hand-overs). A note or store file must read the same on Linux, macOS and Windows. Group C (303 rare inputs) is no longer parked; it is ported after the current pair, in batches of 30–50: C1 text reading that decides cross-OS readability (CR/CRLF, BOM, non-UTF-8, Unicode headings, pathlib stems, synthesis text: ~100) ported properly; C2 corrupt or odd inputs (corrupt registry, odd logs and state, ints past 128 bits, lone surrogates, odd hook payloads, int/date spellings, non-text env, deleted cwd: ~200) get a sane native answer, usually a clear refusal with no write, not Python's quirk.
 
-**State 2026-12-22 (session in progress; the note of 2026-12-18 below keeps the detail of each task).**
+**Resume here (2026-12-22, session close).** All code of the pipelines is written in Rust except `reword` and `auto` of mem-corroborate. First step: PR #371.
 
-- **#370** (synthesize, interrupts) merged on 2026-12-22 as dbf0d715.
-- **#371** (`rust/r2-research-driver`, worktree memcli-r1, head 3fd1e09d): research, integrate, auto and split with their switches (A1 and A2 included). CI running. Green: squash-merge with `--match-head-commit`.
-- **Done and reviewed, not merged:** C1b and C2a, all of `mem-capture` (memcli-c1, branch rust/c2-capture-auto); B1a, B1b, B1c, B2a, B4a (memcli-b1c, branch rust/b2-corroborate-run).
-- **At work**, reports in /home/mili/.cache: C2b, the switch of capture (memcli-c1, memcli-c2b-report.md); B2b, the corroborate pass (memcli-b1c, memcli-b2b-report.md); shared `_ask` and `_fill_world` (memcli-b1, branch rust/b3-corroborate-fill).
-- **Queued:** B3 (fill.py, reword.py; refuse a short form with a lone surrogate) on rust/b3-corroborate-fill; B4b (corroborate/digest.py, cli.py, `auto`, switch) in memcli-b4, branch rust/b4b-corroborate-digest; Z (hooks start the binaries); then the 496 tests left of the commands and Task 12z.
-- **Pull requests planned to save CI rounds:** one for all of capture (C1, C2), one for all of corroborate (B1 to B4).
-- **Owner, 2026-12-22:** several agents in parallel are allowed this session; the local load limit stays (cheap tests and lints only, the rest in CI).
+Every branch below is pushed, clean, and has its report in /home/mili/.cache (`memcli-<task>-report.md`).
 
-**Resume here (2026-12-18, session close).** First step: dispatch memory-status-checker, naming the clone `Agent-Skills/packages/memory-cli`, then check #370.
+| Order | Branch (worktree) | Holds | Left to do |
+|---|---|---|---|
+| 1 | `rust/r2-research-driver` (memcli-r1, 3fd1e09d), **PR #371** | mem-research, mem-integrate, mem-auto and split, all switched; reviewed | CI was queued at close, 12 jobs green, 0 failed. Green: `gh pr merge 371 -R Mili-ssm/memory-cli --squash --delete-branch --match-head-commit 3fd1e09dcfbc65aca8c255b137ebb2d068856e7f` |
+| 2 | `rust/c2-capture-auto` (memcli-c1, 31f58202) | all of mem-capture and its switch (C1, C2); built on the branch of #371 | review of C2b (commits after the merge a78bda39); after #371 merges, join and open its pull request |
+| 3 | `rust/b2-corroborate-run` (memcli-b1c, f6e77a88) | corroborate decisions, journal, undo, Applier, `run` | review of B2b; the base to join 4 and 5 into |
+| 4 | `rust/b3-corroborate-fill` (memcli-b1, e8daa618) | `fill`, `fill_auto`, shared `ask_file` and `World` | review of B3a |
+| 5 | `rust/b4b-corroborate-digest` (memcli-b4, b6d68883) | `digest`, `digest_auto` | review of B4b |
+
+**Then, for mem-corroborate:**
+- Join 3, 4 and 5 into one branch. Unify what two workers wrote twice: `lessons.rs` with `world.rs` (keep `lapsed`, which `collect` needs), the two `under_temp`, `run_briefs.rs` with `briefs.rs`, `FILL_FAILURES`.
+- **B3b**: `reword.py` and its command. **B4c**: `auto` of cli.py and entry/corroborate.py, the switch, the changelog. One pull request for all of corroborate.
+
+**After the pipelines:** Z (hooks start the binaries directly), the 496 Linux tests of the `mem` commands that still need Python, Task 12z (whole-port review).
+
+- **Joining a branch after a squash merge:** `git merge -s ours origin/rust/port` only after `git rev-parse <sha>^{tree}` is equal for the merged head and origin/rust/port.
+- **Measured in the CI of #370, rust-only:** Linux 96.1 % (12,340 of 12,836), macOS 96.2 %, Windows 94.4 %. The figure leaves the pipelines out.
+- **CI and midnight UTC:** a run that crosses 00:00 UTC fails the capture tests ("mem failed (2)") until the fix in `rust/c2-capture-auto` merges: rerun the failed jobs.
+- **Accepted by me, the owner may object:** the automatic fill keeps a short form the user wrote during the run (Python overwrites it).
+- **Owner, 2026-12-22:** several agents in parallel were allowed for that session; four implementers on separate worktrees worked without conflicts. The local load limit stays.
+- **Leftovers for the owner to approve:** /home/mili/.cache/pytest-tmp-b2 (214 MB, a permission check refused its removal) and older test folders, pytest-tmp-ro-mrg2-7way alone holds 40 GB.
+- Rulings and review outcomes of the day: [decisions](2026-12-18-memory-cli-port-decisions.md).
+
+**Earlier note (2026-12-18, session close; replaced by the one above, kept for the detail of its tasks).**
 
 - **Progress.** `mem` commands: rust-only 96.1 % on Linux (12,230 of 12,726 at #368; about 496 left). Pipelines, not in that figure: about 6,000 of 14,000 Python lines written in Rust (synthesize, research, integrate), none merged yet.
 - **Next, in order:**
