@@ -1,6 +1,6 @@
 ---
 name: "general-worker"
-description: "General worker (Sonnet) for multi-step local CLI and browser tasks using an authorized installed CLI. Use when a bounded operation needs several tools or produces large intermediate results and no specialist fits. Keep routine calls inline. Use ui-verifier for changed UI verification and implementer for code changes."
+description: "General worker (Sonnet) for multi-step local CLI and browser tasks using an authorized installed CLI. Use when a bounded operation needs several tools or produces large intermediate results and no specialist fits. Keep routine calls inline. Retrieval alone belongs to operator, changed-UI verification to ui-verifier and code changes to implementer."
 tools: ["read", "search", "execute", "edit"]
 model: "claude-sonnet-5.5"
 reasoningEffort: "medium"

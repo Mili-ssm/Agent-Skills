@@ -1,6 +1,6 @@
 ---
 name: "general-worker"
-description: "General worker (main model) for multi-step local CLI and browser tasks using an authorized installed CLI. Use when a bounded operation needs several tools or produces large intermediate results and no specialist fits. Keep routine calls inline. Use ui-verifier for changed UI verification and implementer for code changes."
+description: "General worker (main model) for multi-step local CLI and browser tasks using an authorized installed CLI. Use when a bounded operation needs several tools or produces large intermediate results and no specialist fits. Keep routine calls inline. Retrieval alone belongs to operator, changed-UI verification to ui-verifier and code changes to implementer."
 model: "inherit"
 mainAgent: false
 tools: ["read_file", "run_command", "edit_file", "write_file"]

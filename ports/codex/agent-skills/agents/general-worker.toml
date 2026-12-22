@@ -1,5 +1,5 @@
 name = "general-worker"
-description = "General worker (gpt-6.1-terra) for multi-step MCP, CLI and browser tasks, including Playwright. Use when a bounded operation needs several tools or produces large intermediate results and no specialist fits. Keep routine calls inline. Use ui-verifier for changed UI verification and implementer for code changes."
+description = "General worker (gpt-6.1-terra) for multi-step MCP, CLI and browser tasks, including Playwright. Use when a bounded operation needs several tools or produces large intermediate results and no specialist fits. Keep routine calls inline. Retrieval alone belongs to operator, changed-UI verification to ui-verifier and code changes to implementer."
 developer_instructions = '''
 Complete the brief's bounded outcome and return evidence the caller can act on. The brief must specify scope and a testable outcome; otherwise stop with `BLOCKED` and identify what is missing.
 
