@@ -124,3 +124,9 @@ Python writes the journal row after the change it covers: a kill in between leav
 ## Reviews of 2026-12-22, second session
 - **C2b** (a78bda39..31f58202): one comment fixed. Rejected after a check in the code: the corroboration start after a capture is asserted (`wait_for` on the start log); the failure line and attempts are compared as whole files with Python; a project the sweep cannot read is not an examination, on purpose. Accepted gaps: no process case counts the sweep's reads; the kill between windows is POSIX only.
 - **B2b, B3a, B4b**: an unreadable `seen.json` refuses the pass (Python reads it as empty and overwrites it); a failed `applied.json` is reported apart and is no failed apply; `digest_auto` lets an interrupt through. Fixed in `rust/b5-corroborate-join`. Rejected: a non-`OSError` session error as a failed session (deliberate, 2064e911); a shared Claude-side cap in `Spend` (Python has only the Codex cap).
+
+## Z start sites: sized (2026-12-22)
+Three parts, one pull request each:
+- **Z1 hooks**: `hooks/hook/detached.rs` starts the sibling binary (`mem` itself, or a registered entry) and the interpreter only when that file is missing; `mem hook session-end --tail` runs in Rust (commit within 30 s, then `mem-auto` and `mem-settle`). Branch `rust/z1-hook-starts`, on top of the capture switch.
+- **Z2 settle after a global write**: `remember` and `memory edit` hand over whole ("a global write that may start a settle run") only because the start is Python's (`settle/state.py maybe_start`). After batch D1, which edits the same files.
+- **Z3 Codex host**: its hook forms read options from config files, which only Python does (`hooks/options.py`).
