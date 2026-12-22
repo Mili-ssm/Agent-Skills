@@ -171,12 +171,6 @@ CODEX_REWRITES: dict[str, tuple[tuple[str, str], ...]] = {
         ),
     ),
     "agents/operator.md": (core.OPERATOR_REWRITES[2],),
-    "agents/skeptical-reviewer.md:description": (
-        (
-            "run in the background with operator,",
-            "run with operator while the main conversation keeps working,",
-        ),
-    ),
     "agents/ui-verifier.md": (
         (
             "in one Bash call with the `timeout` parameter set to 5\u20139 minutes (300000\u2013540000 ms), because the 2-minute default would kill it, and because",
