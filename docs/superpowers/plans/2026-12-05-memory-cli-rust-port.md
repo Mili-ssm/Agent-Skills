@@ -18,12 +18,12 @@ Kill criteria: the Rust guard accepts any URL or address Python refuses → bloc
 
 **State 2026-12-22 (session in progress; the note of 2026-12-18 below keeps the detail of each task).**
 
-- **#370** (synthesize): its two Windows failures were a test defect, the unmasked `wall=Ns` of the run log; fixed in d0bf4fc2, CI running.
-- **#371** (`rust/r2-research-driver`): research and the unrouted integrate driver joined, stacked on #370, CI running at the same time. After #370 merges: join with rust/port by `git merge -s ours` once the trees are proven equal, push, merge.
-- **Done and reviewed, not merged:** A1a (split driver) and A1b (`split --undo`, branch rust/a1b-split-undo at 0dc08570, merge it into rust/a1-split-auto when A1c ends); B1a, B1b, B1c (joined in rust/b2-corroborate-run, worktree memcli-b1c).
-- **At work**, reports in /home/mili/.cache: A1c `mem-auto` (memcli-a1, memcli-a1auto-report.md); C1b fix round (memcli-c1, memcli-c1run-report.md); B2a Applier and sessions (memcli-b1c, memcli-b2a-report.md); B4a digest decisions (memcli-b1, branch rust/b4-digest-core, memcli-b4a-report.md).
-- **Queued:** B2b (the pass: run.py from `_blank_line`), B3 (fill.py, reword.py; refuse a short form with a lone surrogate), B4b (corroborate/digest.py, cli.py, flip), A2 (flip of integrate and auto), C2 (capture auto, sweep, exclude, ack, flip), Z.
-- **Pull requests planned to save CI rounds:** one for A1 (a, b, c), one for C1 with B1 (both unrouted).
+- **#370** (synthesize, interrupts) merged on 2026-12-22 as dbf0d715.
+- **#371** (`rust/r2-research-driver`, worktree memcli-r1, head 3fd1e09d): research, integrate, auto and split with their switches (A1 and A2 included). CI running. Green: squash-merge with `--match-head-commit`.
+- **Done and reviewed, not merged:** C1b and C2a, all of `mem-capture` (memcli-c1, branch rust/c2-capture-auto); B1a, B1b, B1c, B2a, B4a (memcli-b1c, branch rust/b2-corroborate-run).
+- **At work**, reports in /home/mili/.cache: C2b, the switch of capture (memcli-c1, memcli-c2b-report.md); B2b, the corroborate pass (memcli-b1c, memcli-b2b-report.md); shared `_ask` and `_fill_world` (memcli-b1, branch rust/b3-corroborate-fill).
+- **Queued:** B3 (fill.py, reword.py; refuse a short form with a lone surrogate) on rust/b3-corroborate-fill; B4b (corroborate/digest.py, cli.py, `auto`, switch) in memcli-b4, branch rust/b4b-corroborate-digest; Z (hooks start the binaries); then the 496 tests left of the commands and Task 12z.
+- **Pull requests planned to save CI rounds:** one for all of capture (C1, C2), one for all of corroborate (B1 to B4).
 - **Owner, 2026-12-22:** several agents in parallel are allowed this session; the local load limit stays (cheap tests and lints only, the rest in CI).
 
 **Resume here (2026-12-18, session close).** First step: dispatch memory-status-checker, naming the clone `Agent-Skills/packages/memory-cli`, then check #370.
