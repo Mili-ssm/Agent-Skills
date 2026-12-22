@@ -19,7 +19,7 @@ One tool-driven move (rename, extract, inline) of a non-public symbol whose call
 
 1. Pick one refactoring from the [catalog](references/catalog.md).
 2. Apply the smallest step; automated/IDE moves first (rename, extract, inline, move) because they preserve behavior mechanically.
-3. Run tests (through `operator` when output is long). Green → checkpoint: commit `refactor: …` when the owner works with commits. Red → revert and take a smaller step. Many mechanical breakages after a move or rename → `fixer`.
+3. Run tests with their output cut, long ones in the background. Green → checkpoint: commit `refactor: …` when the owner works with commits. Red → revert and take a smaller step. Many mechanical breakages after a move or rename → `fixer`.
 4. Repeat; behavior changes follow in separate checkpoints.
 
 ## Size of the job

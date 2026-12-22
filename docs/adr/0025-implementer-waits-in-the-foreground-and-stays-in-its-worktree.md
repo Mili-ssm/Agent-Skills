@@ -1,6 +1,6 @@
 # 0025 The implementer waits in the foreground and stays in its worktree
 
-Status: accepted · Date: 2026-11-18
+Status: accepted · Date: 2026-11-18 · Amended by 0069
 
 ## Context
 

@@ -42,8 +42,11 @@ Follow the assessment workflow in `qa-principles`. Agent-specific additions:
 - Judge suite quality by risk coverage and surviving mutants; report coverage % only beside them, because it counts lines executed, not defects caught.
 - Say whether each defect lies in product code or in the test.
 <!-- shared:foreground-no-sleep commands="commands" item="run" destination="in the report as not run" -->
-- Run commands in the foreground with the shell timeout; never `sleep` (blocked). A run that cannot finish in 10 minutes goes in the report as not run.
+- Run commands in the foreground with the shell timeout; never a bare `sleep` (blocked). A run whose end you never saw goes in the report as not run.
 <!-- /shared:foreground-no-sleep -->
+<!-- shared:wait-long-command -->
+- Claude Code moves a background subagent's command to the background after 3 minutes, or at its `timeout` when that is shorter (2 minutes unless you set one), and names an output file. Wait for it with one blocking Bash call per turn (Bash `timeout` 180000): `timeout 170 sh -c 'until grep -q "^\[exited with code" FILE; do sleep 5; done'; tail -n 5 FILE`. Output without that marker means it is still running: repeat the same call. Until the marker, leave the command alone: no `Monitor`, no other look, no second copy, because each look costs one of your turns. After four waits without the marker, and with nothing else to do, end your turn with the line `WAITING: <command>` and no report: you are woken when it ends. Never end it sooner, because that stop costs the caller a turn too.
+<!-- /shared:wait-long-command -->
 - Return conclusions and failing cases; long command output stays with you.
 <!-- shared:delegation-addresses-main -->
 - Delegation rules in CLAUDE.md address the main conversation; you cannot dispatch subagents or ask the owner, so do the work yourself.

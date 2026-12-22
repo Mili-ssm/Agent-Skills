@@ -49,14 +49,14 @@ Copilot runs the same Claude tiers: the tier and effort pass through, and the Co
 | `gpt-6-luna` | 1.25 | 1 |
 | `gpt-6.1-terra` | 2.25 | 10 |
 | `gpt-6.2-sol` | 3.25 | 20 |
-| `gpt-6.2-astra` | 4.25 | 80 |
+| `gpt-6.3-astra` | 4.25 | 80 |
 
 | Claude model | low | medium | high | xhigh | max |
 |---|---|---|---|---|---|
 | Haiku 5.5 (`haiku`) | `gpt-6-luna` low | `gpt-6-luna` low | `gpt-6-luna` medium | `gpt-6-luna` high | `gpt-6.1-terra` low |
 | Sonnet 5.6 (`sonnet`) | `gpt-6-luna` high | `gpt-6.1-terra` low | `gpt-6.1-terra` medium | `gpt-6.2-sol` low | `gpt-6.2-sol` low |
-| Opus 5.6 (`opus`) | `gpt-6.2-sol` low | `gpt-6.2-sol` low | `gpt-6.2-sol` medium | `gpt-6.2-astra` low | `gpt-6.2-astra` low |
-| Fable 5.2 (`fable`) | `gpt-6.2-astra` low | `gpt-6.2-astra` medium | `gpt-6.2-astra` high | `gpt-6.2-astra` xhigh | `gpt-6.2-astra` xhigh |
+| Opus 5.6 (`opus`) | `gpt-6.2-sol` low | `gpt-6.2-sol` low | `gpt-6.2-sol` medium | `gpt-6.3-astra` low | `gpt-6.3-astra` low |
+| Fable 5.2 (`fable`) | `gpt-6.3-astra` low | `gpt-6.3-astra` medium | `gpt-6.3-astra` high | `gpt-6.3-astra` xhigh | `gpt-6.3-astra` xhigh |
 
 | Claude model | Antigravity `model` |
 |---|---|
@@ -69,7 +69,7 @@ Copilot runs the same Claude tiers: the tier and effort pass through, and the Co
 
 **Semantics.** Each Claude pair maps to the allowed Codex pair with the smallest capability grade (`level` plus a step per effort) that matches or beats it, ties to the cheaper; a pair above every allowed target maps to the highest allowed one. Effort policy: `max` is never chosen as a target, and `xhigh` only on the vendor's top model. The two vendors' plans have different budgets, so cost is compared only within a vendor: each scale is relative to the cheapest model of its own vendor. Levels are owner judgments on a scale shared across vendors, fitted so that every cell an agent uses keeps its pair. Pins (`[[overrides]]` in the catalog, each with its owner ruling as `reason`) replace the derived pair of one cell; a pin with a forbidden effort or an unknown model fails to load. Agents use only `low`, `medium` and `high` (`AGENT_EFFORTS` in `scripts/promptkit/frontmatter.py`); the `xhigh` and `max` rows are kept current for when that set widens. `scripts/tests/test_models.py` pins the Codex pair of every cell an agent uses, so a catalog edit that moves one fails until that test is updated on purpose.
 
-**Sources.** Codex cost: plan credits per token (`learn.chatgpt.com/docs/pricing`, 2026-11-19; `gpt-6.1-sol` costs the same as `gpt-6.2-sol`). Claude cost: API list price per token (Haiku 5.5 $0.10/$0.50 per 1M up to 100K-token prompts, Sonnet $2/$10, Opus $4/$20, Fable $8/$40; Anthropic pricing, 2026-12; Opus 5.6 and Sonnet 5.6 cost the same as 5.5, so the relative costs hold). Effort does not change the price per token, only how many tokens a task uses. Each tier uses its newest listed version; terra has no 6.2 release, so it stays on `gpt-6.1-terra`. Models as of 2026-11-19 (`codex-rs/models-manager/models.json`); change `shared/models.toml` when the tools' model lists change. The switch to the derived table and its effect: ADR 0029. A pair missing from the table fails `port.py --check`. Copilot falls back to the session model when a listed model is unavailable. Antigravity agents take a tier, not a model: the `antigravity` key of each Claude model in the catalog (ADR 0044), with `inherit` keeping Sonnet workers no dearer than the main conversation.
+**Sources.** Codex cost: plan credits per token (`learn.chatgpt.com/docs/pricing`, read 2026-12-21; `gpt-6.3-astra` costs the same as `gpt-6.2-astra`, and `gpt-6.1-sol` the same as `gpt-6.2-sol`). Claude cost: API list price per token (Haiku 5.5 $0.10/$0.50 per 1M up to 100K-token prompts, Sonnet $2/$10, Opus $4/$20, Fable $8/$40; Anthropic pricing, 2026-12; Opus 5.6 and Sonnet 5.6 cost the same as 5.5, so the relative costs hold). Effort does not change the price per token, only how many tokens a task uses. Each tier uses its newest listed version; terra has no 6.2 release, so it stays on `gpt-6.1-terra`. Models as of 2026-12-21 (model list of Codex CLI 0.179.0, which each machine caches in `~/.codex/models_cache.json`); change `shared/models.toml` when the tools' model lists change. The switch to the derived table and its effect: ADR 0029. A pair missing from the table fails `port.py --check`. Copilot falls back to the session model when a listed model is unavailable. Antigravity agents take a tier, not a model: the `antigravity` key of each Claude model in the catalog (ADR 0044), with `inherit` keeping Sonnet workers no dearer than the main conversation.
 
 ## Limits
 

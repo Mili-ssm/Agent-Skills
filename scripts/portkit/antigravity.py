@@ -57,6 +57,7 @@ TOOL_MAP: dict[str, str | None] = {
     "WebFetch": "search_web",
     "Skill": None,
     "Monitor": None,
+    "SendMessage": None,
     "mcp__fff__grep": None,
     "mcp__fff__find_files": None,
     "mcp__fff__multi_grep": None,
@@ -117,10 +118,6 @@ ANTIGRAVITY_REWRITES: dict[str, tuple[tuple[str, str], ...]] = {
     "user-config/offload-policy.md": (
         ("CLI or authorized read-only MCP", "CLI"),
         (
-            "(in the background while you keep working)",
-            "(as a subagent, while you keep working)",
-        ),
-        (
             "Run it in the background with the checks,",
             "Run it alongside the checks, without blocking,",
         ),
@@ -160,20 +157,14 @@ ANTIGRAVITY_REWRITES: dict[str, tuple[tuple[str, str], ...]] = {
             "also without a model override, which replaces",
         ),
     ),
-    "agents/skeptical-reviewer.md:description": (
-        (
-            "run in the background with operator,",
-            "run with operator while the main conversation keeps working,",
-        ),
-    ),
     "agents/ui-verifier.md": (
         (
             "in one Bash call with the `timeout` parameter set to 5\u20139 minutes (300000\u2013540000 ms), because the 2-minute default would kill it, and because",
             "in one shell call wrapped in `timeout 540`, because a browser run can take minutes, and because",
         ),
         (
-            "Use `Monitor` only to wait for a command the harness moved to the background, never `sleep`.",
-            "To wait for a slow command, poll by rerunning a short check instead of one long `sleep`.",
+            "When the harness moves that call to the background, wait for it as Rules says.",
+            "If the call returns before the flows end, wait for it as Rules says.",
         ),
     ),
     "agents/implementer.md": (
@@ -184,17 +175,6 @@ ANTIGRAVITY_REWRITES: dict[str, tuple[tuple[str, str], ...]] = {
         (
             "- The shell tool is `Bash` (capital B); no other shell tool exists.",
             "- The shell tool is `run_command`; call it by its exact name.",
-        ),
-        (
-            "with the shell tool's timeout set to its expected duration (in Claude Code the Bash `timeout` parameter, at most 10 minutes)",
-            "with a time limit in the command itself (`timeout 600 <cmd>`, at most 10 minutes)",
-        ),
-        (
-            (
-                "When the harness moves a command to the background, wait for it with the waiting tool the harness names "
-                "(in Claude Code, `Monitor` with a condition on its output file), never with `sleep`, which Claude Code blocks."
-            ),
-            "To wait for a slow command, poll by rerunning a short check on its output instead of one long `sleep`.",
         ),
         (
             "because Claude Code refuses shell commands that reach outside the worktree.",
@@ -485,6 +465,7 @@ ANTIGRAVITY = Target(
     agent_suffix=".md",
     source_plugins=(),
     roles_dir="",
+    fragment_overrides=core.HOST_FRAGMENTS,
     invocation_swaps=(*SCRIPT_SWAPS, ("/agent-skills:", "/"), ("agent-skills:", "")),
     label_swaps=LABEL_SWAPS,
     stale_tokens=(

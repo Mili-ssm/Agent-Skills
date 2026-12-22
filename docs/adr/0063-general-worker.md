@@ -1,6 +1,6 @@
 # 0063 A general worker takes bounded tool work that no specialist covers
 
-Status: accepted · Date: 2026-12-12 · Amended by 0066
+Status: accepted · Date: 2026-12-12 · Amended by 0066, 0069
 
 ## Context
 

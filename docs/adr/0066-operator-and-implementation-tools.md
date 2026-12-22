@@ -1,6 +1,6 @@
 # 0066 Choose the read-only operator by outcome and let implementers discover tools
 
-Status: accepted · Date: 2026-12-15 · Supersedes 0064 · Amends 0063
+Status: accepted · Date: 2026-12-15 · Supersedes 0064 · Amends 0063 · Amended by 0069
 
 ## Context
 
