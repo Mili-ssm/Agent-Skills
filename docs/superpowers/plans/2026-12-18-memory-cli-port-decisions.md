@@ -120,3 +120,7 @@ Python writes the journal row after the change it covers: a kill in between leav
 - **A2**: `mem-auto` and `mem-integrate` leave `[project.scripts]`, as research and synthesize did: an editable install runs them with `python -m memory_cli --bin`.
 - **B3a**: the automatic fill keeps a short form the user wrote during the run; Python overwrites it. Accepted, because a text of the user is never overwritten. An unreadable attempts file refuses the pass with no write.
 - **B4b**: a digest or state file Python alone can read (NaN) is refused with no write.
+
+## Reviews of 2026-12-22, second session
+- **C2b** (a78bda39..31f58202): one comment fixed. Rejected after a check in the code: the corroboration start after a capture is asserted (`wait_for` on the start log); the failure line and attempts are compared as whole files with Python; a project the sweep cannot read is not an examination, on purpose. Accepted gaps: no process case counts the sweep's reads; the kill between windows is POSIX only.
+- **B2b, B3a, B4b**: an unreadable `seen.json` refuses the pass (Python reads it as empty and overwrites it); a failed `applied.json` is reported apart and is no failed apply; `digest_auto` lets an interrupt through. Fixed in `rust/b5-corroborate-join`. Rejected: a non-`OSError` session error as a failed session (deliberate, 2064e911); a shared Claude-side cap in `Spend` (Python has only the Codex cap).
