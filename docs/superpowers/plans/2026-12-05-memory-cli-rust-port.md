@@ -49,18 +49,19 @@ Worktrees and reports are under `/home/mili/.cache/`. The details of each item a
 5. Windows hand-overs left in the hooks: `session-env`, `session-index`, `subagent-start`, `post-compact` (list in /home/mili/.cache/memcli-z3-report.md).
 6. Task 12z (whole-port review), then the release.
 
-**Waiting for the owner:**
+**Owner decisions of 2026-12-24:**
 
-| Question | Recommended |
+| Question | Decision |
 |---|---|
-| Design for a store ten times larger? Then performance 4 (tokenizer) and the `curate` pairing are needed: at 10x, session start took 738 ms (budget 500) and `curate` did not end in 100 s | not answered |
-| `--budget` of zero or not a number | refuse |
-| `synthesize-*` transcripts | delete after 30 days, as the others |
-| `MEM_CLAUDE`, read only by research | read by every driver |
+| `--budget` of zero or not a number | refused by every driver |
+| F2 to F4 | now, in wave 2 |
+| A store ten times larger (performance 4, `curate` pairing) | after the port, in #326 |
+| `synthesize-*` transcripts | deleted after 30 days, as the others |
+| `MEM_CLAUDE` | read by every driver |
 | Self-checks shipped in the binary | one shared |
-| Seeded random golden cases that only Python can regenerate | drop |
-| F2 to F5 now or after the close | now, if they do not delay the port |
-| Fix the broken link that `mem check` reports in one global memory (`google-antigravity-loads-agents-md-gemini-md-and`, line 3, looks like an example of link syntax) | write the example as code |
+| Seeded random golden cases that only Python can regenerate | dropped, the hand-picked ones stay |
+
+Still open for the owner: the link that `mem check` reports in one global memory (`google-antigravity-loads-agents-md-gemini-md-and`, line 3, looks like an example of link syntax); recommended: write the example as code.
 
 - **Joining a branch after a squash merge:** `git merge -s ours origin/rust/port` only after `git rev-parse <sha>^{tree}` is equal for the merged head and origin/rust/port.
 - **Measured in the CI of #371 at 307c6dd8, rust-only:** Linux 96.7 % (12,967 of 13,412), macOS 96.7 % (12,948 of 13,390), Windows 96.5 % (11,965 of 12,403), 0 regressions. The pipelines count now: they have native drivers. #372 is not in it.
