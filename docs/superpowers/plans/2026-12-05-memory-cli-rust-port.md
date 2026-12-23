@@ -16,7 +16,26 @@ Kill criteria: the Rust guard accepts any URL or address Python refuses → bloc
 
 **Owner ruling 2026-12-17 (functional parity, group C).** Not 1:1 bytes: same or better behaviour. Refusals and explanations may use Rust wording when exit code, stream, effects and carried information match; machine-read output stays byte-compared. Clean up while porting (Python-wording code, dead hand-overs). A note or store file must read the same on Linux, macOS and Windows. Group C (303 rare inputs) is no longer parked; it is ported after the current pair, in batches of 30–50: C1 text reading that decides cross-OS readability (CR/CRLF, BOM, non-UTF-8, Unicode headings, pathlib stems, synthesis text: ~100) ported properly; C2 corrupt or odd inputs (corrupt registry, odd logs and state, ints past 128 bits, lone surrogates, odd hook payloads, int/date spellings, non-text env, deleted cwd: ~200) get a sane native answer, usually a clear refusal with no write, not Python's quirk.
 
-**Resume here (2026-12-22, session close).** #371 is merged (40d06afc): every background process and the hooks run in Rust. One pull request is open, **#372** (`rust/z2-settle-start`, worktree /home/mili/.cache/memcli-i1, head c135c8f2), its CI running at close. First step: #372.
+**Resume here (2026-12-24, wave in progress).** #372 failed its CI (run 51092455524: five tests, three causes, two only on Windows). Owner, 2026-12-24: several agents in parallel are allowed, the checks run on GitHub, and all coding of a wave ends before a full CI run. So every branch starts at c135c8f2 (head of #372), is tested with the quick lane, and the wave is joined into one pull request.
+
+- **Quick lane**: `/home/mili/.cache/memcli-quick.sh` runs chosen tests of a worktree's HEAD on GitHub (usage in its header; it pushes a temporary `quick/<name>` branch and deletes it). Rules of the wave: `/home/mili/.cache/memcli-wave-common.md`.
+- **Order**: #372 fixed and merged, then the four branches of wave 1 joined, reviewed and merged, then wave 2.
+
+| Wave | Task | Branch, worktree | Report |
+|---|---|---|---|
+| 1 | [ ] Fix #372 | `rust/z2-settle-start`, memcli-i1 | memcli-fix372-report.md |
+| 1 | [ ] Rest of F1: one state-file reader in the drivers | `rust/f1-state-reader`, memcli-f1-state | memcli-f1-report.md |
+| 1 | [ ] F5, "now" part: rename, unify and note edit put files back | `rust/f5-store-write`, memcli-f5-store | memcli-f5-report.md |
+| 1 | [ ] Windows hooks native (item 5 below) | `rust/w4-windows-hooks`, memcli-w4-winhooks | memcli-w4-report.md |
+| 1 | [ ] Native answers in the command-line layer (item 4 below) | `rust/h-native-answers`, memcli-h-native | memcli-h1-report.md |
+| 2 | [ ] Hand-overs of `mem-core` memories, then notes: 821 sites in `rust/` at c135c8f2 | not started | |
+| 2 | [ ] F3 and F4, then F2 | not started | |
+| 2 | [ ] Import cycles (F9), performance 3 | not started | |
+| 3 | [ ] F8, F6, F7; Task 12z; release | not started | |
+
+Worktrees and reports are under `/home/mili/.cache/`. The details of each item are in the note below, which this table orders.
+
+**Resume here (2026-12-22, session close; details of the items above).** #371 is merged (40d06afc): every background process and the hooks run in Rust. One pull request is open, **#372** (`rust/z2-settle-start`, worktree /home/mili/.cache/memcli-i1, head c135c8f2), its CI running at close. First step: #372.
 
 1. **#372**: settle start and native refusals (Z2, D1), `mem check` without Python, `mem-corroborate undo` fails closed, whole-store loads on four threads. Each part was reviewed. The joined branch passed clippy, the Rust tests and the layout test locally; its joined parity run was stopped at close, so the CI is the proof, and the only one for Windows and macOS. Green: `gh pr merge 372 -R Mili-ssm/memory-cli --squash --delete-branch --match-head-commit <head>`, then remove the worktree memcli-i1. `mem check` alone regressing on a store: run the binary with no `mem-py` beside it, it prints the reason of the hand-over.
 2. Drop the three `test_research_run.py` lines from `tests/ratchet-flaky.txt` once the ratchet baseline comes from a rust/port run at or after 40d06afc; they also excuse a real failure.
