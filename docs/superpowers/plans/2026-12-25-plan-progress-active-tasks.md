@@ -57,7 +57,7 @@ export function leftOpen(plan: Plan, active: readonly ActiveTask[]): PlanTask[]
 export function lastTickedTask(previous: Plan | null, next: Plan | null): TickedTask | undefined
 ```
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 | Function | Input | Expected |
 |---|---|---|
@@ -84,10 +84,10 @@ For `currentTasks` use this plan, the shape that fails today (counts are done/to
 
 And: no task started → the first one; tasks 1 done, 2 and 3 untouched → 2; every task finished → `[]`; two tasks titled `Tests`, the first finished → a link to `Tests` gives the second, and with both unfinished the one that holds the link's step. `lastTickedTask`: of two tasks that gained ticks, the later in the plan; a tick in the second `Tests` gives occurrence 1 (tasks pair by title and occurrence); `undefined` for another path, for no gain and when `previous` is null.
 
-- [ ] **Step 2: Run them; they fail on the missing exports**
-- [ ] **Step 3: Move the parser unchanged, then implement.** Without links the order is: last ticked (same path, unfinished) → the last started and unfinished task → the first unfinished after the last finished → the first unfinished. `register.tsx` keeps its present card and phrase, taking its task from `currentTasks(plan, [], null)[0]`; remove `activeTask`. Shape tag of the `plan` atom: `plan-3`.
-- [ ] **Step 4: Run the three checks**
-- [ ] **Step 5: Commit** `feat(plan-progress): plan steps and the choice of tasks in progress`
+- [x] **Step 2: Run them; they fail on the missing exports**
+- [x] **Step 3: Move the parser unchanged, then implement.** Without links the order is: last ticked (same path, unfinished) → the last started and unfinished task → the first unfinished after the last finished → the first unfinished. `register.tsx` keeps its present card and phrase, taking its task from `currentTasks(plan, [], null)[0]`; remove `activeTask`. Shape tag of the `plan` atom: `plan-3`.
+- [x] **Step 4: Run the three checks**
+- [x] **Step 5: Commit** `feat(plan-progress): plan steps and the choice of tasks in progress`
 
 ### Task 2: The card
 
