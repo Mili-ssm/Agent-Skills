@@ -1,8 +1,13 @@
 // State contract of the plan-progress mod: what it keeps in `$.state` (survives hot reloads).
 
+/** One checkbox of a task, its text free of Markdown marks. */
+export type PlanStep = { text: string; isDone: boolean }
+
 /** One task of a plan: a heading with checkbox steps under it, or a top-level checkbox with its subtasks. */
 export type PlanTask = {
   title: string
+  /** The checkboxes under its heading, or its subtasks in a task list (empty when `solo`). */
+  steps: PlanStep[]
   /** Steps (or subtasks) ticked. */
   done: number
   total: number
@@ -24,6 +29,9 @@ export type Plan = {
   done: number
   total: number
 }
+
+/** A live or past agent and the part of a plan it was given. */
+export type AgentLink = { agentId: string; path: string; isLive: boolean; task?: string; step?: string }
 
 declare module 'claude-code' {
   interface PluginState {

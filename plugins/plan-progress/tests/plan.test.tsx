@@ -1,6 +1,8 @@
 import { expect, test } from 'claude-code/testing'
 
-import { activeTask, bar, cleanPhrase, glyphBar, isPlanPath, parsePlan, phraseOf, PHRASE_TOKENS, progressSvg, withoutFences } from '../hooks/register'
+import { currentTasks } from '../hooks/active'
+import { isPlanPath, parsePlan, stepText, withoutFences } from '../hooks/plan'
+import { bar, cleanPhrase, glyphBar, phraseOf, PHRASE_TOKENS, progressSvg } from '../hooks/register'
 
 declare const setTimeout: (handler: (value: unknown) => void, ms: number) => unknown
 
@@ -50,6 +52,32 @@ test('parsePlan counts steps per task and skips headings without steps', () => {
   expect([plan.done, plan.total]).toEqual([3, 6])
 })
 
+test('parsePlan keeps each step, with its text free of Markdown marks', () => {
+  const headed = parsePlan('docs/plans/login.md', PLAN)
+  expect(headed.tasks[1]?.steps).toEqual([
+    { text: 'Write the failing test', isDone: true },
+    { text: 'Implement', isDone: false },
+    { text: 'Commit', isDone: false },
+  ])
+
+  const listed = parsePlan('p.md', '- [ ] one\n  - [x] **a**\n  - [ ] b\n- [ ] solo\n- [x] two\n  - [ ] c\n')
+  expect(listed.tasks.map(task => task.steps)).toEqual([
+    [{ text: 'a', isDone: true }, { text: 'b', isDone: false }],
+    [],
+    [{ text: 'c', isDone: true }],
+  ])
+})
+
+test('stepText drops Markdown marks and the step number only', () => {
+  const cases: [string, string][] = [
+    ['**Step 1: Write the failing test**', 'Write the failing test'],
+    ['**An income** ([the owner\'s words](../x.md#a)), with `mem`', 'An income (the owner\'s words), with mem'],
+    ['keep snake_case and 2 * 3', 'keep snake_case and 2 * 3'],
+    ['_keep_ `__init__` and *that*', 'keep __init__ and that'],
+  ]
+  for (const [raw, text] of cases) expect(stepText(raw), raw).toBe(text)
+})
+
 const row = (task: { title: string; done: number; total: number }): string => `${task.title} ${task.done}/${task.total}`
 
 test('parsePlan keeps the headings shape for a plan with two task headings', () => {
@@ -66,7 +94,7 @@ test('parsePlan reads a task list: top-level checkboxes are tasks, nested ones t
   )
   expect(plan.tasks.map(row)).toEqual(['Inventory the endpoints 1/1', 'Migrate the login 1/2', 'Remove the old client 0/1'])
   expect([plan.done, plan.total, plan.unit]).toEqual([1, 3, 'tasks'])
-  const active = activeTask(plan)
+  const active = currentTasks(plan, [], null)[0]?.task
   expect([active?.title, active?.done, active?.total, active?.solo]).toEqual(['Migrate the login', 1, 2, undefined])
   expect(plan.tasks[2]?.solo).toBe(true)
 })
@@ -86,7 +114,7 @@ test('parsePlan task list: flat list, stale subtasks under a ticked task, indent
 
   // Subtasks all ticked but the task itself not: still the current task.
   const open = parsePlan('p.md', '- [ ] one\n  - [x] a\n- [ ] two\n')
-  expect(activeTask(open)?.title).toBe('one')
+  expect(currentTasks(open, [], null)[0]?.task.title).toBe('one')
   expect(open.done).toBe(0)
 
   // A plain bullet at task level ends the task above it: the checkboxes under it are tasks, not its subtasks.
