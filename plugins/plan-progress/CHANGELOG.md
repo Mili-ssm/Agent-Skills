@@ -6,9 +6,10 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 
 ### Added
 
-- Up to four tasks in progress show at once, each with its own `▶` line; with more, the last line names the rest.
+- Up to four tasks in progress show at once, each with its own `▶` line; with more, the last line gives a phrase (or name) for each of the rest.
+- A task in progress (`▶`, pulsing where drawn) is told apart from the next one (`▷ next:`, dimmed) shown while nobody is at work.
 - Running agents mark the task or step they work on (their assignment names it, or Haiku picks it); the line goes when the agent finishes.
-- The bar has one segment per task.
+- The bar has one segment per task; those in progress are thicker.
 
 ### Changed
 

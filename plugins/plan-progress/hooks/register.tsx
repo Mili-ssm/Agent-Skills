@@ -3,9 +3,9 @@ import type { EngineInterface, Register } from 'claude-code'
 
 import type { Plan, PlanTask } from '../types'
 import type { TickedTask } from './active'
-import { currentTasks, lastTickedTask, leftOpen, splitActive } from './active'
+import { currentTasks, isUnderWay, lastTickedTask } from './active'
 import { endAtTurn, endHandedBack, linkAgent, pruneLinks, readLinks, resumeAgent } from './agents'
-import { activeLines, openLine, planCard } from './card'
+import { activeLines, planCard } from './card'
 import { phraseKey, phraseOf, phrasePrompt, PHRASE_TOKENS } from './phrases'
 import { isPlanPath, isTaskDone, parsePlan, PLAN_DIRS } from './plan'
 
@@ -94,14 +94,14 @@ async function askPhrase($: EngineInterface, current: Plan, task: string, step: 
   }
 }
 
-/** Asks for the missing phrase of every task in progress that has a line of its own. Never throws. */
+/** Asks for the missing phrase of every task in progress, or of the next one. Never throws. */
 async function askPhrases($: EngineInterface): Promise<void> {
   try {
     const current = await read($, plan)
     if (current === null) return
-    const { own } = splitActive(currentTasks(current, await readLinks($), await read($, lastTicked)))
+    const active = currentTasks(current, await readLinks($), await read($, lastTicked))
     const stored = await read($, phrases)
-    await Promise.all(own.map(({ task, step }) => {
+    await Promise.all(active.map(({ task, step }) => {
       if (step === undefined) return undefined
       const key = phraseKey(current.path, task.title, step)
       if (asked.has(key) || stored.some(phrase => phrase.key === key)) return undefined
@@ -221,8 +221,10 @@ export const register: Register = on => {
     }
 
     const active = currentTasks(current, agents, ticked)
+    const underWay = isUnderWay(current, active, ticked, e.props.isWorking)
     const lines = activeLines(active, ({ task, step }) =>
-      step === undefined ? undefined : stored.find(phrase => phrase.key === phraseKey(current.path, task.title, step))?.text)
+      step === undefined ? undefined : stored.find(phrase => phrase.key === phraseKey(current.path, task.title, step))?.text, underWay)
+    const inProgress = new Set(underWay ? active.map(entry => entry.task) : [])
     const { Box, Text } = $.ui.resolve(e)
     // The terminal has no Svg: its card draws the bar with glyphs.
     const Svg = e.surface === 'terminal' ? undefined : $.ui.resolve(e).Svg
@@ -232,7 +234,7 @@ export const register: Register = on => {
     return (
       <Box flexDirection="column" gap={1}>
         {rest}
-        {planCard({ Box, Text, Svg }, current, lines, openLine(leftOpen(current, active)), e.props.bodyColumns)}
+        {planCard({ Box, Text, Svg }, current, lines, inProgress, e.props.bodyColumns)}
       </Box>
     )
   })

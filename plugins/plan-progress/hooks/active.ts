@@ -82,9 +82,13 @@ export function splitActive(active: readonly ActiveTask[]): { own: ActiveTask[];
   return { own: active.filter(entry => busiest.has(entry)), rest: active.filter(entry => !busiest.has(entry)) }
 }
 
-/** Tasks started and unfinished that nobody is working on. */
-export function leftOpen(plan: Plan, active: readonly ActiveTask[]): PlanTask[] {
-  return plan.tasks.filter(task => task.done > 0 && !isTaskDone(task) && !active.some(entry => entry.task === task))
+/**
+ * Whether the tasks chosen are being worked on: an agent is on one, or the main conversation is at work after it
+ * ticked a box of this plan. Otherwise the task shown is only the one that comes next.
+ */
+export function isUnderWay(plan: Plan, active: readonly ActiveTask[], lastTicked: TickedTask | null, isWorking: boolean): boolean {
+  if (active.some(entry => entry.agents > 0)) return true
+  return active.length > 0 && isWorking && lastTicked?.path === plan.path
 }
 
 /** The later task, in plan order, that gained ticks between two reads of the same plan. */

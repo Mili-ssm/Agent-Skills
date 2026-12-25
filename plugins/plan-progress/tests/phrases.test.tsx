@@ -79,33 +79,33 @@ test('the phrase follows the count once Haiku answers, is asked once per step an
   }
   await start()
   const card = await $.ui.mount({ ...BAND, surface: 'terminal' })
-  const line = async () => (await card.find({ type: 'Text', text: /^▶/ }))?.text
-  expect(await line()).toBe('▶ 6a Tents 1/4')
+  const line = async () => (await card.find({ type: 'Text', text: /^▷/ }))?.text
+  expect(await line()).toBe('▷ next: 6a Tents 1/4')
   await start()
   expect(prompts.length).toBe(1)
   expect(prompts[0]).toContain('<step>raw step 2</step>')
   await reply(0, answered('"Give everyone a roof."'))
-  expect(await line()).toBe('▶ 6a Tents 1/4 › Give everyone a roof')
+  expect(await line()).toBe('▷ next: 6a Tents 1/4 › Give everyone a roof')
 
   // The next step is asked for; the previous phrase does not stay under it.
   text = plan('xx--')
   await start()
-  expect(await line()).toBe('▶ 6a Tents 2/4')
+  expect(await line()).toBe('▷ next: 6a Tents 2/4')
   expect(prompts.length).toBe(2)
   // Ticked again before the answer: the late reply does not show under the newer step.
   text = plan('xxx-')
   await start()
   await reply(1, answered('A late phrase'))
-  expect(await line()).toBe('▶ 6a Tents 3/4')
+  expect(await line()).toBe('▷ next: 6a Tents 3/4')
   // An unusable or missing answer leaves the count alone, and is not asked again.
   await reply(2, unanswered)
   await start()
-  expect(await line()).toBe('▶ 6a Tents 3/4')
+  expect(await line()).toBe('▷ next: 6a Tents 3/4')
   expect(prompts.length).toBe(3)
   await card.unmount()
 })
 
-test('each task with a line of its own gets its phrase, the ones only named are not asked', async ($, on) => {
+test('each task in progress is asked its phrase, and the line of the rest gives it', async ($, on) => {
   const names = ['1: One', '2: Two', '3: Three', '4: Four', '5: Five', '6: Six']
   const text = `# Camp\n${names.map(name => `### Task ${name}\n- [x] a\n- [ ] do ${name.slice(3)}\n`).join('')}`
   const link = (name: string, agentId: string): AgentLink => ({ agentId, path: 'docs/plans/camp.md', isLive: true, task: `Task ${name}` })
@@ -125,7 +125,7 @@ test('each task with a line of its own gets its phrase, the ones only named are 
   on('model.complete', (_, e) => {
     const step = /<step>(.*)<\/step>/.exec(String(e.prompt))?.[1] ?? ''
     steps.push(step)
-    return answered(`Phrase for ${step.slice(3)}`)
+    return step === 'do Four' ? unanswered : answered(`Phrase for ${step.slice(3)}`)
   })
   on('session.start', (_, e) => ({ cwd: e.cwd }))
   on('ui.render', ($, e) => { const { Text } = $.ui.resolve(e); return <Text>engine band</Text> })
@@ -136,18 +136,19 @@ test('each task with a line of its own gets its phrase, the ones only named are 
   links = names.map((name, index) => link(name, `a${index}`))
   links.push(link('5: Five', 'b'))
   await start()
-  expect(steps).toEqual(['do One', 'do Two', 'do Five'])
+  expect(steps).toEqual(['do One', 'do Two', 'do Three', 'do Four', 'do Five', 'do Six'])
   const card = await $.ui.mount({ ...BAND, surface: 'terminal' })
-  const rows = async () => (await card.findAll({ type: 'Text', text: /^▶/ })).map(found => found.text)
+  const rows = async () => (await card.findAll({ type: 'Text', text: /^▶ / })).map(found => found.text)
   expect(await rows()).toEqual([
     '▶ 1 One 1/2 › Phrase for One',
     '▶ 2 Two 1/2 › Phrase for Two',
     '▶ 5 Five 1/2 › Phrase for Five',
-    '▶ +3: 3 Three · 4 Four · 6 Six',
+    '▶ +3: Phrase for Three · 4 Four · Phrase for Six',
   ])
   links = names.slice(0, 4).map((name, index) => link(name, `a${index}`))
   await start()
-  expect(steps.slice(3)).toEqual(['do Three', 'do Four'])
+  // Already asked, answered or not: none is asked again.
+  expect(steps.length).toBe(6)
   expect((await rows()).length).toBe(4)
   await card.unmount()
 })

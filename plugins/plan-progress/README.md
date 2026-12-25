@@ -9,10 +9,12 @@ Opt-in mod of the [`mili-ssm` marketplace](https://github.com/Mili-ssm/Agent-Ski
 | Card line | Shows |
 |---|---|
 | Title and headline | The plan's title; `2/6 tasks · 56%`. Every task weighs the same, and a started one adds its share of steps |
-| Bar | One segment per task, filled by its progress; a single bar over 20 tasks. Glyphs in the terminal, SVG elsewhere |
-| `▶ 6a Tents 1/3 › …` | A task in progress: name, steps done, and a few plain words for its current step. At most 4 `▶` lines; with more tasks, the three with most agents keep their own and the fourth names the rest |
+| Bar | One segment per task, filled by its progress; a task in progress is drawn thicker (`▶` in the terminal). A single bar over 20 tasks. Glyphs in the terminal, SVG elsewhere |
+| `▶ 6a Tents 1/3 › …` | A task in progress: name, steps done, and a few plain words for its current step. At most 4 `▶` lines; with more tasks, the three with most agents keep their own and the fourth counts the rest and gives each one's phrase, or its name while it has none |
+| `▷ next: 6a Tents 1/3 › …` | Instead of `▶` while nobody is at work on the plan: the task that comes next, dimmed |
 
-- A task is **in progress** while a running agent was given it. With no such agent, the one task the ticked boxes point at: the last ticked, else the last started, else the next unfinished
+- A task is **in progress** while a running agent was given it, or, with no such agent, while the main conversation works after ticking a box of the plan. The task is then the one the ticked boxes point at: the last ticked, else the last started, else the next unfinished; it is also the one `▷ next:` names
+- The `▶` pulses in the desktop app and VS Code, unless the system asks for reduced motion; in the terminal it is still
 - An agent is given a task by the `Task 6a` its assignment names, else by what Haiku picks. Its line goes when it hands back or ends, and returns if it works again. Work on another plan file and workflow agents mark nothing
 - Haiku does two things: picks the task or step of each started agent, and words each current step (the line shows without words until it answers, or if it fails)
 - Two plan shapes: several headings each owning checkboxes (Superpowers; every checkbox is a step) or a task list (top-level checkboxes are tasks, nested ones the subtasks of the task above them; a task without subtasks shows no own `n/m`). Two or more headings with checkboxes pick the first; otherwise the second

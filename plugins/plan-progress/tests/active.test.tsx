@@ -1,7 +1,7 @@
 import { expect, test } from 'claude-code/testing'
 
 import type { AgentLink, Plan } from '../types'
-import { currentTasks, lastTickedTask, leftOpen, shortTitle, taskId } from '../hooks/active'
+import { currentTasks, isUnderWay, lastTickedTask, shortTitle, taskId } from '../hooks/active'
 import type { TickedTask } from '../hooks/active'
 import { parsePlan } from '../hooks/plan'
 
@@ -28,9 +28,6 @@ const link = (task?: string, step?: string, rest: Partial<AgentLink> = {}): Agen
 const shown = (plan: Plan, links: AgentLink[] = [], ticked: TickedTask | null = null) =>
   currentTasks(plan, links, ticked).map(active => `${active.task.title} > ${active.step ?? '-'}`)
 
-const open = (plan: Plan, links: AgentLink[] = [], ticked: TickedTask | null = null) =>
-  leftOpen(plan, currentTasks(plan, links, ticked)).map(task => task.title)
-
 test('taskId and shortTitle read the task number off a heading', () => {
   const cases: [string, string | undefined, string][] = [
     ['Task 6a: Tents for everybody', '6a', '6a Tents for everybody'],
@@ -43,26 +40,25 @@ test('taskId and shortTitle read the task number off a heading', () => {
   for (const [title, id, short] of cases) expect([taskId(title), shortTitle(title)], title).toEqual([id, short])
 })
 
-test('currentTasks and leftOpen follow live links, then the ticked boxes', () => {
+test('currentTasks follows live links, then the ticked boxes', () => {
   const none = ['Task 6a > Task 6a s2']
-  const cases: [string, AgentLink[], TickedTask | null, string[], string[]][] = [
-    ['no links', [], null, none, ['Task 3a', 'Task 4']],
-    ['last ticked', [], { path: PATH, task: 'Task 3a', occurrence: 0 }, ['Task 3a > Task 3a s2'], ['Task 4', 'Task 6a']],
-    ['last ticked, other path', [], { path: 'other.md', task: 'Task 3a', occurrence: 0 }, none, ['Task 3a', 'Task 4']],
-    ['last ticked but finished', [], { path: PATH, task: 'Task 1', occurrence: 0 }, none, ['Task 3a', 'Task 4']],
-    ['two links, plan order', [link('Task 6c'), link('Task 6a', 'Task 6a s3')], null, ['Task 6a > Task 6a s3', 'Task 6c > Task 6c s1'], ['Task 3a', 'Task 4']],
-    ['two agents on one task', [link('Task 6a', 'Task 6a s3'), link('Task 6a', 'Task 6a s2')], null, ['Task 6a > Task 6a s3'], ['Task 3a', 'Task 4']],
-    ['ticked step', [link('Task 6a', 'Task 6a s1')], null, none, ['Task 3a', 'Task 4']],
-    ['step gone', [link('Task 6a', 'Removed')], null, none, ['Task 3a', 'Task 4']],
-    ['not live', [link('Task 6c', undefined, { isLive: false })], null, none, ['Task 3a', 'Task 4']],
-    ['other path', [link('Task 6c', undefined, { path: 'other.md' })], null, none, ['Task 3a', 'Task 4']],
-    ['unknown title', [link('Task 9')], null, none, ['Task 3a', 'Task 4']],
-    ['finished task', [link('Task 1')], null, none, ['Task 3a', 'Task 4']],
-    ['no task', [link()], null, none, ['Task 3a', 'Task 4']],
+  const cases: [string, AgentLink[], TickedTask | null, string[]][] = [
+    ['no links', [], null, none],
+    ['last ticked', [], { path: PATH, task: 'Task 3a', occurrence: 0 }, ['Task 3a > Task 3a s2']],
+    ['last ticked, other path', [], { path: 'other.md', task: 'Task 3a', occurrence: 0 }, none],
+    ['last ticked but finished', [], { path: PATH, task: 'Task 1', occurrence: 0 }, none],
+    ['two links, plan order', [link('Task 6c'), link('Task 6a', 'Task 6a s3')], null, ['Task 6a > Task 6a s3', 'Task 6c > Task 6c s1']],
+    ['two agents on one task', [link('Task 6a', 'Task 6a s3'), link('Task 6a', 'Task 6a s2')], null, ['Task 6a > Task 6a s3']],
+    ['ticked step', [link('Task 6a', 'Task 6a s1')], null, none],
+    ['step gone', [link('Task 6a', 'Removed')], null, none],
+    ['not live', [link('Task 6c', undefined, { isLive: false })], null, none],
+    ['other path', [link('Task 6c', undefined, { path: 'other.md' })], null, none],
+    ['unknown title', [link('Task 9')], null, none],
+    ['finished task', [link('Task 1')], null, none],
+    ['no task', [link()], null, none],
   ]
-  for (const [name, links, ticked, active, left] of cases) {
+  for (const [name, links, ticked, active] of cases) {
     expect(shown(CAMP, links, ticked), name).toEqual(active)
-    expect(open(CAMP, links, ticked), name).toEqual(left)
   }
 })
 
@@ -98,4 +94,18 @@ test('lastTickedTask names the later task that gained ticks, by title and occurr
   expect(lastTickedTask(null, before)).toBeUndefined()
   expect(lastTickedTask(before, null)).toBeUndefined()
   expect(lastTickedTask({ ...before, path: 'other.md' }, headed(['Tests', 'x-'], ['B', '--'], ['Tests', '--']))).toBeUndefined()
+})
+
+test('isUnderWay: live agents, or the main conversation at work after ticking a box of this plan', () => {
+  const ticked: TickedTask = { path: PATH, task: 'Task 1', occurrence: 0 }
+  const linked = currentTasks(CAMP, [link('Task 6c')], null)
+  const fallback = currentTasks(CAMP, [], ticked)
+  expect(isUnderWay(CAMP, linked, null, false)).toBe(true)
+  expect(isUnderWay(CAMP, linked, null, true)).toBe(true)
+  // The ticked task may be finished by now: the box still shows work on this plan.
+  expect(isUnderWay(CAMP, fallback, ticked, true)).toBe(true)
+  expect(isUnderWay(CAMP, fallback, ticked, false)).toBe(false)
+  expect(isUnderWay(CAMP, fallback, { ...ticked, path: 'other.md' }, true)).toBe(false)
+  expect(isUnderWay(CAMP, fallback, null, true)).toBe(false)
+  expect(isUnderWay(CAMP, [], ticked, true)).toBe(false)
 })

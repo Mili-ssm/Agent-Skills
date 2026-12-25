@@ -155,11 +155,11 @@ async function camp(...[$, on]: Parameters<TestBody>) {
     await $.tool.call({ tool, file_path: 'src/x.ts', agentId } as never)
     await flush()
   }
-  const rows = async () => (await card.findAll({ type: 'Text', text: /^▶/ })).map(found => found.text)
+  const rows = async () => (await card.findAll({ type: 'Text', text: /^[▶▷] / })).map(found => found.text)
   return { engine, start, spawn, choose, turn, call, rows }
 }
 
-const FALLBACK = ['▶ 6a 1/3']
+const FALLBACK = ['▷ next: 6a 1/3']
 
 test('each agent marks its step, and its line goes when its turn ends', async ($, on) => {
   const at = await camp($, on)
@@ -293,7 +293,7 @@ test('a newer plan shows no line of the other plan, which returns with its plan'
   at.engine.agents = [{ id: 'a1', status: 'running' }]
   at.engine.files = [{ name: 'a.md', mtimeMs: 1 }, { name: 'b.md', mtimeMs: 2 }]
   await at.turn()
-  expect(await at.rows()).toEqual(['▶ 8 0/1'])
+  expect(await at.rows()).toEqual(['▷ next: 8 0/1'])
   at.engine.files = [{ name: 'a.md', mtimeMs: 3 }, { name: 'b.md', mtimeMs: 2 }]
   await at.turn()
   expect(await at.rows()).toEqual(['▶ 6c 0/2'])
