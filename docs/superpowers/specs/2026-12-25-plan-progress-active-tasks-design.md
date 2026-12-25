@@ -1,6 +1,6 @@
 # `plan-progress` shows the tasks in progress and their step: design
 
-Status: draft, awaiting the owner's approval · Mod: `plugins/plan-progress` (starts from 0.1.5)
+Status: approved by the owner on 2026-12-25 · Mod: `plugins/plan-progress` (starts from 0.1.5)
 
 ## Goal
 
