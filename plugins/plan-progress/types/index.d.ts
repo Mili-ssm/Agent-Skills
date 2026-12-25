@@ -33,14 +33,18 @@ export type Plan = {
 /** A live or past agent and the part of a plan it was given. */
 export type AgentLink = { agentId: string; path: string; isLive: boolean; task?: string; step?: string }
 
+/** The task whose box was ticked last; `occurrence` is 0 for the first task with that title, 1 for the second. */
+export type TickedTask = { path: string; task: string; occurrence: number }
+
 declare module 'claude-code' {
   interface PluginState {
     'plan-progress': {
       plan: Shaped<Plan | null>
       /** Path set with `/plan-progress <path>`; null follows the newest plan. */
       pinned: string | null
-      /** Haiku's description of what remains, for the plan state `key` (`path:done/total`). */
-      remaining: { key: string; text: string } | null
+      /** Agents and the part of the plan each was given. */
+      links: Shaped<AgentLink[]>
+      lastTicked: TickedTask | null
     }
   }
 }

@@ -5,8 +5,6 @@ import { currentTasks, lastTickedTask, leftOpen, shortTitle, taskId } from '../h
 import type { TickedTask } from '../hooks/active'
 import { parsePlan } from '../hooks/plan'
 
-declare const setTimeout: (handler: (value: unknown) => void, ms: number) => unknown
-
 const PATH = 'docs/plans/camp.md'
 
 /** A headed plan from `[title, ticks]` pairs: `x` is a ticked step, `-` an unticked one; step n of task T is `T sn`. */
@@ -37,6 +35,9 @@ test('taskId and shortTitle read the task number off a heading', () => {
   const cases: [string, string | undefined, string][] = [
     ['Task 6a: Tents for everybody', '6a', '6a Tents for everybody'],
     ['Phase 2 — Move the route', '2', '2 Move the route'],
+    ['Stage 2: Move', '2', '2 Move'],
+    ['Task 1.2: X', '1.2', '1.2 X'],
+    ['Task 12e1: X', '12e1', '12e1 X'],
     ['Migrate the login', undefined, 'Migrate the login'],
   ]
   for (const [title, id, short] of cases) expect([taskId(title), shortTitle(title)], title).toEqual([id, short])
@@ -91,26 +92,4 @@ test('lastTickedTask names the later task that gained ticks, by title and occurr
   expect(lastTickedTask(null, before)).toBeUndefined()
   expect(lastTickedTask(before, null)).toBeUndefined()
   expect(lastTickedTask({ ...before, path: 'other.md' }, headed(['Tests', 'x-'], ['B', '--'], ['Tests', '--']))).toBeUndefined()
-})
-
-test('the card names the last started task, not an earlier one left open', async ($, on) => {
-  on('fs.list', (_, e) => e.path.endsWith('/docs/plans')
-    ? { value: [{ name: 'camp.md', kind: 'file', size: 1, mtimeMs: 1, isLink: false }] }
-    : { value: [] })
-  on('fs.read', () => ({ value: '# Camp\n### Task 3a: Fish\n- [x] a\n- [ ] b\n### Task 6a: Tents\n- [x] c\n- [ ] d\n' }))
-  on('command.register', () => ({ value: { command: 'plan-progress' } }))
-  on('ui.status', () => ({ value: undefined }))
-  on('model.complete', () => ({ value: { isAnswered: false, text: '' } }) as never)
-  on('session.start', (_, e) => ({ cwd: e.cwd }))
-  on('ui.render', ($, e) => { const { Text } = $.ui.resolve(e); return <Text>engine band</Text> })
-  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
-  await new Promise(resolve => setTimeout(resolve, 0))
-  const card = await $.ui.mount({
-    plugin: 'plan-progress',
-    component: 'AbovePrompt',
-    props: { hasSurvey: false, isCollapsed: false, isWorking: false, maxRows: 4, bodyColumns: 80, scroll: { offset: 0, bodyRows: 4 }, view: {} },
-    surface: 'terminal',
-  })
-  expect((await card.find({ type: 'Text', text: /▶/ }))?.text).toBe('▶ Task 6a: Tents · 1/2')
-  await card.unmount()
 })

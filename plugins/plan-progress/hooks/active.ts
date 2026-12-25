@@ -1,13 +1,12 @@
 // Chooses which tasks of a plan are in progress. Pure: everything arrives as a parameter.
-import type { AgentLink, Plan, PlanTask } from '../types'
+import type { AgentLink, Plan, PlanTask, TickedTask } from '../types'
 import { isTaskDone } from './plan'
 
 export type ActiveTask = { task: PlanTask; step?: string }
-/** `occurrence`: 0 for the first task with that title, 1 for the second. */
-export type TickedTask = { path: string; task: string; occurrence: number }
+export type { TickedTask }
 
-// `Task 6a: Title`, `Phase 2 — Title`.
-const NUMBERED = /^(?:Task|Phase)\s+(\d+[a-z]?)\b\s*(?:[:.)—–-]\s*)?(.*)$/i
+// `Task 6a: Title`, `Phase 2 — Title`, `Stage 1.2: Title`, `Task 12e1: Title`.
+const NUMBERED = /^(?:Task|Phase|Stage)\s+(\d+(?:\.\d+)*(?:[a-z]\d*)?)\b\s*(?:[:.)—–-]\s*)?(.*)$/i
 
 export function taskId(title: string): string | undefined {
   return NUMBERED.exec(title)?.[1]
