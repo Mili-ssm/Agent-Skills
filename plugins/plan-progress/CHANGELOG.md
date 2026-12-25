@@ -4,6 +4,8 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-25
+
 ### Added
 
 - Running agents that match no task show as `▷ N agents at work, task not identified`; those on other plans as `+N agents on other plans: …`.
