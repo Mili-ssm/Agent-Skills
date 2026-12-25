@@ -112,10 +112,10 @@ export function activeLines(
   aside?: Aside,
 ): ActiveLine[] {
   const unidentified = aside?.unidentified ?? 0
-  const lines =
-    !isUnderWay && unidentified > 0 && active.length > 0
-      ? [{ kind: 'next' as const, spans: [{ text: `${agentCount(unidentified)} at work, task not identified` }] }]
-      : taskLines(active, phraseFor, isUnderWay)
+  // No agent has a line of its own: say that some run, instead of the next task or after the main conversation's.
+  const isCounted = unidentified > 0 && active.length > 0 && active.every(entry => entry.agents === 0)
+  const lines = isCounted && !isUnderWay ? [] : taskLines(active, phraseFor, isUnderWay)
+  if (isCounted) lines.push({ kind: 'next', spans: [{ text: `${agentCount(unidentified)} at work, task not identified` }] })
   if (aside === undefined || aside.others.agents === 0) return lines
   const { agents, titles } = aside.others
   return [...lines, { kind: 'other', spans: [{ text: `+${agentCount(agents)} on other plans: ${titles.join(' · ')}` }] }]

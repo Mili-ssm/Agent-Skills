@@ -16,7 +16,7 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 
 ### Fixed
 
-- `▷ next:` no longer stands for "nobody is at work" while agents run: the card moves to their plan or counts them.
+- `▷ next:` no longer shows while agents work on the plan shown without a known task, and agents on other plans are no longer ignored.
 
 ## [0.2.0] - 2026-12-25
 

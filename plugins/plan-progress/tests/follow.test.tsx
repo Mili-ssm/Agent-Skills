@@ -21,7 +21,7 @@ const BRIEF = '/w/x/.superpowers/sdd/task-6g/brief.md'
  * A session in `/s`, its plans in memory by absolute path; `smooth.md` is the newest file of the session's folder.
  * `edit` is what the next tool call does to the files; Haiku answers `none` unless `reply` picks a line.
  */
-async function session(...[$, on]: Parameters<TestBody>) {
+async function session([$, on]: Parameters<TestBody>, isWorking = false) {
   const engine = {
     docs: {
       '/s/docs/plans/camp.md': CAMP,
@@ -70,7 +70,7 @@ async function session(...[$, on]: Parameters<TestBody>) {
     plugin: 'plan-progress',
     component: 'AbovePrompt',
     surface: 'terminal',
-    props: { hasSurvey: false, isCollapsed: false, isWorking: false, maxRows: 8, bodyColumns: 80, scroll: { offset: 0, bodyRows: 8 }, view: {} },
+    props: { hasSurvey: false, isCollapsed: false, isWorking, maxRows: 8, bodyColumns: 80, scroll: { offset: 0, bodyRows: 8 }, view: {} },
   })
   const settle = async () => {
     for (let index = 0; index < 5; index += 1) await flush()
@@ -98,7 +98,7 @@ async function session(...[$, on]: Parameters<TestBody>) {
 }
 
 test('a brief names the plan and the task: the card shows that plan, not the newest', async ($, on) => {
-  const at = await session($, on)
+  const at = await session([$, on])
   expect(await at.title()).toBe('Smooth')
   at.engine.docs[BRIEF] = 'Task 6a, second half of `docs/plans/camp.md`.\n'
   await at.spawn('a1', `Your brief is ${BRIEF}`)
@@ -108,7 +108,7 @@ test('a brief names the plan and the task: the card shows that plan, not the new
 })
 
 test('a plan of another worktree is read where the brief lies', async ($, on) => {
-  const at = await session($, on)
+  const at = await session([$, on])
   at.engine.docs[BRIEF] = 'Task 1 of docs/plans/branch.md'
   at.engine.docs['/w/x/docs/plans/branch.md'] = plan('Camp', ['Task 1', '-'], ['Task 2', '-'])
   await at.spawn('a1', `Your brief is ${BRIEF}`)
@@ -116,7 +116,7 @@ test('a plan of another worktree is read where the brief lies', async ($, on) =>
 })
 
 test('a plan named late is a candidate beside the shown one, which Haiku can still choose', async ($, on) => {
-  const at = await session($, on)
+  const at = await session([$, on])
   at.engine.reply = 'Task 9 s2'
   await at.spawn('a1', `Do the work. ${'x '.repeat(200)}Context: docs/plans/camp.md`)
   expect(at.engine.prompts[0]).toContain('Plan: Camp')
@@ -126,7 +126,7 @@ test('a plan named late is a candidate beside the shown one, which Haiku can sti
 })
 
 test('a main conversation Bash edit moves the card and marks the ticked task; a read does not', async ($, on) => {
-  const at = await session($, on)
+  const at = await session([$, on])
   const tree = '/w/tree/docs/plans/camp.md'
   at.engine.docs[tree] = CAMP
   await at.call({ tool: 'Bash', command: 'cd /w/tree && cat docs/plans/camp.md' })
@@ -145,7 +145,7 @@ test('a main conversation Bash edit moves the card and marks the ticked task; a 
 })
 
 test('unidentified agents and agents on other plans give their lines and go when they end', async ($, on) => {
-  const at = await session($, on)
+  const at = await session([$, on])
   await at.spawn('a1', 'Task 8 of docs/plans/smooth.md')
   await at.spawn('a2', 'Task 9 of docs/plans/smooth.md')
   await at.spawn('a3', 'tidy up')
@@ -182,13 +182,15 @@ test('unidentified agents and agents on other plans give their lines and go when
   expect(await at.rows()).toEqual(['▷ next: 6a 1/3'])
 })
 
-test('an agent still running after its task was ticked off is counted, not replaced by the next task', async ($, on) => {
-  const at = await session($, on)
-  await at.spawn('a1', 'Task 8 of docs/plans/smooth.md')
-  expect(await at.rows()).toEqual(['▶ 8 0/2'])
-  at.engine.agents = [{ id: 'a1', status: 'running' }]
-  await at.call({ tool: 'Edit', file_path: '/s/docs/plans/smooth.md' }, () => {
-    at.engine.docs['/s/docs/plans/smooth.md'] = plan('Smooth', ['Task 8', 'xx'], ['Task 9', '--'])
+for (const [isWorking, main] of [[false, []], [true, ['▶ 9 0/2']]] as const) {
+  test(`an agent still running after its task was ticked off is counted (main conversation working: ${isWorking})`, async ($, on) => {
+    const at = await session([$, on], isWorking)
+    await at.spawn('a1', 'Task 8 of docs/plans/smooth.md')
+    expect(await at.rows()).toEqual(['▶ 8 0/2'])
+    at.engine.agents = [{ id: 'a1', status: 'running' }]
+    await at.call({ tool: 'Edit', file_path: '/s/docs/plans/smooth.md' }, () => {
+      at.engine.docs['/s/docs/plans/smooth.md'] = plan('Smooth', ['Task 8', 'xx'], ['Task 9', '--'])
+    })
+    expect(await at.rows()).toEqual([...main, '▷ 1 agent at work, task not identified'])
   })
-  expect(await at.rows()).toEqual(['▷ 1 agent at work, task not identified'])
-})
+}

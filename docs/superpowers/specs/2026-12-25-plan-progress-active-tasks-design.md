@@ -39,7 +39,7 @@ The first hours, to be played…                    5/13 tasks · 55%
 
 ## Which tasks are in progress
 
-1. **Live agents.** `agent.spawn` gives an agent's description and prompt. One Haiku call per spawn, only while an unfinished plan exists, gets the plan's unfinished tasks and steps, numbered, plus the description and the first 300 characters of the prompt, and answers with one number or `none`.
+1. **Live agents.** `agent.spawn` gives an agent's description and prompt. One Haiku call per spawn, only while an unfinished plan exists, gets the plan's unfinished tasks and steps, numbered, plus the description and the first 300 characters of the prompt, and answers with one number (a task id such as `6a` is accepted too) or `none`.
    - A task named in that text (`Task 6a`, `task-6a`) is linked at once without the model; Haiku then only chooses among its steps.
    - No link on `none`, a failure, a timeout or a number outside the list: a missing line is better than a wrong one.
    - Agents linked to the same task share one line.
@@ -116,7 +116,7 @@ Edits by subagents re-read the plan shown and never move the focus: their link s
 
 | Line | When |
 |---|---|
-| `▷ 3 agents at work, task not identified` (`1 agent …`) | Instead of `▷ next:` when no task of the plan is in progress and unidentified agents run |
+| `▷ 3 agents at work, task not identified` (`1 agent …`) | When unidentified agents run and no agent has a `▶` line: instead of `▷ next:`, or after the `▶` of the main conversation's own work |
 | `+2 agents on other plans: <title> · <title>` | Last line, dimmed, while live agents are linked to plans not shown |
 
 An agent whose task was finished meanwhile counts as unidentified. `▷ next:` is left for when nobody is at work on the plan shown.
