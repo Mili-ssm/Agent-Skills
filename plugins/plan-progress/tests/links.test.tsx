@@ -1,7 +1,7 @@
 import { expect, test } from 'claude-code/testing'
 import type { TestBody } from 'claude-code/testing'
 
-import { isOtherPlan, linkRequest, namedTask, readChoice } from '../hooks/links'
+import { linkRequest, namedTask, readChoice } from '../hooks/links'
 import { parsePlan } from '../hooks/plan'
 
 declare const setTimeout: (handler: (value: unknown) => void, ms: number) => unknown
@@ -25,13 +25,6 @@ test('namedTask finds the one task whose id the text names', () => {
   for (const text of ['task-6h', 'Task 3a and Task 6a', 'a task: 6 files', 'subtask 6a', 'nothing']) {
     expect(namedTask(PLAN, text), text).toBeUndefined()
   }
-})
-
-test('isOtherPlan is true only when plan files are named and none is this one', () => {
-  expect(isOtherPlan(PLAN, 'Task 1 of /w/docs/plans/b.md')).toBe(true)
-  expect(isOtherPlan(PLAN, 'Task 1 of docs/superpowers/plans/b.md.')).toBe(true)
-  expect(isOtherPlan(PLAN, 'docs/plans/b.md, then /w/docs/plans/a.md')).toBe(false)
-  expect(isOtherPlan(PLAN, 'Task 1 of my-plans/b.md and notes.md')).toBe(false)
 })
 
 test('linkRequest numbers the unfinished tasks and unticked steps as one list', () => {
@@ -263,11 +256,10 @@ test('a refresh drops the lines of agents the list no longer has, and keeps them
   expect(await at.rows()).toEqual(FALLBACK)
 })
 
-test('a denied spawn, a workflow agent and work of another plan make no link', async ($, on) => {
+test('a denied spawn and a workflow agent make no link', async ($, on) => {
   const at = await camp($, on)
   await at.spawn('a1', 'task 6c', { description: 'denied' })
   await at.spawn('a2', 'task 6c', { workflow: { runId: 'r' } })
-  await at.spawn('a3', 'task 6c of docs/plans/other.md')
   expect(at.engine.requests.length).toBe(0)
   expect(await at.rows()).toEqual(FALLBACK)
 })
@@ -287,14 +279,11 @@ test('without an unfinished plan a spawn makes no link', async ($, on) => {
   expect(await at.rows()).toEqual(FALLBACK)
 })
 
-test('a newer plan shows no line of the other plan, which returns with its plan', async ($, on) => {
+test('once there is a focus, a changed mtime alone does not move the card', async ($, on) => {
   const at = await camp($, on)
   await at.spawn('a1', 'task 6c')
   at.engine.agents = [{ id: 'a1', status: 'running' }]
   at.engine.files = [{ name: 'a.md', mtimeMs: 1 }, { name: 'b.md', mtimeMs: 2 }]
-  await at.turn()
-  expect(await at.rows()).toEqual(['▷ next: 8 0/1'])
-  at.engine.files = [{ name: 'a.md', mtimeMs: 3 }, { name: 'b.md', mtimeMs: 2 }]
   await at.turn()
   expect(await at.rows()).toEqual(['▶ 6c 0/2'])
 })

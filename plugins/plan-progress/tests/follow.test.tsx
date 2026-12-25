@@ -1,0 +1,182 @@
+import { expect, test } from 'claude-code/testing'
+import type { TestBody } from 'claude-code/testing'
+
+declare const setTimeout: (handler: (value: unknown) => void, ms: number) => unknown
+
+const usage = { input_tokens: 1, output_tokens: 1, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 }
+const flush = () => new Promise(resolve => setTimeout(resolve, 0))
+
+/** A headed plan from its title and `[task, ticks]` pairs: `x` is a ticked step, `-` an unticked one. */
+function plan(title: string, ...tasks: [string, string][]): string {
+  const body = tasks.map(([task, ticks]) =>
+    `### ${task}\n${[...ticks].map((tick, index) => `- [${tick === 'x' ? 'x' : ' '}] ${task} s${index + 1}`).join('\n')}\n`)
+  return `# ${title}\n${body.join('')}`
+}
+
+const CAMP = plan('Camp', ['Task 3a', 'x-'], ['Task 6a', 'x--'], ['Task 6c', '--'])
+const SMOOTH = plan('Smooth', ['Task 8', '--'], ['Task 9', '--'])
+const BRIEF = '/w/x/.superpowers/sdd/task-6g/brief.md'
+
+/**
+ * A session in `/s`, its plans in memory by absolute path; `smooth.md` is the newest file of the session's folder.
+ * `edit` is what the next tool call does to the files; Haiku answers `none` unless `reply` picks a line.
+ */
+async function session(...[$, on]: Parameters<TestBody>) {
+  const engine = {
+    docs: {
+      '/s/docs/plans/camp.md': CAMP,
+      '/s/docs/plans/smooth.md': SMOOTH,
+    } as Record<string, string | undefined>,
+    mtimes: { 'camp.md': 1, 'smooth.md': 2 } as Record<string, number>,
+    edit: undefined as (() => void) | undefined,
+    reply: undefined as string | undefined,
+    prompts: [] as string[],
+  }
+  // A relative path arrives resolved against the test's own folder: it is one of the session's.
+  const at = (path: string) => (path.startsWith('/w/') ? path : path.replace(/^.*?(?=docs\/)/, '/s/'))
+  on('session.cwd', () => ({ value: '/s' }))
+  on('fs.list', (_, e) => at(e.path).endsWith('/docs/plans')
+    ? { value: Object.entries(engine.mtimes).map(([name, mtimeMs]) => ({ name, mtimeMs, kind: 'file' as const, size: 1, isLink: false })) }
+    : { value: [] })
+  on('fs.read', (_, e) => {
+    // A missing file answers no text.
+    return { value: engine.docs[at(e.path)] } as never
+  })
+  on('command.register', () => ({ value: { command: 'plan-progress' } }))
+  on('ui.status', () => ({ value: undefined }))
+  on('ui.toast', () => ({ value: undefined }))
+  on('ui.log', () => ({ value: undefined }))
+  on('model.complete', (_, e) => {
+    const asked = String(e.prompt)
+    if (!asked.startsWith("This is a plan's unfinished work")) return { value: { isAnswered: false, reason: 'aborted' } } as never
+    engine.prompts.push(asked)
+    const number = engine.reply === undefined ? undefined : new RegExp(`^\\s*(\\d+)\\. ${engine.reply}$`, 'm').exec(asked)?.[1]
+    return { value: { isAnswered: true, text: number ?? 'none', usage } } as never
+  })
+  on('agent.spawn', (_, e) => ({ model: 'm', agentId: e.tool_use_id }))
+  on('agent.list', () => ({ value: [] }) as never)
+  on('tool.call', () => {
+    engine.edit?.()
+    engine.edit = undefined
+    return { result: 'ok' }
+  })
+  on('turn.complete', () => ({ text: '' }))
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+  on('ui.render', ($, e) => { const { Text } = $.ui.resolve(e); return <Text>engine band</Text> })
+
+  await $.session.start({ cwd: '/s', surface: 'terminal', isInteractive: true })
+  const card = await $.ui.mount({
+    plugin: 'plan-progress',
+    component: 'AbovePrompt',
+    surface: 'terminal',
+    props: { hasSurvey: false, isCollapsed: false, isWorking: false, maxRows: 8, bodyColumns: 80, scroll: { offset: 0, bodyRows: 8 }, view: {} },
+  })
+  const settle = async () => {
+    for (let index = 0; index < 5; index += 1) await flush()
+  }
+  const spawn = async (id: string, prompt: string, description = 'work') => {
+    await $.agent.spawn({
+      tool_use_id: id, prompt, description, subagentType: 'implementer', provider: { plugin: 'engine', tier: 'core' },
+      parentModel: 'm', background: true, fork: false,
+    })
+    await settle()
+  }
+  const call = async (input: Record<string, unknown>, edit?: () => void) => {
+    engine.edit = edit
+    await $.tool.call(input as never)
+    await settle()
+  }
+  const turn = async (agentId?: string) => {
+    await $.turn.complete({ answer: 'ok', durationMs: 1, isAborted: false, turnId: 't', reason: 'answer', usage: { model: 'm', ...usage }, ...(agentId === undefined ? {} : { agentId }) })
+    await settle()
+  }
+  const texts = async () => (await card.findAll({ type: 'Text' })).map(found => found.text)
+  const title = async () => (await texts()).find(text => text === 'Camp' || text === 'Smooth')
+  const rows = async () => (await texts()).filter(text => /^([▶▷] |\+)/.test(text))
+  return { engine, spawn, call, turn, title, rows }
+}
+
+test('a brief names the plan and the task: the card shows that plan, not the newest', async ($, on) => {
+  const at = await session($, on)
+  expect(await at.title()).toBe('Smooth')
+  at.engine.docs[BRIEF] = 'Task 6a, second half of `docs/plans/camp.md`.\n'
+  await at.spawn('a1', `Your brief is ${BRIEF}`)
+  expect(await at.title()).toBe('Camp')
+  expect(await at.rows()).toEqual(['▶ 6a 1/3'])
+  expect(at.engine.prompts[0]).toContain('second half')
+})
+
+test('a plan of another worktree is read where the brief lies', async ($, on) => {
+  const at = await session($, on)
+  at.engine.docs[BRIEF] = 'Task 1 of docs/plans/branch.md'
+  at.engine.docs['/w/x/docs/plans/branch.md'] = plan('Camp', ['Task 1', '-'], ['Task 2', '-'])
+  await at.spawn('a1', `Your brief is ${BRIEF}`)
+  expect(await at.rows()).toEqual(['▶ 1 0/1'])
+})
+
+test('a plan named late is a candidate beside the shown one, which Haiku can still choose', async ($, on) => {
+  const at = await session($, on)
+  at.engine.reply = 'Task 9 s2'
+  await at.spawn('a1', `Do the work. ${'x '.repeat(200)}Context: docs/plans/camp.md`)
+  expect(at.engine.prompts[0]).toContain('Plan: Camp')
+  expect(at.engine.prompts[0]).toContain('Plan: Smooth')
+  expect(await at.title()).toBe('Smooth')
+  expect(await at.rows()).toEqual(['▶ 9 0/2'])
+})
+
+test('a main conversation Bash edit moves the card and marks the ticked task; a read does not', async ($, on) => {
+  const at = await session($, on)
+  const tree = '/w/tree/docs/plans/camp.md'
+  at.engine.docs[tree] = CAMP
+  await at.call({ tool: 'Bash', command: 'cd /w/tree && cat docs/plans/camp.md' })
+  expect(await at.title()).toBe('Smooth')
+  await at.call({ tool: 'Bash', command: 'cd /w/tree && sed -i s/x/x/ docs/plans/camp.md' }, () => {
+    at.engine.docs[tree] = plan('Camp', ['Task 3a', 'x-'], ['Task 6a', 'x--'], ['Task 6c', 'x-'])
+  })
+  expect(await at.title()).toBe('Camp')
+  expect(await at.rows()).toEqual(['▷ next: 6c 1/2'])
+  // The edited copy is gone: the session folder's is shown.
+  at.engine.docs[tree] = undefined
+  await at.turn()
+  expect(await at.title()).toBe('Camp')
+  // Its tick is remembered for the plan, whichever copy is read.
+  expect(await at.rows()).toEqual(['▷ next: 6c 0/2'])
+})
+
+test('unidentified agents and agents on other plans give their lines and go when they end', async ($, on) => {
+  const at = await session($, on)
+  await at.spawn('a1', 'Task 8 of docs/plans/smooth.md')
+  await at.spawn('a2', 'Task 9 of docs/plans/smooth.md')
+  await at.spawn('a3', 'tidy up')
+  expect(await at.rows()).toEqual(['▶ 8 0/2', '▶ 9 0/2'])
+  await at.turn('a1')
+  await at.turn('a2')
+  expect(await at.rows()).toEqual(['▷ 1 agent at work, task not identified'])
+  await at.spawn('a4', 'something else')
+  expect(await at.rows()).toEqual(['▷ 2 agents at work, task not identified'])
+  await at.spawn('a7', 'Task 8 of docs/plans/smooth.md')
+  await at.spawn('a5', 'Task 6a of docs/plans/camp.md')
+  await at.spawn('a6', 'Task 6c of docs/plans/camp.md')
+  // The latest link moves the focus, and it stays while an agent is on it.
+  expect(await at.title()).toBe('Camp')
+  expect(await at.rows()).toEqual(['▶ 6a 1/3', '▶ 6c 0/2', '+1 agent on other plans: Smooth'])
+  await at.turn('a5')
+  expect(await at.title()).toBe('Camp')
+  await at.turn('a6')
+  expect(await at.title()).toBe('Smooth')
+  await at.spawn('a8', 'Task 6a of docs/plans/camp.md')
+  await at.spawn('a9', 'Task 6c of docs/plans/camp.md')
+  await at.spawn('a10', 'Task 9 of docs/plans/smooth.md')
+  await at.spawn('a11', 'Task 9 of docs/plans/smooth.md')
+  await at.spawn('a12', 'Task 6a of docs/plans/camp.md')
+  expect((await at.rows()).at(-1)).toBe('+3 agents on other plans: Smooth')
+  await at.turn('a10')
+  await at.turn('a11')
+  await at.turn('a12')
+  await at.turn('a8')
+  await at.turn('a9')
+  await at.turn('a7')
+  await at.turn('a3')
+  await at.turn('a4')
+  expect(await at.rows()).toEqual(['▷ next: 6a 1/3'])
+})

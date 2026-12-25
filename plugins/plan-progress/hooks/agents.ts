@@ -4,14 +4,16 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface } from 'claude-code'
 
 import type { AgentLink, Plan, PlanTask } from '../types'
-import { isOtherPlan, linkRequest, namedTask, readChoice } from './links'
-import { isFinished, isTaskDone } from './plan'
+import { taskOf } from './assign'
+import type { Spawn } from './assign'
+import { readAssignment } from './files'
+import { focusLinked } from './focus'
+import { linkRequest, readChoice } from './links'
+import { isSamePlan, isTaskDone } from './plan'
 
-const links = atom({ plugin: 'plan-progress', key: 'links' } as const, [], { shape: 'links-1' })
+const links = atom({ plugin: 'plan-progress', key: 'links' } as const, [], { shape: 'links-2' })
 
 const MAX_LINKS = 50
-/** Characters of a spawn's prompt that are read and sent. */
-const PROMPT_CHARS = 300
 // An agent that handed back is listed as `waiting` too, so its hand-back also ends the link (see tool-fold).
 const BUSY: readonly string[] = ['pending', 'running', 'waiting']
 
@@ -44,107 +46,169 @@ function capped(all: readonly AgentLink[]): AgentLink[] {
   return all.filter(link => link.isLive || excess-- <= 0).slice(-MAX_LINKS)
 }
 
-/** Turns the agent's ended link on again; writes only when it is off. */
-async function relight($: EngineInterface, agentId: string): Promise<void> {
+/** Turns the agent's ended link on again; writes only when it is off. True when it did. */
+async function relight($: EngineInterface, agentId: string): Promise<boolean> {
   const link = (await read($, links)).find(item => item.agentId === agentId)
-  if (link === undefined || link.isLive) return
+  if (link === undefined || link.isLive) return false
   await update($, links, all => all.map(item => (item.agentId === agentId ? { ...item, isLive: true } : item)))
+  return true
 }
 
-/** Turns off the links that `isOver` names, unless their agent showed life after `since`. */
-async function end($: EngineInterface, isOver: (agentId: string) => boolean, since: number): Promise<void> {
+/** Turns off the links that `isOver` names, unless their agent showed life after `since`. True when it did. */
+async function end($: EngineInterface, isOver: (agentId: string) => boolean, since: number): Promise<boolean> {
   const isEnding = (link: AgentLink): boolean => link.isLive && isOver(link.agentId) && (seenAt.get(link.agentId) ?? 0) <= since
-  if ((await read($, links)).some(isEnding)) {
-    await update($, links, all => all.map(link => (isEnding(link) ? { ...link, isLive: false } : link)))
-  }
+  if (!(await read($, links)).some(isEnding)) return false
+  await update($, links, all => all.map(link => (isEnding(link) ? { ...link, isLive: false } : link)))
+  return true
 }
 
-/** Asks Haiku which part of the plan the agent does and writes it into that link. */
+/** Writes a link's assignment and makes it the latest one, when `isDue` still holds for the stored link. */
+async function assign(
+  $: EngineInterface,
+  agentId: string,
+  isDue: (link: AgentLink) => boolean,
+  change: Partial<AgentLink>,
+): Promise<boolean> {
+  let isWritten = false
+  // The updater may run again on a version miss: it only assigns, so the last run wins.
+  await update($, links, all => {
+    const link = all.find(item => item.agentId === agentId)
+    isWritten = link !== undefined && isDue(link)
+    if (link === undefined || !isWritten) return all
+    return [...all.filter(item => item !== link), { ...link, ...change }]
+  })
+  if (isWritten && change.path !== undefined) await focusLinked($, change.path)
+  return isWritten
+}
+
+/** Asks Haiku which part of the plans the agent does and writes it into that link. */
 async function choose(
   $: EngineInterface,
-  plan: Plan,
+  plans: readonly Plan[],
   agentId: string,
+  at: number,
   work: string,
   named: PlanTask | undefined,
   onChange: () => unknown,
 ): Promise<void> {
-  try {
-    const { prompt, choices } = linkRequest(plan, work, named)
-    const reply = await $.model.complete({ model: 'haiku', prompt, maxTokens: 40, timeoutMs: 15000 })
-    const choice = reply.isAnswered ? readChoice(reply.text, choices) : undefined
-    if (choice === undefined) return
-    // A later spawn may have moved the agent: this answer is for the task it had when asked.
-    await update($, links, all => all.map(link =>
-      link.agentId === agentId && link.path === plan.path && link.task === named?.title ? { ...link, ...choice } : link))
+  const { prompt, choices, owners } = linkRequest(plans, work, named)
+  const reply = await $.model.complete({ model: 'haiku', prompt, maxTokens: 40, timeoutMs: 15000 })
+  const choice = reply.isAnswered ? readChoice(reply.text, choices) : undefined
+  if (choice === undefined) return
+  const plan = owners[choices.indexOf(choice)]
+  if (plan === undefined) return
+  // A later spawn may have moved the agent: this answer is for the assignment it had when asked.
+  if (await assign($, agentId, link => link.at === at, { ...choice, path: plan.path, title: plan.title })) {
     void onChange()
+  }
+}
+
+/** Reads what the spawn was given and writes it into the agent's link. Never throws. */
+async function identify(
+  $: EngineInterface,
+  shown: Plan | null,
+  agentId: string,
+  at: number,
+  isNew: boolean,
+  spawn: Spawn,
+  onChange: () => unknown,
+): Promise<void> {
+  try {
+    const { sources, own, plans } = await readAssignment($, spawn, shown)
+    const [only, ...more] = plans
+    const named = only !== undefined && more.length === 0 ? taskOf(only, sources) : undefined
+    const isOlder = (link: AgentLink): boolean => (link.at ?? 0) < at
+    const known = (await read($, links)).find(link => link.agentId === agentId)
+    if (known === undefined || !isOlder(known)) return
+    // A known agent spawned again keeps its link unless it now names a plan or a task, and another one.
+    if (!isNew) {
+      if (own === undefined && named === undefined) return
+      const isSame = isSamePlan(known.path, only?.path) && (named === undefined || known.task === named.title)
+      if (isSame) return
+    }
+    if (only === undefined || (named !== undefined && isTaskDone(named))) {
+      // A new link with nothing to match it against, or a task already finished: no link.
+      if (only !== undefined || isNew) {
+        await update($, links, all => all.filter(link => link.agentId !== agentId || !isOlder(link)))
+        void onChange()
+      }
+      return
+    }
+    // The plan is certain when the spawn names it or one of its tasks; else it waits for Haiku.
+    const isCertain = own !== undefined || named !== undefined
+    const change: Partial<AgentLink> = {
+      at,
+      path: isCertain ? only.path : undefined,
+      title: isCertain ? only.title : undefined,
+      task: named?.title,
+      step: undefined,
+    }
+    if (!(await assign($, agentId, isOlder, change))) return
+    void onChange()
+    // A named task without unticked steps leaves nothing to choose.
+    if (named === undefined || named.steps.some(step => !step.isDone)) {
+      await choose($, plans, agentId, at, sources.sent, named, onChange)
+    }
   } catch (error) {
     log($, error)
   }
 }
 
 /**
- * Links a spawned agent to the plan: at once to the task its assignment names, then to what Haiku picks.
- * A known agent spawned again keeps its link unless it now names another task. `onChange` runs after each write.
+ * Links a spawned agent: at once as unidentified, then, without holding the spawn, to what its texts name or Haiku
+ * picks. `shown` is the plan on the card; `onChange` runs after each later write.
  */
 export async function linkAgent(
   $: EngineInterface,
-  plan: Plan | null,
+  shown: Plan | null,
   agentId: string,
-  spawn: { description: string; prompt: string },
+  spawn: Spawn,
   onChange: () => unknown,
 ): Promise<void> {
   try {
     see(agentId)
-    if (plan === null || isFinished(plan)) return await relight($, agentId)
-    const work = `${spawn.description}\n${spawn.prompt.slice(0, PROMPT_CHARS)}`
-    if (isOtherPlan(plan, work)) return await drop($, agentId)
-    const named = namedTask(plan, work)
-    const known = (await read($, links)).find(link => link.agentId === agentId)
-    if (known !== undefined && (named === undefined || (known.path === plan.path && known.task === named.title))) {
-      return await relight($, agentId)
-    }
-    if (named !== undefined && isTaskDone(named)) return await drop($, agentId)
-    const link: AgentLink = { agentId, path: plan.path, isLive: true, ...(named === undefined ? {} : { task: named.title }) }
-    await update($, links, all => capped([...all.filter(item => item.agentId !== agentId), link]))
-    void onChange()
-    // A named task without unticked steps leaves nothing to choose.
-    if (named === undefined || named.steps.some(step => !step.isDone)) {
-      void choose($, plan, agentId, work, named, onChange)
-    }
+    const at = moment
+    const isNew = !(await read($, links)).some(link => link.agentId === agentId)
+    if (isNew) await update($, links, all => capped([...all, { agentId, isLive: true }]))
+    else await relight($, agentId)
+    void identify($, shown, agentId, at, isNew, spawn, onChange)
   } catch (error) {
     log($, error)
   }
 }
 
-/** The agent began a tool call: it is at work again. */
-export async function resumeAgent($: EngineInterface, agentId: string): Promise<void> {
+/** The agent began a tool call: it is at work again. True when that brought its line back. */
+export async function resumeAgent($: EngineInterface, agentId: string): Promise<boolean> {
   try {
     see(agentId)
-    await relight($, agentId)
+    return await relight($, agentId)
   } catch (error) {
     log($, error)
+    return false
   }
 }
 
 /** The agent handed its report back: its work is over. */
-export async function endHandedBack($: EngineInterface, agentId: string): Promise<void> {
+export async function endHandedBack($: EngineInterface, agentId: string): Promise<boolean> {
   try {
-    await end($, id => id === agentId, moment)
+    return await end($, id => id === agentId, moment)
   } catch (error) {
     log($, error)
+    return false
   }
 }
 
 /** The agent's turn ended: so did its work, unless it waits on background work of its own. */
-export async function endAtTurn($: EngineInterface, agentId: string): Promise<void> {
+export async function endAtTurn($: EngineInterface, agentId: string): Promise<boolean> {
   try {
-    if (!(await read($, links)).some(link => link.agentId === agentId && link.isLive)) return
+    if (!(await read($, links)).some(link => link.agentId === agentId && link.isLive)) return false
     const since = moment
     const agents = await $.agent.list()
-    if (agents.some(agent => agent.id === agentId && agent.status === 'waiting')) return
-    await end($, id => id === agentId, since)
+    if (agents.some(agent => agent.id === agentId && agent.status === 'waiting')) return false
+    return await end($, id => id === agentId, since)
   } catch (error) {
     log($, error)
+    return false
   }
 }
 
