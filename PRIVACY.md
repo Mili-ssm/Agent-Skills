@@ -1,6 +1,6 @@
 # Privacy
 
-What each plugin of this repository reads, stores and sends. Updated: 2026-12-04.
+What each plugin of this repository reads, stores and sends. Updated: 2026-12-25.
 
 **For every plugin**: the author runs no server and receives no data, and the code holds no telemetry or analytics. Model calls go through your own Claude Code (or Codex) and fall under the terms of that account. Questions: [issues](https://github.com/Mili-ssm/Agent-Skills/issues).
 
