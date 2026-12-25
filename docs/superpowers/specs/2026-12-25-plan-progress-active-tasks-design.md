@@ -26,7 +26,7 @@ The first hours, to be played…                    5/13 tasks · 55%
 | Line | Rule |
 |---|---|
 | Title | Tasks done of all tasks, and a percent in which every task weighs the same and a started one adds its share. No step count: it hid how far the plan is (owner) |
-| Bar | One segment of equal width per task, filled by its own progress. Terminal: one glyph per task (`▰` done, `◐` started, `▱` not started). More than 20 tasks: a single bar |
+| Bar | One segment of equal width per task, filled by its own progress. Thickness tells its state (owner): in progress 4 px, finished or left started 2 px, the unfilled part of these 1 px. Terminal: one glyph per task (`▶` in progress, `▰` done, `◐` started, `▱` not started). More than 20 tasks: a single bar |
 | `▶` | One line per task in progress, up to 4: short label (`Task 6a: …` → `6a …`) in the normal color, then dimmed its step count, `›` and a phrase for its current step. With 5 or more, three such lines and a fourth that counts the rest and gives each one's phrase instead of its name (owner: a name may confuse or add nothing), or its name while it has no phrase. The three are those with most agents, then the earliest in the plan |
 | `▷ next:` | Instead of a `▶` line when nobody is working on the plan: the task that comes next, dimmed, with its count and phrase (owner) |
 
