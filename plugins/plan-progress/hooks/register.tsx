@@ -4,6 +4,7 @@ import type { EngineInterface, Register } from 'claude-code'
 import type { Plan, PlanTask } from '../types'
 import type { TickedTask } from './active'
 import { currentTasks, lastTickedTask, leftOpen, splitActive } from './active'
+import { endAtTurn, endHandedBack, linkAgent, pruneLinks, readLinks, resumeAgent } from './agents'
 import { activeLines, openLine, planCard } from './card'
 import { phraseKey, phraseOf, phrasePrompt, PHRASE_TOKENS } from './phrases'
 import { isPlanPath, isTaskDone, parsePlan, PLAN_DIRS } from './plan'
@@ -13,8 +14,6 @@ const COMMAND = 'plan-progress'
 // Bump the shape tag when Plan's fields change: an older stored plan is then read as absent.
 const plan = atom({ plugin: 'plan-progress', key: 'plan' } as const, null, { shape: 'plan-3' })
 const pinned = atom({ plugin: 'plan-progress', key: 'pinned' } as const, null)
-// Links between running agents and tasks; empty until an agent's spawn fills it.
-const links = atom({ plugin: 'plan-progress', key: 'links' } as const, [], { shape: 'links-1' })
 // The task whose box was ticked last in this session.
 const lastTicked = atom({ plugin: 'plan-progress', key: 'lastTicked' } as const, null)
 // Haiku's plain words per step, the newest `MAX_PHRASES`.
@@ -100,7 +99,7 @@ async function askPhrases($: EngineInterface): Promise<void> {
   try {
     const current = await read($, plan)
     if (current === null) return
-    const { own } = splitActive(currentTasks(current, await read($, links), await read($, lastTicked)))
+    const { own } = splitActive(currentTasks(current, await readLinks($), await read($, lastTicked)))
     const stored = await read($, phrases)
     await Promise.all(own.map(({ task, step }) => {
       if (step === undefined) return undefined
@@ -122,6 +121,7 @@ function tasksDone(current: Plan): string {
 /** Re-reads the active plan into state; toasts when a task has just been completed. */
 async function refresh($: EngineInterface): Promise<void> {
   const revision = ++refreshRevision
+  await pruneLinks($)
   const path = (await read($, pinned)) ?? (await newestPlan($))
   const text = path === undefined ? undefined : await $.fs.read(path).catch(() => undefined)
   if (revision !== refreshRevision) return
@@ -167,9 +167,29 @@ export const register: Register = on => {
     }
   }).catch(($, e, next) => next(e))
 
+  // An agent starts: link it to the part of the plan it was given. A workflow's agents carry a placeholder prompt.
+  on('agent.spawn', async ($, e, next) => {
+    const started = await next(e)
+    if (started.agentId !== undefined && e.workflow === undefined) {
+      await linkAgent($, await read($, plan), started.agentId, e, () => askPhrases($))
+    }
+
+    return started
+  }).catch(($, e, next) => next(e))
+
+  // A subagent's call shows it at work, and its hand-back that it is done.
   // A plan file written or edited (by the main loop or a subagent): re-read it after the write.
   on('tool.call', async ($, e, next) => {
+    const tool: string = e.tool
+    const isHandback = tool === 'SubagentHandback'
+    // Before the call runs: one that settles after the agent ended must not bring its line back.
+    if (e.agentId !== undefined && !isHandback) {
+      await resumeAgent($, e.agentId)
+    }
     const ran = await next(e)
+    if (e.agentId !== undefined && isHandback && ran.deny === undefined) {
+      await endHandedBack($, e.agentId)
+    }
     if ((e.tool === 'Edit' || e.tool === 'Write') && isPlanPath(e.file_path)) {
       await refresh($)
     }
@@ -182,6 +202,8 @@ export const register: Register = on => {
     const completed = await next(e)
     if (e.agentId === undefined) {
       await refresh($)
+    } else {
+      await endAtTurn($, e.agentId)
     }
 
     return completed
@@ -191,7 +213,7 @@ export const register: Register = on => {
   // other mods' cards (tool-fold's agents) stack below this one, from `next(e)`.
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
     const current = await read($, plan)
-    const agents = await read($, links)
+    const agents = await readLinks($)
     const ticked = await read($, lastTicked)
     const stored = await read($, phrases)
     if (e.props.hasSurvey || current === null || current.total === 0) {
