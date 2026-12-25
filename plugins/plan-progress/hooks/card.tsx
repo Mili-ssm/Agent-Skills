@@ -1,0 +1,201 @@
+// Draws the card: how far the plan is, and the tasks in progress or the next one. Pure: everything arrives as a parameter.
+import type { BoxProps, ElementConstructor, RenderElement, SvgProps, TextProps } from 'claude-code'
+
+import type { Plan, PlanTask } from '../types'
+import type { ActiveTask } from './active'
+import { shortTitle, splitActive } from './active'
+import { isFinished, isTaskDone } from './plan'
+
+/** Over this many tasks the bar is one, filled to the percent: a segment each would be too thin to read. */
+const MAX_SEGMENTS = 20
+/** Space between two segments, in units of the SVG's width. */
+const SEGMENT_GAP = 24
+/** Height of the bar's drawing, in CSS pixels: that of a segment in progress. */
+const BAR_HEIGHT = 4
+/** Side of the drawn mark of a line in progress, in CSS pixels. */
+const MARK_SIZE = 10
+
+/** `▰▰▰▰▰▱▱▱▱▱` for done/total over `width` cells: the compact glyph bar. */
+export function glyphBar(done: number, total: number, width: number): string {
+  const filled = total === 0 ? 0 : Math.round((done / total) * width)
+  return '▰'.repeat(filled) + '▱'.repeat(width - filled)
+}
+
+/** Cuts a text to `max` characters, ending it with an ellipsis. */
+function truncate(text: string, max: number): string {
+  return text.length <= max ? text : `${text.slice(0, max - 1).trimEnd()}…`
+}
+
+/**
+ * A bar piece, centred in the height of the bar: its track, faded, and its fill when there is progress. A thick one,
+ * for a task in progress, has both at full height; else a 2px fill lies over a 1px track.
+ */
+function piece(x: string, width: string, fill: number, color: string, isThick = false): { track: string; done: string } {
+  const track = isThick ? BAR_HEIGHT : 1
+  const done = isThick ? BAR_HEIGHT : 2
+  return {
+    track: `<rect class="track" x="${x}" y="${(BAR_HEIGHT - track) / 2}" width="${width}" height="${track}" fill="${color}" fill-opacity="0.45"/>`,
+    done: fill > 0 ? `<rect class="done" x="${x}" y="${(BAR_HEIGHT - done) / 2}" width="${fill.toFixed(2)}" height="${done}" rx="1" fill="${color}"/>` : '',
+  }
+}
+
+function svgLine(width: number, rects: string): string {
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${BAR_HEIGHT}" viewBox="0 0 ${width} ${BAR_HEIGHT}" preserveAspectRatio="none">${rects}</svg>`
+}
+
+/** The single progress line as SVG: a 1px track in the same color, faded, under a 2px fill for done/total, left to right. */
+export function progressSvg(done: number, total: number, width: number, color: string): string {
+  const { track, done: filled } = piece('0', String(width), total === 0 ? 0 : (width * done) / total, color)
+  return svgLine(width, track + filled)
+}
+
+/** The play mark: a triangle that, when moving, pulses by an animation of its own drawing, so no redraw restarts it. */
+export function playSvg(color: string, isMoving: boolean): string {
+  // The media query, because a render hook cannot read the surface's reduced-motion setting.
+  const style = isMoving
+    ? '<style>.play{animation:pulse 1.6s ease-in-out infinite}@keyframes pulse{50%{opacity:0.35}}@media (prefers-reduced-motion: reduce){.play{animation:none}}</style>'
+    : ''
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${MARK_SIZE}" height="${MARK_SIZE}" viewBox="0 0 10 10">${style}<path class="play" d="M1 0L10 5L1 10Z" fill="${color}"/></svg>`
+}
+
+/** How far a task is, 0 to 1. */
+function share(task: PlanTask): number {
+  return isTaskDone(task) ? 1 : task.done / task.total
+}
+
+/** How far the plan is: every task weighs the same and a started one adds its share. 100 only when all are done. */
+export function percentOf(plan: Plan): number {
+  if (plan.tasks.every(isTaskDone)) return 100
+  const sum = plan.tasks.reduce((total, task) => total + share(task), 0)
+  return Math.min(99, Math.round((100 * sum) / plan.tasks.length))
+}
+
+/** The progress line cut into one segment of equal width per task, each filled by its own progress. */
+export function segmentsSvg(plan: Plan, width: number, color: string, inProgress: ReadonlySet<PlanTask>): string {
+  const count = plan.tasks.length
+  if (count > MAX_SEGMENTS) return progressSvg(percentOf(plan), 100, width, color)
+  const length = (width - SEGMENT_GAP * (count - 1)) / count
+  const rects = plan.tasks.map((task, index) => {
+    const x = ((length + SEGMENT_GAP) * index).toFixed(2)
+    const { track, done } = piece(x, length.toFixed(2), length * share(task), color, inProgress.has(task))
+    return track + done
+  })
+  return svgLine(width, rects.join(''))
+}
+
+/** One glyph per task for the terminal: in progress, done, started or not started. */
+export function segmentGlyphs(plan: Plan, inProgress: ReadonlySet<PlanTask>): string {
+  if (plan.tasks.length > MAX_SEGMENTS) return glyphBar(percentOf(plan), 100, 10)
+  return plan.tasks.map(task => (inProgress.has(task) ? '▶' : isTaskDone(task) ? '▰' : task.done > 0 ? '◐' : '▱')).join('')
+}
+
+/** Tasks done of all tasks, and the percent. */
+export function headline(plan: Plan): string {
+  return `${plan.tasks.filter(isTaskDone).length}/${plan.tasks.length} tasks · ${percentOf(plan)}%`
+}
+
+/** A piece of a line's text; a dimmed one is detail. */
+export type Span = { text: string; isDim?: boolean }
+
+/** A line under the bar: a task in progress, the rest of those in progress, or the task that comes next. */
+export type ActiveLine = { kind: 'active' | 'rest' | 'next'; spans: Span[] }
+
+/**
+ * One line per task in progress, at most four; with more, the fourth gives, for each task without a line of its own,
+ * its phrase, or its name while it has none. When nobody is at work, the line of the next task.
+ */
+export function activeLines(active: readonly ActiveTask[], phraseFor: (entry: ActiveTask) => string | undefined, isUnderWay: boolean): ActiveLine[] {
+  const { own, rest } = splitActive(active)
+  const lines = own.map((entry): ActiveLine => {
+    const { task } = entry
+    const count = task.solo === true ? '' : ` ${task.done}/${task.total}`
+    const phrase = phraseFor(entry)
+    const detail = `${count}${phrase === undefined ? '' : ` › ${phrase}`}`
+    return isUnderWay
+      ? { kind: 'active', spans: [{ text: shortTitle(task.title) }, { text: detail, isDim: true }] }
+      : { kind: 'next', spans: [{ text: `next: ${shortTitle(task.title)}${detail}` }] }
+  })
+  if (rest.length === 0) return lines
+  const others = rest.flatMap((entry, index): Span[] => {
+    const phrase = phraseFor(entry)
+    const other = phrase === undefined ? { text: shortTitle(entry.task.title) } : { text: phrase, isDim: true }
+    return index === 0 ? [other] : [{ text: ' · ', isDim: true }, other]
+  })
+  return [...lines, { kind: 'rest', spans: [{ text: `+${rest.length}: ` }, ...others] }]
+}
+
+export type Elements = {
+  Box: ElementConstructor<BoxProps>
+  Text: ElementConstructor<TextProps>
+  /** Absent on the terminal, which draws the bar with glyphs. */
+  Svg: ElementConstructor<SvgProps> | undefined
+}
+
+/** The card: title and headline, bar, then the lines. The surface cuts each line, the detail first. */
+export function planCard(ui: Elements, plan: Plan, lines: readonly ActiveLine[], inProgress: ReadonlySet<PlanTask>, bodyColumns: number): RenderElement {
+  const { Box, Text, Svg } = ui
+  const finished = isFinished(plan)
+  const color = finished ? 'success' : 'claude'
+  // The same colors for the drawings, which take no theme names.
+  const hex = finished ? '#3fb950' : '#d97757'
+  const counts = `${finished ? '✓ ' : ''}${headline(plan)}`
+  const rows = lines.map(({ kind, spans }) => {
+    const words = spans.map(({ text, isDim }) => (isDim === true && text !== '' ? <Text dimColor>{text}</Text> : text))
+    if (kind === 'next') {
+      return (
+        <Text dimColor wrap="truncate-end">
+          ▷ {words}
+        </Text>
+      )
+    }
+    if (Svg === undefined) {
+      return (
+        <Text wrap="truncate-end">
+          <Text color={color}>▶</Text> {words}
+        </Text>
+      )
+    }
+    return (
+      <Box gap={1} alignItems="center">
+        <Box flexShrink={0}>
+          <Svg source={playSvg(hex, kind === 'active')} alt="in progress" width={MARK_SIZE} height={MARK_SIZE} />
+        </Box>
+        <Text wrap="truncate-end">{words}</Text>
+      </Box>
+    )
+  })
+
+  if (Svg === undefined) {
+    const glyphs = segmentGlyphs(plan, inProgress)
+    // The two gaps of the title row.
+    const room = Math.max(8, bodyColumns - glyphs.length - counts.length - 2)
+    return (
+      <Box flexDirection="column">
+        <Box gap={1}>
+          <Text color={color}>{glyphs}</Text>
+          <Text weight="bold">{truncate(plan.title, room)}</Text>
+          <Text color={color}>{counts}</Text>
+        </Box>
+        {rows}
+      </Box>
+    )
+  }
+
+  // A wider markup than any slot, stretched (preserveAspectRatio none) with no width prop: the line fills the card.
+  return (
+    <Box flexDirection="column">
+      <Box gap={1}>
+        <Text weight="bold" wrap="truncate-end">
+          {plan.title}
+        </Text>
+        <Text color={color}>{counts}</Text>
+      </Box>
+      <Svg
+        source={segmentsSvg(plan, 4000, hex, inProgress)}
+        alt={`${plan.tasks.filter(isTaskDone).length} of ${plan.tasks.length} tasks done`}
+        height={BAR_HEIGHT}
+      />
+      {rows}
+    </Box>
+  )
+}

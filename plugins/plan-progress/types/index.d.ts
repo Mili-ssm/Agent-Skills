@@ -1,8 +1,13 @@
 // State contract of the plan-progress mod: what it keeps in `$.state` (survives hot reloads).
 
+/** One checkbox of a task, its text free of Markdown marks. */
+export type PlanStep = { text: string; isDone: boolean }
+
 /** One task of a plan: a heading with checkbox steps under it, or a top-level checkbox with its subtasks. */
 export type PlanTask = {
   title: string
+  /** The checkboxes under its heading, or its subtasks in a task list (empty when `solo`). */
+  steps: PlanStep[]
   /** Steps (or subtasks) ticked. */
   done: number
   total: number
@@ -25,14 +30,26 @@ export type Plan = {
   total: number
 }
 
+/** A live or past agent and the part of a plan it was given. */
+export type AgentLink = { agentId: string; path: string; isLive: boolean; task?: string; step?: string }
+
+/** The task whose box was ticked last; `occurrence` is 0 for the first task with that title, 1 for the second. */
+export type TickedTask = { path: string; task: string; occurrence: number }
+
+/** Haiku's plain words for one step; `key` names the plan, task and step. */
+export type Phrase = { key: string; text: string }
+
 declare module 'claude-code' {
   interface PluginState {
     'plan-progress': {
       plan: Shaped<Plan | null>
       /** Path set with `/plan-progress <path>`; null follows the newest plan. */
       pinned: string | null
-      /** Haiku's description of what remains, for the plan state `key` (`path:done/total`). */
-      remaining: { key: string; text: string } | null
+      /** Agents and the part of the plan each was given. */
+      links: Shaped<AgentLink[]>
+      lastTicked: TickedTask | null
+      /** The newest phrases, one per step asked about. */
+      phrases: Shaped<Phrase[]>
     }
   }
 }

@@ -13,7 +13,7 @@
     {
       "name": "plan-progress",
       "source": "./plugins/plan-progress",
-      "description": "Mod: compact progress of the active implementation plan, only while there is one: status line (all surfaces) plus a card above the prompt (terminal, desktop)."
+      "description": "Mod: a card above the prompt for the active implementation plan, only while there is one: progress by task, and the tasks in progress or the next one."
     },
     {
       "name": "tool-fold",
