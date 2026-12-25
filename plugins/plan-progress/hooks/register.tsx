@@ -3,11 +3,15 @@ import type { EngineInterface, Register } from 'claude-code'
 
 import type { Plan, PlanTask } from '../types'
 import type { TickedTask } from './active'
-import { currentTasks, isUnderWay, lastTickedTask } from './active'
+import { agentsAside, currentTasks, isUnderWay, lastTickedTask } from './active'
 import { endAtTurn, endHandedBack, linkAgent, pruneLinks, readLinks, resumeAgent } from './agents'
 import { activeLines, planCard } from './card'
+import { editTargets, localPath } from './edits'
+import { readText, sessionFolder } from './files'
+import { focusEdited, readFocus } from './focus'
 import { phraseKey, phraseOf, phrasePrompt, PHRASE_TOKENS } from './phrases'
 import { isPlanPath, isTaskDone, parsePlan, PLAN_DIRS } from './plan'
+import { workPaths } from './shown'
 
 // Slash command name.
 const COMMAND = 'plan-progress'
@@ -118,24 +122,79 @@ function tasksDone(current: Plan): string {
   return `${current.tasks.filter(isTaskDone).length}/${current.tasks.length}`
 }
 
-/** Re-reads the active plan into state; toasts when a task has just been completed. */
+/** The path and text of the plan to show: the pinned one, else the one being worked on, else the newest. */
+async function readShown($: EngineInterface): Promise<{ path: string; text: string } | undefined> {
+  const pin = await read($, pinned)
+  const paths = pin === null ? workPaths(await readFocus($), await readLinks($)) : [pin]
+  for (const path of paths) {
+    const text = await readText($, path)
+    if (text !== undefined) return { path, text }
+  }
+  const newest = pin === null ? await newestPlan($) : undefined
+  const text = newest === undefined ? undefined : await readText($, newest)
+  return newest === undefined || text === undefined ? undefined : { path: newest, text }
+}
+
+/** Re-reads the plan to show into state; toasts when a task has just been completed. Never throws. */
+async function show($: EngineInterface): Promise<void> {
+  try {
+    const revision = ++refreshRevision
+    const found = await readShown($)
+    if (revision !== refreshRevision) return
+    if (found === undefined) {
+      await publish($, null, revision)
+      return
+    }
+    const next = parsePlan(found.path, found.text)
+    // Same file, more steps done: name the tasks that just reached their total.
+    for (const task of await publish($, next, revision)) {
+      $.ui.toast(`✓ ${task.title} (${tasksDone(next)})`)
+    }
+    // Fire and forget: each line shows its count until Haiku answers.
+    void askPhrases($)
+  } catch (error) {
+    $.ui.log(`plan-progress: ${String(error)}`, { to: 'debug' })
+  }
+}
+
+/** Ends the links of agents no longer at work, then re-reads the plan. */
 async function refresh($: EngineInterface): Promise<void> {
-  const revision = ++refreshRevision
   await pruneLinks($)
-  const path = (await read($, pinned)) ?? (await newestPlan($))
-  const text = path === undefined ? undefined : await $.fs.read(path).catch(() => undefined)
-  if (revision !== refreshRevision) return
-  if (path === undefined || text === undefined) {
-    await publish($, null, revision)
-    return
+  await show($)
+}
+
+/** The plan files a main conversation's call names, with their text before it runs. Never throws. */
+async function beforeEdit($: EngineInterface, call: { tool: string; file_path?: unknown; command?: unknown }) {
+  try {
+    const targets = editTargets(call)
+    if (targets.length === 0) return []
+    const cwd = await sessionFolder($)
+    return await Promise.all(targets.map(async target => {
+      const path = localPath(cwd, target)
+      return { path, text: await readText($, path) }
+    }))
+  } catch (error) {
+    $.ui.log(`plan-progress: ${String(error)}`, { to: 'debug' })
+    return []
   }
-  const next = parsePlan(path, text)
-  // Same plan, more steps done: name the tasks that just reached their total.
-  for (const task of await publish($, next, revision)) {
-    $.ui.toast(`✓ ${task.title} (${tasksDone(next)})`)
+}
+
+/** Moves the focus to each of those plans whose text the call changed, noting the task it ticked. Never throws. */
+async function noteEdits($: EngineInterface, before: readonly { path: string; text: string | undefined }[]): Promise<boolean> {
+  let isChanged = false
+  try {
+    for (const { path, text } of before) {
+      const after = await readText($, path)
+      if (after === undefined || after === text) continue
+      isChanged = true
+      await focusEdited($, path)
+      const ticked = text === undefined ? undefined : lastTickedTask(parsePlan(path, text), parsePlan(path, after))
+      if (ticked !== undefined) await update($, lastTicked, () => ticked)
+    }
+  } catch (error) {
+    $.ui.log(`plan-progress: ${String(error)}`, { to: 'debug' })
   }
-  // Fire and forget: each line shows its count until Haiku answers.
-  void askPhrases($)
+  return isChanged
 }
 
 export const register: Register = on => {
@@ -143,7 +202,7 @@ export const register: Register = on => {
     const started = await next(e)
     await $.command.register({
       name: COMMAND,
-      description: 'Show plan progress; pass a path to pin a plan, or "auto" to follow the newest',
+      description: 'Show plan progress; pass a path to pin a plan, or "auto" to follow the work',
     })
     await refresh($)
 
@@ -171,26 +230,26 @@ export const register: Register = on => {
   on('agent.spawn', async ($, e, next) => {
     const started = await next(e)
     if (started.agentId !== undefined && e.workflow === undefined) {
-      await linkAgent($, await read($, plan), started.agentId, e, () => askPhrases($))
+      await linkAgent($, await read($, plan), started.agentId, e, () => show($))
     }
 
     return started
   }).catch(($, e, next) => next(e))
 
   // A subagent's call shows it at work, and its hand-back that it is done.
-  // A plan file written or edited (by the main loop or a subagent): re-read it after the write.
+  // A plan file edited by the main loop moves the card there; any `Edit` or `Write` of one re-reads it.
   on('tool.call', async ($, e, next) => {
     const tool: string = e.tool
     const isHandback = tool === 'SubagentHandback'
     // Before the call runs: one that settles after the agent ended must not bring its line back.
-    if (e.agentId !== undefined && !isHandback) {
-      await resumeAgent($, e.agentId)
+    if (e.agentId !== undefined && !isHandback && (await resumeAgent($, e.agentId))) {
+      void show($)
     }
+    const before = e.agentId === undefined ? await beforeEdit($, e) : []
     const ran = await next(e)
-    if (e.agentId !== undefined && isHandback && ran.deny === undefined) {
-      await endHandedBack($, e.agentId)
-    }
-    if ((e.tool === 'Edit' || e.tool === 'Write') && isPlanPath(e.file_path)) {
+    const isEnded = e.agentId !== undefined && isHandback && ran.deny === undefined && (await endHandedBack($, e.agentId))
+    const isEdited = await noteEdits($, before)
+    if (isEnded || isEdited || ((e.tool === 'Edit' || e.tool === 'Write') && isPlanPath(e.file_path))) {
       await refresh($)
     }
 
@@ -202,8 +261,8 @@ export const register: Register = on => {
     const completed = await next(e)
     if (e.agentId === undefined) {
       await refresh($)
-    } else {
-      await endAtTurn($, e.agentId)
+    } else if (await endAtTurn($, e.agentId)) {
+      await show($)
     }
 
     return completed
@@ -223,7 +282,8 @@ export const register: Register = on => {
     const active = currentTasks(current, agents, ticked)
     const underWay = isUnderWay(current, active, ticked, e.props.isWorking)
     const lines = activeLines(active, ({ task, step }) =>
-      step === undefined ? undefined : stored.find(phrase => phrase.key === phraseKey(current.path, task.title, step))?.text, underWay)
+      step === undefined ? undefined : stored.find(phrase => phrase.key === phraseKey(current.path, task.title, step))?.text, underWay,
+      agentsAside(current, agents))
     const inProgress = new Set(underWay ? active.map(entry => entry.task) : [])
     const { Box, Text } = $.ui.resolve(e)
     // The terminal has no Svg: its card draws the bar with glyphs.

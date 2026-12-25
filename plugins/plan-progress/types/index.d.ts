@@ -19,7 +19,7 @@ export type PlanTask = {
 
 /** The active plan as parsed from its Markdown file. */
 export type Plan = {
-  /** Path relative to the working directory. */
+  /** Path of the copy read: relative to the working directory inside it, else absolute. */
   path: string
   /** The file's first `# ` heading, else its file name. */
   title: string
@@ -30,8 +30,14 @@ export type Plan = {
   total: number
 }
 
-/** A live or past agent and the part of a plan it was given. */
-export type AgentLink = { agentId: string; path: string; isLive: boolean; task?: string; step?: string }
+/**
+ * A live or past agent and the part of a plan it was given. Without `path` no plan is known, and without `task` the
+ * agent is unidentified. `at` numbers the spawn that set the assignment (0: not read yet).
+ */
+export type AgentLink = { agentId: string; isLive: boolean; path?: string; title?: string; task?: string; step?: string; at?: number }
+
+/** The plan last worked on, and the copy of each plan the main conversation edited last. */
+export type Focus = { path: string | null; edited: string[] }
 
 /** The task whose box was ticked last; `occurrence` is 0 for the first task with that title, 1 for the second. */
 export type TickedTask = { path: string; task: string; occurrence: number }
@@ -43,11 +49,12 @@ declare module 'claude-code' {
   interface PluginState {
     'plan-progress': {
       plan: Shaped<Plan | null>
-      /** Path set with `/plan-progress <path>`; null follows the newest plan. */
+      /** Path set with `/plan-progress <path>`; null follows the work. */
       pinned: string | null
       /** Agents and the part of the plan each was given. */
       links: Shaped<AgentLink[]>
       lastTicked: TickedTask | null
+      focus: Shaped<Focus>
       /** The newest phrases, one per step asked about. */
       phrases: Shaped<Phrase[]>
     }

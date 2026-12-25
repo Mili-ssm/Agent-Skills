@@ -1,6 +1,6 @@
 // Chooses which tasks of a plan are in progress. Pure: everything arrives as a parameter.
 import type { AgentLink, Plan, PlanTask, TickedTask } from '../types'
-import { isTaskDone } from './plan'
+import { isSamePlan, isTaskDone, planName } from './plan'
 
 /** A task in progress, its current step and how many live agents are on it (0 for the one the ticks point at). */
 export type ActiveTask = { task: PlanTask; step?: string; agents: number }
@@ -43,7 +43,7 @@ function activeOf(task: PlanTask, chosen?: string): ActiveTask {
 /** Without a linked agent: last ticked, else last started, else first after the last finished, else first unfinished. */
 function fallbackTask(plan: Plan, lastTicked: TickedTask | null): PlanTask | undefined {
   const unfinished = plan.tasks.filter(task => !isTaskDone(task))
-  const ticked = lastTicked?.path === plan.path ? taskAt(plan, lastTicked.task, lastTicked.occurrence) : undefined
+  const ticked = lastTicked !== null && isSamePlan(lastTicked.path, plan.path) ? taskAt(plan, lastTicked.task, lastTicked.occurrence) : undefined
   if (ticked !== undefined && !isTaskDone(ticked)) return ticked
   const lastFinished = plan.tasks.reduce((last, task, index) => (isTaskDone(task) ? index : last), -1)
   return (
@@ -57,7 +57,7 @@ function fallbackTask(plan: Plan, lastTicked: TickedTask | null): PlanTask | und
 export function currentTasks(plan: Plan, links: readonly AgentLink[], lastTicked: TickedTask | null): ActiveTask[] {
   const linked = new Map<PlanTask, ActiveTask>()
   for (const link of links) {
-    if (!link.isLive || link.path !== plan.path) continue
+    if (!link.isLive || !isSamePlan(link.path, plan.path)) continue
     const task = linkedTask(plan, link)
     if (task === undefined) continue
     // Agents on the same task share one entry, with the first link's step.
@@ -69,6 +69,19 @@ export function currentTasks(plan: Plan, links: readonly AgentLink[], lastTicked
   }
   const task = fallbackTask(plan, lastTicked)
   return task === undefined ? [] : [activeOf(task)]
+}
+
+/** Live agents without a line of their own: on no open task of the plan shown (none known, or finished since), or on other plans. */
+export type Aside = { unidentified: number; others: { agents: number; titles: string[] } }
+
+export function agentsAside(plan: Plan, links: readonly AgentLink[]): Aside {
+  const live = links.filter(link => link.isLive)
+  const elsewhere = live.filter(link => link.path !== undefined && !isSamePlan(link.path, plan.path))
+  const titles = new Map(elsewhere.map(link => [planName(link.path ?? ''), link.title ?? planName(link.path ?? '')]))
+  return {
+    unidentified: live.filter(link => !elsewhere.includes(link) && linkedTask(plan, link) === undefined).length,
+    others: { agents: elsewhere.length, titles: [...titles.values()] },
+  }
 }
 
 /**
@@ -88,7 +101,7 @@ export function splitActive(active: readonly ActiveTask[]): { own: ActiveTask[];
  */
 export function isUnderWay(plan: Plan, active: readonly ActiveTask[], lastTicked: TickedTask | null, isWorking: boolean): boolean {
   if (active.some(entry => entry.agents > 0)) return true
-  return active.length > 0 && isWorking && lastTicked?.path === plan.path
+  return active.length > 0 && isWorking && isSamePlan(lastTicked?.path, plan.path)
 }
 
 /** The later task, in plan order, that gained ticks between two reads of the same plan. */

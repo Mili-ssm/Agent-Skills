@@ -39,7 +39,7 @@ The first hours, to be played…                    5/13 tasks · 55%
 
 ## Which tasks are in progress
 
-1. **Live agents.** `agent.spawn` gives an agent's description and prompt. One Haiku call per spawn, only while an unfinished plan exists, gets the plan's unfinished tasks and steps, numbered, plus the description and the first 300 characters of the prompt, and answers with one number or `none`.
+1. **Live agents.** `agent.spawn` gives an agent's description and prompt. One Haiku call per spawn, only while an unfinished plan exists, gets the plan's unfinished tasks and steps, numbered, plus the description and the first 300 characters of the prompt, and answers with one number (a task id such as `6a` is accepted too) or `none`.
    - A task named in that text (`Task 6a`, `task-6a`) is linked at once without the model; Haiku then only chooses among its steps.
    - No link on `none`, a failure, a timeout or a number outside the list: a missing line is better than a wrong one.
    - Agents linked to the same task share one line.
@@ -65,7 +65,6 @@ A link ends when the agent hands back, when its turn ends without waiting on its
 
 ## Limits
 
-- The card reads the plan in the session's folder. Boxes ticked in another worktree count once they are merged; this is unchanged.
 - Work the main conversation does itself is seen only through ticked boxes.
 
 ## Also changes
@@ -78,3 +77,51 @@ A link ends when the agent hands back, when its turn ends without waiting on its
 - Unit tests: parsing of steps; the choice of tasks in progress (the AgeOfWars shape: 3a and 4 left open, 6a in progress); linking by name, by number and on bad replies; a link ending with its agent; the line cap; segments.
 - `claude plugin validate`, `claude plugin test`, `tsc`.
 - In VS Code, the owner's surface, with two agents running: both lines appear and go. Unverified until then: that `agent.spawn` reaches two mods at once with the same fields (`tool-fold` already relies on it alone).
+
+## Revision 2026-12-25: the card follows the work
+
+Asked for by the owner after 0.2.0 showed `▷ next:` with three agents running. It replaces what it contradicts above.
+
+**What went wrong** (one AgeOfWars afternoon, 26 spawns):
+
+| Cause | Evidence |
+|---|---|
+| The newest file wins, and a `git merge` into the session's folder dates files | A merge at 21:36 put `smooth-levels.md` on the card while most agents worked on `first-hours-trial.md` |
+| Only the first 300 characters of a prompt are read | No spawn named a task of the plan shown there. They open with "Your brief is …/brief.md"; that brief opens with "Task 6a … of `docs/plans/2026-12-25-first-hours-trial.md`" |
+| A link is made only to the plan shown at the spawn | Work on another plan is dropped, and the card says nobody is at work |
+
+### Which plan a spawn belongs to
+
+Sources, in order: the **opening** (description and first 300 characters of the prompt), the **brief** (first 2,000 characters of the first `.md` path in the prompt whose file name contains `brief` or that lies under `.superpowers/`; unreadable: skipped), the **rest** of the prompt.
+
+1. The first plan file named in the opening, else in the brief, is the agent's plan. Its task is the one the opening names (`namedTask`), else the one the brief's first 300 characters name; Haiku chooses among its steps, or among the plan's tasks when none is named.
+2. Otherwise Haiku chooses among the unfinished tasks of up to three plans, without repeats: the first two named in the rest of the prompt, then the one shown. A plan named late is often only context, so it is a candidate and not the answer.
+3. Haiku is sent the opening and the first 600 characters of the brief as the assignment.
+
+A named plan is read at its absolute path; a relative one in the session's folder, then in the worktree the brief's path belongs to (what precedes `/.superpowers/`). A plan that cannot be read, or is finished, counts as not named.
+
+A link carries its own plan (path and title), so a change of the plan shown never drops it. The same file name in two worktrees is the same plan. An agent Haiku matches to nothing keeps a link without a task: it counts as **unidentified** while it runs. A task named and already finished still makes no link.
+
+### Which plan is shown
+
+1. The pinned one.
+2. The **focus**: the plan the main conversation edited last or a spawn was last linked to, whichever is later. When no live agent is on the focus and some are on other plans, the plan with most live agents, ties to the latest link.
+3. The newest file, when the session has given no sign yet or the plan's file is gone.
+
+The main conversation edited a plan when a call of `Edit`, `Write` or `Bash` of its own changed the text of a plan file it names: the text is compared before and after the call. In a Bash command a relative path is tried in the session's folder and in each `cd` target of the command; `~` paths are skipped, the API has no home folder. The comparison also gives the ticked task when the plan was not on the card. The copy that was edited is the one shown, so ticks in another worktree count at once; when that file is gone, the copy of the same name in the session's folder.
+
+Edits by subagents re-read the plan shown and never move the focus: their link says what they do.
+
+### What the card adds
+
+| Line | When |
+|---|---|
+| `▷ 3 agents at work, task not identified` (`1 agent …`) | When unidentified agents run and no agent has a `▶` line: instead of `▷ next:`, or after the `▶` of the main conversation's own work |
+| `+2 agents on other plans: <title> · <title>` | Last line, dimmed, while live agents are linked to plans not shown |
+
+An agent whose task was finished meanwhile counts as unidentified. `▷ next:` is left for when nobody is at work on the plan shown.
+
+### Limits
+
+- A subagent's ticks in its own worktree show once merged, or once the main conversation edits that copy.
+- Without a plan or task in the opening or the brief the match depends on Haiku; naming `Task N` and the plan's file in the brief makes it certain.

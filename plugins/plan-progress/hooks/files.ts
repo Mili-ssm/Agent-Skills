@@ -1,0 +1,63 @@
+// Reads of the files a spawn or a tool call names. A file that cannot be read counts as absent.
+import type { EngineInterface } from 'claude-code'
+
+import type { Plan } from '../types'
+import { briefPath, MAX_LATE_PLANS, pathsOf, sourcesOf } from './assign'
+import type { Spawn } from './assign'
+import { localPath } from './edits'
+import { isFinished, isSamePlan, parsePlan } from './plan'
+
+/** Plan paths tried for one spawn, so a prompt that lists many stays a few reads. */
+const MAX_TRIED = 6
+
+export async function readText($: EngineInterface, path: string): Promise<string | undefined> {
+  // A function declaration around an `async` try: a missing file and a denied read both count as absent.
+  try {
+    return await $.fs.read(path)
+  } catch {
+    return undefined
+  }
+}
+
+/** The session's folder, or '' when the engine does not say. */
+export async function sessionFolder($: EngineInterface): Promise<string> {
+  try {
+    return await $.session.cwd()
+  } catch {
+    return ''
+  }
+}
+
+/** The first `limit` unfinished plans among the named paths, one per file name. */
+async function readPlans($: EngineInterface, named: readonly string[], brief: string | undefined, limit: number): Promise<Plan[]> {
+  const cwd = await sessionFolder($)
+  const plans: Plan[] = []
+  let tried = 0
+  for (const name of named) {
+    if (plans.length >= limit || tried >= MAX_TRIED) break
+    if (plans.some(plan => isSamePlan(plan.path, name))) continue
+    tried += 1
+    for (const path of pathsOf(name, brief)) {
+      const text = await readText($, path)
+      if (text === undefined) continue
+      const plan = parsePlan(localPath(cwd, path), text)
+      if (plan.total > 0 && !isFinished(plan)) plans.push(plan)
+      break
+    }
+  }
+  return plans
+}
+
+/**
+ * Reads what a spawn names: its brief, then its own plan, or, without one, the candidates (the first plans named
+ * late in the prompt and the one shown).
+ */
+export async function readAssignment($: EngineInterface, spawn: Spawn, shown: Plan | null) {
+  const brief = briefPath(spawn.prompt)
+  const sources = sourcesOf(spawn, brief === undefined ? '' : ((await readText($, brief)) ?? ''))
+  const [own] = await readPlans($, sources.own, brief, 1)
+  if (own !== undefined) return { sources, own, plans: [own] }
+  const late = await readPlans($, sources.late, brief, MAX_LATE_PLANS)
+  const current = shown === null || isFinished(shown) || late.some(plan => isSamePlan(plan.path, shown.path)) ? [] : [shown]
+  return { sources, own, plans: [...late, ...current] }
+}

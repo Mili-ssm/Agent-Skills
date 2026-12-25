@@ -120,7 +120,7 @@ test('each task in progress is asked its phrase, and the line of the rest gives 
   // Stands for the spawn handling to come: the links as the state would hold them.
   on('state.get', async (_, e, next) => {
     const read = await next(e)
-    return e.key === 'links' ? { value: { value: { shape: 'links-1', value: links }, version: 1 } } as never : read
+    return e.key === 'links' ? { value: { value: { shape: 'links-2', value: links }, version: 1 } } as never : read
   })
   on('model.complete', (_, e) => {
     const step = /<step>(.*)<\/step>/.exec(String(e.prompt))?.[1] ?? ''
