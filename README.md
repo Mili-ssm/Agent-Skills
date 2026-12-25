@@ -16,7 +16,7 @@ The marketplace `mili-ssm` holds four plugins, each installed on its own (ADR 00
 | Plugin | What | Docs |
 |---|---|---|
 | `agent-skills` | Specialist skills, agents and offload workers (below) | [Catalog](#catalog), [`plugins/agent-skills/`](plugins/agent-skills/) |
-| `plan-progress` (mod) | While a plan exists: progress status line, card above the prompt, task toasts | [README](plugins/plan-progress/README.md) |
+| `plan-progress` (mod) | While a plan exists: card above the prompt (progress by task, tasks in progress or the next one), task toasts | [README](plugins/plan-progress/README.md) |
 | `tool-fold` (mod) | Folds tool, skill and agent calls into one line each; running agents get a live card; Claude's own card per request: time, calls, skills, agents, context, session, Haiku activity and conclusion (ADR 0016) | [README](plugins/tool-fold/README.md) |
 | `memory` | Notes and memories reachable from every repository and subagent: the `mem` command, a short start text, curation and syntheses (ADR 0023) | [README](plugins/memory/README.md) |
 

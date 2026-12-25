@@ -4,6 +4,21 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-25
+
+### Added
+
+- Up to four tasks in progress show at once, each with its own `▶` line; with more, the last line gives a phrase (or name) for each of the rest.
+- A task in progress (`▶`, pulsing where drawn) is told apart from the next one (`▷ next:`, dimmed) shown while nobody is at work.
+- Running agents mark the task or step they work on (their assignment names it, or Haiku picks it); the line goes when the agent finishes.
+- The bar has one segment per task; those in progress are thicker.
+
+### Changed
+
+- Progress counts tasks, each with the same weight, instead of steps.
+- One short plain-words phrase per task in progress replaces the description of the remaining work.
+- Haiku now also receives, for each agent started while a plan is unfinished, the unfinished tasks and steps and the start of the agent's assignment ([PRIVACY.md](https://github.com/Mili-ssm/Agent-Skills/blob/main/PRIVACY.md)).
+
 ## [0.1.5] - 2026-12-11
 
 ### Fixed
