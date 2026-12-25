@@ -228,7 +228,31 @@ export function readChoice(reply: string, choices: readonly Choice[]): Choice | 
 - [ ] **Step 5: Update the docs.** README § What it shows: the lines of the card, how a task counts as in progress, Haiku's two parts. CHANGELOG under `[Unreleased]`: Added, Changed (progress counts tasks, each with the same weight; the remaining-work phrase is replaced by one phrase per task in progress). `PRIVACY.md` § plan-progress: Haiku receives, per started agent and only while an unfinished plan exists, the unfinished tasks and steps, the agent's description and the first 300 characters of its prompt; and, for each step that becomes current, the plan's title, the task's title and the step; the links and phrases are kept in the plugin state. `plugin.json` description: tasks in progress; it no longer sets a status line. Read `PRIVACY.md`'s table row too.
 - [ ] **Step 6: Run** `python3 scripts/validate.py`; it passes
 - [ ] **Step 7: Commit** `feat(plan-progress): running agents mark their task`
-- [ ] **Step 8 (main conversation): live check**: a session with this mod and `tool-fold` loaded starts two background agents on two tasks; the debug log shows both mods receiving the spawns and both links ending after the hand-back. How the card looks in VS Code stays with the owner
+
+### Task 5: In progress or next, and a play mark that moves
+
+**Files:**
+- Modify: `hooks/active.ts`, `hooks/card.tsx`, `hooks/register.tsx`, `tests/active.test.tsx`, `tests/card.test.tsx`, `README.md`, `CHANGELOG.md`
+
+**Interfaces:**
+
+```ts
+// active.ts
+export function isUnderWay(plan: Plan, active: readonly ActiveTask[], lastTicked: TickedTask | null, isWorking: boolean): boolean
+// card.tsx
+export function playSvg(color: string, isMoving: boolean): string
+```
+
+- [ ] **Step 1: Write the failing tests**
+  - `isUnderWay`: true when an entry has agents, whatever `isWorking` says; with the fallback task, true only when `isWorking` and `lastTicked` is of this plan's path (the ticked task may be finished by now); false with no entries.
+  - Mounted on `terminal`, `desktop` and `vscode`: a live link shows the `▶` line and no `next:`; without links and idle, the line is `▷ next: 6a Tents 1/3 › …`, dimmed whole, and no `▶`; ticking a box and mounting with `isWorking: true` shows `▶`, and with `false` shows `▷ next:`.
+  - `playSvg`: a triangle with an `<animate>` of its opacity that repeats without end when moving, none when still. On `desktop` and `vscode` each full `▶` line has one such `Svg` with the alt `in progress`, still when the surface asks for less motion; the terminal has the glyph in the card's color and no `Svg`.
+- [ ] **Step 2: Run them; they fail**
+- [ ] **Step 3: Implement.** The drawn mark replaces the `▶` character on those surfaces, beside the row's text, 10 px high; the pulse goes between full and 0.35 opacity in 1.6 s. The mark of the line that names the rest (`+2: …`) is still. No clock and no timer: the markup stays the same between redraws, so the animation does not restart. Reduced motion comes from the surface's own fact in the API (grep `motion` in `claude-code.d.ts`).
+- [ ] **Step 4: Run the three checks and** `python3 scripts/validate.py`
+- [ ] **Step 5: README and CHANGELOG** say what `▶` and `▷ next:` mean
+- [ ] **Step 6: Commit** `feat(plan-progress): tell the next task from the ones in progress`
+- [ ] **Step 7 (main conversation): live check**: a session with this mod and `tool-fold` loaded starts two background agents on two tasks; the debug log shows both mods receiving the spawns and both links ending after the hand-back. How the card looks in VS Code stays with the owner
 
 ## Kill criteria
 

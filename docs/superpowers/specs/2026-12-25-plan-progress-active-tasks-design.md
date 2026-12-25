@@ -29,10 +29,12 @@ The first hours, to be played…                    5/13 tasks · 55%
 | Title | Tasks done of all tasks, and a percent in which every task weighs the same and a started one adds its share. No step count: it hid how far the plan is (owner) |
 | Bar | One segment of equal width per task, filled by its own progress. Terminal: one glyph per task (`▰` done, `◐` started, `▱` not started). More than 20 tasks: a single bar |
 | `▶` | One line per task in progress, up to 4: short label (`Task 6a: …` → `6a …`) in the normal color, then dimmed its step count, `›` and a phrase for its current step. With 5 or more, three such lines and a fourth that names the rest. The three are those with most agents, then the earliest in the plan |
+| `▷ next:` | Instead of a `▶` line when nobody is working on the plan: the task that comes next, dimmed, with its count and phrase (owner) |
 | `◌` | How many tasks are started, unfinished and not in progress, and which. Absent when there are none |
 
 - The phrase is 3 to 6 plain words from Haiku on what the step is for, in the plan's language, because the step's own text is too detailed to understand at a glance (owner). One call per step that becomes current; without a usable answer the line ends at the count, never with the raw step.
 - It replaces the phrase about the remaining work.
+- The `▶` of a task in progress pulses softly where the surface draws an `Svg` (an animation inside the drawing, so no timer redraws the card); in the terminal it is still, in the card's color. `▷` never moves.
 - Counts open the lines that may be cut (`+2`, `2 left open`), so cutting never hides them.
 - Labels are English, as in `tool-fold` (ADR 0046); titles keep the plan's language.
 - A finished plan shows the title line and the bar only.
@@ -44,6 +46,8 @@ The first hours, to be played…                    5/13 tasks · 55%
    - No link on `none`, a failure, a timeout or a number outside the list: a missing line is better than a wrong one.
    - Agents linked to the same task share one line.
 2. **No linked agent**: the task whose box was ticked last in this session, while it is unfinished; otherwise the last started and unfinished task in plan order; otherwise the first unfinished one after the last finished; otherwise the first unfinished one.
+
+That task is **in progress** (`▶`) only while the main conversation is working and a box of this plan was ticked in this session; otherwise it is **next** (`▷`). A session busy with something else then does not pass for work on the plan; the price is that work done without agents reads as next until its first tick.
 
 The current step is the one Haiku chose while it is unticked; otherwise the task's first unticked step.
 
