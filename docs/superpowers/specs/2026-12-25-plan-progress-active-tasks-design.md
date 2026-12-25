@@ -1,10 +1,10 @@
 # `plan-progress` shows the tasks in progress and their step: design
 
-Status: approved by the owner on 2026-12-25 · Mod: `plugins/plan-progress` (starts from 0.1.5)
+Status: approved by the owner on 2026-12-25; revised the same day at their request (tasks as the unit, plain phrases, four lines) · Mod: `plugins/plan-progress` (starts from 0.1.5)
 
 ## Goal
 
-The card above the prompt says at a glance how far the plan is, by task and by step, and which tasks are being worked on now, including several in parallel, without growing beyond what that needs (owner, 2026-12-25).
+The card above the prompt says at a glance how far the plan is, by task, and which tasks are being worked on now, including several in parallel, in words understood without knowing the plan's details, without growing beyond what that needs (owner, 2026-12-25).
 
 Not a goal: a third level (phase over tasks). Of the owner's 45 most recent plans, 3 have tasks under more than one parent heading.
 
@@ -15,22 +15,26 @@ Not a goal: a third level (phase over tasks). Of the owner's 45 most recent plan
 ## What the card shows
 
 ```
-The first hours, to be played…      5/13 tasks · 44/70 steps · 63%
-━━━━ ━━━━ ━━─ ━━━━━ ━━━━─ ━━━━━ ━━━ ━━━━──── ──── ─── ── ─── ──
-▶ 6a Tents and a fishing hut 6/10 › An income that can be counted on
-▶ 6c Workshop 0/6 › The workshop is built beside the camp
-◌ left open: 3a 3/4 · 4 6/7
+The first hours, to be played…                    5/13 tasks · 55%
+━━━━ ━━━━ ━━━─ ━━━━ ━━━─ ━━━━ ━━━━ ━━── ──── ──── ──── ──── ────
+▶ 6a Tents for everybody, and a fishing hut 6/10 › steady food income
+▶ 6c Workshop and training ground 1/6 › make spears at camp
+▶ 6d Soldiers who patrol and explore 0/4 › guard the camp in turns
+▶ +2: 6e Happiness, and the kitchen · 6b Texts ready for other languages
+◌ 2 left open: 3a 3/4 · 4 6/7
 ```
 
 | Line | Rule |
 |---|---|
-| Title | Tasks done, steps done, percent of steps. A task list (`unit: 'tasks'`) shows tasks only. When width is short, the step count goes first, then the title is cut |
-| Bar | One segment per task, as wide as its steps, each filled by its own progress. Terminal: one glyph per task (`▰` done, `◐` started, `▱` not started). More than 20 tasks: today's single bar |
-| `▶` | One line per task in progress: short label (`Task 6a: …` → `6a …`), its count, `›`, its current step. At most 3 lines; the rest as `+2` at the end of the third |
-| `◌` | Tasks started, unfinished and not in progress. Absent when there are none |
+| Title | Tasks done of all tasks, and a percent in which every task weighs the same and a started one adds its share. No step count: it hid how far the plan is (owner) |
+| Bar | One segment of equal width per task, filled by its own progress. Terminal: one glyph per task (`▰` done, `◐` started, `▱` not started). More than 20 tasks: a single bar |
+| `▶` | One line per task in progress, up to 4: short label (`Task 6a: …` → `6a …`) in the normal color, then dimmed its step count, `›` and a phrase for its current step. With 5 or more, three such lines and a fourth that names the rest. The three are those with most agents, then the earliest in the plan |
+| `◌` | How many tasks are started, unfinished and not in progress, and which. Absent when there are none |
 
-- The step is its text without Markdown marks, cut to the line. It replaces Haiku's phrase about the remaining work, so that call goes away.
-- Labels are English, as in `tool-fold` (ADR 0046); titles and steps keep the plan's language.
+- The phrase is 3 to 6 plain words from Haiku on what the step is for, in the plan's language, because the step's own text is too detailed to understand at a glance (owner). One call per step that becomes current; without a usable answer the line ends at the count, never with the raw step.
+- It replaces the phrase about the remaining work.
+- Counts open the lines that may be cut (`+2`, `2 left open`), so cutting never hides them.
+- Labels are English, as in `tool-fold` (ADR 0046); titles keep the plan's language.
 - A finished plan shows the title line and the bar only.
 
 ## Which tasks are in progress
@@ -41,7 +45,7 @@ The first hours, to be played…      5/13 tasks · 44/70 steps · 63%
    - Agents linked to the same task share one line.
 2. **No linked agent**: the task whose box was ticked last in this session, while it is unfinished; otherwise the last started and unfinished task in plan order; otherwise the first unfinished one after the last finished; otherwise the first unfinished one.
 
-The step shown is the one Haiku chose while it is unticked; otherwise the task's first unticked step.
+The current step is the one Haiku chose while it is unticked; otherwise the task's first unticked step.
 
 A link ends when the agent hands back, when its turn ends without waiting on its own background work, when `$.agent.list()` no longer has it, or when its task is finished; a resumed agent gets it back. A hand-back must be watched because the engine keeps listing that agent as `waiting`. Agents of a workflow, and work that names another plan's file, get no link. Links are kept by task title and step text, so editing the plan drops a stale link instead of moving it to another task.
 
@@ -53,6 +57,8 @@ A link ends when the agent hands back, when its turn ends without waiting on its
 | Boxes only | No model call; a parallel task is invisible until its first tick | Rejected |
 | `[~]` mark in the plan | Exact while kept up; shows something false when Claude forgets it | Rejected |
 | Fixed height of 3 lines | Loses the step with several tasks | Rejected (owner chose a card that grows) |
+| The step's own text after `›` | No model call; too detailed to understand | Rejected (owner) |
+| Progress counted in steps | Finer; a task with many boxes weighs more, and the count says little | Rejected (owner) |
 
 ## Limits
 
@@ -61,7 +67,7 @@ A link ends when the agent hands back, when its turn ends without waiting on its
 
 ## Also changes
 
-- `PRIVACY.md`: Haiku now receives the unfinished tasks and steps with an agent's description and the start of its prompt, instead of the remaining-work request.
+- `PRIVACY.md`: Haiku now receives the unfinished tasks and steps with an agent's description and the start of its prompt, and each current step with its task, instead of the remaining-work request.
 - `README.md` and `CHANGELOG.md` of the mod; `Plan` gains step texts, so its shape tag is bumped.
 
 ## Verification
