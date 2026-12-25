@@ -37,6 +37,13 @@ async function drop($: EngineInterface, agentId: string): Promise<void> {
   await update($, links, all => all.filter(link => link.agentId !== agentId))
 }
 
+/** At most `MAX_LINKS`, the oldest ended ones out first: a running agent keeps its line. */
+function capped(all: readonly AgentLink[]): AgentLink[] {
+  let excess = all.length - MAX_LINKS
+  // `excess` counts down as ended links are left out; live ones never take a turn.
+  return all.filter(link => link.isLive || excess-- <= 0).slice(-MAX_LINKS)
+}
+
 /** Turns the agent's ended link on again; writes only when it is off. */
 async function relight($: EngineInterface, agentId: string): Promise<void> {
   const link = (await read($, links)).find(item => item.agentId === agentId)
@@ -98,7 +105,7 @@ export async function linkAgent(
     }
     if (named !== undefined && isTaskDone(named)) return await drop($, agentId)
     const link: AgentLink = { agentId, path: plan.path, isLive: true, ...(named === undefined ? {} : { task: named.title }) }
-    await update($, links, all => [...all.filter(item => item.agentId !== agentId), link].slice(-MAX_LINKS))
+    await update($, links, all => capped([...all.filter(item => item.agentId !== agentId), link]))
     void onChange()
     // A named task without unticked steps leaves nothing to choose.
     if (named === undefined || named.steps.some(step => !step.isDone)) {

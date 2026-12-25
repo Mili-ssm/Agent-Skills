@@ -298,3 +298,15 @@ test('a newer plan shows no line of the other plan, which returns with its plan'
   await at.turn()
   expect(await at.rows()).toEqual(['▶ 6c 0/2'])
 })
+
+test('the cap on links drops ended ones before a running one', async ($, on) => {
+  const at = await camp($, on)
+  await at.spawn('old', 'task 6c')
+  await at.spawn('done', 'task 3a')
+  await at.turn('done')
+  for (let index = 0; index < 50; index += 1) {
+    await at.spawn(`a${index}`, 'task 3a')
+    await at.turn(`a${index}`)
+  }
+  expect(await at.rows()).toEqual(['▶ 6c 0/2'])
+})
