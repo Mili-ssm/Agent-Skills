@@ -144,7 +144,7 @@ export function phraseOf(reply: …, maxTokens?: number): string   // restored, 
 async function askPhrases($: EngineInterface): Promise<void>
 ```
 
-- [ ] **Step 1: Write the failing tests** (`plan` is Task 1's: `Task 1` 2/2, `Task 3a` 1/2, `Task 3` 1/1, `Task 4` 1/2, `Task 6a` 1/3, `Task 6c` 0/2)
+- [x] **Step 1: Write the failing tests** (`plan` is Task 1's: `Task 1` 2/2, `Task 3a` 1/2, `Task 3` 1/1, `Task 4` 1/2, `Task 6a` 1/3, `Task 6c` 0/2)
 
 | Function | Expected |
 |---|---|
@@ -164,16 +164,16 @@ async function askPhrases($: EngineInterface): Promise<void>
   5. a refresh that starts while the one that saw the tick is still writing does not lose the tick;
   6. `ui.status` is still only ever cleared (the assertion Task 2 dropped).
 
-- [ ] **Step 2: Run them; they fail**
-- [ ] **Step 3: Implement.**
+- [x] **Step 2: Run them; they fail**
+- [x] **Step 3: Implement.**
   - Each `▶` row is one `Text wrap="truncate-end"` with the name in the normal color and the detail in a nested `Text dimColor`, so a cut takes the phrase first; the `◌` row stays dimmed. Remove the terminal's own cutting of these rows, the `+N` suffix code and the narrow variant.
   - `lastTicked` is written whenever the plan write was the one that saw the tick: no revision check on that second write.
   - Bring back `cleanPhrase`, `phraseOf`, `isCut`, `THINKING_BUDGET` and `PHRASE_TOKENS` from `git show 826e37fb:plugins/plan-progress/hooks/register.tsx` into `phrases.ts`, with their tests from the same commit; the word limit becomes 10.
   - `askPhrases` reads the state, takes the entries that get a full line, and asks for each step without a stored phrase that was not asked before (module variable; a reload may ask again). `refresh` calls it without awaiting. Phrases are state, `phrases: { key: string; text: string }[]`, the newest 50.
   - Prompt, `haiku`, `timeoutMs: 15000`: gives the plan's title, the task and the step as data, not instructions, and asks for 3 to 6 plain words, in the plan's language, on what this step achieves, for somebody who does not know the project: no file names, code, numbers or quotes, the phrase alone.
   - The toast and the `/plan-progress` answer count tasks.
-- [ ] **Step 4: Run the three checks**
-- [ ] **Step 5: Commit** `feat(plan-progress): count by task, plain phrases and up to four tasks in progress`
+- [x] **Step 4: Run the three checks**
+- [x] **Step 5: Commit** `feat(plan-progress): count by task, plain phrases and up to four tasks in progress`
 
 ### Task 4: Agents mark their task
 
@@ -246,9 +246,9 @@ export function playSvg(color: string, isMoving: boolean): string
 - [ ] **Step 1: Write the failing tests**
   - `isUnderWay`: true when an entry has agents, whatever `isWorking` says; with the fallback task, true only when `isWorking` and `lastTicked` is of this plan's path (the ticked task may be finished by now); false with no entries.
   - Mounted on `terminal`, `desktop` and `vscode`: a live link shows the `▶` line and no `next:`; without links and idle, the line is `▷ next: 6a Tents 1/3 › …`, dimmed whole, and no `▶`; ticking a box and mounting with `isWorking: true` shows `▶`, and with `false` shows `▷ next:`.
-  - `playSvg`: a triangle with an `<animate>` of its opacity that repeats without end when moving, none when still. On `desktop` and `vscode` each full `▶` line has one such `Svg` with the alt `in progress`, still when the surface asks for less motion; the terminal has the glyph in the card's color and no `Svg`.
+  - `playSvg`: a triangle whose opacity a CSS animation in the drawing's own `<style>` changes without end when moving, none when still; `@media (prefers-reduced-motion: reduce)` turns it off. On `desktop` and `vscode` each full `▶` line has one such `Svg` with the alt `in progress`; the terminal has the glyph in the card's color and no `Svg`.
 - [ ] **Step 2: Run them; they fail**
-- [ ] **Step 3: Implement.** The drawn mark replaces the `▶` character on those surfaces, beside the row's text, 10 px high; the pulse goes between full and 0.35 opacity in 1.6 s. The mark of the line that names the rest (`+2: …`) is still. No clock and no timer: the markup stays the same between redraws, so the animation does not restart. Reduced motion comes from the surface's own fact in the API (grep `motion` in `claude-code.d.ts`).
+- [ ] **Step 3: Implement.** The drawn mark replaces the `▶` character on those surfaces, beside the row's text, 10 px high; the pulse goes between full and 0.35 opacity in 1.6 s. The mark of the line that names the rest (`+2: …`) is still. No clock and no timer: the markup stays the same between redraws, so the animation does not restart. A render hook cannot read the surface's reduced-motion fact (only a `Client` has it), hence the media query.
 - [ ] **Step 4: Run the three checks and** `python3 scripts/validate.py`
 - [ ] **Step 5: README and CHANGELOG** say what `▶` and `▷ next:` mean
 - [ ] **Step 6: Commit** `feat(plan-progress): tell the next task from the ones in progress`
