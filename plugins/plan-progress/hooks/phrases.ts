@@ -1,5 +1,6 @@
 // The plain words for a step: what to ask Haiku and how to read its reply. Pure.
 import type { Plan } from '../types'
+import { planName } from './plan'
 
 /** Words a phrase may have; a longer reply is not the short phrase that was asked for. */
 const MAX_WORDS = 10
@@ -10,7 +11,7 @@ const THINKING_BUDGET = 2048
 
 /** Names the step a stored phrase is for: a phrase never shows under another step. */
 export function phraseKey(path: string, task: string, step: string): string {
-  return JSON.stringify([path, task, step])
+  return JSON.stringify([planName(path), task, step])
 }
 
 /** Haiku's instruction for a step's phrase; it answers in the plan's own language. */

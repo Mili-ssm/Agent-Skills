@@ -171,6 +171,16 @@ export function isFinished(plan: Plan): boolean {
   return plan.total > 0 && plan.done === plan.total
 }
 
+/** A plan's file name, which is what identifies it: the copies of a plan in several folders are one plan. */
+export function planName(path: string): string {
+  return path.split('/').pop() ?? path
+}
+
+/** True when both paths are copies of one plan. */
+export function isSamePlan(path: string | undefined, other: string | undefined): boolean {
+  return path !== undefined && other !== undefined && planName(path) === planName(other)
+}
+
 /** True when the path is inside one of the plan folders. */
 export function isPlanPath(path: string): boolean {
   return PLAN_DIRS.some(dir => path.includes(`${dir}/`)) && path.endsWith('.md')

@@ -2,7 +2,7 @@
 import type { BoxProps, ElementConstructor, RenderElement, SvgProps, TextProps } from 'claude-code'
 
 import type { Plan, PlanTask } from '../types'
-import type { ActiveTask } from './active'
+import type { ActiveTask, Aside } from './active'
 import { shortTitle, splitActive } from './active'
 import { isFinished, isTaskDone } from './plan'
 
@@ -98,13 +98,34 @@ export function headline(plan: Plan): string {
 export type Span = { text: string; isDim?: boolean }
 
 /** A line under the bar: a task in progress, the rest of those in progress, or the task that comes next. */
-export type ActiveLine = { kind: 'active' | 'rest' | 'next'; spans: Span[] }
+export type ActiveLine = { kind: 'active' | 'rest' | 'next' | 'other'; spans: Span[] }
 
 /**
  * One line per task in progress, at most four; with more, the fourth gives, for each task without a line of its own,
- * its phrase, or its name while it has none. When nobody is at work, the line of the next task.
+ * its phrase, or its name while it has none. When nobody is at work, the line of the next task. `aside` adds the
+ * agents no task line stands for.
  */
-export function activeLines(active: readonly ActiveTask[], phraseFor: (entry: ActiveTask) => string | undefined, isUnderWay: boolean): ActiveLine[] {
+export function activeLines(
+  active: readonly ActiveTask[],
+  phraseFor: (entry: ActiveTask) => string | undefined,
+  isUnderWay: boolean,
+  aside?: Aside,
+): ActiveLine[] {
+  const unidentified = aside?.unidentified ?? 0
+  // No agent has a line of its own: say that some run, instead of the next task or after the main conversation's.
+  const isCounted = unidentified > 0 && active.length > 0 && active.every(entry => entry.agents === 0)
+  const lines = isCounted && !isUnderWay ? [] : taskLines(active, phraseFor, isUnderWay)
+  if (isCounted) lines.push({ kind: 'next', spans: [{ text: `${agentCount(unidentified)} at work, task not identified` }] })
+  if (aside === undefined || aside.others.agents === 0) return lines
+  const { agents, titles } = aside.others
+  return [...lines, { kind: 'other', spans: [{ text: `+${agentCount(agents)} on other plans: ${titles.join(' · ')}` }] }]
+}
+
+function agentCount(count: number): string {
+  return `${count} ${count === 1 ? 'agent' : 'agents'}`
+}
+
+function taskLines(active: readonly ActiveTask[], phraseFor: (entry: ActiveTask) => string | undefined, isUnderWay: boolean): ActiveLine[] {
   const { own, rest } = splitActive(active)
   const lines = own.map((entry): ActiveLine => {
     const { task } = entry
@@ -141,6 +162,13 @@ export function planCard(ui: Elements, plan: Plan, lines: readonly ActiveLine[],
   const counts = `${finished ? '✓ ' : ''}${headline(plan)}`
   const rows = lines.map(({ kind, spans }) => {
     const words = spans.map(({ text, isDim }) => (isDim === true && text !== '' ? <Text dimColor>{text}</Text> : text))
+    if (kind === 'other') {
+      return (
+        <Text dimColor wrap="truncate-end">
+          {words}
+        </Text>
+      )
+    }
     if (kind === 'next') {
       return (
         <Text dimColor wrap="truncate-end">
