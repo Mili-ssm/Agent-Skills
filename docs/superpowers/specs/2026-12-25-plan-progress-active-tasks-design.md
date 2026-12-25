@@ -43,7 +43,7 @@ The first hours, to be played…      5/13 tasks · 44/70 steps · 63%
 
 The step shown is the one Haiku chose while it is unticked; otherwise the task's first unticked step.
 
-A link ends when `$.agent.list()` no longer has the agent running or waiting, checked at each `turn.complete` and refresh, or when its task is finished. Links are kept by task title and step text, so editing the plan drops a stale link instead of moving it to another task.
+A link ends when the agent hands back, when its turn ends without waiting on its own background work, when `$.agent.list()` no longer has it, or when its task is finished; a resumed agent gets it back. A hand-back must be watched because the engine keeps listing that agent as `waiting`. Agents of a workflow, and work that names another plan's file, get no link. Links are kept by task title and step text, so editing the plan drops a stale link instead of moving it to another task.
 
 ## Approaches
 
