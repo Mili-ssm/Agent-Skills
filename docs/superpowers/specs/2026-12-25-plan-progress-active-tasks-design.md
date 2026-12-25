@@ -20,22 +20,20 @@ The first hours, to be played…                    5/13 tasks · 55%
 ▶ 6a Tents for everybody, and a fishing hut 6/10 › steady food income
 ▶ 6c Workshop and training ground 1/6 › make spears at camp
 ▶ 6d Soldiers who patrol and explore 0/4 › guard the camp in turns
-▶ +2: 6e Happiness, and the kitchen · 6b Texts ready for other languages
-◌ 2 left open: 3a 3/4 · 4 6/7
+▶ +2: mood shapes work pace · all game text prepared for translation
 ```
 
 | Line | Rule |
 |---|---|
 | Title | Tasks done of all tasks, and a percent in which every task weighs the same and a started one adds its share. No step count: it hid how far the plan is (owner) |
 | Bar | One segment of equal width per task, filled by its own progress. Terminal: one glyph per task (`▰` done, `◐` started, `▱` not started). More than 20 tasks: a single bar |
-| `▶` | One line per task in progress, up to 4: short label (`Task 6a: …` → `6a …`) in the normal color, then dimmed its step count, `›` and a phrase for its current step. With 5 or more, three such lines and a fourth that names the rest. The three are those with most agents, then the earliest in the plan |
+| `▶` | One line per task in progress, up to 4: short label (`Task 6a: …` → `6a …`) in the normal color, then dimmed its step count, `›` and a phrase for its current step. With 5 or more, three such lines and a fourth that counts the rest and gives each one's phrase instead of its name (owner: a name may confuse or add nothing), or its name while it has no phrase. The three are those with most agents, then the earliest in the plan |
 | `▷ next:` | Instead of a `▶` line when nobody is working on the plan: the task that comes next, dimmed, with its count and phrase (owner) |
-| `◌` | How many tasks are started, unfinished and not in progress, and which. Absent when there are none |
 
-- The phrase is 3 to 6 plain words from Haiku on what the step is for, in the plan's language, because the step's own text is too detailed to understand at a glance (owner). One call per step that becomes current; without a usable answer the line ends at the count, never with the raw step.
+- The phrase is 3 to 6 plain words from Haiku on what the step is for, in the plan's language, because the step's own text is too detailed to understand at a glance (owner). One call per step that becomes current; without a usable answer a full line ends at the count, never with the raw step.
 - It replaces the phrase about the remaining work.
 - The `▶` of a task in progress pulses softly where the surface draws an `Svg` (an animation inside the drawing, so no timer redraws the card); in the terminal it is still, in the card's color. `▷` never moves.
-- Counts open the lines that may be cut (`+2`, `2 left open`), so cutting never hides them.
+- The count opens the line of the rest (`+2`), so cutting never hides it.
 - Labels are English, as in `tool-fold` (ADR 0046); titles keep the plan's language.
 - A finished plan shows the title line and the bar only.
 
@@ -62,6 +60,7 @@ A link ends when the agent hands back, when its turn ends without waiting on its
 | `[~]` mark in the plan | Exact while kept up; shows something false when Claude forgets it | Rejected |
 | Fixed height of 3 lines | Loses the step with several tasks | Rejected (owner chose a card that grows) |
 | The step's own text after `›` | No model call; too detailed to understand | Rejected (owner) |
+| A line naming tasks started and left unfinished | Keeps them from being forgotten; confusing in every wording tried. Their segment of the bar shows the gap | Rejected (owner) |
 | Progress counted in steps | Finer; a task with many boxes weighs more, and the count says little | Rejected (owner) |
 
 ## Limits

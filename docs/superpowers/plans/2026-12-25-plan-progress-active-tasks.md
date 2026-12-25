@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** the card shows progress by task, one line per task being worked on, and the tasks left open.
+**Goal:** the card shows progress by task and one line per task being worked on, or the next one.
 
 **Architecture:** pure code decides (`plan.ts` parses, `active.ts` chooses, `links.ts` words and reads the model's choice), `card.tsx` draws, `register.tsx` keeps state and effects. An agent's spawn becomes a link `{agent, plan, task, step}`; the card shows links of live agents, or falls back to the ticked boxes.
 
@@ -229,12 +229,14 @@ export function readChoice(reply: string, choices: readonly Choice[]): Choice | 
 - [ ] **Step 6: Run** `python3 scripts/validate.py`; it passes
 - [ ] **Step 7: Commit** `feat(plan-progress): running agents mark their task`
 
-### Task 5: In progress or next, and a play mark that moves
+### Task 5: In progress or next, a play mark that moves, and no line of tasks left open
+
+The owner's last changes to the card. Where an earlier task differs, this one wins.
 
 **Files:**
-- Modify: `hooks/active.ts`, `hooks/card.tsx`, `hooks/register.tsx`, `tests/active.test.tsx`, `tests/card.test.tsx`, `README.md`, `CHANGELOG.md`
+- Modify: `hooks/active.ts`, `hooks/card.tsx`, `hooks/register.tsx`, `tests/active.test.tsx`, `tests/card.test.tsx`, `README.md`, `CHANGELOG.md`; the phrase request in `hooks/register.tsx`
 
-**Interfaces:**
+**Interfaces:** removes `openLine` and `leftOpen`; adds
 
 ```ts
 // active.ts
@@ -246,11 +248,13 @@ export function playSvg(color: string, isMoving: boolean): string
 - [ ] **Step 1: Write the failing tests**
   - `isUnderWay`: true when an entry has agents, whatever `isWorking` says; with the fallback task, true only when `isWorking` and `lastTicked` is of this plan's path (the ticked task may be finished by now); false with no entries.
   - Mounted on `terminal`, `desktop` and `vscode`: a live link shows the `▶` line and no `next:`; without links and idle, the line is `▷ next: 6a Tents 1/3 › …`, dimmed whole, and no `▶`; ticking a box and mounting with `isWorking: true` shows `▶`, and with `false` shows `▷ next:`.
+  - The `◌` line is gone on every surface, also with tasks started and left unfinished.
+  - With six tasks in progress the fourth line is `▶ +3: mood shapes work pace · 6e Kitchen · guard the camp`: each one's phrase, or its short title while it has none; phrases are requested for these tasks too.
   - `playSvg`: a triangle whose opacity a CSS animation in the drawing's own `<style>` changes without end when moving, none when still; `@media (prefers-reduced-motion: reduce)` turns it off. On `desktop` and `vscode` each full `▶` line has one such `Svg` with the alt `in progress`; the terminal has the glyph in the card's color and no `Svg`.
 - [ ] **Step 2: Run them; they fail**
-- [ ] **Step 3: Implement.** The drawn mark replaces the `▶` character on those surfaces, beside the row's text, 10 px high; the pulse goes between full and 0.35 opacity in 1.6 s. The mark of the line that names the rest (`+2: …`) is still. No clock and no timer: the markup stays the same between redraws, so the animation does not restart. A render hook cannot read the surface's reduced-motion fact (only a `Client` has it), hence the media query.
+- [ ] **Step 3: Implement.** The drawn mark replaces the `▶` character on those surfaces, beside the row's text, 10 px high; the pulse goes between full and 0.35 opacity in 1.6 s. The mark of the line of the rest (`+2: …`) is still; its phrases are dimmed like any phrase. Remove `leftOpen`, `openLine` and their tests. No clock and no timer: the markup stays the same between redraws, so the animation does not restart. A render hook cannot read the surface's reduced-motion fact (only a `Client` has it), hence the media query.
 - [ ] **Step 4: Run the three checks and** `python3 scripts/validate.py`
-- [ ] **Step 5: README and CHANGELOG** say what `▶` and `▷ next:` mean
+- [ ] **Step 5: README and CHANGELOG** say what `▶` and `▷ next:` mean, and name no line of tasks left open
 - [ ] **Step 6: Commit** `feat(plan-progress): tell the next task from the ones in progress`
 - [ ] **Step 7 (main conversation): live check**: a session with this mod and `tool-fold` loaded starts two background agents on two tasks; the debug log shows both mods receiving the spawns and both links ending after the hand-back. How the card looks in VS Code stays with the owner
 
