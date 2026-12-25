@@ -2,8 +2,12 @@
 import type { AgentLink, Plan, PlanTask, TickedTask } from '../types'
 import { isTaskDone } from './plan'
 
-export type ActiveTask = { task: PlanTask; step?: string }
+/** A task in progress, its current step and how many live agents are on it (0 for the one the ticks point at). */
+export type ActiveTask = { task: PlanTask; step?: string; agents: number }
 export type { TickedTask }
+
+/** Tasks in progress that can have a line of their own on the card. */
+const MAX_LINES = 4
 
 // `Task 6a: Title`, `Phase 2 — Title`, `Stage 1.2: Title`, `Task 12e1: Title`.
 const NUMBERED = /^(?:Task|Phase|Stage)\s+(\d+(?:\.\d+)*(?:[a-z]\d*)?)\b\s*(?:[:.)—–-]\s*)?(.*)$/i
@@ -33,7 +37,7 @@ function linkedTask(plan: Plan, link: AgentLink): PlanTask | undefined {
 function activeOf(task: PlanTask, chosen?: string): ActiveTask {
   const unticked = task.steps.filter(step => !step.isDone)
   const step = (unticked.find(candidate => candidate.text === chosen) ?? unticked[0])?.text
-  return step === undefined ? { task } : { task, step }
+  return step === undefined ? { task, agents: 0 } : { task, step, agents: 0 }
 }
 
 /** Without a linked agent: last ticked, else last started, else first after the last finished, else first unfinished. */
@@ -55,14 +59,27 @@ export function currentTasks(plan: Plan, links: readonly AgentLink[], lastTicked
   for (const link of links) {
     if (!link.isLive || link.path !== plan.path) continue
     const task = linkedTask(plan, link)
+    if (task === undefined) continue
     // Agents on the same task share one entry, with the first link's step.
-    if (task !== undefined && !linked.has(task)) linked.set(task, activeOf(task, link.step))
+    const entry = linked.get(task) ?? activeOf(task, link.step)
+    linked.set(task, { ...entry, agents: entry.agents + 1 })
   }
   if (linked.size > 0) {
     return plan.tasks.flatMap(task => linked.get(task) ?? [])
   }
   const task = fallbackTask(plan, lastTicked)
   return task === undefined ? [] : [activeOf(task)]
+}
+
+/**
+ * Which tasks in progress get a line of their own: all of up to four; of more, the three with most agents, ties to
+ * the earlier in the plan. The rest share the fourth line. Both groups keep plan order.
+ */
+export function splitActive(active: readonly ActiveTask[]): { own: ActiveTask[]; rest: ActiveTask[] } {
+  if (active.length <= MAX_LINES) return { own: [...active], rest: [] }
+  // The sort is stable, so equal counts stay in plan order.
+  const busiest = new Set([...active].sort((a, b) => b.agents - a.agents).slice(0, MAX_LINES - 1))
+  return { own: active.filter(entry => busiest.has(entry)), rest: active.filter(entry => !busiest.has(entry)) }
 }
 
 /** Tasks started and unfinished that nobody is working on. */

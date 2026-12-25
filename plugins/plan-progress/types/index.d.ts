@@ -36,6 +36,9 @@ export type AgentLink = { agentId: string; path: string; isLive: boolean; task?:
 /** The task whose box was ticked last; `occurrence` is 0 for the first task with that title, 1 for the second. */
 export type TickedTask = { path: string; task: string; occurrence: number }
 
+/** Haiku's plain words for one step; `key` names the plan, task and step. */
+export type Phrase = { key: string; text: string }
+
 declare module 'claude-code' {
   interface PluginState {
     'plan-progress': {
@@ -45,6 +48,8 @@ declare module 'claude-code' {
       /** Agents and the part of the plan each was given. */
       links: Shaped<AgentLink[]>
       lastTicked: TickedTask | null
+      /** The newest phrases, one per step asked about. */
+      phrases: Shaped<Phrase[]>
     }
   }
 }

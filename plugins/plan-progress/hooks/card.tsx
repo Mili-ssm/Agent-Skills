@@ -3,17 +3,13 @@ import type { BoxProps, ElementConstructor, RenderElement, SvgProps, TextProps }
 
 import type { Plan, PlanTask } from '../types'
 import type { ActiveTask } from './active'
-import { shortTitle, taskId } from './active'
+import { shortTitle, splitActive, taskId } from './active'
 import { isFinished, isTaskDone } from './plan'
 
-/** Over this many tasks the bar is one, of steps: a segment each would be too thin to read. */
+/** Over this many tasks the bar is one, filled to the percent: a segment each would be too thin to read. */
 const MAX_SEGMENTS = 20
 /** Space between two segments, in units of the SVG's width. */
 const SEGMENT_GAP = 24
-const MAX_ACTIVE = 3
-const MAX_OPEN = 4
-/** Below this many body columns the headline drops the step count. */
-const NARROW_COLUMNS = 70
 
 /** `▰▰▰▰▰▱▱▱▱▱` for done/total over `width` cells: the compact glyph bar. */
 export function glyphBar(done: number, total: number, width: number): string {
@@ -44,18 +40,25 @@ export function progressSvg(done: number, total: number, width: number, color: s
   return svgLine(width, track + filled)
 }
 
-/** The progress line cut into one segment per task, as wide as its steps (equal in a task list), each filled by its own progress. */
+/** How far a task is, 0 to 1. */
+function share(task: PlanTask): number {
+  return isTaskDone(task) ? 1 : task.done / task.total
+}
+
+/** How far the plan is: every task weighs the same and a started one adds its share. 100 only when all are done. */
+export function percentOf(plan: Plan): number {
+  if (plan.tasks.every(isTaskDone)) return 100
+  const sum = plan.tasks.reduce((total, task) => total + share(task), 0)
+  return Math.min(99, Math.round((100 * sum) / plan.tasks.length))
+}
+
+/** The progress line cut into one segment of equal width per task, each filled by its own progress. */
 export function segmentsSvg(plan: Plan, width: number, color: string): string {
-  if (plan.tasks.length > MAX_SEGMENTS) return progressSvg(plan.done, plan.total, width, color)
-  const weights = plan.tasks.map(task => (plan.unit === 'tasks' ? 1 : task.total))
-  const sum = weights.reduce((total, weight) => total + weight, 0)
-  const room = width - SEGMENT_GAP * (plan.tasks.length - 1)
-  let before = 0
+  const count = plan.tasks.length
+  if (count > MAX_SEGMENTS) return progressSvg(percentOf(plan), 100, width, color)
+  const length = (width - SEGMENT_GAP * (count - 1)) / count
   const rects = plan.tasks.map((task, index) => {
-    const start = (room * before) / sum + SEGMENT_GAP * index
-    before += weights[index] ?? 0
-    const length = (room * before) / sum + SEGMENT_GAP * index - start
-    const { track, done } = piece(start.toFixed(2), length.toFixed(2), (length * task.done) / task.total, color)
+    const { track, done } = piece(((length + SEGMENT_GAP) * index).toFixed(2), length.toFixed(2), length * share(task), color)
     return track + done
   })
   return svgLine(width, rects.join(''))
@@ -63,37 +66,36 @@ export function segmentsSvg(plan: Plan, width: number, color: string): string {
 
 /** One glyph per task for the terminal: done, started or not started. */
 export function segmentGlyphs(plan: Plan): string {
-  if (plan.tasks.length > MAX_SEGMENTS) return glyphBar(plan.done, plan.total, 10)
+  if (plan.tasks.length > MAX_SEGMENTS) return glyphBar(percentOf(plan), 100, 10)
   return plan.tasks.map(task => (isTaskDone(task) ? '▰' : task.done > 0 ? '◐' : '▱')).join('')
 }
 
-/** Tasks done, steps done and percent of steps; a task list, and a narrow card, show no step count. */
-export function headline(plan: Plan, isNarrow: boolean): string {
-  const tasks = `${plan.tasks.filter(isTaskDone).length}/${plan.tasks.length} tasks`
-  const steps = plan.unit === 'steps' && !isNarrow ? ` · ${plan.done}/${plan.total} steps` : ''
-  return `${tasks}${steps} · ${Math.round((plan.done / plan.total) * 100)}%`
+/** Tasks done of all tasks, and the percent. */
+export function headline(plan: Plan): string {
+  return `${plan.tasks.filter(isTaskDone).length}/${plan.tasks.length} tasks · ${percentOf(plan)}%`
 }
 
-/** How many tasks in progress get no line of their own. */
-function hiddenSuffix(count: number): string {
-  return count > MAX_ACTIVE ? ` +${count - MAX_ACTIVE}` : ''
-}
+/** A `▶` line: the name, and the detail drawn dimmed after it. */
+export type ActiveLine = { name: string; detail: string }
 
-/** One `▶` line per task in progress, at most three; the third counts the rest. */
-export function activeLines(active: ActiveTask[]): string[] {
-  return active.slice(0, MAX_ACTIVE).map(({ task, step }, index) => {
+/** One line per task in progress, at most four; with more, the fourth names those without a line of their own. */
+export function activeLines(active: readonly ActiveTask[], phraseFor: (entry: ActiveTask) => string | undefined): ActiveLine[] {
+  const { own, rest } = splitActive(active)
+  const lines = own.map(entry => {
+    const { task } = entry
     const count = task.solo === true ? '' : ` ${task.done}/${task.total}`
-    const suffix = index === MAX_ACTIVE - 1 ? hiddenSuffix(active.length) : ''
-    return `▶ ${shortTitle(task.title)}${count}${step === undefined ? '' : ` › ${step}`}${suffix}`
+    const phrase = phraseFor(entry)
+    return { name: `▶ ${shortTitle(task.title)}`, detail: `${count}${phrase === undefined ? '' : ` › ${phrase}`}` }
   })
+  if (rest.length === 0) return lines
+  return [...lines, { name: `▶ +${rest.length}: ${rest.map(entry => shortTitle(entry.task.title)).join(' · ')}`, detail: '' }]
 }
 
-/** The `◌` line naming the tasks started that nobody is working on, or undefined when there are none. */
-export function openLine(tasks: PlanTask[]): string | undefined {
+/** The `◌` line counting and naming the tasks started that nobody is working on, or undefined when there are none. */
+export function openLine(tasks: readonly PlanTask[]): string | undefined {
   if (tasks.length === 0) return undefined
-  const named = tasks.slice(0, MAX_OPEN).map(task => `${taskId(task.title) ?? truncate(task.title, 24)} ${task.done}/${task.total}`)
-  const hidden = tasks.length > MAX_OPEN ? ` +${tasks.length - MAX_OPEN}` : ''
-  return `◌ left open: ${named.join(' · ')}${hidden}`
+  const named = tasks.map(task => `${taskId(task.title) ?? truncate(task.title, 24)} ${task.done}/${task.total}`)
+  return `◌ ${tasks.length} left open: ${named.join(' · ')}`
 }
 
 export type Elements = {
@@ -103,24 +105,25 @@ export type Elements = {
   Svg: ElementConstructor<SvgProps> | undefined
 }
 
-/** The card: title and headline, bar, `▶` lines, `◌` line. */
-export function planCard(ui: Elements, plan: Plan, active: ActiveTask[], open: PlanTask[], bodyColumns: number): RenderElement {
+/** The card: title and headline, bar, `▶` lines, `◌` line. The surface cuts each line, the detail first. */
+export function planCard(ui: Elements, plan: Plan, lines: readonly ActiveLine[], left: string | undefined, bodyColumns: number): RenderElement {
   const { Box, Text, Svg } = ui
   const finished = isFinished(plan)
   const color = finished ? 'success' : 'claude'
-  const counts = `${finished ? '✓ ' : ''}${headline(plan, bodyColumns < NARROW_COLUMNS)}`
-  const lines = activeLines(active)
-  const left = openLine(open)
-  // The terminal cuts each line itself, the step before the `+N`; other surfaces wrap with an ellipsis.
-  const fitted = Svg !== undefined ? lines : lines.map((line, index) => {
-    const suffix = index === MAX_ACTIVE - 1 ? hiddenSuffix(active.length) : ''
-    return truncate(line.slice(0, line.length - suffix.length), bodyColumns - suffix.length) + suffix
-  })
-  const rows = [...fitted, ...(left === undefined ? [] : [Svg === undefined ? truncate(left, bodyColumns) : left])].map(line => (
-    <Text dimColor wrap="truncate-end">
-      {line}
+  const counts = `${finished ? '✓ ' : ''}${headline(plan)}`
+  const rows = lines.map(({ name, detail }) => (
+    <Text wrap="truncate-end">
+      {name}
+      {detail === '' ? undefined : <Text dimColor>{detail}</Text>}
     </Text>
   ))
+  if (left !== undefined) {
+    rows.push(
+      <Text dimColor wrap="truncate-end">
+        {left}
+      </Text>,
+    )
+  }
 
   if (Svg === undefined) {
     const glyphs = segmentGlyphs(plan)
@@ -149,7 +152,7 @@ export function planCard(ui: Elements, plan: Plan, active: ActiveTask[], open: P
       </Box>
       <Svg
         source={segmentsSvg(plan, 4000, finished ? '#3fb950' : '#d97757')}
-        alt={`${plan.done} of ${plan.total} ${plan.unit} done`}
+        alt={`${plan.tasks.filter(isTaskDone).length} of ${plan.tasks.length} tasks done`}
         height={2}
       />
       {rows}

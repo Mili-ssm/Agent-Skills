@@ -66,6 +66,12 @@ test('currentTasks and leftOpen follow live links, then the ticked boxes', () =>
   }
 })
 
+test('currentTasks counts the live agents on each task, 0 for the fallback one', () => {
+  const links = [link('Task 6a'), link('Task 6c'), link('Task 6a'), link('Task 6c', undefined, { isLive: false })]
+  expect(currentTasks(CAMP, links, null).map(active => active.agents)).toEqual([2, 1])
+  expect(currentTasks(CAMP, [], null).map(active => active.agents)).toEqual([0])
+})
+
 test('currentTasks without links: nothing started, after the last finished, all finished', () => {
   expect(shown(headed(['A', '-'], ['B', '-']))).toEqual(['A > A s1'])
   expect(shown(headed(['1', 'x'], ['2', '-'], ['3', '-']))).toEqual(['2 > 2 s1'])

@@ -3,8 +3,9 @@ import type { EngineInterface, Register } from 'claude-code'
 
 import type { Plan, PlanTask } from '../types'
 import type { TickedTask } from './active'
-import { currentTasks, lastTickedTask, leftOpen } from './active'
-import { planCard } from './card'
+import { currentTasks, lastTickedTask, leftOpen, splitActive } from './active'
+import { activeLines, openLine, planCard } from './card'
+import { phraseKey, phraseOf, phrasePrompt, PHRASE_TOKENS } from './phrases'
 import { isPlanPath, isTaskDone, parsePlan, PLAN_DIRS } from './plan'
 
 // Slash command name.
@@ -16,6 +17,9 @@ const pinned = atom({ plugin: 'plan-progress', key: 'pinned' } as const, null)
 const links = atom({ plugin: 'plan-progress', key: 'links' } as const, [], { shape: 'links-1' })
 // The task whose box was ticked last in this session.
 const lastTicked = atom({ plugin: 'plan-progress', key: 'lastTicked' } as const, null)
+// Haiku's plain words per step, the newest `MAX_PHRASES`.
+const phrases = atom({ plugin: 'plan-progress', key: 'phrases' } as const, [], { shape: 'phrases-1' })
+const MAX_PHRASES = 50
 
 /** Newest `.md` across the plan folders, or undefined when there is none. */
 async function newestPlan($: EngineInterface): Promise<string | undefined> {
@@ -60,14 +64,60 @@ async function publish($: EngineInterface, next: Plan | null, revision: number):
     ticked = lastTickedTask(previous, next)
     return next
   })
+  // No revision check: only the write that saw the tick knows of it, a newer refresh cannot.
   if (ticked !== undefined) {
-    await update($, lastTicked, previous => (revision !== refreshRevision ? previous : (ticked ?? previous)))
+    await update($, lastTicked, previous => ticked ?? previous)
   }
   $.ui.status(undefined)
   return finished
 }
 
 let refreshRevision = 0
+
+// Steps already asked about, answered or not, so none is asked twice; a reload may ask again.
+const asked = new Set<string>()
+
+/** Asks Haiku for one step's phrase and stores it; keeps the line without one on a miss. Never throws. */
+async function askPhrase($: EngineInterface, current: Plan, task: string, step: string, key: string): Promise<void> {
+  try {
+    const reply = await $.model.complete({
+      model: 'haiku',
+      prompt: phrasePrompt(current, task, step),
+      maxTokens: PHRASE_TOKENS,
+      timeoutMs: 15000,
+    })
+    const text = phraseOf(reply)
+    if (text !== '') {
+      await update($, phrases, stored => [...stored.filter(phrase => phrase.key !== key), { key, text }].slice(-MAX_PHRASES))
+    }
+  } catch (error) {
+    $.ui.log(`plan-progress: ${String(error)}`, { to: 'debug' })
+  }
+}
+
+/** Asks for the missing phrase of every task in progress that has a line of its own. Never throws. */
+async function askPhrases($: EngineInterface): Promise<void> {
+  try {
+    const current = await read($, plan)
+    if (current === null) return
+    const { own } = splitActive(currentTasks(current, await read($, links), await read($, lastTicked)))
+    const stored = await read($, phrases)
+    await Promise.all(own.map(({ task, step }) => {
+      if (step === undefined) return undefined
+      const key = phraseKey(current.path, task.title, step)
+      if (asked.has(key) || stored.some(phrase => phrase.key === key)) return undefined
+      asked.add(key)
+      return askPhrase($, current, task.title, step, key)
+    }))
+  } catch (error) {
+    $.ui.log(`plan-progress: ${String(error)}`, { to: 'debug' })
+  }
+}
+
+/** `2/6`: tasks done of all tasks. */
+function tasksDone(current: Plan): string {
+  return `${current.tasks.filter(isTaskDone).length}/${current.tasks.length}`
+}
 
 /** Re-reads the active plan into state; toasts when a task has just been completed. */
 async function refresh($: EngineInterface): Promise<void> {
@@ -82,8 +132,10 @@ async function refresh($: EngineInterface): Promise<void> {
   const next = parsePlan(path, text)
   // Same plan, more steps done: name the tasks that just reached their total.
   for (const task of await publish($, next, revision)) {
-    $.ui.toast(`✓ ${task.title} (${next.done}/${next.total})`)
+    $.ui.toast(`✓ ${task.title} (${tasksDone(next)})`)
   }
+  // Fire and forget: each line shows its count until Haiku answers.
+  void askPhrases($)
 }
 
 export const register: Register = on => {
@@ -111,7 +163,7 @@ export const register: Register = on => {
       text:
         current === null
           ? `No plan found (looked in ${PLAN_DIRS.join(', ')}).`
-          : `Plan: ${current.path} (${current.done}/${current.total} ${current.unit}).`,
+          : `Plan: ${current.path} (${tasksDone(current)} tasks).`,
     }
   }).catch(($, e, next) => next(e))
 
@@ -141,11 +193,14 @@ export const register: Register = on => {
     const current = await read($, plan)
     const agents = await read($, links)
     const ticked = await read($, lastTicked)
+    const stored = await read($, phrases)
     if (e.props.hasSurvey || current === null || current.total === 0) {
       return next(e)
     }
 
     const active = currentTasks(current, agents, ticked)
+    const lines = activeLines(active, ({ task, step }) =>
+      step === undefined ? undefined : stored.find(phrase => phrase.key === phraseKey(current.path, task.title, step))?.text)
     const { Box, Text } = $.ui.resolve(e)
     // The terminal has no Svg: its card draws the bar with glyphs.
     const Svg = e.surface === 'terminal' ? undefined : $.ui.resolve(e).Svg
@@ -155,7 +210,7 @@ export const register: Register = on => {
     return (
       <Box flexDirection="column" gap={1}>
         {rest}
-        {planCard({ Box, Text, Svg }, current, active, leftOpen(current, active), e.props.bodyColumns)}
+        {planCard({ Box, Text, Svg }, current, lines, openLine(leftOpen(current, active)), e.props.bodyColumns)}
       </Box>
     )
   })
