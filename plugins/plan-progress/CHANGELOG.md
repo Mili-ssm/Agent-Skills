@@ -11,12 +11,12 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 
 ### Changed
 
-- The card follows the work: the plan you last edited or agents were last given, no longer the newest file, so a `git merge` does not move it. The newest file is used only before the session shows any work ([README](README.md#which-plan-is-shown)).
+- The card follows the work: the plan you last edited or agents were last given, no longer the newest file, so a `git merge` does not move it. The newest file is used only before the session shows any work, or when that plan's file is gone ([README](README.md#which-plan-is-shown)).
 - Plan files named in prompts and commands are read, also outside the session's folder, and Haiku may receive up to 600 characters of a brief and the unfinished tasks of up to three plans ([PRIVACY.md](https://github.com/Mili-ssm/Agent-Skills/blob/main/PRIVACY.md)).
 
 ### Fixed
 
-- `▷ next:` no longer shows while agents work on a plan other than the one on the card.
+- `▷ next:` no longer stands for "nobody is at work" while agents run: the card moves to their plan or counts them.
 
 ## [0.2.0] - 2026-12-25
 

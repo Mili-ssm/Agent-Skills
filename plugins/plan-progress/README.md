@@ -12,7 +12,7 @@ Opt-in mod of the [`mili-ssm` marketplace](https://github.com/Mili-ssm/Agent-Ski
 | Bar | One segment per task, filled by its progress; a task in progress is drawn thicker (`▶` in the terminal). A single bar over 20 tasks. Glyphs in the terminal, SVG elsewhere |
 | `▶ 6a Tents 1/3 › …` | A task in progress: name, steps done, and a few plain words for its current step. At most 4 `▶` lines; with more tasks, the three with most agents keep their own and the fourth counts the rest and gives each one's phrase, or its name while it has none |
 | `▷ next: 6a Tents 1/3 › …` | Instead of `▶` while nobody is at work on the plan: the task that comes next, dimmed |
-| `▷ 3 agents at work, task not identified` | Instead of `▷ next:` while running agents could not be matched to a task |
+| `▷ 3 agents at work, task not identified` | Instead of `▷ next:` while running agents could not be matched to a task, or theirs is already finished |
 | `+2 agents on other plans: <title> · <title>` | Last line, dimmed: running agents of plans not shown |
 
 - A task is **in progress** while a running agent was given it, or, with no such agent, while the main conversation works after ticking a box of the plan. The task is then the one the ticked boxes point at: the last ticked, else the last started, else the next unfinished; it is also the one `▷ next:` names
@@ -24,8 +24,9 @@ Opt-in mod of the [`mili-ssm` marketplace](https://github.com/Mili-ssm/Agent-Ski
 
 1. The one pinned with `/plan-progress <path>` (`auto` unpins).
 2. The plan the main conversation edited last or an agent was last linked to, whichever is later. With no running agent on it and some on others, the plan with most running agents (ties: latest link).
-3. The newest file, while the session has given no sign yet.
+3. The newest file, while the session has given no sign yet or when that plan's file is gone.
 
+- `/plan-progress [path|auto]`: pass a path to pin a plan, or `auto` to follow the work
 - An edit is an `Edit`, `Write` or `Bash` call of the main conversation that changes the text of a plan file it names; a Bash path is tried in the session's folder and in each `cd` target. The edited copy is the one shown; if it is removed, the session folder's copy of the same name
 - The same file name in two folders is the same plan
 
@@ -45,7 +46,6 @@ Opt-in mod of the [`mili-ssm` marketplace](https://github.com/Mili-ssm/Agent-Ski
 
 - Two plan shapes: several headings each owning checkboxes (Superpowers; every checkbox is a step) or a task list (top-level checkboxes are tasks, nested ones the subtasks of the task above them; a task without subtasks shows no own `n/m`). Two or more headings with checkboxes pick the first; otherwise the second
 - Depends on the plan format, not on Superpowers code: Markdown checkboxes (`- [ ]`, `- [x]`) in those folders, grouped under headings such as the `### Task N: …` that Superpowers `writing-plans` writes. If a Superpowers update changes its plan template, open a fresh plan with the card shown; `tests/plan.test.tsx` holds the shapes the parser accepts
-- `/plan-progress [path|auto]`: pass a path to pin a plan, or `auto` to follow the work
 
 Privacy: [what it reads, stores and sends](https://github.com/Mili-ssm/Agent-Skills/blob/main/PRIVACY.md).
 

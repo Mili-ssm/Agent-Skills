@@ -35,10 +35,6 @@ export async function readLinks($: EngineInterface): Promise<AgentLink[]> {
   return read($, links)
 }
 
-async function drop($: EngineInterface, agentId: string): Promise<void> {
-  await update($, links, all => all.filter(link => link.agentId !== agentId))
-}
-
 /** At most `MAX_LINKS`, the oldest ended ones out first: a running agent keeps its line. */
 function capped(all: readonly AgentLink[]): AgentLink[] {
   let excess = all.length - MAX_LINKS

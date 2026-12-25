@@ -71,7 +71,7 @@ export function currentTasks(plan: Plan, links: readonly AgentLink[], lastTicked
   return task === undefined ? [] : [activeOf(task)]
 }
 
-/** Live agents without a line of their own: on no task of the plan shown, or on other plans. */
+/** Live agents without a line of their own: on no open task of the plan shown (none known, or finished since), or on other plans. */
 export type Aside = { unidentified: number; others: { agents: number; titles: string[] } }
 
 export function agentsAside(plan: Plan, links: readonly AgentLink[]): Aside {
@@ -79,7 +79,7 @@ export function agentsAside(plan: Plan, links: readonly AgentLink[]): Aside {
   const elsewhere = live.filter(link => link.path !== undefined && !isSamePlan(link.path, plan.path))
   const titles = new Map(elsewhere.map(link => [planName(link.path ?? ''), link.title ?? planName(link.path ?? '')]))
   return {
-    unidentified: live.filter(link => link.task === undefined && !elsewhere.includes(link)).length,
+    unidentified: live.filter(link => !elsewhere.includes(link) && linkedTask(plan, link) === undefined).length,
     others: { agents: elsewhere.length, titles: [...titles.values()] },
   }
 }

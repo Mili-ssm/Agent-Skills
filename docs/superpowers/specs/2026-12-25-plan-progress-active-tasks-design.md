@@ -106,7 +106,7 @@ A link carries its own plan (path and title), so a change of the plan shown neve
 
 1. The pinned one.
 2. The **focus**: the plan the main conversation edited last or a spawn was last linked to, whichever is later. When no live agent is on the focus and some are on other plans, the plan with most live agents, ties to the latest link.
-3. The newest file, when the session has given no sign yet.
+3. The newest file, when the session has given no sign yet or the plan's file is gone.
 
 The main conversation edited a plan when a call of `Edit`, `Write` or `Bash` of its own changed the text of a plan file it names: the text is compared before and after the call. In a Bash command a relative path is tried in the session's folder and in each `cd` target of the command; `~` paths are skipped, the API has no home folder. The comparison also gives the ticked task when the plan was not on the card. The copy that was edited is the one shown, so ticks in another worktree count at once; when that file is gone, the copy of the same name in the session's folder.
 
@@ -119,7 +119,7 @@ Edits by subagents re-read the plan shown and never move the focus: their link s
 | `▷ 3 agents at work, task not identified` (`1 agent …`) | Instead of `▷ next:` when no task of the plan is in progress and unidentified agents run |
 | `+2 agents on other plans: <title> · <title>` | Last line, dimmed, while live agents are linked to plans not shown |
 
-`▷ next:` is left for when nobody is at work.
+An agent whose task was finished meanwhile counts as unidentified. `▷ next:` is left for when nobody is at work on the plan shown.
 
 ### Limits
 

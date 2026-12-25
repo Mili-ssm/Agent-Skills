@@ -55,7 +55,8 @@ test('linkRequest stays bounded on a large plan', () => {
 test('readChoice accepts one bare number of the list', () => {
   const { choices } = linkRequest(PLAN, 'w')
   for (const reply of ['3', ' 3.', '**3**', '**3.**\n']) expect(readChoice(reply, choices), reply).toEqual({ task: 'Task 6a' })
-  for (const reply of ['none', '', '0', '99', 'I think 3', '3 or 4']) expect(readChoice(reply, choices), reply).toBeUndefined()
+  for (const reply of ['6a', '**6A**', 'Task 6a']) expect(readChoice(reply, choices), reply).toEqual({ task: 'Task 6a' })
+  for (const reply of ['none', '', '0', '99', '9z', 'Task 3', 'I think 3', '3 or 4']) expect(readChoice(reply, choices), reply).toBeUndefined()
 })
 
 const usage = { input_tokens: 1, output_tokens: 1, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 }

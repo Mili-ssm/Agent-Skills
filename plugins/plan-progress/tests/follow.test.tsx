@@ -31,6 +31,7 @@ async function session(...[$, on]: Parameters<TestBody>) {
     edit: undefined as (() => void) | undefined,
     reply: undefined as string | undefined,
     prompts: [] as string[],
+    agents: [] as { id: string; status: string }[],
   }
   // A relative path arrives resolved against the test's own folder: it is one of the session's.
   const at = (path: string) => (path.startsWith('/w/') ? path : path.replace(/^.*?(?=docs\/)/, '/s/'))
@@ -54,7 +55,7 @@ async function session(...[$, on]: Parameters<TestBody>) {
     return { value: { isAnswered: true, text: number ?? 'none', usage } } as never
   })
   on('agent.spawn', (_, e) => ({ model: 'm', agentId: e.tool_use_id }))
-  on('agent.list', () => ({ value: [] }) as never)
+  on('agent.list', () => ({ value: engine.agents }) as never)
   on('tool.call', () => {
     engine.edit?.()
     engine.edit = undefined
@@ -179,4 +180,15 @@ test('unidentified agents and agents on other plans give their lines and go when
   await at.turn('a3')
   await at.turn('a4')
   expect(await at.rows()).toEqual(['▷ next: 6a 1/3'])
+})
+
+test('an agent still running after its task was ticked off is counted, not replaced by the next task', async ($, on) => {
+  const at = await session($, on)
+  await at.spawn('a1', 'Task 8 of docs/plans/smooth.md')
+  expect(await at.rows()).toEqual(['▶ 8 0/2'])
+  at.engine.agents = [{ id: 'a1', status: 'running' }]
+  await at.call({ tool: 'Edit', file_path: '/s/docs/plans/smooth.md' }, () => {
+    at.engine.docs['/s/docs/plans/smooth.md'] = plan('Smooth', ['Task 8', 'xx'], ['Task 9', '--'])
+  })
+  expect(await at.rows()).toEqual(['▷ 1 agent at work, task not identified'])
 })

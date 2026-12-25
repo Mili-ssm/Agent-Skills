@@ -63,8 +63,14 @@ export function linkRequest(
   return { prompt, choices, owners }
 }
 
-/** The choice of a reply that is one number of the list, bare or in bold; undefined for anything else. */
+/**
+ * The choice of a reply that is one number of the list, bare or in bold, or the id of one task (`6a`), which Haiku
+ * gives at times; a bare number is always the list's. Undefined for anything else.
+ */
 export function readChoice(reply: string, choices: readonly Choice[]): Choice | undefined {
-  const number = /^[*\s]*(\d+)[*.\s]*$/.exec(reply)?.[1]
-  return number === undefined ? undefined : choices[Number(number) - 1]
+  const answer = /^[*\s]*(?:task\s+)?(\d+(?:\.\d+)*(?:[a-z]\d*)?)[*.\s]*$/i.exec(reply)?.[1]?.toLowerCase()
+  if (answer === undefined) return undefined
+  if (/^\d+$/.test(answer)) return /task/i.test(reply) ? undefined : choices[Number(answer) - 1]
+  const [task, ...more] = choices.filter(choice => choice.step === undefined && taskId(choice.task)?.toLowerCase() === answer)
+  return more.length > 0 ? undefined : task
 }
