@@ -1,6 +1,6 @@
 # `plan-progress`: tasks in progress and their step, implementation plan
 
-Status: waiting (built and checked 2026-12-25 on `feat/plan-progress-active-tasks`; the owner looks at the card in VS Code, then a pull request to `dev`)
+Status: waiting (released in plan-progress 0.2.0, 2026-12-25; the owner still looks at the card in VS Code)
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 

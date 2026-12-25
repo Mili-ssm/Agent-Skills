@@ -4,6 +4,8 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-25
+
 ### Added
 
 - Up to four tasks in progress show at once, each with its own `▶` line; with more, the last line gives a phrase (or name) for each of the rest.
