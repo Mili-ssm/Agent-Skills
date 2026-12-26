@@ -4,6 +4,11 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 
 ## [Unreleased]
 
+### Fixed
+
+- Agents whose task is not known are counted (`+2 agents, task not identified`) also while others have a line; before, they were left out.
+- A brief kept in a `briefs/` folder is read, so its agents show on their plan and task; before, the report path the prompt also gave could be read instead.
+
 ## [0.3.0] - 2026-12-25
 
 ### Added

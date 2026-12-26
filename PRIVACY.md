@@ -13,7 +13,7 @@ What each plugin of this repository reads, stores and sends. Updated: 2026-12-25
 
 ## plan-progress
 
-- **Reads**: Markdown plans in `docs/superpowers/plans/`, `docs/plans/` and `plans/`, or the plan you pin; the plan files named in agents' prompts and briefs and in the main conversation's `Edit`, `Write` and `Bash` calls, also outside the session's folder; the brief a prompt names (a `.md` path whose file name contains `brief` or under `.superpowers/`).
+- **Reads**: Markdown plans in `docs/superpowers/plans/`, `docs/plans/` and `plans/`, or the plan you pin; the plan files named in agents' prompts and briefs and in the main conversation's `Edit`, `Write` and `Bash` calls, also outside the session's folder; the brief a prompt names (a `.md` path whose file name contains `brief`, in a `brief` or `briefs` folder, or under `.superpowers/`).
 - **Sends to Haiku**:
   - for each agent started while there is an unfinished plan it could work on: the unfinished tasks and unticked steps of up to three plans, the agent's description, the first 300 characters of its prompt and up to 600 characters of its brief;
   - for each step that becomes current: the plan's title, the task's title and the step.

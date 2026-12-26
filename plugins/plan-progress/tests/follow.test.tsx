@@ -107,6 +107,19 @@ test('a brief names the plan and the task: the card shows that plan, not the new
   expect(at.engine.prompts[0]).toContain('second half')
 })
 
+test('a brief in a briefs folder is read, not the report the prompt also names, and every agent is counted', async ($, on) => {
+  const at = await session([$, on])
+  const send = async (id: string, name: string) => at.spawn(id, `Your brief is the file /w/work/briefs/${name}.md. Read it whole first. ${'x '.repeat(150)}`
+    + `Report to /w/${name}/.superpowers/sdd/${name}/report.md`, 'Task 6')
+  at.engine.docs['/w/work/briefs/task-6a-store.md'] = 'Task 6a: a store. Plan: docs/plans/camp.md, Task 6a. Read docs/plans/smooth.md too.'
+  at.engine.docs['/w/work/briefs/task-6c-paths.md'] = 'Task 6c: paths. Plan: docs/plans/camp.md, Task 6c.'
+  await at.spawn('a0', 'Task 8 of docs/plans/smooth.md')
+  await send('a1', 'task-6a-store')
+  await send('a2', 'task-6c-paths')
+  expect(await at.title()).toBe('Camp')
+  expect(await at.rows()).toEqual(['▶ 6a 1/3', '▶ 6c 0/2', '+1 agent on other plans: Smooth'])
+})
+
 test('a plan of another worktree is read where the brief lies', async ($, on) => {
   const at = await session([$, on])
   at.engine.docs[BRIEF] = 'Task 1 of docs/plans/branch.md'
@@ -149,7 +162,7 @@ test('unidentified agents and agents on other plans give their lines and go when
   await at.spawn('a1', 'Task 8 of docs/plans/smooth.md')
   await at.spawn('a2', 'Task 9 of docs/plans/smooth.md')
   await at.spawn('a3', 'tidy up')
-  expect(await at.rows()).toEqual(['▶ 8 0/2', '▶ 9 0/2'])
+  expect(await at.rows()).toEqual(['▶ 8 0/2', '▶ 9 0/2', '+1 agent, task not identified'])
   await at.turn('a1')
   await at.turn('a2')
   expect(await at.rows()).toEqual(['▷ 1 agent at work, task not identified'])
@@ -160,7 +173,7 @@ test('unidentified agents and agents on other plans give their lines and go when
   await at.spawn('a6', 'Task 6c of docs/plans/camp.md')
   // The latest link moves the focus, and it stays while an agent is on it.
   expect(await at.title()).toBe('Camp')
-  expect(await at.rows()).toEqual(['▶ 6a 1/3', '▶ 6c 0/2', '+1 agent on other plans: Smooth'])
+  expect(await at.rows()).toEqual(['▶ 6a 1/3', '▶ 6c 0/2', '+2 agents, task not identified', '+1 agent on other plans: Smooth'])
   await at.turn('a5')
   expect(await at.title()).toBe('Camp')
   await at.turn('a6')

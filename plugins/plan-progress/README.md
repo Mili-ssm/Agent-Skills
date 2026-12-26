@@ -13,6 +13,7 @@ Opt-in mod of the [`mili-ssm` marketplace](https://github.com/Mili-ssm/Agent-Ski
 | `▶ 6a Tents 1/3 › …` | A task in progress: name, steps done, and a few plain words for its current step. At most 4 `▶` lines; with more tasks, the three with most agents keep their own and the fourth counts the rest and gives each one's phrase, or its name while it has none |
 | `▷ next: 6a Tents 1/3 › …` | Instead of `▶` while nobody is at work on the plan: the task that comes next, dimmed |
 | `▷ 3 agents at work, task not identified` | Instead of `▷ next:`, or after the main conversation's `▶` line, when no agent has a line: running agents that match no task, or whose task is already finished |
+| `+2 agents, task not identified` | The same agents, dimmed, when others do have a `▶` line |
 | `+2 agents on other plans: <title> · <title>` | Last line, dimmed: running agents of plans not shown |
 
 - A task is **in progress** while a running agent was given it, or, with no such agent, while the main conversation works after ticking a box of the plan. The task is then the one the ticked boxes point at: the last ticked, else the last started, else the next unfinished; it is also the one `▷ next:` names
@@ -32,7 +33,7 @@ Opt-in mod of the [`mili-ssm` marketplace](https://github.com/Mili-ssm/Agent-Ski
 
 ## Which plan and task an agent gets
 
-1. The first plan file named in its description or the first 300 characters of its prompt, else in its brief (the first `.md` path of the prompt whose file name contains `brief` or that lies under `.superpowers/`). A relative path is read in the session's folder, then in the brief's worktree
+1. The first plan file named in its description or the first 300 characters of its prompt, else in its brief (the first `.md` path of the prompt whose file name contains `brief` or whose folder is `brief` or `briefs`, else the first under `.superpowers/`). A relative path is read in the session's folder, then in the brief's worktree
 2. The task is the `Task 6a` the opening names, else the brief's first 300 characters; otherwise Haiku picks
 3. With no plan named, Haiku picks among the unfinished tasks of the first two plans named later in the prompt and of the shown one
 4. No match: the agent counts as unidentified. **To make the match certain, name `Task N` and the plan's file in the brief**
