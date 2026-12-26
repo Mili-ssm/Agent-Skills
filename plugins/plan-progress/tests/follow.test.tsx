@@ -107,18 +107,21 @@ test('a brief names the plan and the task: the card shows that plan, not the new
   expect(at.engine.prompts[0]).toContain('second half')
 })
 
-test('a brief in a briefs folder is read, not the report the prompt also names, and every agent is counted', async ($, on) => {
-  const at = await session([$, on])
-  const send = async (id: string, name: string) => at.spawn(id, `Your brief is the file /w/work/briefs/${name}.md. Read it whole first. ${'x '.repeat(150)}`
-    + `Report to /w/${name}/.superpowers/sdd/${name}/report.md`, 'Task 6')
-  at.engine.docs['/w/work/briefs/task-6a-store.md'] = 'Task 6a: a store. Plan: docs/plans/camp.md, Task 6a. Read docs/plans/smooth.md too.'
-  at.engine.docs['/w/work/briefs/task-6c-paths.md'] = 'Task 6c: paths. Plan: docs/plans/camp.md, Task 6c.'
-  await at.spawn('a0', 'Task 8 of docs/plans/smooth.md')
-  await send('a1', 'task-6a-store')
-  await send('a2', 'task-6c-paths')
-  expect(await at.title()).toBe('Camp')
-  expect(await at.rows()).toEqual(['▶ 6a 1/3', '▶ 6c 0/2', '+1 agent on other plans: Smooth'])
-})
+// In prompt order, the first candidate that exists: not a report still to be written, nor a guide named later.
+for (const [name, brief, prompt] of [
+  ['a briefs folder', '/w/work/briefs/task-6a.md', 'Your brief is /w/work/briefs/task-6a.md. Report to /w/x/.superpowers/sdd/6a/report.md'],
+  ['a report named first', '/w/work/briefs/task-6a.md', 'Report to /w/x/.superpowers/sdd/6a/report.md. Read /w/work/briefs/task-6a.md'],
+  ['a guide named later', '/w/x/.superpowers/sdd/6a/spec.md', 'Read /w/x/.superpowers/sdd/6a/spec.md and follow /w/briefs/guide.md'],
+] as const) {
+  test(`the brief is found beside other files: ${name}`, async ($, on) => {
+    const at = await session([$, on])
+    at.engine.docs['/w/briefs/guide.md'] = 'How we write.'
+    at.engine.docs[brief] = 'Task 6a: a store. Plan: docs/plans/camp.md.'
+    await at.spawn('a1', prompt)
+    expect(await at.title()).toBe('Camp')
+    expect(await at.rows()).toEqual(['▶ 6a 1/3'])
+  })
+}
 
 test('a plan of another worktree is read where the brief lies', async ($, on) => {
   const at = await session([$, on])

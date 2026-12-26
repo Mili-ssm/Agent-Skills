@@ -33,7 +33,7 @@ Opt-in mod of the [`mili-ssm` marketplace](https://github.com/Mili-ssm/Agent-Ski
 
 ## Which plan and task an agent gets
 
-1. The first plan file named in its description or the first 300 characters of its prompt, else in its brief (the first `.md` path of the prompt whose file name contains `brief` or whose folder is `brief` or `briefs`, else the first under `.superpowers/`). A relative path is read in the session's folder, then in the brief's worktree
+1. The first plan file named in its description or the first 300 characters of its prompt, else in its brief (the first `.md` file of the prompt that exists and has `brief` in its name, lies in a `brief` or `briefs` folder, or under `.superpowers/`). A relative path is read in the session's folder, then in the brief's worktree
 2. The task is the `Task 6a` the opening names, else the brief's first 300 characters; otherwise Haiku picks
 3. With no plan named, Haiku picks among the unfinished tasks of the first two plans named later in the prompt and of the shown one
 4. No match: the agent counts as unidentified. **To make the match certain, name `Task N` and the plan's file in the brief**

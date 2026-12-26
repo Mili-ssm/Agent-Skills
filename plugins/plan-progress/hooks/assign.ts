@@ -21,14 +21,15 @@ export function planPaths(text: string): { path: string; index: number }[] {
   return [...text.matchAll(PLAN_PATH)].map(match => ({ path: match[0], index: match.index })).filter(ref => !ref.path.startsWith('~'))
 }
 
-// A brief by its file name or by its folder: `task-1-brief.md`, `briefs/task-1.md`.
-const BRIEF_PATH = /brief[^/]*$|(?:^|\/)briefs?\/[^/]+$/i
+// A brief by its file name (`task-1-brief.md`), its folder (`briefs/task-1.md`) or Superpowers' own folder.
+const BRIEF_PATH = /brief[^/]*$|(?:^|\/)briefs?\/[^/]+$|\.superpowers\//i
+/** Paths tried for one brief, so a prompt that lists many stays a few reads. */
+const MAX_BRIEFS = 4
 
-/** The first `.md` path of a prompt whose name or folder says brief, else the first one under `.superpowers/`. */
-export function briefPath(prompt: string): string | undefined {
-  const paths = [...prompt.matchAll(MD_PATH)].map(match => match[0]).filter(path => !path.startsWith('~'))
-  // The named one first: a prompt may also give the path of a report, not yet written, under `.superpowers/`.
-  return paths.find(path => BRIEF_PATH.test(path)) ?? paths.find(path => path.includes('.superpowers/'))
+/** The `.md` paths of a prompt that may be its brief, in its order: a prompt also gives reports not yet written. */
+export function briefPaths(prompt: string): string[] {
+  const paths = [...prompt.matchAll(MD_PATH)].map(match => match[0]).filter(path => !path.startsWith('~') && BRIEF_PATH.test(path))
+  return [...new Set(paths)].slice(0, MAX_BRIEFS)
 }
 
 /** Where a plan the spawn names may be: as written, then, a relative one, in the worktree of the brief. */
