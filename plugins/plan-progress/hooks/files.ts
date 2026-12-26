@@ -2,7 +2,7 @@
 import type { EngineInterface } from 'claude-code'
 
 import type { Plan } from '../types'
-import { briefPath, MAX_LATE_PLANS, pathsOf, sourcesOf } from './assign'
+import { briefPaths, MAX_LATE_PLANS, pathsOf, sourcesOf } from './assign'
 import type { Spawn } from './assign'
 import { localPath } from './edits'
 import { isFinished, isSamePlan, parsePlan } from './plan'
@@ -48,13 +48,23 @@ async function readPlans($: EngineInterface, named: readonly string[], brief: st
   return plans
 }
 
+/** The spawn's brief: the first of its candidates that can be read, else the first one with no text. */
+async function readBrief($: EngineInterface, prompt: string): Promise<{ path: string | undefined; text: string }> {
+  const paths = briefPaths(prompt)
+  for (const path of paths) {
+    const text = await readText($, path)
+    if (text !== undefined) return { path, text }
+  }
+  return { path: paths[0], text: '' }
+}
+
 /**
  * Reads what a spawn names: its brief, then its own plan, or, without one, the candidates (the first plans named
  * late in the prompt and the one shown).
  */
 export async function readAssignment($: EngineInterface, spawn: Spawn, shown: Plan | null) {
-  const brief = briefPath(spawn.prompt)
-  const sources = sourcesOf(spawn, brief === undefined ? '' : ((await readText($, brief)) ?? ''))
+  const { path: brief, text } = await readBrief($, spawn.prompt)
+  const sources = sourcesOf(spawn, text)
   const [own] = await readPlans($, sources.own, brief, 1)
   if (own !== undefined) return { sources, own, plans: [own] }
   const late = await readPlans($, sources.late, brief, MAX_LATE_PLANS)
