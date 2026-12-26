@@ -18,22 +18,15 @@ Kill criteria: the Rust guard accepts any URL or address Python refuses → bloc
 
 **Resume here (2026-12-26).** This note orders the ones below, which keep the detail of each item.
 
-1. **#372** (`rust/z2-settle-start`, memcli-i1, head 99cf2f49): the five failures are fixed, reviewed and pushed, with a CI repair for documentation-only pull requests. CI run 51949543398 was running. Green: `gh pr merge 372 -R Mili-ssm/memory-cli --squash --delete-branch --match-head-commit 99cf2f49`, then remove memcli-i1. The owner approved the merge (2026-12-26).
-2. **#374** (`docs/repeated-lessons`, memcli-repeated-lessons): a study, no code. Its five failures are the CI fault that #372 repairs, so merge rust/port into it after #372, expect green, merge it, remove the worktree and the untracked copy in `packages/memory-cli/docs/studies/`.
-3. **Wave 1**, join after #372. State of each branch, from its last quick run:
-
-| Branch | Code | Left |
-|---|---|---|
-| `rust/f1-state-reader` | done | three cases of `test_session_notices.py::test_job_failure_lines_agree` |
-| `rust/f5-store-write` | done | the architecture test `os_bindings_stay_in_platform` |
-| `rust/w4-windows-hooks` | done, plus 13 files not committed when this was written | implementer started 2026-12-26: commit them, convert tests, check `test_triage.py` and `test_signal.py`. Report: memcli-w4-report.md |
-| `rust/h-native-answers` | advanced | implementer started 2026-12-26: convert tests, check five signal cases of `test_fallback_relay_cli.py`. Report: memcli-h1-report.md |
-
+1. **Done 2026-12-26:** #372 (452c7e13) and #374 (d8d62799, the study of repeated lessons) are merged into rust/port.
+2. **Wave 1 is #375** (`rust/wave1`, worktree memcli-wave1, head 9f7a289b): the four branches joined and reviewed, full CI running. Green: read the diff summary, then `gh pr merge 375 -R Mili-ssm/memory-cli --squash --delete-branch --match-head-commit <full id>` (the option refuses a short id).
+3. **After that merge**: remove the worktrees memcli-wave1, memcli-f1-state, memcli-f5-store, memcli-w4-winhooks and memcli-h-native with their local branches (their commits are all in rust/wave1), and bring rust/port into the three branches of wave 2. Left for wave 2 from the reviews: writers other than `rename`, `unify` and the note commands read a note folder that cannot be listed as empty (`unlisted_folder` in notes/discover.rs); `mem triage`, `mem remember`, `--root -x` and the due-count cache still hand over; `Preflight::Defer` is never returned.
 4. **Wave 2 has begun**: `rust/m1-memories-write`, `rust/m2-memories-read` and `rust/n2-synthesis` hold most of their code. Left: tests that assert a hand-over, a few Rust unit tests, and five cases of `test_the_conservation_check_agrees_with_python` (N2) that may be real faults.
 5. Then waves 2 and 3 of the table below, the release, and the **evolution** (memory-cli issue #373: nearest memories, refine instead of add, syntheses). Owner, 2026-12-26: after the port, once, in Rust.
 
 - **Machine (owner, 2026-12-26):** CI first. Other sessions use this machine, so a heavy local command goes through `flock ~/.cache/memcli-heavy.lock ~/.cache/aow-wt/work/lim env CARGO_BUILD_JOBS=2 <command>`. Little parallel work: two implementers at most.
-- **Progress, rust-only, CI of #372 at c135c8f2:** Linux 97.2 % (13,071 of 13,441), macOS 97.3 % (13,052 of 13,419), Windows 97.1 % (12,066 of 12,431).
+- **Progress, rust-only, CI of #372 at 99cf2f49:** Linux 97.3 % (13,073 of 13,442), macOS 97.3 % (13,054 of 13,420), Windows 97.1 % (12,071 of 12,433).
+- **Before a pull request**, run the whole parity suite on Linux with the quick lane (20 minutes): in wave 1 the touched files alone missed 24 cases that asserted an old hand-over.
 
 **Earlier note (2026-12-24, wave in progress).** #372 failed its CI (run 51092455524: five tests, three causes, two only on Windows). Owner, 2026-12-24: several agents in parallel are allowed, the checks run on GitHub, and all coding of a wave ends before a full CI run. So every branch starts at c135c8f2 (head of #372), is tested with the quick lane, and the wave is joined into one pull request.
 
