@@ -1,6 +1,6 @@
 # memory-cli CI: affected tests on Windows and macOS (plan, open draft)
 
-Status: accepted with pre-mortem amendments (2026-12-10) · Open draft · Date: 2026-12-10 · Owner request 2026-12-10: stop running the whole suite on every OS for every PR.
+Status: waiting · Tests are selected per change in ci.yml; whether Tasks 3 and 5 are complete was not checked; its parity jobs go with Task 12z of the port plan · Accepted with pre-mortem amendments (2026-12-10) · Open draft · Date: 2026-12-10 · Owner request 2026-12-10: stop running the whole suite on every OS for every PR.
 
 Draft rule (owner): re-review this plan right before Task 1 starts; tasks name outcomes and checks, not steps. Each task is one pull request into the target branch (`rust/port` while the port runs, then `main`).
 

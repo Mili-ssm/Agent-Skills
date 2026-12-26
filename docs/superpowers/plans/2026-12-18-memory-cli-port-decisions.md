@@ -1,6 +1,8 @@
 # memory-cli Rust port: decisions taken during the pipelines work
 
-Copied on 2026-12-18 from the working notes `/home/mili/.cache/memcli-c-notes.md`, so that they survive a cleanup of the cache. This file is the one to read and extend from now on. Plan: [2026-12-05-memory-cli-rust-port.md](2026-12-05-memory-cli-rust-port.md); order of the pipelines: [2026-12-18-memory-cli-pipelines-port-design.md](2026-12-18-memory-cli-pipelines-port-design.md).
+Status: in progress · Extended until the port closes
+
+Copied on 2026-12-18 from the working notes `/home/mili/.cache/memcli-c-notes.md`, so that they survive a cleanup of the cache. This file is the one to read and extend from now on. Plan: [2026-12-05-memory-cli-rust-port.md](2026-12-05-memory-cli-rust-port.md); order of the pipelines: [2026-12-18-memory-cli-pipelines-port-design.md](done/2026-12-18-memory-cli-pipelines-port-design.md).
 
 - YAML anchor names: Rust's scanner accepts `&x.1`, PyYAML/libyaml refuses (only alnum, - and _). Found 2026-12-17 in A4 review; fix with group C.
 

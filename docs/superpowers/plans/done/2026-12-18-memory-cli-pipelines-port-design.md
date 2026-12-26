@@ -1,6 +1,6 @@
 # Design note: porting the six remaining pipelines (Task 14, third round)
 
-Status: accepted 2026-12-18 after a pre-mortem (its amendments are folded in). Base: memory-cli `rust/batch-c4` (c6edfbf4). Source: architect analysis 2026-12-18. Builds on [2026-12-09-memory-cli-drivers-design.md](2026-12-09-memory-cli-drivers-design.md); its rulings hold (D5: integrate ships together with mem-auto).
+Status: done · Built in #370 and #371 · Accepted 2026-12-18 after a pre-mortem (its amendments are folded in). Base: memory-cli `rust/batch-c4` (c6edfbf4). Source: architect analysis 2026-12-18. Builds on [2026-12-09-memory-cli-drivers-design.md](../2026-12-09-memory-cli-drivers-design.md); its rulings hold (D5: integrate ships together with mem-auto).
 
 ## Conclusion
 

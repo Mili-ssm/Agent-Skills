@@ -1,8 +1,10 @@
 <!-- Copied on 2026-12-18 from /home/mili/.cache/memcli-port-rules.md, the path the implementer briefs name. Edit this file and copy it back when a rule changes. -->
 
-# memory-cli Rust port: rules for every Task 12 subtask
+# memory-cli Rust port: working rules
 
-Repository: memory-cli (Python CLI `memory_cli/`, Rust port under `rust/`). The Rust `mem` binary answers a command natively or hands the whole argv to the sibling Python `mem-py` (a "deferral"). Parity is proven by the Python end-to-end tests in `tests/parity/` run with `MEM_IMPL=rust`. Full plan (read § Task 12 for context): /home/mili/Documentos/Mili-ssm.github.io/Private/Agent-Skills/docs/superpowers/plans/2026-12-05-memory-cli-rust-port.md
+Status: in progress · In force until the port closes
+
+Repository: memory-cli (Python CLI `memory_cli/`, Rust port under `rust/`). The Rust `mem` binary answers a command natively or hands the whole argv to the sibling Python `mem-py` (a "deferral" or "hand-over"). Parity is proven by the Python end-to-end tests in `tests/parity/` run with `MEM_IMPL=rust`. Current plan: `docs/superpowers/plans/2026-12-05-memory-cli-rust-port.md` in /home/mili/.cache/agent-skills-plans.
 
 ## Behavior (parity)
 
@@ -113,9 +115,18 @@ The CI `parity` jobs run the WHOLE suite under `MEM_IMPL=rust` (tests/commands, 
 - Every `gh pr`/`gh run`/`gh issue` call passes `-R Mili-ssm/memory-cli`. PR numbers overlap with the Agent-Skills repo, and a call from the wrong folder acts on the other repository (2026-12-17: an Agent-Skills PR was closed by mistake, then reopened).
 
 ## Local load limit (owner, 2026-12-18; overrides every higher worker count above or in a brief)
-The owner's machine froze and other work runs on it. Until the owner lifts this: pytest `-n 2` at most, `CARGO_BUILD_JOBS=2`, everything heavy under `nice -n 19`, and one heavy job (build, clippy, pytest) at a time. Run only the targeted test files locally; the whole suite and the rust-only measurement run in CI on the pull request.
-Run every heavy command (cargo build, clippy, test, pytest) through the shared lock, so two agents never load the machine together: `flock /home/mili/.cache/memcli-heavy.lock nice -n 19 env CARGO_BUILD_JOBS=2 <command>`. Waiting on it is normal: use a long timeout and never delete the lock file.
+The owner's machine froze and other work runs on it. Until the owner lifts this: pytest `-n 2` at most, `CARGO_BUILD_JOBS=2`, everything heavy through `lim` (the queue all sessions of this machine share, owner 2026-12-26), and one heavy job (build, clippy, pytest) at a time. Run only the targeted test files locally; the whole suite and the rust-only measurement run in CI on the pull request.
+Run every heavy command (cargo build, clippy, test, pytest) through the shared lock, so two agents never load the machine together: `flock /home/mili/.cache/memcli-heavy.lock /home/mili/.cache/aow-wt/work/lim env CARGO_BUILD_JOBS=2 <command>`. Waiting on it is normal: use a long timeout and never delete the lock file.
 CI also runs `cargo shear` (no unused dependency) and `cargo deny`: when code moves or goes, check that each dependency of the crate's Cargo.toml is still named in its sources.
 
 ## Lint exactly as CI does (2026-12-22)
 The lint job runs over the whole repository, golden generators under rust/ included. Before a pull request: `uv run --group dev ruff check --no-fix . && uv run --group dev ruff format --check .`, and `uv run --group dev basedpyright --warnings` (the last one through the lock).
+
+## Waves and pull requests (owner, 2026-12-13 to 2026-12-26; collected from the plan's history)
+- **Order.** The coding of a wave ends before a full CI run. Branches are tested with the quick lane (`/home/mili/.cache/memcli-quick.sh`, usage in its header; common brief rules in `/home/mili/.cache/memcli-wave-common.md`), joined, reviewed, and opened as one pull request.
+- **Before the pull request**, run all of `tests/parity` on Linux in the quick lane (20 minutes). In wave 1 the touched files alone missed 24 cases.
+- **One review, one fix round, one push, one squash merge.** The main conversation merges a green pull request without asking. It checks `state == MERGED` before it removes a worktree.
+- **After a squash merge**, a branch that contains the merged head takes the new base with `git merge -s ours origin/rust/port`, only once `git rev-parse <head>^{tree}` and `origin/rust/port^{tree}` are equal.
+- **At each merge** remove its worktree, local branch, builds and test folders, after checking that nothing is uncommitted or unpushed.
+- **Briefs**: one outcome each, about 45 turns; they forbid `pkill` and `mem init`, and probes set `HOME` and `MEM_STORE` to a scratch folder. Two implementers at most.
+- **Tests**: a case that asserts an old hand-over is converted, or deleted when another one covers the behavior; no other assertion is weakened. No skip of a whole module on Windows: skip single cases, with the reason. Help and parse errors use clap's text with Python's exit codes.
