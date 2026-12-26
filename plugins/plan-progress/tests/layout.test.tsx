@@ -26,14 +26,14 @@ const five = (name: string) => [1, 2, 3, 4, 5].map(number => entry(`${name}${num
 const CASES: [string, ActiveTask[][], string[][]][] = [
   ['one live agent', [[entry('a')]], [['a']]],
   ['two live agents', [[entry('a', 2)]], [['a | L1 | L2']]],
-  ['the latest two ended', [[entry('a', 1, 3)]], [['a | L1 | E1 | E2']]],
+  ['the latest two ended', [[entry('a', 1, 3)]], [['a | E2 | E1 | L1']]],
   ['no room for the tree', [[entry('a'), entry('b', 3), entry('c'), entry('d')]], [['a', 'b ×', 'c', 'd']]],
   ['the busiest opens first', [[entry('a', 3), entry('b', 2), entry('c')]], [['a | L1 | L2 | L3', 'b ×', 'c']]],
-  ['room for one ended branch', [[entry('a', 2, 2), entry('b'), entry('c')]], [['a | L1 | L2 | E1', 'b', 'c']]],
+  ['room for one ended branch', [[entry('a', 2, 2), entry('b'), entry('c')]], [['a | E1 | L1 | L2', 'b', 'c']]],
   ['two full blocks', [five('a'), five('b')], [['a1', 'a2', '+ a3 a4 a5'], ['b1', 'b2', '+ b3 b4 b5']]],
   ['no room for a hand-over', [[entry('a', 1, 1), entry('b'), entry('c'), entry('d')], [entry('e')]], [['a', 'b', 'c', 'd'], ['e']]],
   ['a tree too big is skipped', [[entry('a', 4), entry('b', 2), entry('c'), entry('d')]], [['a ×', 'b | L1 | L2', 'c', 'd']]],
-  ['live trees before ended branches', [[entry('a', 1, 2)], [entry('b', 2)]], [['a | L1 | E1'], ['b | L1 | L2']]],
+  ['live trees before ended branches', [[entry('a', 1, 2)], [entry('b', 2)]], [['a | E1 | L1'], ['b | L1 | L2']]],
 ]
 
 for (const [name, blocks, expected] of CASES) {

@@ -300,7 +300,7 @@ test('a reviewer on a task keeps the implementer that ended as a branch, until t
   expect(await at.tree()).toEqual(['▶ 8 0/2'])
   await at.turn('a1')
   await at.spawn('a2', 'Task 8 of docs/plans/smooth.md', 'review the store', 'agent-skills:skeptical-reviewer')
-  expect(await at.tree()).toEqual(['▶ 8 0/2', '  ├ ⌕ skeptical-reviewer › review the store', '  └ ✓ implementer › better store'])
+  expect(await at.tree()).toEqual(['▶ 8 0/2', '  ├ ✓ implementer › better store', '  └ ⌕ skeptical-reviewer › review the store'])
   await at.turn('a2')
   expect(await at.tree()).toEqual(['▷ next: 8 0/2'])
 })

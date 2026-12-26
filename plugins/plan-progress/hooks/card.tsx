@@ -209,11 +209,12 @@ export function planCard(ui: Elements, plan: Plan, lines: readonly ActiveLine[],
   const rows = lines.map(({ kind, spans }) => {
     const words = spans.map(({ text, isDim }) => (isDim === true && text !== '' ? <Text dimColor>{text}</Text> : text))
     if (kind === 'branch') {
-      return (
-        <Text dimColor={spans.every(span => span.isDim === true)} wrap="truncate-end">
-          {spans.map(span => span.text)}
-        </Text>
-      )
+      const isDim = spans.every(span => span.isDim === true)
+      const text = spans.map(span => span.text).join('')
+      // A drawn surface collapses leading spaces: the indentation is a padding there.
+      return Svg === undefined
+        ? <Text dimColor={isDim} wrap="truncate-end">{text}</Text>
+        : <Box paddingLeft={2}><Text dimColor={isDim} wrap="truncate-end">{text.trimStart()}</Text></Box>
     }
     if (kind === 'other') {
       return (

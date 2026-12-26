@@ -12,7 +12,7 @@ Opt-in mod of the [`mili-ssm` marketplace](https://github.com/Mili-ssm/Agent-Ski
 | Bar | One segment per task, filled by its progress; a task in progress is drawn thicker (`▶` in the terminal). A single bar over 20 tasks. Glyphs in the terminal, SVG elsewhere |
 | `▶ 6a Tents 1/3 › …` | A task in progress: name, steps done, and a few plain words for its current step. At most 4 `▶` lines; with more tasks, the three with most agents keep their own and the fourth counts the rest and gives each one's phrase, or its name while it has none |
 | `  ├ ✎ implementer › better store` | Under its `▶` line, a tree of the task's agents, when it has two or more counting ended ones and at least one runs: the type (without plugin prefix, with `tool-fold`'s icon) and the launch description, less a leading `Task 6g:`. The open task shows its count and no phrase |
-| `  └ ✓ implementer › …` | Dimmed: an agent that ended (not that it did well) while another still runs on the task; the latest two |
+| `  ├ ✓ implementer › …` | Dimmed: an agent that ended (not that it did well) while another still runs on the task; the latest two |
 | `▶ 6a Tents 1/3 ×3 › …` | A task with several running agents and no room for their tree; also marked ` ×3` in the line of the rest |
 | `▷ next: 6a Tents 1/3 › …` | Instead of `▶` while nobody is at work on the plan: the task that comes next, dimmed |
 | `▷ 3 agents at work, task not identified` | Instead of `▷ next:`, or after the main conversation's `▶` line, when no agent has a line: running agents that match no task |

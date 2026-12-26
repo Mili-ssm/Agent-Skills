@@ -142,9 +142,9 @@ test('activeLines draws the agents of a task as its branches, an ended one marke
   }
   expect(drawn(activeLines(rowsOf([tents]), () => 'steady income', true))).toEqual([
     'active 6a Tents[ 1/3]',
+    'branch [  ├ ✓ implementer › first pass]',
     'branch   ├ ✎ implementer › fishing hut',
-    'branch   ├ ⌕ skeptical-reviewer',
-    'branch [  └ ✓ implementer › first pass]',
+    'branch   └ ⌕ skeptical-reviewer',
   ])
 })
 

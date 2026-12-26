@@ -61,7 +61,8 @@ export function layoutBlocks(blocks: readonly (readonly ActiveTask[])[], budget 
     const live = agents === 1 ? crew.filter(member => member.isLive) : []
     const ended = crew.filter(member => !member.isLive).slice(0, Math.max(0, Math.min(MAX_ENDED, left - live.length)))
     if (ended.length === 0) continue
-    row.branches = [...row.branches, ...live, ...ended]
+    // In the order the work passed on: who ended, the earliest first, then who is at it.
+    row.branches = [...ended.reverse(), ...row.branches, ...live]
     left -= live.length + ended.length
   }
   return rows
