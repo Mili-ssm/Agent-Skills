@@ -22,7 +22,7 @@ Kill criteria: the Rust guard accepts any URL or address Python refuses → bloc
 2. **Wave 1 is #375** (`rust/wave1`, worktree memcli-wave1, head 9f7a289b): the four branches joined and reviewed, full CI running. Green: read the diff summary, then `gh pr merge 375 -R Mili-ssm/memory-cli --squash --delete-branch --match-head-commit <full id>` (the option refuses a short id).
 3. **After that merge**: remove the worktrees memcli-wave1, memcli-f1-state, memcli-f5-store, memcli-w4-winhooks and memcli-h-native with their local branches (their commits are all in rust/wave1), and bring rust/port into the three branches of wave 2. Left for wave 2 from the reviews: writers other than `rename`, `unify` and the note commands read a note folder that cannot be listed as empty (`unlisted_folder` in notes/discover.rs); `mem triage`, `mem remember`, `--root -x` and the due-count cache still hand over; `Preflight::Defer` is never returned.
 4. **Wave 2 has begun**: `rust/m1-memories-write`, `rust/m2-memories-read` and `rust/n2-synthesis` hold most of their code. Left: tests that assert a hand-over, a few Rust unit tests, and five cases of `test_the_conservation_check_agrees_with_python` (N2) that may be real faults.
-5. Then waves 2 and 3 of the table below, the release, and the **evolution** (memory-cli issue #373: nearest memories, refine instead of add, syntheses). Owner, 2026-12-26: after the port, once, in Rust.
+5. Then wave 2, the **close of the port** (§ Task 12z: end of Python parity, trim, review; it holds wave 3 of the table below), the release (Task 13) and the **work after the port** (§ Task 15: evolution #373, backlog, pending fixes).
 
 - **Machine (owner, 2026-12-26):** CI first. Other sessions use this machine, so a heavy local command goes through `flock ~/.cache/memcli-heavy.lock ~/.cache/aow-wt/work/lim env CARGO_BUILD_JOBS=2 <command>`. Little parallel work: two implementers at most.
 - **Progress, rust-only, CI of #372 at 99cf2f49:** Linux 97.3 % (13,073 of 13,442), macOS 97.3 % (13,054 of 13,420), Windows 97.1 % (12,071 of 12,433).
@@ -296,7 +296,7 @@ The `mem` command is a Rust binary shipped as maturin `bindings = "bin"` wheels,
 2. SessionStart (`mem hook session-index`) p95 ≤ 50 ms on Linux and ≤ 150 ms on Windows CI.
 3. The release workflow builds, rehearses and publishes the wheels on the three OSes.
 4. Unported commands (the LLM pipelines, Phase 6) still run through the Python fallback with no user-visible change.
-5. An in-depth review of the whole port has run and its findings are fixed or ruled on (owner, 2026-12-11: completing the last command does not close the port). Task 12z.
+5. The close of the port is done: compatible with existing stores, no Python, imitation trimmed, whole-port review with its findings fixed or ruled on (owner, 2026-12-11 and 2026-12-26: completing the last command does not close the port). Task 12z.
 
 ## Owner decisions (2026-12-05)
 
@@ -507,8 +507,36 @@ Status: proposed; the trigger is the mix of remaining failures, not a fixed %: o
 - [x] 12y phase 2: option grammar (`--root`, `=-N`, confirm/observe `=` values, `--body-file -`) — #353.
 - [x] A1 round 1: big-int registry, scalar lifetimes, store settings with extra keys — #350. Round 2 left: git store merge driver (3), unlinked-mentions search (3), store with linked projects (2), singles; busy-lock probe (treat Busy as proceed in `writable()`).
 
-### Task 12z: In-depth review of the whole port (owner, 2026-12-11)
-Outcome: before Task 13, parallel narrow reviews of `rust/port` against `main`, one focus each: parity and semantics per command family, error and edge paths (refusals, partial writes, rollback, non-UTF-8, Windows error text), input handling and file safety (`security-reviewer`), architecture and module boundaries (`architect`), test and CI coverage (`qa-engineer`: what `MEM_IMPL=rust-only` does not exercise), docs against code; plus the deferred lows collected in this plan. Check: every medium/high finding fixed or ruled on in this plan, rust-only parity and the full suite green on the three OSes.
+### Task 12z: Close of the port: end of Python parity, trim and in-depth review (owner, 2026-12-11 and 2026-12-26)
+**Owner, 2026-12-26:** the final review also trims. Parity with Python stops being a goal; the only compatibility that stays is with **existing stores**, with the owner's store as the reference. Technical debt goes, and so does every choice that only imitates Python without a real advantage.
+
+Why: at #375 the port has 91,982 lines of Rust code against 35,072 of Python (no tests, comments or blank lines; 2.6 times the lines, about 2 times the decision points). Part of that is imitation that nobody needs once Python is gone, and every later change pays for it.
+
+Steps, in this order, because each one removes the safety net of the one before:
+
+1. [ ] **Store compatibility test, while Python still runs.** On a copy of the owner's store and of its linked projects, compare memory-cli 0.9.1 with the binary: every record loads with the same meaning; `check`, `index`, `search` with a fixed list of queries, `show`, `memories`, `rules` and `curate` give the same results; each kind of write followed by its `restore` leaves the files as they were. Every difference is fixed or accepted here by name. The copy stays on the owner's machine: memory-cli is public, so neither its text nor its names go into the repository, CI or an issue. CI gets a synthetic store with the same shapes (old records, linked projects, syntheses, logs, both line endings), which also serves the cross-OS audit of memory-cli #332.
+2. [ ] **Remove Python and the hand-over**: F8 (files embedded from `memory_cli/`), F6 (`Defer`, fallback, `mem-py`, `MEM_IMPL`, probes), F7 (one definition per command line). Each case still handed over is answered, or refused with its cause. Before `tests/parity` goes, the cases that protect behavior become tests of the binary alone; those that only compare with Python are deleted.
+3. [ ] **Trim what only imitates Python.** List each imitation with its lines, the advantage it has for a user and a verdict (keep, simplify, delete), then one family per pull request. Start with:
+
+| Candidate | Question |
+|---|---|
+| `mem-core/src/py` (4,188 lines) | Which of its number, date, text and JSON rules does a stored file need? The rest follows Rust |
+| `mem/src/cli` (3,856 lines): option tables, abbreviations, odd number spellings | Is clap alone enough? |
+| `mem-core/src/yaml` (1,222 lines) | Reading old records stays; must new ones copy PyYAML's layout? |
+| Error texts and quoting in Python's style, `crt_errno`, Win32 wording | One plain message of our own |
+| Crates rejected only for a byte or order mismatch (§ Owner 2026-12-10) | Evaluate again; the security rejections stand |
+| Order of effects, double planning, files read twice, kept only because Python did so | The simplest order that is safe |
+
+4. [ ] **Technical debt**: the open findings of the [quality](../../studies/2026-12-22-memory-cli-rust-audit-quality.md) and [performance](../../studies/2026-12-22-memory-cli-rust-audit-performance.md) audits, and the items marked "deferred" or "for 12z" in this plan.
+5. [ ] **In-depth review of the result**, last, so that nobody reviews code about to be deleted. Parallel narrow reviews, one focus each: behavior per command family; error and edge paths (refusals, partial writes, rollback, non-UTF-8, Windows error text); input handling and file safety (`security-reviewer`); architecture and module boundaries (`architect`); test and CI coverage (`qa-engineer`); docs against code.
+
+Limits:
+- A trim may change wording, order of output or an odd accepted spelling. It may not change what is stored, lose data, weaken a refusal that protects a write, or change exit codes and output that the plugin or its hooks read. A change a user would notice gets a CHANGELOG line.
+- A format change in stored files is not a trim: it needs the owner's decision and a migration.
+
+Check: step 1 passes again at the end; `rg 'mem-py|MEM_IMPL|Defer'` finds nothing in `rust/`; the build works with `memory_cli/` absent; every medium or high finding is fixed or ruled on here; the full suite is green on the three OSes; the line count is reported before and after (no target: lines are a signal, not the goal). Done criteria 1 and 4 of this plan (difference from Python, fallback for unported commands) end with step 2.
+
+Proposed, open for the owner: until the first Rust release has run for a while, keep new writes readable by 0.9.1, so that going back is only reinstalling it.
 
 ### Task 13: Release rehearsal
 Outcome: release workflow builds and tests the wheels, TestPyPI rehearsal from `main` only, Windows install rehearsal; the plugin's `cli-min-version` raised in a coordinated release. Check: install from TestPyPI on the three OSes runs the plugin's host suite.
@@ -523,6 +551,16 @@ Outcome: besides the PyPI wheel (binary inside, as today), `mem-core` as a libra
 Outcome: owner decision recorded: keep synthesize, corroborate, settle, research, capture and integrate in Python behind the fallback (default; they wait on headless sessions), or port them one per pull request with the same gates. Removing Python entirely needs this phase.
 
 **Owner decision (2026-12-08): port them one by one**, one pull request per pipeline with the same gates (parity, review, CI on 3 OSes); the release still waits for the complete port. Chosen over keeping them in Python (the plan's default) and over porting only `settle`. Order by measured weight (2026-12-08, deferred share of `MEM_IMPL=rust` suite time): `synthesis integrate` 1.7 %, `settle pending` 1.6 %, `settle apply` 0.6 %, `settle undo`/`log` 0.4 % each; then synthesize, corroborate, research, capture. Before the first one: a short design note per pipeline on how it starts headless sessions and children (the riskiest part), reviewed before code. Design note for settle and integrate: [2026-12-08-memory-cli-pipelines-design.md](2026-12-08-memory-cli-pipelines-design.md) (the subcommands start no session; the drivers `mem-settle run`/`mem-integrate run` do). Owner rulings 2026-12-08: port the subcommands now, the drivers later with their own notes; a record that changes between Rust's pre-lock decision and the reload under the lock defers to Python. PR order: P1 `settle log`/`due`, P2 `settle pending`, P3 `settle undo`, P4 `integrate --candidates`, P5a `distinct`, P5 `settle apply`, P6 `integrate FILE`.
+
+### Task 15: Work after the port (owner, 2026-12-26)
+Outcome: after the release, the improvements and pending fixes that waited for the port are built, once, in Rust. Each source keeps its own items; this list only says where they are:
+
+- [ ] memory-cli #373, the evolution: nearest memories, refine instead of add, syntheses that nobody proposes. Study: `docs/studies/2026-12-26-repeated-lessons.md` in memory-cli.
+- [ ] memory-cli #326 and its sub-issues: behavior to decide, cleanups, flaky tests, charsets and PDF on Windows, stores ten times larger. First strike what Task 12z already solved or made moot.
+- [ ] The memory and `memory-cli` rows still open in [docs/backlog.md](../../backlog.md).
+- [ ] The post-port ideas of this plan (search for "post-port" and "after the port").
+
+First step: read the four sources once, drop what is done or moot, and give the owner one ordered list: faults that can lose or hide data, then #373, then the rest.
 
 ## Risks
 
