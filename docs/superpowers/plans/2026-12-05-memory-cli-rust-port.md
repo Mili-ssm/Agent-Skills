@@ -8,14 +8,16 @@ How to keep this file: it says only what is true and what is left. **Replace** ย
 
 ## Where to resume
 
-**2026-12-26.** rust/port is at 8e7b9409 (#375, wave 1). Wave 2 is joined in `rust/wave2` (worktree `~/.cache/memcli-wave2`) and compiles with no warning. Its runs on GitHub (logs in `~/.cache/memcli-quick-logs/`):
+**2026-12-26, evening.** rust/port is at 8e7b9409 (#375, wave 1). Wave 2 is joined in `rust/wave2` (worktree `~/.cache/memcli-wave2`, e540a927). Its whole parity suite on Linux: 199 cases fail with Python beside the binary, the same 199 and 165 more without it. Read one by one, most assert an old hand-over; five were real faults.
 
-| Run | Result |
-|---|---|
-| `wave2-rust` | Six Rust tests fail on Linux, five of them on Windows too (cargo stops there before the sixth), all of them expecting a hand-over that is now answered. `a_row_that_defers_after_a_merge_defers_before_the_merge_writes` guards against a half-done write: find another case for it, do not delete it |
-| `wave2-all` (whole parity suite) and `wave2-only` (the same without Python) | Running when this was written |
+Two implementers work on them since 2026-12-26, from e540a927. Lists and briefs: `~/.cache/memcli-w2-lists/`.
 
-**First step:** read those two logs and go on with ยง Wave 2.
+| Worktree, branch | Area | Report |
+|---|---|---|
+| `~/.cache/memcli-w2a`, `rust/w2a-memories` | memories, sessions, drivers: 182 cases, four faults | `~/.cache/memcli-w2a-report.md` |
+| `~/.cache/memcli-w2b`, `rust/w2b-notes` | notes, syntheses, command line: 182 cases, two faults and the guard for a folder that cannot be listed | `~/.cache/memcli-w2b-report.md` |
+
+**First step:** read both reports, review the two branches, join them into `rust/wave2`, then the last box of ยง Wave 2a. The whole suite takes over 20 minutes and the quick lane cuts a job at 30: run it in three parts at once.
 
 **Progress**, tests that start the binary and pass without Python, CI of #375: Linux 97.7 % (13,138 of 13,447), macOS 97.7 % (13,119 of 13,425), Windows 97.7 % (12,667 of 12,961).
 
@@ -40,9 +42,7 @@ How to keep this file: it says only what is true and what is left. **Replace** ย
 ## Wave 2
 
 ### Wave 2a: the joined branch
-- [ ] Convert the tests that assert a hand-over, from the two logs, split by test file between two implementers at most. Five cases of `test_the_conservation_check_agrees_with_python` may be real faults: the main conversation looks at them first.
-- [ ] A note folder that cannot be listed stops every command that writes. Today only `rename`, `unify` and the `note` commands check it (`unlisted_folder` in `notes/discover.rs`).
-- [ ] What still hands over after the join (`mem triage`, `mem remember`, `--root -x` and the due-count cache did before it).
+- [ ] The two branches of ยง Where to resume: faults fixed, tests assert the native answer, nothing in their lists hands over.
 - [ ] Whole parity suite on Linux through the quick lane, review, one pull request, merge; then remove the worktrees memcli-m1, memcli-m2, memcli-n2 and memcli-wave2.
 
 ### Wave 2b: the drivers
