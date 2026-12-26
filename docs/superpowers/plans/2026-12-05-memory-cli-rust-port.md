@@ -94,7 +94,7 @@ Check: step 1 passes again at the end; `rg 'mem-py|MEM_IMPL|Defer'` finds nothin
 
 ## Task 13: Release
 
-- [ ] **Wheels**: today the workflow builds the host architecture per OS and refuses plain `linux_*` wheels, which PyPI rejects. Build manylinux and musllinux wheels, and settle with the owner which ARM ones.
+- [ ] **Wheels**: today the workflow builds the host architecture per OS and refuses plain `linux_*` wheels, which PyPI rejects. Build manylinux and musllinux wheels for x86_64. ARM only for macOS until the owner says otherwise (2026-12-26): no Linux or Windows ARM wheel.
 - [ ] **Speed**: done criterion 2 measured and recorded in the review study.
 - [ ] **Merge to `main`**: done criteria 1, 2 and 4 hold, the full suite is green on the three OSes, and the owner approves.
 - [ ] **Rehearsal** from `main`, after the merge and before the tag, because the workflow publishes to TestPyPI only from there: install on the three OSes, Windows included, and run the plugin's host suite.
@@ -147,5 +147,4 @@ Decisions of detail and accepted review findings: [decisions](2026-12-18-memory-
 - [ ] Windows: whether the drivers have tests for interrupts, standard input and detached children (`qa-engineer` in 12z step 5).
 - [ ] GitHub issues: #150 with #151 to #209, and #327, are open though their work is done or replaced by 12z. Close them with the merge of 12z step 2.
 - [ ] Local branches `rust/k3-interrupt-pr` and `rust/task14r2-run`: look whether their commits are in rust/port, then delete them.
-- [ ] Owner: may the plans branch `docs/rust-port-task11` be pushed? It exists only on this machine.
 - [ ] Owner: one global memory (`google-antigravity-loads-agents-md-gemini-md-and`) shows link syntax as an example and `mem check` reports it as a broken link; recommended: write it as code.
