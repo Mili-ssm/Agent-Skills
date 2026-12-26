@@ -2,8 +2,10 @@
 import type { BoxProps, ElementConstructor, RenderElement, SvgProps, TextProps } from 'claude-code'
 
 import type { Plan, PlanTask } from '../types'
-import type { ActiveTask, Aside } from './active'
-import { shortTitle, splitActive } from './active'
+import type { ActiveTask, Aside, Crew } from './active'
+import { shortTitle } from './active'
+import type { BlockRows, TaskRow } from './layout'
+import { branchText } from './layout'
 import { isFinished, isTaskDone } from './plan'
 
 /** Over this many tasks the bar is one, filled to the percent: a segment each would be too thin to read. */
@@ -14,6 +16,28 @@ const SEGMENT_GAP = 24
 const BAR_HEIGHT = 4
 /** Side of the drawn mark of a line in progress, in CSS pixels. */
 const MARK_SIZE = 10
+
+// The icon of an agent by type: a copy of `AGENT_ICONS` in `plugins/tool-fold/hooks/cards.tsx`, because mods cannot
+// import each other, plus `skeptical-reviewer`.
+const AGENT_ICONS: Record<string, string> = {
+  Explore: '⌕',
+  summarizer: '⌕',
+  researcher: '⌕',
+  'consistency-auditor': '⌕',
+  architect: '⌕',
+  'pre-mortem': '⌕',
+  'prompt-engineer': '⌕',
+  'security-reviewer': '⌕',
+  'skeptical-reviewer': '⌕',
+  'ux-reviewer': '⌕',
+  implementer: '✎',
+  fixer: '✎',
+  'doc-curator': '✎',
+  'check-runner': '▶',
+  'general-worker': '▶',
+  'ui-verifier': '▶',
+  'performance-analyst': '▶',
+}
 
 /** `▰▰▰▰▰▱▱▱▱▱` for done/total over `width` cells: the compact glyph bar. */
 export function glyphBar(done: number, total: number, width: number): string {
@@ -97,50 +121,82 @@ export function headline(plan: Plan): string {
 /** A piece of a line's text; a dimmed one is detail. */
 export type Span = { text: string; isDim?: boolean }
 
-/** A line under the bar: a task in progress, the rest of those in progress, or the task that comes next. */
-export type ActiveLine = { kind: 'active' | 'rest' | 'next' | 'other'; spans: Span[] }
+/** A line under the bar: a task in progress or one of its agents, the rest of those in progress, or the next one. */
+export type ActiveLine = { kind: 'active' | 'branch' | 'rest' | 'next' | 'other'; spans: Span[] }
+
+/** What the lines of one plan are drawn from. */
+export type BlockLines = {
+  rows: BlockRows
+  active: readonly ActiveTask[]
+  phraseFor: (entry: ActiveTask) => string | undefined
+  isUnderWay: boolean
+  /** Running agents are on the plan, none on a task of it. */
+  isUnplaced: boolean
+}
 
 /**
- * One line per task in progress, at most four; with more, the fourth gives, for each task without a line of its own,
- * its phrase, or its name while it has none. When nobody is at work, the line of the next task. `aside` adds the
- * agents no task line stands for.
+ * The lines of each plan: one per task in progress with a line of its own, then its agents' branches, and one for the
+ * rest, which gives each one's phrase, or its name while it has none. When nobody is at work on a plan, the line of its
+ * next task. The last plan's lines end with the agents no task line stands for, from `aside`.
  */
-export function activeLines(
-  active: readonly ActiveTask[],
-  phraseFor: (entry: ActiveTask) => string | undefined,
-  isUnderWay: boolean,
-  aside?: Aside,
-): ActiveLine[] {
+export function cardLines(blocks: readonly BlockLines[], aside?: Aside): ActiveLine[][] {
   const unidentified = aside?.unidentified ?? 0
+  const hasAgentLine = (block: BlockLines): boolean => block.active.some(entry => entry.agents > 0)
   // No agent has a line of its own: say that some run, instead of the next task or after the main conversation's.
-  const isCounted = unidentified > 0 && active.length > 0 && active.every(entry => entry.agents === 0)
-  const lines = isCounted && !isUnderWay ? [] : taskLines(active, phraseFor, isUnderWay)
-  if (isCounted) lines.push({ kind: 'next', spans: [{ text: `${agentCount(unidentified)} at work, task not identified` }] })
-  else if (unidentified > 0) lines.push({ kind: 'other', spans: [{ text: `+${agentCount(unidentified)}, task not identified` }] })
-  if (aside === undefined || aside.others.agents === 0) return lines
-  const { agents, titles } = aside.others
-  return [...lines, { kind: 'other', spans: [{ text: `+${agentCount(agents)} on other plans: ${titles.join(' · ')}` }] }]
+  const isCounted = unidentified > 0 && !blocks.some(hasAgentLine) && blocks.some(block => block.active.length > 0)
+  const summary: ActiveLine[] = []
+  if (isCounted) summary.push({ kind: 'next', spans: [{ text: `${agentCount(unidentified)} at work, task not identified` }] })
+  else if (unidentified > 0) summary.push({ kind: 'other', spans: [{ text: `+${agentCount(unidentified)}, task not identified` }] })
+  if (aside !== undefined && aside.others.agents > 0) {
+    const { agents, titles } = aside.others
+    summary.push({ kind: 'other', spans: [{ text: `+${agentCount(agents)} on other plans: ${titles.join(' · ')}` }] })
+  }
+  return blocks.map((block, index) => {
+    const isSilent = !block.isUnderWay && !hasAgentLine(block) && (block.isUnplaced || isCounted)
+    const lines = isSilent ? [] : taskLines(block.rows, block.phraseFor, block.isUnderWay)
+    return index === blocks.length - 1 ? [...lines, ...summary] : lines
+  })
 }
 
 function agentCount(count: number): string {
   return `${count} ${count === 1 ? 'agent' : 'agents'}`
 }
 
-function taskLines(active: readonly ActiveTask[], phraseFor: (entry: ActiveTask) => string | undefined, isUnderWay: boolean): ActiveLine[] {
-  const { own, rest } = splitActive(active)
-  const lines = own.map((entry): ActiveLine => {
-    const { task } = entry
-    const count = task.solo === true ? '' : ` ${task.done}/${task.total}`
-    const phrase = phraseFor(entry)
-    const detail = `${count}${phrase === undefined ? '' : ` › ${phrase}`}`
-    return isUnderWay
-      ? { kind: 'active', spans: [{ text: shortTitle(task.title) }, { text: detail, isDim: true }] }
-      : { kind: 'next', spans: [{ text: `next: ${shortTitle(task.title)}${detail}` }] }
-  })
+/** ` ×3` for a task whose several agents have no branches. */
+function crowd(agents: number): string {
+  return agents > 1 ? ` ×${agents}` : ''
+}
+
+/** A task's line: its count, then its phrase, unless its branches already say the work. */
+function taskLine({ entry, branches, isCollapsed }: TaskRow, phraseFor: (entry: ActiveTask) => string | undefined, isUnderWay: boolean): ActiveLine {
+  const { task, agents } = entry
+  const count = task.solo === true ? '' : ` ${task.done}/${task.total}`
+  const phrase = branches.length > 0 ? undefined : phraseFor(entry)
+  const detail = `${count}${isCollapsed ? crowd(agents) : ''}${phrase === undefined ? '' : ` › ${phrase}`}`
+  return isUnderWay
+    ? { kind: 'active', spans: [{ text: shortTitle(task.title) }, { text: detail, isDim: true }] }
+    : { kind: 'next', spans: [{ text: `next: ${shortTitle(task.title)}${detail}` }] }
+}
+
+/** An agent under its task: `✓`, dimmed, once it has ended. */
+function branchLine(crew: Crew, isLast: boolean): ActiveLine {
+  const { kind, work } = branchText(crew)
+  const icon = crew.isLive ? (AGENT_ICONS[kind] ?? '◇') : '✓'
+  const text = `  ${isLast ? '└' : '├'} ${icon} ${kind}${work === '' ? '' : ` › ${work}`}`
+  return { kind: 'branch', spans: [{ text, isDim: !crew.isLive }] }
+}
+
+function taskLines({ own, rest }: BlockRows, phraseFor: (entry: ActiveTask) => string | undefined, isUnderWay: boolean): ActiveLine[] {
+  const lines = own.flatMap(row => [
+    taskLine(row, phraseFor, isUnderWay),
+    ...row.branches.map((crew, index) => branchLine(crew, index === row.branches.length - 1)),
+  ])
   if (rest.length === 0) return lines
   const others = rest.flatMap((entry, index): Span[] => {
     const phrase = phraseFor(entry)
-    const other = phrase === undefined ? { text: shortTitle(entry.task.title) } : { text: phrase, isDim: true }
+    const other = phrase === undefined
+      ? { text: `${shortTitle(entry.task.title)}${crowd(entry.agents)}` }
+      : { text: `${phrase}${crowd(entry.agents)}`, isDim: true }
     return index === 0 ? [other] : [{ text: ' · ', isDim: true }, other]
   })
   return [...lines, { kind: 'rest', spans: [{ text: `+${rest.length}: ` }, ...others] }]
@@ -163,6 +219,14 @@ export function planCard(ui: Elements, plan: Plan, lines: readonly ActiveLine[],
   const counts = `${finished ? '✓ ' : ''}${headline(plan)}`
   const rows = lines.map(({ kind, spans }) => {
     const words = spans.map(({ text, isDim }) => (isDim === true && text !== '' ? <Text dimColor>{text}</Text> : text))
+    if (kind === 'branch') {
+      const isDim = spans.every(span => span.isDim === true)
+      const text = spans.map(span => span.text).join('')
+      // A drawn surface collapses leading spaces: the indentation is a padding there.
+      return Svg === undefined
+        ? <Text dimColor={isDim} wrap="truncate-end">{text}</Text>
+        : <Box paddingLeft={2}><Text dimColor={isDim} wrap="truncate-end">{text.trimStart()}</Text></Box>
+    }
     if (kind === 'other') {
       return (
         <Text dimColor wrap="truncate-end">
@@ -225,6 +289,23 @@ export function planCard(ui: Elements, plan: Plan, lines: readonly ActiveLine[],
         height={BAR_HEIGHT}
       />
       {rows}
+    </Box>
+  )
+}
+
+/** One card per plan, stacked: apart by a gap where the bar is drawn; a terminal row is too much to spend on one. */
+export function planCards(
+  ui: Elements,
+  blocks: readonly { plan: Plan; lines: readonly ActiveLine[]; inProgress: ReadonlySet<PlanTask> }[],
+  bodyColumns: number,
+): RenderElement {
+  const { Box, Svg } = ui
+  const cards = blocks.map(({ plan, lines, inProgress }) => planCard(ui, plan, lines, inProgress, bodyColumns))
+  const [only, ...more] = cards
+  if (only !== undefined && more.length === 0) return only
+  return (
+    <Box flexDirection="column" gap={Svg === undefined ? 0 : 1}>
+      {cards}
     </Box>
   )
 }

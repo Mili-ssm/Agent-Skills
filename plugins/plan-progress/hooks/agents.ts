@@ -9,9 +9,9 @@ import type { Spawn } from './assign'
 import { readAssignment } from './files'
 import { focusLinked } from './focus'
 import { linkRequest, readChoice } from './links'
-import { isSamePlan, isTaskDone } from './plan'
+import { isSamePlan } from './plan'
 
-const links = atom({ plugin: 'plan-progress', key: 'links' } as const, [], { shape: 'links-2' })
+const links = atom({ plugin: 'plan-progress', key: 'links' } as const, [], { shape: 'links-3' })
 
 const MAX_LINKS = 50
 // An agent that handed back is listed as `waiting` too, so its hand-back also ends the link (see tool-fold).
@@ -58,7 +58,10 @@ async function end($: EngineInterface, isOver: (agentId: string) => boolean, sin
   return true
 }
 
-/** Writes a link's assignment and makes it the latest one, when `isDue` still holds for the stored link. */
+/**
+ * Writes a link's assignment, when `isDue` still holds for the stored link, and makes it the latest one, unless it only
+ * adds detail to the same spawn's plan: Haiku's answers come in any order and would shuffle the card.
+ */
 async function assign(
   $: EngineInterface,
   agentId: string,
@@ -66,14 +69,17 @@ async function assign(
   change: Partial<AgentLink>,
 ): Promise<boolean> {
   let isWritten = false
+  let isDetail = false
   // The updater may run again on a version miss: it only assigns, so the last run wins.
   await update($, links, all => {
     const link = all.find(item => item.agentId === agentId)
     isWritten = link !== undefined && isDue(link)
     if (link === undefined || !isWritten) return all
+    isDetail = change.at === undefined && isSamePlan(link.path, change.path)
+    if (isDetail) return all.map(item => (item === link ? { ...link, ...change } : item))
     return [...all.filter(item => item !== link), { ...link, ...change }]
   })
-  if (isWritten && change.path !== undefined) await focusLinked($, change.path)
+  if (isWritten && !isDetail && change.path !== undefined) await focusLinked($, change.path)
   return isWritten
 }
 
@@ -116,20 +122,14 @@ async function identify(
     const isOlder = (link: AgentLink): boolean => (link.at ?? 0) < at
     const known = (await read($, links)).find(link => link.agentId === agentId)
     if (known === undefined || !isOlder(known)) return
-    // A known agent spawned again keeps its link unless it now names a plan or a task, and another one.
+    // A known agent spawned again keeps its assignment unless it now names a plan or a task, and another one.
     if (!isNew) {
       if (own === undefined && named === undefined) return
       const isSame = isSamePlan(known.path, only?.path) && (named === undefined || known.task === named.title)
       if (isSame) return
     }
-    if (only === undefined || (named !== undefined && isTaskDone(named))) {
-      // A new link with nothing to match it against, or a task already finished: no link.
-      if (only !== undefined || isNew) {
-        await update($, links, all => all.filter(link => link.agentId !== agentId || !isOlder(link)))
-        void onChange()
-      }
-      return
-    }
+    // Nothing to match it against: the agent stays unidentified.
+    if (only === undefined) return
     // The plan is certain when the spawn names it or one of its tasks; else it waits for Haiku.
     const isCertain = own !== undefined || named !== undefined
     const change: Partial<AgentLink> = {
@@ -165,8 +165,10 @@ export async function linkAgent(
     see(agentId)
     const at = moment
     const isNew = !(await read($, links)).some(link => link.agentId === agentId)
-    if (isNew) await update($, links, all => capped([...all, { agentId, isLive: true }]))
-    else await relight($, agentId)
+    const told: Partial<AgentLink> = { work: spawn.description }
+    if (spawn.subagentType !== undefined) told.kind = spawn.subagentType
+    if (isNew) await update($, links, all => capped([...all, { agentId, isLive: true, ...told }]))
+    else await update($, links, all => all.map(link => (link.agentId === agentId ? { ...link, ...told, isLive: true } : link)))
     void identify($, shown, agentId, at, isNew, spawn, onChange)
   } catch (error) {
     log($, error)

@@ -2,12 +2,15 @@
 import type { AgentLink, Plan, PlanTask, TickedTask } from '../types'
 import { isSamePlan, isTaskDone, planName } from './plan'
 
-/** A task in progress, its current step and how many live agents are on it (0 for the one the ticks point at). */
-export type ActiveTask = { task: PlanTask; step?: string; agents: number }
-export type { TickedTask }
+/** An agent of a task: the type it was spawned as and the description it was launched with. */
+export type Crew = { kind?: string; work?: string; isLive: boolean }
 
-/** Tasks in progress that can have a line of their own on the card. */
-const MAX_LINES = 4
+/**
+ * A task in progress, its current step and how many live agents are on it (0 for the one the ticks point at). `crew`
+ * holds its live agents in link order, then the ended ones, latest link first.
+ */
+export type ActiveTask = { task: PlanTask; step?: string; agents: number; crew: Crew[] }
+export type { TickedTask }
 
 // `Task 6a: Title`, `Phase 2 — Title`, `Stage 1.2: Title`, `Task 12e1: Title`.
 const NUMBERED = /^(?:Task|Phase|Stage)\s+(\d+(?:\.\d+)*(?:[a-z]\d*)?)\b\s*(?:[:.)—–-]\s*)?(.*)$/i
@@ -23,21 +26,27 @@ export function shortTitle(title: string): string {
 }
 
 /** The `occurrence`-th task with that title, the way tasks are paired across reads of a plan. */
-function taskAt(plan: Plan, title: string, occurrence: number): PlanTask | undefined {
+export function taskAt(plan: Plan, title: string, occurrence: number): PlanTask | undefined {
   return plan.tasks.filter(task => task.title === title)[occurrence]
 }
 
-/** The unfinished task a link names: among repeated titles, the one that holds its step. */
+/** Which of the tasks with its title a task is, from 0. */
+export function occurrenceOf(plan: Plan, task: PlanTask): number {
+  return plan.tasks.filter(other => other.title === task.title).indexOf(task)
+}
+
+/** The task a link names: among repeated titles an unfinished one, the one that holds its step, else a finished one. */
 function linkedTask(plan: Plan, link: AgentLink): PlanTask | undefined {
-  const named = plan.tasks.filter(task => task.title === link.task && !isTaskDone(task))
-  return named.find(task => task.steps.some(step => !step.isDone && step.text === link.step)) ?? named[0]
+  const named = plan.tasks.filter(task => task.title === link.task)
+  const open = named.filter(task => !isTaskDone(task))
+  return open.find(task => task.steps.some(step => !step.isDone && step.text === link.step)) ?? open[0] ?? named[0]
 }
 
 /** The task with the chosen step while that step is unticked, else with its first unticked one. */
 function activeOf(task: PlanTask, chosen?: string): ActiveTask {
   const unticked = task.steps.filter(step => !step.isDone)
   const step = (unticked.find(candidate => candidate.text === chosen) ?? unticked[0])?.text
-  return step === undefined ? { task, agents: 0 } : { task, step, agents: 0 }
+  return step === undefined ? { task, agents: 0, crew: [] } : { task, step, agents: 0, crew: [] }
 }
 
 /** Without a linked agent: last ticked, else last started, else first after the last finished, else first unfinished. */
@@ -56,13 +65,18 @@ function fallbackTask(plan: Plan, lastTicked: TickedTask | null): PlanTask | und
 /** The tasks being worked on, in plan order: those of live agents' links, else the one the ticked boxes point at. */
 export function currentTasks(plan: Plan, links: readonly AgentLink[], lastTicked: TickedTask | null): ActiveTask[] {
   const linked = new Map<PlanTask, ActiveTask>()
-  for (const link of links) {
-    if (!link.isLive || !isSamePlan(link.path, plan.path)) continue
+  const own = links.filter(link => isSamePlan(link.path, plan.path))
+  // Live agents first: only they open an entry, so an ended one only joins it.
+  for (const link of [...own.filter(one => one.isLive), ...own.filter(one => !one.isLive).reverse()]) {
     const task = linkedTask(plan, link)
     if (task === undefined) continue
     // Agents on the same task share one entry, with the first link's step.
-    const entry = linked.get(task) ?? activeOf(task, link.step)
-    linked.set(task, { ...entry, agents: entry.agents + 1 })
+    const entry = linked.get(task) ?? (link.isLive ? activeOf(task, link.step) : undefined)
+    if (entry === undefined) continue
+    const member: Crew = { isLive: link.isLive }
+    if (link.kind !== undefined) member.kind = link.kind
+    if (link.work !== undefined) member.work = link.work
+    linked.set(task, { ...entry, agents: entry.agents + (link.isLive ? 1 : 0), crew: [...entry.crew, member] })
   }
   if (linked.size > 0) {
     return plan.tasks.flatMap(task => linked.get(task) ?? [])
@@ -71,28 +85,22 @@ export function currentTasks(plan: Plan, links: readonly AgentLink[], lastTicked
   return task === undefined ? [] : [activeOf(task)]
 }
 
-/** Live agents without a line of their own: on no open task of the plan shown (none known, or finished since), or on other plans. */
+/** Live agents without a line of their own: on no task of their block (none known, or gone since), or on plans without one. */
 export type Aside = { unidentified: number; others: { agents: number; titles: string[] } }
 
-export function agentsAside(plan: Plan, links: readonly AgentLink[]): Aside {
+export function agentsAside(plans: readonly Plan[], links: readonly AgentLink[]): Aside {
   const live = links.filter(link => link.isLive)
-  const elsewhere = live.filter(link => link.path !== undefined && !isSamePlan(link.path, plan.path))
+  const blockOf = (link: AgentLink): Plan | undefined => plans.find(plan => isSamePlan(link.path, plan.path))
+  const elsewhere = live.filter(link => link.path !== undefined && blockOf(link) === undefined)
+  const isPlaced = (link: AgentLink): boolean => {
+    const plan = blockOf(link)
+    return plan !== undefined && linkedTask(plan, link) !== undefined
+  }
   const titles = new Map(elsewhere.map(link => [planName(link.path ?? ''), link.title ?? planName(link.path ?? '')]))
   return {
-    unidentified: live.filter(link => !elsewhere.includes(link) && linkedTask(plan, link) === undefined).length,
+    unidentified: live.filter(link => !elsewhere.includes(link) && !isPlaced(link)).length,
     others: { agents: elsewhere.length, titles: [...titles.values()] },
   }
-}
-
-/**
- * Which tasks in progress get a line of their own: all of up to four; of more, the three with most agents, ties to
- * the earlier in the plan. The rest share the fourth line. Both groups keep plan order.
- */
-export function splitActive(active: readonly ActiveTask[]): { own: ActiveTask[]; rest: ActiveTask[] } {
-  if (active.length <= MAX_LINES) return { own: [...active], rest: [] }
-  // The sort is stable, so equal counts stay in plan order.
-  const busiest = new Set([...active].sort((a, b) => b.agents - a.agents).slice(0, MAX_LINES - 1))
-  return { own: active.filter(entry => busiest.has(entry)), rest: active.filter(entry => !busiest.has(entry)) }
 }
 
 /**

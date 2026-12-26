@@ -1,4 +1,4 @@
-// Which plan the card shows, short of a pinned one and of the newest file. Pure.
+// Which plans the card shows, short of a pinned one and of the newest file, and where each is read from. Pure.
 import type { AgentLink, Focus } from '../types'
 import { isSamePlan, PLAN_DIRS, planName } from './plan'
 
@@ -16,6 +16,21 @@ export function workPaths(focus: Focus, links: readonly AgentLink[]): string[] {
     // `>=`: a later link wins a tie.
     path = live.reduce((best, candidate) => (agents(candidate) >= agents(best) ? candidate : best))
   }
+  return copyPaths(focus, path)
+}
+
+/** The paths to read one plan from, first readable wins: the edited copy, else `path`, then the session folder's. */
+export function copyPaths(focus: Focus, path: string): string[] {
   const edited = focus.edited.find(other => isSamePlan(other, path))
   return [...new Set([edited ?? path, ...PLAN_DIRS.map(dir => `${dir}/${planName(path)}`)])]
+}
+
+/** One path per plan with a running agent, other than the one at `shown`, the latest link first. */
+export function otherPaths(shown: string, links: readonly AgentLink[]): string[] {
+  const paths = new Map<string, string>()
+  for (const { isLive, path } of [...links].reverse()) {
+    if (!isLive || path === undefined || isSamePlan(path, shown)) continue
+    if (!paths.has(planName(path))) paths.set(planName(path), path)
+  }
+  return [...paths.values()]
 }

@@ -2,7 +2,7 @@
 import type { Plan, PlanTask } from '../types'
 import { namedTask } from './links'
 
-export type Spawn = { description: string; prompt: string }
+export type Spawn = { description: string; prompt: string; subagentType?: string }
 
 /** Characters of a prompt read as its opening, of a brief that are read, searched for the task and sent. */
 const OPENING_CHARS = 300
