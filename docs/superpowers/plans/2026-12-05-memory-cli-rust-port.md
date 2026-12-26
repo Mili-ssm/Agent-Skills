@@ -536,7 +536,7 @@ Limits:
 
 Check: step 1 passes again at the end; `rg 'mem-py|MEM_IMPL|Defer'` finds nothing in `rust/`; the build works with `memory_cli/` absent; every medium or high finding is fixed or ruled on here; the full suite is green on the three OSes; the line count is reported before and after (no target: lines are a signal, not the goal). Done criteria 1 and 4 of this plan (difference from Python, fallback for unported commands) end with step 2.
 
-Proposed, open for the owner: until the first Rust release has run for a while, keep new writes readable by 0.9.1, so that going back is only reinstalling it.
+**Owner, 2026-12-26:** until the first Rust release has run for a while, 0.9.1 must still be able to read and use a store the binary wrote, so that going back is only reinstalling it. This covers the files of the store and nothing else: error texts, output, wording and spellings owe 0.9.1 nothing. Step 1 checks it by running 0.9.1 on the copy after the binary's writes.
 
 ### Task 13: Release rehearsal
 Outcome: release workflow builds and tests the wheels, TestPyPI rehearsal from `main` only, Windows install rehearsal; the plugin's `cli-min-version` raised in a coordinated release. Check: install from TestPyPI on the three OSes runs the plugin's host suite.
