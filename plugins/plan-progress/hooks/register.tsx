@@ -4,7 +4,7 @@ import type { EngineInterface, Register } from 'claude-code'
 import type { Plan, PlanTask } from '../types'
 import type { ActiveTask, TickedTask } from './active'
 import { agentsAside, currentTasks, isUnderWay, lastTickedTask, occurrenceOf, taskAt } from './active'
-import { endAtTurn, endHandedBack, linkAgent, pruneLinks, readLinks, resumeAgent } from './agents'
+import { endAtTurn, endHandedBack, fadeEnded, linkAgent, pruneLinks, readLinks, resumeAgent } from './agents'
 import { cardLines, planCards } from './card'
 import { hasUnticked, withTicks } from './copies'
 import { absolutePath, editTargets, localPath } from './edits'
@@ -228,6 +228,20 @@ async function giveToasts($: EngineInterface): Promise<void> {
   }
 }
 
+// One timer at a time: when it fires, the refresh sets the next one. A reload drops it, and the next refresh sets it again.
+let isFading = false
+
+/** Takes the overdue `✓` branches off the card and comes back when the next one is due. */
+async function fade($: EngineInterface): Promise<void> {
+  const wait = await fadeEnded($)
+  if (wait === undefined || isFading) return
+  isFading = true
+  $.clock.after(wait, () => {
+    isFading = false
+    void show($)
+  })
+}
+
 /**
  * Re-reads the plans into state; toasts a completed task once no agent is on it. `theirs` are the files a subagent's
  * call just changed: their ticks are not the main conversation's. Never throws.
@@ -252,6 +266,7 @@ async function show($: EngineInterface, theirs: readonly string[] = []): Promise
     // Same file, more steps done: the tasks that just reached their total.
     for (const [plan, task] of await publish($, next, gone, own, revision)) holdToast(plan, task)
     await giveToasts($)
+    await fade($)
     // Fire and forget: each line shows its count until Haiku answers.
     void askPhrases($)
   } catch (error) {
