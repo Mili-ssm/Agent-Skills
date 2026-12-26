@@ -140,13 +140,14 @@ export type BlockLines = {
  * next task. The last plan's lines end with the agents no task line stands for, from `aside`.
  */
 export function cardLines(blocks: readonly BlockLines[], aside?: Aside): ActiveLine[][] {
-  const unidentified = aside?.unidentified ?? 0
+  const unidentified = aside?.unidentified ?? []
   const hasAgentLine = (block: BlockLines): boolean => block.active.some(entry => entry.agents > 0)
   // No agent has a line of its own: say that some run, instead of the next task or after the main conversation's.
-  const isCounted = unidentified > 0 && !blocks.some(hasAgentLine) && blocks.some(block => block.active.length > 0)
+  const isCounted = unidentified.length > 0 && !blocks.some(hasAgentLine) && blocks.some(block => block.active.length > 0)
   const summary: ActiveLine[] = []
-  if (isCounted) summary.push({ kind: 'next', spans: [{ text: `${agentCount(unidentified)} at work, task not identified` }] })
-  else if (unidentified > 0) summary.push({ kind: 'other', spans: [{ text: `+${agentCount(unidentified)}, task not identified` }] })
+  const works = unidentified.map(agentText).join(' · ')
+  if (isCounted) summary.push({ kind: 'next', spans: [{ text: `${agentCount(unidentified.length)} at work: ${works}` }] })
+  else if (unidentified.length > 0) summary.push({ kind: 'other', spans: [{ text: `+${agentCount(unidentified.length, 'other ')}: ${works}` }] })
   if (aside !== undefined && aside.others.agents > 0) {
     const { agents, titles } = aside.others
     summary.push({ kind: 'other', spans: [{ text: `+${agentCount(agents)} on other plans: ${titles.join(' · ')}` }] })
@@ -158,8 +159,8 @@ export function cardLines(blocks: readonly BlockLines[], aside?: Aside): ActiveL
   })
 }
 
-function agentCount(count: number): string {
-  return `${count} ${count === 1 ? 'agent' : 'agents'}`
+function agentCount(count: number, which = ''): string {
+  return `${count} ${which}${count === 1 ? 'agent' : 'agents'}`
 }
 
 /** ` ×3` for a task whose several agents have no branches. */
@@ -178,12 +179,16 @@ function taskLine({ entry, branches, isCollapsed }: TaskRow, phraseFor: (entry: 
     : { kind: 'next', spans: [{ text: `next: ${shortTitle(task.title)}${detail}` }] }
 }
 
-/** An agent under its task: `✓`, dimmed, once it has ended. */
-function branchLine(crew: Crew, isLast: boolean): ActiveLine {
+/** `✎ implementer › better store`: an agent's icon, type and what it was launched for. */
+function agentText(crew: Crew): string {
   const { kind, work } = branchText(crew)
   const icon = crew.isLive ? (AGENT_ICONS[kind] ?? '◇') : '✓'
-  const text = `  ${isLast ? '└' : '├'} ${icon} ${kind}${work === '' ? '' : ` › ${work}`}`
-  return { kind: 'branch', spans: [{ text, isDim: !crew.isLive }] }
+  return `${icon} ${kind}${work === '' ? '' : ` › ${work}`}`
+}
+
+/** An agent under its task: `✓`, dimmed, once it has ended. */
+function branchLine(crew: Crew, isLast: boolean): ActiveLine {
+  return { kind: 'branch', spans: [{ text: `  ${isLast ? '└' : '├'} ${agentText(crew)}`, isDim: !crew.isLive }] }
 }
 
 function taskLines({ own, rest }: BlockRows, phraseFor: (entry: ActiveTask) => string | undefined, isUnderWay: boolean): ActiveLine[] {

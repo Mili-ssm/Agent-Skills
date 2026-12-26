@@ -7,7 +7,7 @@ export type Crew = { kind?: string; work?: string; isLive: boolean }
 
 /**
  * A task in progress, its current step and how many live agents are on it (0 for the one the ticks point at). `crew`
- * holds its live agents in link order, then the ended ones, latest link first.
+ * holds its live agents in link order, then those that ended lately, latest link first.
  */
 export type ActiveTask = { task: PlanTask; step?: string; agents: number; crew: Crew[] }
 export type { TickedTask }
@@ -62,21 +62,25 @@ function fallbackTask(plan: Plan, lastTicked: TickedTask | null): PlanTask | und
   )
 }
 
+function crewOf(link: AgentLink): Crew {
+  const member: Crew = { isLive: link.isLive }
+  if (link.kind !== undefined) member.kind = link.kind
+  if (link.work !== undefined) member.work = link.work
+  return member
+}
+
 /** The tasks being worked on, in plan order: those of live agents' links, else the one the ticked boxes point at. */
 export function currentTasks(plan: Plan, links: readonly AgentLink[], lastTicked: TickedTask | null): ActiveTask[] {
   const linked = new Map<PlanTask, ActiveTask>()
   const own = links.filter(link => isSamePlan(link.path, plan.path))
   // Live agents first: only they open an entry, so an ended one only joins it.
-  for (const link of [...own.filter(one => one.isLive), ...own.filter(one => !one.isLive).reverse()]) {
+  for (const link of [...own.filter(one => one.isLive), ...own.filter(one => !one.isLive && one.isFaded !== true).reverse()]) {
     const task = linkedTask(plan, link)
     if (task === undefined) continue
     // Agents on the same task share one entry, with the first link's step.
     const entry = linked.get(task) ?? (link.isLive ? activeOf(task, link.step) : undefined)
     if (entry === undefined) continue
-    const member: Crew = { isLive: link.isLive }
-    if (link.kind !== undefined) member.kind = link.kind
-    if (link.work !== undefined) member.work = link.work
-    linked.set(task, { ...entry, agents: entry.agents + (link.isLive ? 1 : 0), crew: [...entry.crew, member] })
+    linked.set(task, { ...entry, agents: entry.agents + (link.isLive ? 1 : 0), crew: [...entry.crew, crewOf(link)] })
   }
   if (linked.size > 0) {
     return plan.tasks.flatMap(task => linked.get(task) ?? [])
@@ -86,7 +90,7 @@ export function currentTasks(plan: Plan, links: readonly AgentLink[], lastTicked
 }
 
 /** Live agents without a line of their own: on no task of their block (none known, or gone since), or on plans without one. */
-export type Aside = { unidentified: number; others: { agents: number; titles: string[] } }
+export type Aside = { unidentified: Crew[]; others: { agents: number; titles: string[] } }
 
 export function agentsAside(plans: readonly Plan[], links: readonly AgentLink[]): Aside {
   const live = links.filter(link => link.isLive)
@@ -98,7 +102,7 @@ export function agentsAside(plans: readonly Plan[], links: readonly AgentLink[])
   }
   const titles = new Map(elsewhere.map(link => [planName(link.path ?? ''), link.title ?? planName(link.path ?? '')]))
   return {
-    unidentified: live.filter(link => !elsewhere.includes(link) && !isPlaced(link)).length,
+    unidentified: live.filter(link => !elsewhere.includes(link) && !isPlaced(link)).map(crewOf),
     others: { agents: elsewhere.length, titles: [...titles.values()] },
   }
 }

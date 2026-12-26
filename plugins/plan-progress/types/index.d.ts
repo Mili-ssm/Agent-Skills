@@ -38,6 +38,10 @@ export type Plan = {
 export type AgentLink = {
   agentId: string
   isLive: boolean
+  /** When it ended, by the clock, while it is not live. */
+  endedAt?: number
+  /** It ended a while ago: its `✓` is gone. */
+  isFaded?: boolean
   kind?: string
   work?: string
   path?: string

@@ -1,4 +1,4 @@
-import { expect, test } from 'claude-code/testing'
+import { expect, mock, test } from 'claude-code/testing'
 import type { TestBody } from 'claude-code/testing'
 
 import { linkRequest, namedTask, readChoice } from '../hooks/links'
@@ -98,6 +98,7 @@ async function camp(...[$, on]: Parameters<TestBody>) {
     return { value: { isAnswered: true, text: await reply.wait, usage } } as never
   })
   on('agent.spawn', (_, e) => e.description === 'denied' ? { deny: 'no' } : { model: 'm', agentId: e.tool_use_id })
+  mock.clock(on)
   on('agent.list', async () => {
     if (engine.isListBroken) throw new Error('no list')
     const listed = engine.listGate === undefined ? engine.agents : await engine.listGate.wait
@@ -287,7 +288,7 @@ test('without an unfinished plan a spawn keeps its agent, on a task it names in 
   expect(at.engine.requests.length).toBe(0)
   at.engine.text = markdown(...TASKS)
   await at.turn()
-  expect(await at.rows()).toEqual(['▶ 6c 0/2', '+1 agent, task not identified'])
+  expect(await at.rows()).toEqual(['▶ 6c 0/2', '+1 other agent: ✎ implementer › work'])
 })
 
 test('a link keeps the type and description of the spawn, also of a later one', async ($, on) => {
