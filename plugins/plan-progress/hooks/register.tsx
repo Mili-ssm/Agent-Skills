@@ -3,7 +3,7 @@ import type { EngineInterface, Register } from 'claude-code'
 
 import type { Plan, PlanTask } from '../types'
 import type { ActiveTask, TickedTask } from './active'
-import { agentsAside, currentTasks, isUnderWay, lastTickedTask } from './active'
+import { agentsAside, currentTasks, isUnderWay, lastTickedTask, occurrenceOf, taskAt } from './active'
 import { endAtTurn, endHandedBack, linkAgent, pruneLinks, readLinks, resumeAgent } from './agents'
 import { cardLines, planCards } from './card'
 import { editTargets, localPath } from './edits'
@@ -51,7 +51,7 @@ function justFinished(previous: Plan | null, next: Plan | null): PlanTask[] {
     return []
   }
   return next.tasks.filter(task => {
-    const before = previous.tasks.find(old => old.title === task.title)
+    const before = taskAt(previous, task.title, occurrenceOf(next, task))
     return isTaskDone(task) && before !== undefined && !isTaskDone(before)
   })
 }
@@ -188,7 +188,7 @@ async function reread($: EngineInterface, paths: readonly string[]): Promise<Pla
 const held = new Map<string, { path: string; title: string; occurrence: number }>()
 
 function holdToast(next: Plan, task: PlanTask): void {
-  const occurrence = next.tasks.filter(other => other.title === task.title).indexOf(task)
+  const occurrence = occurrenceOf(next, task)
   held.set(`${planName(next.path)}\n${task.title}\n${occurrence}`, { path: next.path, title: task.title, occurrence })
 }
 

@@ -158,17 +158,6 @@ export function cardLines(blocks: readonly BlockLines[], aside?: Aside): ActiveL
   })
 }
 
-/** The lines of a card with one plan. */
-export function activeLines(
-  rows: BlockRows,
-  phraseFor: (entry: ActiveTask) => string | undefined,
-  isUnderWay: boolean,
-  aside?: Aside,
-): ActiveLine[] {
-  const active = [...rows.own.map(row => row.entry), ...rows.rest]
-  return cardLines([{ rows, active, phraseFor, isUnderWay, isUnplaced: false }], aside)[0] ?? []
-}
-
 function agentCount(count: number): string {
   return `${count} ${count === 1 ? 'agent' : 'agents'}`
 }

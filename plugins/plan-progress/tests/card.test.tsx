@@ -1,8 +1,11 @@
 import { expect, test } from 'claude-code/testing'
 
 import type { AgentLink, Plan, PlanTask } from '../types'
-import { activeLines, glyphBar, headline, percentOf, playSvg, progressSvg, segmentGlyphs, segmentsSvg } from '../hooks/card'
+import { cardLines, glyphBar, headline, percentOf, playSvg, progressSvg, segmentGlyphs, segmentsSvg } from '../hooks/card'
+import type { ActiveLine, BlockLines } from '../hooks/card'
+import type { Aside } from '../hooks/active'
 import { layoutBlocks } from '../hooks/layout'
+import type { BlockRows } from '../hooks/layout'
 import { parsePlan } from '../hooks/plan'
 
 declare const setTimeout: (handler: (value: unknown) => void, ms: number) => unknown
@@ -96,6 +99,12 @@ const on_ = (title: string, agents = 0, done = 1, total = 3) => ({
 })
 
 /** The rows of one plan's tasks in progress. */
+/** The lines of a card with one plan. */
+function activeLines(rows: BlockRows, phraseFor: BlockLines['phraseFor'], isUnderWay: boolean, aside?: Aside): ActiveLine[] {
+  const active = [...rows.own.map(row => row.entry), ...rows.rest]
+  return cardLines([{ rows, active, phraseFor, isUnderWay, isUnplaced: false }], aside)[0] ?? []
+}
+
 const rowsOf = (active: Parameters<typeof layoutBlocks>[0][number]) => layoutBlocks([active])[0]!
 
 /** Each line as its kind and its text, dimmed spans in brackets. */

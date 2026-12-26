@@ -26,8 +26,13 @@ export function shortTitle(title: string): string {
 }
 
 /** The `occurrence`-th task with that title, the way tasks are paired across reads of a plan. */
-function taskAt(plan: Plan, title: string, occurrence: number): PlanTask | undefined {
+export function taskAt(plan: Plan, title: string, occurrence: number): PlanTask | undefined {
   return plan.tasks.filter(task => task.title === title)[occurrence]
+}
+
+/** Which of the tasks with its title a task is, from 0. */
+export function occurrenceOf(plan: Plan, task: PlanTask): number {
+  return plan.tasks.filter(other => other.title === task.title).indexOf(task)
 }
 
 /** The task a link names: among repeated titles an unfinished one, the one that holds its step, else a finished one. */

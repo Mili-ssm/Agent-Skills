@@ -263,6 +263,17 @@ test('the toast of a finished task waits until no live agent is on it, and is gi
   expect(at.engine.toasts).toEqual(['✓ Task 8 (1/2)'])
 })
 
+test('of two tasks with one title, only the one just finished gives a toast', async ($, on) => {
+  const at = await session([$, on])
+  const smooth = '/s/docs/plans/smooth.md'
+  at.engine.docs[smooth] = plan('Smooth', ['Verify', '--'], ['Verify', 'xx'], ['Task 9', '--'])
+  await at.turn()
+  await at.call({ tool: 'Edit', file_path: smooth }, () => {
+    at.engine.docs[smooth] = plan('Smooth', ['Verify', 'xx'], ['Verify', 'xx'], ['Task 9', '--'])
+  })
+  expect(at.engine.toasts).toEqual(['✓ Verify (2/3)'])
+})
+
 test('a held toast is given up when the task is reopened', async ($, on) => {
   const at = await session([$, on])
   await at.spawn('a1', 'Task 8 of docs/plans/smooth.md')
