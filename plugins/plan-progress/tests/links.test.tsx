@@ -3,6 +3,7 @@ import type { TestBody } from 'claude-code/testing'
 
 import { linkRequest, namedTask, readChoice } from '../hooks/links'
 import { parsePlan } from '../hooks/plan'
+import { joinCounts } from './helpers/counts'
 
 declare const setTimeout: (handler: (value: unknown) => void, ms: number) => unknown
 
@@ -150,7 +151,7 @@ async function camp(...[$, on]: Parameters<TestBody>) {
     await $.tool.call({ tool, file_path: 'src/x.ts', agentId } as never)
     await flush()
   }
-  const rows = async () => (await card.findAll({ type: 'Text', text: /^([▶▷] |\+)/ })).map(found => found.text)
+  const rows = async () => joinCounts((await card.findAll({ type: 'Text' })).map(found => found.text)).filter(text => /^([▶▷] |\+)/.test(text))
   const branches = async () => (await card.findAll({ type: 'Text', text: /^ {2}[├└]/ })).map(found => found.text)
   return { engine, start, spawn, choose, turn, call, rows, branches }
 }

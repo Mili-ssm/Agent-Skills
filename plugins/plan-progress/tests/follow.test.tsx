@@ -1,5 +1,6 @@
 import { expect, mock, test } from 'claude-code/testing'
 import type { TestBody } from 'claude-code/testing'
+import { joinCounts } from './helpers/counts'
 
 declare const setTimeout: (handler: (value: unknown) => void, ms: number) => unknown
 
@@ -112,7 +113,7 @@ async function session([$, on]: Parameters<TestBody>, isWorking = false) {
     await $.turn.complete({ answer: 'ok', durationMs: 1, isAborted: false, turnId: 't', reason: 'answer', usage: { model: 'm', ...usage }, ...(agentId === undefined ? {} : { agentId }) })
     await settle()
   }
-  const texts = async () => (await card.findAll({ type: 'Text' })).map(found => found.text)
+  const texts = async () => joinCounts((await card.findAll({ type: 'Text' })).map(found => found.text))
   const title = async () => (await texts()).find(text => text === 'Camp' || text === 'Smooth')
   const rows = async () => (await texts()).filter(text => /^([▶▷] |\+)/.test(text))
   // The titles of the blocks, in card order.
@@ -224,7 +225,7 @@ test('unidentified agents and agents on other plans give their lines and go when
   await at.spawn('a10', 'Task 9 of docs/plans/smooth.md')
   await at.spawn('a11', 'Task 9 of docs/plans/smooth.md')
   await at.spawn('a12', 'Task 6a of docs/plans/camp.md')
-  expect(await at.rows()).toEqual(['▶ 6a 1/3', '▶ 6c 0/2', '▶ 8 0/2', '▶ 9 0/2 ×2', '+2 other agents: ✎ implementer › work · ✎ implementer › work'])
+  expect(await at.rows()).toEqual(['▶ 6a 1/3', '▶ 6c 0/2', '▶ 8 0/2', '▶ 9 ×2 0/2', '+2 other agents: ✎ implementer › work · ✎ implementer › work'])
   await at.turn('a10')
   await at.turn('a11')
   await at.turn('a12')
@@ -486,7 +487,7 @@ test('a tree that no longer fits closes, and its task is asked its phrase', asyn
   for (const [id, prompt] of [['b1', 'Task 9 of docs/plans/smooth.md'], ['b2', 'Task 3a of docs/plans/camp.md'], ['b3', 'Task 6a of docs/plans/camp.md'], ['b4', 'Task 6c of docs/plans/camp.md']] as const) {
     await at.spawn(id, prompt)
   }
-  expect(await at.rows()).toContain('▶ 8 1/2 ×2')
+  expect(await at.rows()).toContain('▶ 8 ×2 1/2')
   expect(asked()).toContain('<step>Task 8 s2</step>')
 })
 
