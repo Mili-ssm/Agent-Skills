@@ -18,7 +18,7 @@ What each plugin of this repository reads, stores and sends. Updated: 2026-12-26
   - for each agent started while there is an unfinished plan it could work on: the unfinished tasks and unticked steps of up to three plans, the agent's description, the first 300 characters of its prompt and up to 600 characters of its brief;
   - for each step that becomes current: the plan's title, the task's title and the step.
 - No option turns these calls off; uninstall the mod to stop them.
-- **Keeps**, in the plugin state of Claude Code: the plan, the session's folder, the paths of the plan in focus, of edited plan copies and of the copies subagents changed, the links between agents and tasks, and the step phrases.
+- **Keeps**, in the plugin state of Claude Code: the plan, the session's folder, the paths of the plan in focus, of edited plan copies and of the copies subagents changed, the links between agents and tasks, with each agent's type and launch description, and the step phrases.
 
 ## tool-fold
 

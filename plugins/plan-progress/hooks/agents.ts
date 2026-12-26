@@ -58,7 +58,10 @@ async function end($: EngineInterface, isOver: (agentId: string) => boolean, sin
   return true
 }
 
-/** Writes a link's assignment and makes it the latest one, when `isDue` still holds for the stored link. */
+/**
+ * Writes a link's assignment, when `isDue` still holds for the stored link, and makes it the latest one, unless it only
+ * adds detail to the same spawn's plan: Haiku's answers come in any order and would shuffle the card.
+ */
 async function assign(
   $: EngineInterface,
   agentId: string,
@@ -66,14 +69,17 @@ async function assign(
   change: Partial<AgentLink>,
 ): Promise<boolean> {
   let isWritten = false
+  let isDetail = false
   // The updater may run again on a version miss: it only assigns, so the last run wins.
   await update($, links, all => {
     const link = all.find(item => item.agentId === agentId)
     isWritten = link !== undefined && isDue(link)
     if (link === undefined || !isWritten) return all
+    isDetail = change.at === undefined && isSamePlan(link.path, change.path)
+    if (isDetail) return all.map(item => (item === link ? { ...link, ...change } : item))
     return [...all.filter(item => item !== link), { ...link, ...change }]
   })
-  if (isWritten && change.path !== undefined) await focusLinked($, change.path)
+  if (isWritten && !isDetail && change.path !== undefined) await focusLinked($, change.path)
   return isWritten
 }
 

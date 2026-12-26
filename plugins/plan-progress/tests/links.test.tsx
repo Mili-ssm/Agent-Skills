@@ -150,7 +150,8 @@ async function camp(...[$, on]: Parameters<TestBody>) {
     await flush()
   }
   const rows = async () => (await card.findAll({ type: 'Text', text: /^([▶▷] |\+)/ })).map(found => found.text)
-  return { engine, start, spawn, choose, turn, call, rows }
+  const branches = async () => (await card.findAll({ type: 'Text', text: /^ {2}[├└]/ })).map(found => found.text)
+  return { engine, start, spawn, choose, turn, call, rows, branches }
 }
 
 const FALLBACK = ['▷ next: 6a 1/3']
@@ -183,6 +184,14 @@ test('a named task shows before Haiku answers and stays on none; a finished one 
   at.engine.agents = [{ id: 'a1', status: 'running' }, { id: 'a2', status: 'running' }]
   await at.turn()
   expect(await at.rows()).toEqual(['▶ 1 1/2', '▶ 6c 0/2'])
+})
+
+test("Haiku's answers do not change the order of the agents", async ($, on) => {
+  const at = await camp($, on)
+  await at.spawn('a1', 'task 6c', { description: 'first' })
+  await at.spawn('a2', 'task 6c', { description: 'second' })
+  await at.choose(0, 'Task 6c s1')
+  expect(await at.branches()).toEqual(['  ├ ✎ implementer › first', '  └ ✎ implementer › second'])
 })
 
 test('a reply that arrives after the agent ended shows no line', async ($, on) => {

@@ -134,4 +134,6 @@ test('withoutFences handles inline code, list-marker openers and unclosed fences
 test('isPlanPath', () => {
   expect(isPlanPath('/repo/docs/superpowers/plans/2026-10-28-login.md')).toBe(true)
   expect(isPlanPath('/repo/docs/adr/0001.md')).toBe(false)
+  expect(isPlanPath('plans/a.md')).toBe(true)
+  expect(isPlanPath('docs/roadmap-plans/notes.md')).toBe(false)
 })

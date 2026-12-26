@@ -40,7 +40,7 @@ The first block; the other blocks are the other plans with a running agent.
 
 ## Ticks made in worktrees
 
-- A subagent's `Edit`, `Write` or `Bash` call that changes a plan file it names marks that file as a copy of the plan. It moves neither the focus nor the last ticked task
+- A subagent's `Edit`, `Write` or `Bash` call that changes a plan file it names marks that file as a copy of the plan. It changes neither which plan comes first nor which task counts as ticked last by the main conversation
 - A box shows ticked when it is in the copy shown or in a marked one, paired by task title and step text. Tasks and texts come from the copy shown; a removed copy adds nothing
 - When the main conversation unticks a box, in any copy, the marked copies of that plan are forgotten until a subagent changes one again
 - Plans are always read in the session's folder, also while a subagent's call refreshes the card
@@ -48,8 +48,8 @@ The first block; the other blocks are the other plans with a running agent.
 ## Which plan and task an agent gets
 
 1. The first plan file named in its description or the first 300 characters of its prompt, else in its brief (the first `.md` file of the prompt that exists and has `brief` in its name, lies in a `brief` or `briefs` folder, or under `.superpowers/`). A relative path is read in the session's folder, then in the brief's worktree
-2. The task is the `Task 6a` the opening names, else the brief's first 300 characters; otherwise Haiku picks among unfinished tasks. A task already ticked off can be named; a finished plan counts only when it is the one shown or the spawn names its file, and an unfinished plan it names wins
-3. With no plan named, Haiku picks among the unfinished tasks of the first two plans named later in the prompt and of the shown one
+2. The task is the `Task 6a` the opening names, else the brief's first 300 characters; otherwise Haiku picks among unfinished tasks. A task already ticked off can be named; in a finished plan only a task named this way counts, when that plan is the one shown or its file is named too, and an unfinished plan the prompt or brief names wins
+3. With no plan named in those places, Haiku picks among the unfinished tasks of the first two plans named in the rest of the prompt and of the shown one
 4. No match: the agent counts as unidentified. **To make the match certain, name `Task N` and the plan's file in the brief**
 
 ## Limits

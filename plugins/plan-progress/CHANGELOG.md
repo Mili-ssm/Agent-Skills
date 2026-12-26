@@ -12,12 +12,13 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 
 ### Changed
 
-- A task stays in progress while an agent is on it, also with all its boxes ticked, and an agent launched on a ticked-off task is shown on it, not as unidentified. In a finished plan, the prompt or brief must name the plan's file.
+- A task stays in progress while an agent is on it, also with all its boxes ticked, and an agent launched on a ticked-off task is shown on it, not as unidentified. If its whole plan is finished, that plan must be the one shown or be named in the prompt or brief.
 - The toast of a finished task waits until no running agent is on it, and is not given if the task is unticked before that.
 
 ### Fixed
 
 - A running agent is always counted, also when it was launched while the plan shown was finished or before any plan existed.
+- A folder whose name only ends in `plans` (`docs/roadmap-plans/`) is no longer taken for a plan folder.
 - A plan with two tasks of the same title no longer announces the one finished earlier again.
 - A subagent with its own worktree no longer makes the card read that worktree's plans in place of the session's.
 
