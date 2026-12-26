@@ -183,5 +183,5 @@ export function isSamePlan(path: string | undefined, other: string | undefined):
 
 /** True when the path is inside one of the plan folders. */
 export function isPlanPath(path: string): boolean {
-  return PLAN_DIRS.some(dir => path.includes(`${dir}/`)) && path.endsWith('.md')
+  return PLAN_DIRS.some(dir => `/${path}`.includes(`/${dir}/`)) && path.endsWith('.md')
 }

@@ -149,8 +149,9 @@ async function camp(...[$, on]: Parameters<TestBody>) {
     await $.tool.call({ tool, file_path: 'src/x.ts', agentId } as never)
     await flush()
   }
-  const rows = async () => (await card.findAll({ type: 'Text', text: /^[▶▷] / })).map(found => found.text)
-  return { engine, start, spawn, choose, turn, call, rows }
+  const rows = async () => (await card.findAll({ type: 'Text', text: /^([▶▷] |\+)/ })).map(found => found.text)
+  const branches = async () => (await card.findAll({ type: 'Text', text: /^ {2}[├└]/ })).map(found => found.text)
+  return { engine, start, spawn, choose, turn, call, rows, branches }
 }
 
 const FALLBACK = ['▷ next: 6a 1/3']
@@ -168,7 +169,7 @@ test('each agent marks its step, and its line goes when its turn ends', async ($
   expect(await at.rows()).toEqual(FALLBACK)
 })
 
-test('a named task shows before Haiku answers and stays on none; a finished one makes no link', async ($, on) => {
+test('a named task shows before Haiku answers and stays on none; a finished one is linked without a request', async ($, on) => {
   const at = await camp($, on)
   await at.spawn('a1', 'Do task-6c now')
   expect(await at.rows()).toEqual(['▶ 6c 0/2'])
@@ -177,12 +178,20 @@ test('a named task shows before Haiku answers and stays on none; a finished one 
   expect(await at.rows()).toEqual(['▶ 6c 0/2'])
   await at.spawn('a2', 'Review Task 1')
   expect(at.engine.requests.length).toBe(1)
-  expect(await at.rows()).toEqual(['▶ 6c 0/2'])
-  // No link was kept for it: unticking the finished task brings no line of its own.
+  expect(await at.rows()).toEqual(['▶ 1 2/2', '▶ 6c 0/2'])
+  // Unticked again, the agent is still on it.
   at.engine.text = markdown(['Task 1', 'x-'], ...TASKS.slice(1))
   at.engine.agents = [{ id: 'a1', status: 'running' }, { id: 'a2', status: 'running' }]
   await at.turn()
-  expect(await at.rows()).toEqual(['▶ 6c 0/2'])
+  expect(await at.rows()).toEqual(['▶ 1 1/2', '▶ 6c 0/2'])
+})
+
+test("Haiku's answers do not change the order of the agents", async ($, on) => {
+  const at = await camp($, on)
+  await at.spawn('a1', 'task 6c', { description: 'first' })
+  await at.spawn('a2', 'task 6c', { description: 'second' })
+  await at.choose(0, 'Task 6c s1')
+  expect(await at.branches()).toEqual(['  ├ ✎ implementer › first', '  └ ✎ implementer › second'])
 })
 
 test('a reply that arrives after the agent ended shows no line', async ($, on) => {
@@ -265,8 +274,9 @@ test('a denied spawn and a workflow agent make no link', async ($, on) => {
   expect(await at.rows()).toEqual(FALLBACK)
 })
 
-test('without an unfinished plan a spawn makes no link', async ($, on) => {
+test('without an unfinished plan a spawn keeps its agent, on a task it names in the plan shown, without a request', async ($, on) => {
   const at = await camp($, on)
+  at.engine.agents = [{ id: 'a1', status: 'running' }, { id: 'a2', status: 'running' }]
   at.engine.files = []
   await at.turn()
   await at.spawn('a1', 'task 6c')
@@ -277,7 +287,20 @@ test('without an unfinished plan a spawn makes no link', async ($, on) => {
   expect(at.engine.requests.length).toBe(0)
   at.engine.text = markdown(...TASKS)
   await at.turn()
-  expect(await at.rows()).toEqual(FALLBACK)
+  expect(await at.rows()).toEqual(['▶ 6c 0/2', '+1 agent, task not identified'])
+})
+
+test('a link keeps the type and description of the spawn, also of a later one', async ($, on) => {
+  let kept: { kind?: string; work?: string }[] = []
+  on('state.set', { plugin: 'plan-progress', key: 'links' }, ($, e, next) => {
+    kept = (e.value as unknown as { value: typeof kept }).value
+    return next(e)
+  })
+  const at = await camp($, on)
+  await at.spawn('a1', 'task 6c', { description: 'tents' })
+  expect(kept.map(({ kind, work }) => [kind, work])).toEqual([['implementer', 'tents']])
+  await at.spawn('a1', 'go on', { description: 'poles', subagentType: 'fixer' })
+  expect(kept.map(({ kind, work }) => [kind, work])).toEqual([['fixer', 'poles']])
 })
 
 test('once there is a focus, a changed mtime alone does not move the card', async ($, on) => {

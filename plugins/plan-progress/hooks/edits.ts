@@ -1,4 +1,4 @@
-// Which plan files a tool call of the main conversation may change. Pure.
+// Which plan files a tool call may change. Pure.
 import { planPaths } from './assign'
 import { isPlanPath } from './plan'
 
@@ -13,6 +13,12 @@ export function localPath(cwd: string, path: string): string {
   const folder = cwd.endsWith('/') ? cwd : `${cwd}/`
   const plain = path.replace(/^(?:\.\/)+/, '')
   return cwd !== '' && plain.startsWith(folder) ? plain.slice(folder.length) : plain
+}
+
+/** The path in `folder`, absolute when that is; an absolute path, or one without a folder, stays. */
+export function absolutePath(folder: string, path: string): string {
+  const plain = localPath('', path)
+  return folder === '' || plain.startsWith('/') ? plain : `${folder.replace(/\/+$/, '')}/${plain}`
 }
 
 /**

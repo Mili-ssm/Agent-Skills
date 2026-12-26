@@ -54,7 +54,7 @@ test('currentTasks follows live links, then the ticked boxes', () => {
     ['not live', [link('Task 6c', undefined, { isLive: false })], null, none],
     ['other path', [link('Task 6c', undefined, { path: 'other.md' })], null, none],
     ['unknown title', [link('Task 9')], null, none],
-    ['finished task', [link('Task 1')], null, none],
+    ['finished task', [link('Task 1')], null, ['Task 1 > -']],
     ['no task', [link()], null, none],
   ]
   for (const [name, links, ticked, active] of cases) {
@@ -66,6 +66,18 @@ test('currentTasks counts the live agents on each task, 0 for the fallback one',
   const links = [link('Task 6a'), link('Task 6c'), link('Task 6a'), link('Task 6c', undefined, { isLive: false })]
   expect(currentTasks(CAMP, links, null).map(active => active.agents)).toEqual([2, 1])
   expect(currentTasks(CAMP, [], null).map(active => active.agents)).toEqual([0])
+})
+
+test('currentTasks keeps a live agent on a finished task, its crew live first and then the ended ones latest first', () => {
+  const ended = (work: string) => link('Task 1', undefined, { isLive: false, work })
+  const live = (work: string) => link('Task 1', undefined, { work, kind: 'implementer' })
+  const [only, ...more] = currentTasks(CAMP, [live('a')], null)
+  expect([only?.task.title, only?.agents, only?.step, more.length]).toEqual(['Task 1', 1, undefined, 0])
+  const [mixed] = currentTasks(CAMP, [ended('old'), live('first'), ended('new'), live('second')], null)
+  expect(mixed?.agents).toBe(2)
+  expect(mixed?.crew.map(member => `${member.work} ${member.isLive}`)).toEqual(['first true', 'second true', 'new false', 'old false'])
+  expect(mixed?.crew[0]?.kind).toBe('implementer')
+  expect(shown(CAMP, [ended('x')])).toEqual(['Task 6a > Task 6a s2'])
 })
 
 test('currentTasks without links: nothing started, after the last finished, all finished', () => {

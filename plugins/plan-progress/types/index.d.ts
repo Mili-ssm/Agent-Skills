@@ -32,12 +32,26 @@ export type Plan = {
 
 /**
  * A live or past agent and the part of a plan it was given. Without `path` no plan is known, and without `task` the
- * agent is unidentified. `at` numbers the spawn that set the assignment (0: not read yet).
+ * agent is unidentified. `at` numbers the spawn that set the assignment (0: not read yet). `kind` and `work` are the
+ * last spawn's `subagentType` and description.
  */
-export type AgentLink = { agentId: string; isLive: boolean; path?: string; title?: string; task?: string; step?: string; at?: number }
+export type AgentLink = {
+  agentId: string
+  isLive: boolean
+  kind?: string
+  work?: string
+  path?: string
+  title?: string
+  task?: string
+  step?: string
+  at?: number
+}
 
-/** The plan last worked on, and the copy of each plan the main conversation edited last. */
-export type Focus = { path: string | null; edited: string[] }
+/**
+ * The plan last worked on, the copy of each plan the main conversation edited last, and the copies subagents changed
+ * (absolute paths, latest last), whose ticks count.
+ */
+export type Focus = { path: string | null; edited: string[]; worked: string[] }
 
 /** The task whose box was ticked last; `occurrence` is 0 for the first task with that title, 1 for the second. */
 export type TickedTask = { path: string; task: string; occurrence: number }
@@ -48,13 +62,16 @@ export type Phrase = { key: string; text: string }
 declare module 'claude-code' {
   interface PluginState {
     'plan-progress': {
-      plan: Shaped<Plan | null>
+      /** The plan shown first and the other plans with a running agent, latest link first. */
+      plans: Shaped<{ shown: Plan | null; others: Plan[] }>
       /** Path set with `/plan-progress <path>`; null follows the work. */
       pinned: string | null
       /** Agents and the part of the plan each was given. */
       links: Shaped<AgentLink[]>
       lastTicked: TickedTask | null
       focus: Shaped<Focus>
+      /** The session's own folder: plans are read there, also from a hook of an agent with its own worktree. */
+      folder: string | null
       /** The newest phrases, one per step asked about. */
       phrases: Shaped<Phrase[]>
     }

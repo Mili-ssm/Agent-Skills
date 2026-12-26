@@ -120,7 +120,7 @@ test('each task in progress is asked its phrase, and the line of the rest gives 
   // Stands for the spawn handling to come: the links as the state would hold them.
   on('state.get', async (_, e, next) => {
     const read = await next(e)
-    return e.key === 'links' ? { value: { value: { shape: 'links-2', value: links }, version: 1 } } as never : read
+    return e.key === 'links' ? { value: { value: { shape: 'links-3', value: links }, version: 1 } } as never : read
   })
   on('model.complete', (_, e) => {
     const step = /<step>(.*)<\/step>/.exec(String(e.prompt))?.[1] ?? ''
@@ -136,19 +136,20 @@ test('each task in progress is asked its phrase, and the line of the rest gives 
   links = names.map((name, index) => link(name, `a${index}`))
   links.push(link('5: Five', 'b'))
   await start()
-  expect(steps).toEqual(['do One', 'do Two', 'do Three', 'do Four', 'do Five', 'do Six'])
+  expect(steps).toEqual(['do One', 'do Two', 'do Three', 'do Four', 'do Six'])
   const card = await $.ui.mount({ ...BAND, surface: 'terminal' })
   const rows = async () => (await card.findAll({ type: 'Text', text: /^▶ / })).map(found => found.text)
   expect(await rows()).toEqual([
     '▶ 1 One 1/2 › Phrase for One',
     '▶ 2 Two 1/2 › Phrase for Two',
-    '▶ 5 Five 1/2 › Phrase for Five',
+    // Two agents on it: its branches stand for the phrase.
+    '▶ 5 Five 1/2',
     '▶ +3: Phrase for Three · 4 Four · Phrase for Six',
   ])
   links = names.slice(0, 4).map((name, index) => link(name, `a${index}`))
   await start()
   // Already asked, answered or not: none is asked again.
-  expect(steps.length).toBe(6)
+  expect(steps.length).toBe(5)
   expect((await rows()).length).toBe(4)
   await card.unmount()
 })
