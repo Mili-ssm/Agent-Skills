@@ -4,6 +4,12 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-26
+
+### Changed
+
+- The numbers are at the right edge, so those of several plans line up: `56% · 2/6` on the title line (was `2/6 tasks · 56%`) and each task's `1/3`, dimmed. A long title or phrase is cut before them.
+
 ## [0.5.0] - 2026-12-26
 
 ### Added
