@@ -127,6 +127,15 @@ for (const [name, brief, prompt] of [
   })
 }
 
+test('a task named without its plan is found in the plan shown, also when that is finished', async ($, on) => {
+  const at = await session([$, on])
+  at.engine.docs['/s/docs/plans/smooth.md'] = plan('Smooth', ['Task 8', 'xx'], ['Task 9', 'xx'])
+  await at.turn()
+  await at.spawn('a1', 'Review Task 8')
+  expect(await at.rows()).toEqual(['▶ 8 2/2'])
+  expect(at.engine.prompts).toEqual([])
+})
+
 test('a plan of another worktree is read where the brief lies', async ($, on) => {
   const at = await session([$, on])
   at.engine.docs[BRIEF] = 'Task 1 of docs/plans/branch.md'

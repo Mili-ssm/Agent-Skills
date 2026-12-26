@@ -71,14 +71,17 @@ async function readBrief($: EngineInterface, prompt: string): Promise<{ path: st
 
 /**
  * Reads what a spawn names: its brief, then its own plan, or, without one, the candidates (the first plans named
- * late in the prompt and the one shown). A finished plan counts only as its own, holding the task it names.
+ * late in the prompt and the one shown). A finished plan counts only when it holds the task the spawn names: its own plan,
+ * or the one shown when there is no other.
  */
 export async function readAssignment($: EngineInterface, spawn: Spawn, shown: Plan | null) {
   const { path: brief, text } = await readBrief($, spawn.prompt)
   const sources = sourcesOf(spawn, text)
-  const [own] = await readPlans($, sources.own, brief, 1, plan => taskOf(plan, sources) !== undefined)
+  const holdsTask = (plan: Plan): boolean => taskOf(plan, sources) !== undefined
+  const [own] = await readPlans($, sources.own, brief, 1, holdsTask)
   if (own !== undefined) return { sources, own, plans: [own] }
   const late = await readPlans($, sources.late, brief, MAX_LATE_PLANS)
-  const current = shown === null || isFinished(shown) || late.some(plan => isSamePlan(plan.path, shown.path)) ? [] : [shown]
-  return { sources, own, plans: [...late, ...current] }
+  if (shown === null || late.some(plan => isSamePlan(plan.path, shown.path))) return { sources, own, plans: late }
+  const isCandidate = !isFinished(shown) || (late.length === 0 && holdsTask(shown))
+  return { sources, own, plans: isCandidate ? [...late, shown] : late }
 }

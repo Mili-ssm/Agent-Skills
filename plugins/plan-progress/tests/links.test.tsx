@@ -149,7 +149,7 @@ async function camp(...[$, on]: Parameters<TestBody>) {
     await $.tool.call({ tool, file_path: 'src/x.ts', agentId } as never)
     await flush()
   }
-  const rows = async () => (await card.findAll({ type: 'Text', text: /^[▶▷] / })).map(found => found.text)
+  const rows = async () => (await card.findAll({ type: 'Text', text: /^([▶▷] |\+)/ })).map(found => found.text)
   return { engine, start, spawn, choose, turn, call, rows }
 }
 
@@ -265,7 +265,7 @@ test('a denied spawn and a workflow agent make no link', async ($, on) => {
   expect(await at.rows()).toEqual(FALLBACK)
 })
 
-test('without an unfinished plan a spawn keeps its agent, unidentified, without a request', async ($, on) => {
+test('without an unfinished plan a spawn keeps its agent, on a task it names in the plan shown, without a request', async ($, on) => {
   const at = await camp($, on)
   at.engine.agents = [{ id: 'a1', status: 'running' }, { id: 'a2', status: 'running' }]
   at.engine.files = []
@@ -278,7 +278,7 @@ test('without an unfinished plan a spawn keeps its agent, unidentified, without 
   expect(at.engine.requests.length).toBe(0)
   at.engine.text = markdown(...TASKS)
   await at.turn()
-  expect(await at.rows()).toEqual(['▷ 2 agents at work, task not identified'])
+  expect(await at.rows()).toEqual(['▶ 6c 0/2', '+1 agent, task not identified'])
 })
 
 test('a link keeps the type and description of the spawn, also of a later one', async ($, on) => {
