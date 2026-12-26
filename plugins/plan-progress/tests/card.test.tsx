@@ -351,7 +351,7 @@ test('on every surface a live link draws the task in progress, and without one t
   on('agent.list', () => ({ value: [{ id: 'a', status: 'running' }] }) as never)
   on('state.get', async (_, e, next) => {
     const read = await next(e)
-    return e.key === 'links' ? { value: { value: { shape: 'links-3', value: links }, version: 1 } } as never : read
+    return e.key === 'links' ? { value: { value: { shape: 'links-4', value: links }, version: 1 } } as never : read
   })
   on('session.start', (_, e) => ({ cwd: e.cwd }))
   on('ui.render', ($, e) => { const { Text } = $.ui.resolve(e); return <Text>engine band</Text> })

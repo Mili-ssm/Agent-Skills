@@ -11,9 +11,11 @@ import { focusLinked } from './focus'
 import { linkRequest, readChoice } from './links'
 import { isSamePlan } from './plan'
 
-const links = atom({ plugin: 'plan-progress', key: 'links' } as const, [], { shape: 'links-3' })
+const links = atom({ plugin: 'plan-progress', key: 'links' } as const, [], { shape: 'links-4' })
 
 const MAX_LINKS = 50
+/** How long an ended agent keeps its `✓` branch, in ms. */
+const FADE_MS = 60_000
 // An agent that handed back is listed as `waiting` too, so its hand-back also ends the link (see tool-fold).
 const BUSY: readonly string[] = ['pending', 'running', 'waiting']
 
@@ -42,11 +44,16 @@ function capped(all: readonly AgentLink[]): AgentLink[] {
   return all.filter(link => link.isLive || excess-- <= 0).slice(-MAX_LINKS)
 }
 
+/** The link of an agent at work again: nothing is left of its end. */
+function revived({ endedAt: _ended, isFaded: _faded, ...link }: AgentLink): AgentLink {
+  return { ...link, isLive: true }
+}
+
 /** Turns the agent's ended link on again; writes only when it is off. True when it did. */
 async function relight($: EngineInterface, agentId: string): Promise<boolean> {
   const link = (await read($, links)).find(item => item.agentId === agentId)
   if (link === undefined || link.isLive) return false
-  await update($, links, all => all.map(item => (item.agentId === agentId ? { ...item, isLive: true } : item)))
+  await update($, links, all => all.map(item => (item.agentId === agentId ? revived(item) : item)))
   return true
 }
 
@@ -54,7 +61,8 @@ async function relight($: EngineInterface, agentId: string): Promise<boolean> {
 async function end($: EngineInterface, isOver: (agentId: string) => boolean, since: number): Promise<boolean> {
   const isEnding = (link: AgentLink): boolean => link.isLive && isOver(link.agentId) && (seenAt.get(link.agentId) ?? 0) <= since
   if (!(await read($, links)).some(isEnding)) return false
-  await update($, links, all => all.map(link => (isEnding(link) ? { ...link, isLive: false } : link)))
+  const endedAt = await $.clock.now()
+  await update($, links, all => all.map(link => (isEnding(link) ? { ...link, isLive: false, endedAt } : link)))
   return true
 }
 
@@ -168,7 +176,7 @@ export async function linkAgent(
     const told: Partial<AgentLink> = { work: spawn.description }
     if (spawn.subagentType !== undefined) told.kind = spawn.subagentType
     if (isNew) await update($, links, all => capped([...all, { agentId, isLive: true, ...told }]))
-    else await update($, links, all => all.map(link => (link.agentId === agentId ? { ...link, ...told, isLive: true } : link)))
+    else await update($, links, all => all.map(link => (link.agentId === agentId ? { ...revived(link), ...told } : link)))
     void identify($, shown, agentId, at, isNew, spawn, onChange)
   } catch (error) {
     log($, error)
@@ -207,6 +215,25 @@ export async function endAtTurn($: EngineInterface, agentId: string): Promise<bo
   } catch (error) {
     log($, error)
     return false
+  }
+}
+
+/** Takes the `✓` of agents that ended a while ago off the card. Answers in how many ms the next one is due, if any. */
+export async function fadeEnded($: EngineInterface): Promise<number | undefined> {
+  try {
+    const isShown = (link: AgentLink): boolean => !link.isLive && link.isFaded !== true
+    if (!(await read($, links)).some(isShown)) return undefined
+    const now = await $.clock.now()
+    const left = (link: AgentLink): number => (link.endedAt ?? 0) + FADE_MS - now
+    const isDue = (link: AgentLink): boolean => isShown(link) && left(link) <= 0
+    if ((await read($, links)).some(isDue)) {
+      await update($, links, all => all.map(link => (isDue(link) ? { ...link, isFaded: true } : link)))
+    }
+    const waits = (await read($, links)).filter(isShown).map(left)
+    return waits.length === 0 ? undefined : Math.max(1, Math.min(...waits))
+  } catch (error) {
+    log($, error)
+    return undefined
   }
 }
 

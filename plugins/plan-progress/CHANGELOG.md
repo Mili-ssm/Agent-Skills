@@ -4,6 +4,16 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-26
+
+### Added
+
+- Agents on no task of a plan say what they are doing: `+1 other agent: ▶ general-worker › run the tests` (type and launch description) replaces `+1 agent, task not identified`.
+
+### Changed
+
+- The `✓` branch of an agent that ended goes after a minute; with one agent left the tree closes and the task shows its current step again.
+
 ## [0.4.0] - 2026-12-26
 
 ### Added

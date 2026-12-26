@@ -67,3 +67,10 @@ The first hours, to be played…               9/15 tasks · 64%
 - Ticks in a worktree arrive in bursts, when the agent ticks, and only if its call names the plan file.
 - A task number that exists in several plans needs the plan's file in the brief.
 - `✓` branches are lost for agents beyond the 50 links kept.
+
+## Revision 2026-12-26: 0.5.0
+
+Asked for by the owner after seeing 0.4.0 in VS Code. It replaces what it contradicts above.
+
+- A `✓` branch goes a minute after its agent ended. Two reviewers that had ended still held two of the six lines and hid the current step. Five seconds, as in `tool-fold`, is missed by whoever is not looking; no `✓` at all hides the hand-over.
+- An agent on no task of a block is described, not only counted: `+1 other agent: ▶ general-worker › run the tests`, or `▷ 1 agent at work: …` when no agent has a line. Type and launch description are already kept, so it costs no model call.

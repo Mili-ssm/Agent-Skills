@@ -1,4 +1,4 @@
-import { expect, test } from 'claude-code/testing'
+import { expect, mock, test } from 'claude-code/testing'
 import type { TestBody } from 'claude-code/testing'
 
 declare const setTimeout: (handler: (value: unknown) => void, ms: number) => unknown
@@ -43,6 +43,7 @@ async function session([$, on]: Parameters<TestBody>, isWorking = false) {
   const folderOf = (agentId: unknown) => engine.folders[String(agentId)] ?? '/s'
   // A relative path arrives resolved against the test's own folder: it is one of the session's.
   const at = (path: string) => (/^\/[sw]\//.test(path) ? path : path.replace(/^.*?(?=docs\/)/, `${engine.cwd}/`))
+  const clock = mock.clock(on)
   on('session.cwd', () => ({ value: engine.cwd }))
   on('fs.list', (_, e) => at(e.path) === '/s/docs/plans'
     ? { value: Object.entries(engine.mtimes).map(([name, mtimeMs]) => ({ name, mtimeMs, kind: 'file' as const, size: 1, isLink: false })) }
@@ -118,7 +119,11 @@ async function session([$, on]: Parameters<TestBody>, isWorking = false) {
   const titles = async () => (await texts()).filter(text => ['Camp', 'Smooth', 'River', 'Hills'].includes(text))
   // The task lines with their branches.
   const tree = async () => (await texts()).filter(text => /^([▶▷] |\+|  [├└] )/.test(text))
-  return { engine, spawn, call, turn, settle, title, titles, rows, tree }
+  const wait = async (ms: number) => {
+    await clock.advance(ms)
+    await settle()
+  }
+  return { engine, spawn, call, turn, settle, wait, title, titles, rows, tree }
 }
 
 test('a brief names the plan and the task: the card shows that plan, not the newest', async ($, on) => {
@@ -198,18 +203,18 @@ test('unidentified agents and agents on other plans give their lines and go when
   await at.spawn('a1', 'Task 8 of docs/plans/smooth.md')
   await at.spawn('a2', 'Task 9 of docs/plans/smooth.md')
   await at.spawn('a3', 'tidy up')
-  expect(await at.rows()).toEqual(['▶ 8 0/2', '▶ 9 0/2', '+1 agent, task not identified'])
+  expect(await at.rows()).toEqual(['▶ 8 0/2', '▶ 9 0/2', '+1 other agent: ✎ implementer › work'])
   await at.turn('a1')
   await at.turn('a2')
-  expect(await at.rows()).toEqual(['▷ 1 agent at work, task not identified'])
+  expect(await at.rows()).toEqual(['▷ 1 agent at work: ✎ implementer › work'])
   await at.spawn('a4', 'something else')
-  expect(await at.rows()).toEqual(['▷ 2 agents at work, task not identified'])
+  expect(await at.rows()).toEqual(['▷ 2 agents at work: ✎ implementer › work · ✎ implementer › work'])
   await at.spawn('a7', 'Task 8 of docs/plans/smooth.md')
   await at.spawn('a5', 'Task 6a of docs/plans/camp.md')
   await at.spawn('a6', 'Task 6c of docs/plans/camp.md')
   // The latest link moves the focus, and it stays while an agent is on it.
   expect(await at.title()).toBe('Camp')
-  expect(await at.rows()).toEqual(['▶ 6a 1/3', '▶ 6c 0/2', '▶ 8 0/2', '+2 agents, task not identified'])
+  expect(await at.rows()).toEqual(['▶ 6a 1/3', '▶ 6c 0/2', '▶ 8 0/2', '+2 other agents: ✎ implementer › work · ✎ implementer › work'])
   await at.turn('a5')
   expect(await at.title()).toBe('Camp')
   await at.turn('a6')
@@ -219,7 +224,7 @@ test('unidentified agents and agents on other plans give their lines and go when
   await at.spawn('a10', 'Task 9 of docs/plans/smooth.md')
   await at.spawn('a11', 'Task 9 of docs/plans/smooth.md')
   await at.spawn('a12', 'Task 6a of docs/plans/camp.md')
-  expect(await at.rows()).toEqual(['▶ 6a 1/3', '▶ 6c 0/2', '▶ 8 0/2', '▶ 9 0/2 ×2', '+2 agents, task not identified'])
+  expect(await at.rows()).toEqual(['▶ 6a 1/3', '▶ 6c 0/2', '▶ 8 0/2', '▶ 9 0/2 ×2', '+2 other agents: ✎ implementer › work · ✎ implementer › work'])
   await at.turn('a10')
   await at.turn('a11')
   await at.turn('a12')
@@ -309,7 +314,7 @@ for (const [name, camp] of [['a finished shown plan', plan('Camp', ['Task 1', 'x
     at.engine.docs['/s/docs/plans/camp.md'] = CAMP
     at.engine.mtimes = { 'camp.md': 1 }
     await at.turn()
-    expect(await at.rows()).toEqual(['▷ 1 agent at work, task not identified'])
+    expect(await at.rows()).toEqual(['▷ 1 agent at work: ✎ implementer › work'])
     expect(at.engine.prompts).toEqual([])
   })
 }
@@ -332,6 +337,25 @@ test('a reviewer on a task keeps the implementer that ended as a branch, until t
   expect(await at.tree()).toEqual(['▶ 8 0/2', '  ├ ✓ implementer › better store', '  └ ⌕ skeptical-reviewer › review the store'])
   await at.turn('a2')
   expect(await at.tree()).toEqual(['▷ next: 8 0/2'])
+})
+
+test('the branch of an ended agent goes a minute after it ended, and comes back live if it works again', async ($, on) => {
+  const at = await session([$, on])
+  await at.spawn('a1', 'Task 8 of docs/plans/smooth.md', 'Task 8: better store')
+  await at.spawn('a2', 'Task 8 of docs/plans/smooth.md', 'review the store', 'agent-skills:skeptical-reviewer')
+  await at.spawn('a3', 'Task 8 of docs/plans/smooth.md', 'look twice', 'agent-skills:skeptical-reviewer')
+  at.engine.agents = ['a1', 'a2', 'a3'].map(id => ({ id, status: 'running' }))
+  await at.turn('a2')
+  await at.wait(40_000)
+  await at.turn('a3')
+  await at.wait(19_000)
+  expect((await at.tree()).length).toBe(4)
+  await at.wait(1_000)
+  expect(await at.tree()).toEqual(['▶ 8 0/2', '  ├ ✓ skeptical-reviewer › look twice', '  └ ✎ implementer › better store'])
+  await at.wait(40_000)
+  expect(await at.tree()).toEqual(['▶ 8 0/2'])
+  await at.call({ tool: 'Read', file_path: '/s/a.ts', agentId: 'a2' })
+  expect(await at.tree()).toEqual(['▶ 8 0/2', '  ├ ✎ implementer › better store', '  └ ⌕ skeptical-reviewer › review the store'])
 })
 
 const SMOOTH_PATH = '/s/docs/plans/smooth.md'
@@ -384,7 +408,7 @@ test('briefs that name their plan: every running agent is in exactly one place',
   await at.spawn('a3', 'Your brief is /w/work/briefs/smooth-8.md')
   await at.spawn('a4', 'Look around')
   expect(await at.titles()).toEqual(['Smooth', 'Camp'])
-  expect(await at.rows()).toEqual(['▶ 8 0/2', '▶ 6a 1/3', '▶ 6c 0/2', '+1 agent, task not identified'])
+  expect(await at.rows()).toEqual(['▶ 8 0/2', '▶ 6a 1/3', '▶ 6c 0/2', '+1 other agent: ✎ implementer › work'])
 })
 
 test('an edit of the second plan updates its block', async ($, on) => {
@@ -424,7 +448,7 @@ test('a plan whose only agent is unidentified shows no next task while another b
   await at.spawn('a1', 'Task 8 of docs/plans/smooth.md')
   await at.spawn('a2', 'Work through docs/plans/camp.md')
   expect(await at.titles()).toEqual(['Camp', 'Smooth'])
-  expect(await at.rows()).toEqual(['▶ 8 0/2', '+1 agent, task not identified'])
+  expect(await at.rows()).toEqual(['▶ 8 0/2', '+1 other agent: ✎ implementer › work'])
 })
 
 test('the tasks of every block are asked their phrase', async ($, on) => {
