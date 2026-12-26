@@ -2,7 +2,7 @@
 import type { EngineInterface } from 'claude-code'
 
 import type { Plan } from '../types'
-import { briefPaths, MAX_LATE_PLANS, pathsOf, sourcesOf } from './assign'
+import { briefPaths, MAX_LATE_PLANS, pathsOf, sourcesOf, taskOf } from './assign'
 import type { Spawn } from './assign'
 import { localPath } from './edits'
 import { isFinished, isSamePlan, parsePlan } from './plan'
@@ -28,10 +28,20 @@ export async function sessionFolder($: EngineInterface): Promise<string> {
   }
 }
 
-/** The first `limit` unfinished plans among the named paths, one per file name. */
-async function readPlans($: EngineInterface, named: readonly string[], brief: string | undefined, limit: number): Promise<Plan[]> {
+/**
+ * The first `limit` unfinished plans among the named paths, one per file name. With none, the first finished one that
+ * `isWanted` accepts, when it is given.
+ */
+async function readPlans(
+  $: EngineInterface,
+  named: readonly string[],
+  brief: string | undefined,
+  limit: number,
+  isWanted?: (plan: Plan) => boolean,
+): Promise<Plan[]> {
   const cwd = await sessionFolder($)
   const plans: Plan[] = []
+  let finished: Plan | undefined
   let tried = 0
   for (const name of named) {
     if (plans.length >= limit || tried >= MAX_TRIED) break
@@ -42,10 +52,11 @@ async function readPlans($: EngineInterface, named: readonly string[], brief: st
       if (text === undefined) continue
       const plan = parsePlan(localPath(cwd, path), text)
       if (plan.total > 0 && !isFinished(plan)) plans.push(plan)
+      else if (plan.total > 0 && isWanted?.(plan) === true) finished ??= plan
       break
     }
   }
-  return plans
+  return plans.length === 0 && finished !== undefined ? [finished] : plans
 }
 
 /** The spawn's brief: the first of its candidates that can be read, else the first one with no text. */
@@ -60,12 +71,12 @@ async function readBrief($: EngineInterface, prompt: string): Promise<{ path: st
 
 /**
  * Reads what a spawn names: its brief, then its own plan, or, without one, the candidates (the first plans named
- * late in the prompt and the one shown).
+ * late in the prompt and the one shown). A finished plan counts only as its own, holding the task it names.
  */
 export async function readAssignment($: EngineInterface, spawn: Spawn, shown: Plan | null) {
   const { path: brief, text } = await readBrief($, spawn.prompt)
   const sources = sourcesOf(spawn, text)
-  const [own] = await readPlans($, sources.own, brief, 1)
+  const [own] = await readPlans($, sources.own, brief, 1, plan => taskOf(plan, sources) !== undefined)
   if (own !== undefined) return { sources, own, plans: [own] }
   const late = await readPlans($, sources.late, brief, MAX_LATE_PLANS)
   const current = shown === null || isFinished(shown) || late.some(plan => isSamePlan(plan.path, shown.path)) ? [] : [shown]

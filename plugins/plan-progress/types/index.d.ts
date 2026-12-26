@@ -32,9 +32,20 @@ export type Plan = {
 
 /**
  * A live or past agent and the part of a plan it was given. Without `path` no plan is known, and without `task` the
- * agent is unidentified. `at` numbers the spawn that set the assignment (0: not read yet).
+ * agent is unidentified. `at` numbers the spawn that set the assignment (0: not read yet). `kind` and `work` are the
+ * last spawn's `subagentType` and description.
  */
-export type AgentLink = { agentId: string; isLive: boolean; path?: string; title?: string; task?: string; step?: string; at?: number }
+export type AgentLink = {
+  agentId: string
+  isLive: boolean
+  kind?: string
+  work?: string
+  path?: string
+  title?: string
+  task?: string
+  step?: string
+  at?: number
+}
 
 /** The plan last worked on, and the copy of each plan the main conversation edited last. */
 export type Focus = { path: string | null; edited: string[] }

@@ -10,7 +10,7 @@ import { editTargets, localPath } from './edits'
 import { readText, sessionFolder } from './files'
 import { focusEdited, readFocus } from './focus'
 import { phraseKey, phraseOf, phrasePrompt, PHRASE_TOKENS } from './phrases'
-import { isPlanPath, isTaskDone, parsePlan, PLAN_DIRS } from './plan'
+import { isPlanPath, isSamePlan, isTaskDone, parsePlan, PLAN_DIRS, planName } from './plan'
 import { workPaths } from './shown'
 
 // Slash command name.
@@ -135,7 +135,31 @@ async function readShown($: EngineInterface): Promise<{ path: string; text: stri
   return newest === undefined || text === undefined ? undefined : { path: newest, text }
 }
 
-/** Re-reads the plan to show into state; toasts when a task has just been completed. Never throws. */
+// Finished tasks whose toast is not given yet, by plan, title and occurrence; a reload forgets them.
+const held = new Map<string, { path: string; title: string; occurrence: number }>()
+
+function holdToast(next: Plan, task: PlanTask): void {
+  const occurrence = next.tasks.filter(other => other.title === task.title).indexOf(task)
+  held.set(`${planName(next.path)}\n${task.title}\n${occurrence}`, { path: next.path, title: task.title, occurrence })
+}
+
+/** Gives the held toasts of the stored plan's tasks no live agent is on; drops those of tasks reopened or gone. */
+async function giveToasts($: EngineInterface): Promise<void> {
+  const current = await read($, plan)
+  const links = await readLinks($)
+  if (current === null) return
+  const busy = new Set(currentTasks(current, links, null).filter(entry => entry.agents > 0).map(entry => entry.task))
+  // No await from here on, so an overlapping refresh cannot give one twice.
+  for (const [key, { path, title, occurrence }] of held) {
+    if (!isSamePlan(path, current.path)) continue
+    const task = current.tasks.filter(other => other.title === title)[occurrence]
+    if (task !== undefined && busy.has(task)) continue
+    held.delete(key)
+    if (task !== undefined && isTaskDone(task)) $.ui.toast(`✓ ${title} (${tasksDone(current)})`)
+  }
+}
+
+/** Re-reads the plan to show into state; toasts a completed task once no agent is on it. Never throws. */
 async function show($: EngineInterface): Promise<void> {
   try {
     const revision = ++refreshRevision
@@ -146,10 +170,9 @@ async function show($: EngineInterface): Promise<void> {
       return
     }
     const next = parsePlan(found.path, found.text)
-    // Same file, more steps done: name the tasks that just reached their total.
-    for (const task of await publish($, next, revision)) {
-      $.ui.toast(`✓ ${task.title} (${tasksDone(next)})`)
-    }
+    // Same file, more steps done: the tasks that just reached their total.
+    for (const task of await publish($, next, revision)) holdToast(next, task)
+    await giveToasts($)
     // Fire and forget: each line shows its count until Haiku answers.
     void askPhrases($)
   } catch (error) {

@@ -4,6 +4,15 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 
 ## [Unreleased]
 
+### Changed
+
+- A task stays in progress while an agent is on it, also with all its boxes ticked, and an agent launched on a ticked-off task is shown on it, not as unidentified. In a finished plan, the prompt or brief must name the plan's file.
+- The toast of a finished task waits until no running agent is on it, and is not given if the task is unticked before that.
+
+### Fixed
+
+- A running agent is always counted, also when it was launched while the plan shown was finished or before any plan existed.
+
 ## [0.3.1] - 2026-12-26
 
 ### Fixed

@@ -9,9 +9,9 @@ import type { Spawn } from './assign'
 import { readAssignment } from './files'
 import { focusLinked } from './focus'
 import { linkRequest, readChoice } from './links'
-import { isSamePlan, isTaskDone } from './plan'
+import { isSamePlan } from './plan'
 
-const links = atom({ plugin: 'plan-progress', key: 'links' } as const, [], { shape: 'links-2' })
+const links = atom({ plugin: 'plan-progress', key: 'links' } as const, [], { shape: 'links-3' })
 
 const MAX_LINKS = 50
 // An agent that handed back is listed as `waiting` too, so its hand-back also ends the link (see tool-fold).
@@ -116,20 +116,14 @@ async function identify(
     const isOlder = (link: AgentLink): boolean => (link.at ?? 0) < at
     const known = (await read($, links)).find(link => link.agentId === agentId)
     if (known === undefined || !isOlder(known)) return
-    // A known agent spawned again keeps its link unless it now names a plan or a task, and another one.
+    // A known agent spawned again keeps its assignment unless it now names a plan or a task, and another one.
     if (!isNew) {
       if (own === undefined && named === undefined) return
       const isSame = isSamePlan(known.path, only?.path) && (named === undefined || known.task === named.title)
       if (isSame) return
     }
-    if (only === undefined || (named !== undefined && isTaskDone(named))) {
-      // A new link with nothing to match it against, or a task already finished: no link.
-      if (only !== undefined || isNew) {
-        await update($, links, all => all.filter(link => link.agentId !== agentId || !isOlder(link)))
-        void onChange()
-      }
-      return
-    }
+    // Nothing to match it against: the agent stays unidentified.
+    if (only === undefined) return
     // The plan is certain when the spawn names it or one of its tasks; else it waits for Haiku.
     const isCertain = own !== undefined || named !== undefined
     const change: Partial<AgentLink> = {
@@ -165,8 +159,10 @@ export async function linkAgent(
     see(agentId)
     const at = moment
     const isNew = !(await read($, links)).some(link => link.agentId === agentId)
-    if (isNew) await update($, links, all => capped([...all, { agentId, isLive: true }]))
-    else await relight($, agentId)
+    const told: Partial<AgentLink> = { work: spawn.description }
+    if (spawn.subagentType !== undefined) told.kind = spawn.subagentType
+    if (isNew) await update($, links, all => capped([...all, { agentId, isLive: true, ...told }]))
+    else await update($, links, all => all.map(link => (link.agentId === agentId ? { ...link, ...told, isLive: true } : link)))
     void identify($, shown, agentId, at, isNew, spawn, onChange)
   } catch (error) {
     log($, error)

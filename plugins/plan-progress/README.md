@@ -4,7 +4,7 @@ Opt-in mod of the [`mili-ssm` marketplace](https://github.com/Mili-ssm/Agent-Ski
 
 ## What it shows
 
-- Only while a plan exists (`docs/superpowers/plans/`, `docs/plans/`, `plans/`): a borderless card above the prompt, plus a toast per finished task. No status line
+- Only while a plan exists (`docs/superpowers/plans/`, `docs/plans/`, `plans/`): a borderless card above the prompt, plus a toast per finished task, given once no running agent is on it (not at all if the task is unticked before that). No status line
 
 | Card line | Shows |
 |---|---|
@@ -12,13 +12,13 @@ Opt-in mod of the [`mili-ssm` marketplace](https://github.com/Mili-ssm/Agent-Ski
 | Bar | One segment per task, filled by its progress; a task in progress is drawn thicker (`▶` in the terminal). A single bar over 20 tasks. Glyphs in the terminal, SVG elsewhere |
 | `▶ 6a Tents 1/3 › …` | A task in progress: name, steps done, and a few plain words for its current step. At most 4 `▶` lines; with more tasks, the three with most agents keep their own and the fourth counts the rest and gives each one's phrase, or its name while it has none |
 | `▷ next: 6a Tents 1/3 › …` | Instead of `▶` while nobody is at work on the plan: the task that comes next, dimmed |
-| `▷ 3 agents at work, task not identified` | Instead of `▷ next:`, or after the main conversation's `▶` line, when no agent has a line: running agents that match no task, or whose task is already finished |
+| `▷ 3 agents at work, task not identified` | Instead of `▷ next:`, or after the main conversation's `▶` line, when no agent has a line: running agents that match no task |
 | `+2 agents, task not identified` | The same agents, dimmed, when others do have a `▶` line |
 | `+2 agents on other plans: <title> · <title>` | Last line, dimmed: running agents of plans not shown |
 
-- A task is **in progress** while a running agent was given it, or, with no such agent, while the main conversation works after ticking a box of the plan. The task is then the one the ticked boxes point at: the last ticked, else the last started, else the next unfinished; it is also the one `▷ next:` names
+- A task is **in progress** while a running agent was given it, also when all its boxes are ticked (`▶ 8 2/2`), or, with no such agent, while the main conversation works after ticking a box of the plan. The task is then the one the ticked boxes point at: the last ticked, else the last started, else the next unfinished; it is also the one `▷ next:` names
 - The `▶` pulses in the desktop app and VS Code, unless the system asks for reduced motion; in the terminal it is still
-- An agent's line goes when it hands back or ends, and returns if it works again. Workflow agents mark nothing
+- A running agent is always accounted for, identified or not, whatever plan is shown. Its line goes when it hands back or ends, and returns if it works again. Workflow agents mark nothing
 - Haiku does two things: picks the task or step of each started agent, and words each current step (the line shows without words until it answers, or if it fails)
 
 ## Which plan is shown
@@ -34,7 +34,7 @@ Opt-in mod of the [`mili-ssm` marketplace](https://github.com/Mili-ssm/Agent-Ski
 ## Which plan and task an agent gets
 
 1. The first plan file named in its description or the first 300 characters of its prompt, else in its brief (the first `.md` file of the prompt that exists and has `brief` in its name, lies in a `brief` or `briefs` folder, or under `.superpowers/`). A relative path is read in the session's folder, then in the brief's worktree
-2. The task is the `Task 6a` the opening names, else the brief's first 300 characters; otherwise Haiku picks
+2. The task is the `Task 6a` the opening names, else the brief's first 300 characters; otherwise Haiku picks among unfinished tasks. A task already ticked off can be named; if its whole plan is finished, the spawn must name that plan's file too, and an unfinished plan it names wins
 3. With no plan named, Haiku picks among the unfinished tasks of the first two plans named later in the prompt and of the shown one
 4. No match: the agent counts as unidentified. **To make the match certain, name `Task N` and the plan's file in the brief**
 

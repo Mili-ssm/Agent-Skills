@@ -2,8 +2,14 @@
 import type { AgentLink, Plan, PlanTask, TickedTask } from '../types'
 import { isSamePlan, isTaskDone, planName } from './plan'
 
-/** A task in progress, its current step and how many live agents are on it (0 for the one the ticks point at). */
-export type ActiveTask = { task: PlanTask; step?: string; agents: number }
+/** An agent of a task: the type it was spawned as and the description it was launched with. */
+export type Crew = { kind?: string; work?: string; isLive: boolean }
+
+/**
+ * A task in progress, its current step and how many live agents are on it (0 for the one the ticks point at). `crew`
+ * holds its live agents in link order, then the ended ones, latest link first.
+ */
+export type ActiveTask = { task: PlanTask; step?: string; agents: number; crew: Crew[] }
 export type { TickedTask }
 
 /** Tasks in progress that can have a line of their own on the card. */
@@ -27,17 +33,18 @@ function taskAt(plan: Plan, title: string, occurrence: number): PlanTask | undef
   return plan.tasks.filter(task => task.title === title)[occurrence]
 }
 
-/** The unfinished task a link names: among repeated titles, the one that holds its step. */
+/** The task a link names: among repeated titles an unfinished one, the one that holds its step, else a finished one. */
 function linkedTask(plan: Plan, link: AgentLink): PlanTask | undefined {
-  const named = plan.tasks.filter(task => task.title === link.task && !isTaskDone(task))
-  return named.find(task => task.steps.some(step => !step.isDone && step.text === link.step)) ?? named[0]
+  const named = plan.tasks.filter(task => task.title === link.task)
+  const open = named.filter(task => !isTaskDone(task))
+  return open.find(task => task.steps.some(step => !step.isDone && step.text === link.step)) ?? open[0] ?? named[0]
 }
 
 /** The task with the chosen step while that step is unticked, else with its first unticked one. */
 function activeOf(task: PlanTask, chosen?: string): ActiveTask {
   const unticked = task.steps.filter(step => !step.isDone)
   const step = (unticked.find(candidate => candidate.text === chosen) ?? unticked[0])?.text
-  return step === undefined ? { task, agents: 0 } : { task, step, agents: 0 }
+  return step === undefined ? { task, agents: 0, crew: [] } : { task, step, agents: 0, crew: [] }
 }
 
 /** Without a linked agent: last ticked, else last started, else first after the last finished, else first unfinished. */
@@ -56,13 +63,18 @@ function fallbackTask(plan: Plan, lastTicked: TickedTask | null): PlanTask | und
 /** The tasks being worked on, in plan order: those of live agents' links, else the one the ticked boxes point at. */
 export function currentTasks(plan: Plan, links: readonly AgentLink[], lastTicked: TickedTask | null): ActiveTask[] {
   const linked = new Map<PlanTask, ActiveTask>()
-  for (const link of links) {
-    if (!link.isLive || !isSamePlan(link.path, plan.path)) continue
+  const own = links.filter(link => isSamePlan(link.path, plan.path))
+  // Live agents first: only they open an entry, so an ended one only joins it.
+  for (const link of [...own.filter(one => one.isLive), ...own.filter(one => !one.isLive).reverse()]) {
     const task = linkedTask(plan, link)
     if (task === undefined) continue
     // Agents on the same task share one entry, with the first link's step.
-    const entry = linked.get(task) ?? activeOf(task, link.step)
-    linked.set(task, { ...entry, agents: entry.agents + 1 })
+    const entry = linked.get(task) ?? (link.isLive ? activeOf(task, link.step) : undefined)
+    if (entry === undefined) continue
+    const member: Crew = { isLive: link.isLive }
+    if (link.kind !== undefined) member.kind = link.kind
+    if (link.work !== undefined) member.work = link.work
+    linked.set(task, { ...entry, agents: entry.agents + (link.isLive ? 1 : 0), crew: [...entry.crew, member] })
   }
   if (linked.size > 0) {
     return plan.tasks.flatMap(task => linked.get(task) ?? [])
@@ -71,7 +83,7 @@ export function currentTasks(plan: Plan, links: readonly AgentLink[], lastTicked
   return task === undefined ? [] : [activeOf(task)]
 }
 
-/** Live agents without a line of their own: on no open task of the plan shown (none known, or finished since), or on other plans. */
+/** Live agents without a line of their own: on no task of the plan shown (none known, or gone since), or on other plans. */
 export type Aside = { unidentified: number; others: { agents: number; titles: string[] } }
 
 export function agentsAside(plan: Plan, links: readonly AgentLink[]): Aside {

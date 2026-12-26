@@ -31,6 +31,7 @@ async function session([$, on]: Parameters<TestBody>, isWorking = false) {
     edit: undefined as (() => void) | undefined,
     reply: undefined as string | undefined,
     prompts: [] as string[],
+    toasts: [] as string[],
     agents: [] as { id: string; status: string }[],
   }
   // A relative path arrives resolved against the test's own folder: it is one of the session's.
@@ -45,7 +46,10 @@ async function session([$, on]: Parameters<TestBody>, isWorking = false) {
   })
   on('command.register', () => ({ value: { command: 'plan-progress' } }))
   on('ui.status', () => ({ value: undefined }))
-  on('ui.toast', () => ({ value: undefined }))
+  on('ui.toast', (_, e) => {
+    engine.toasts.push(String(e.text))
+    return { value: undefined }
+  })
   on('ui.log', () => ({ value: undefined }))
   on('model.complete', (_, e) => {
     const asked = String(e.prompt)
@@ -207,6 +211,74 @@ for (const [isWorking, main] of [[false, []], [true, ['▶ 9 0/2']]] as const) {
     await at.call({ tool: 'Edit', file_path: '/s/docs/plans/smooth.md' }, () => {
       at.engine.docs['/s/docs/plans/smooth.md'] = plan('Smooth', ['Task 8', 'xx'], ['Task 9', '--'])
     })
-    expect(await at.rows()).toEqual([...main, '▷ 1 agent at work, task not identified'])
+    expect(await at.rows()).toEqual(['▶ 8 2/2'])
   })
 }
+
+const DONE_8 = plan('Smooth', ['Task 8', 'xx'], ['Task 9', '--'])
+
+for (const [name, smooth, prompt] of [
+  ['its task ticked off', DONE_8, 'Task 8'],
+  ['its plan finished', plan('Smooth', ['Task 8', 'xx'], ['Task 9', 'xx']), 'Task 8 of docs/plans/smooth.md'],
+] as const) {
+  test(`an agent launched with ${name} is on that task`, async ($, on) => {
+    const at = await session([$, on])
+    at.engine.docs['/s/docs/plans/smooth.md'] = smooth
+    await at.turn()
+    await at.spawn('a1', prompt)
+    expect(await at.rows()).toEqual(['▶ 8 2/2'])
+    expect(at.engine.prompts).toEqual([])
+  })
+}
+
+test('the toast of a finished task waits until no live agent is on it, and is given once', async ($, on) => {
+  const at = await session([$, on])
+  await at.spawn('a1', 'Task 8 of docs/plans/smooth.md')
+  at.engine.agents = [{ id: 'a1', status: 'running' }]
+  const edit = { tool: 'Edit', file_path: '/s/docs/plans/smooth.md' }
+  await at.call(edit, () => { at.engine.docs['/s/docs/plans/smooth.md'] = DONE_8 })
+  await at.turn()
+  expect(at.engine.toasts).toEqual([])
+  at.engine.agents = []
+  await at.turn('a1')
+  expect(at.engine.toasts).toEqual(['✓ Task 8 (1/2)'])
+  await at.turn()
+  expect(at.engine.toasts).toEqual(['✓ Task 8 (1/2)'])
+})
+
+test('a held toast is given up when the task is reopened', async ($, on) => {
+  const at = await session([$, on])
+  await at.spawn('a1', 'Task 8 of docs/plans/smooth.md')
+  at.engine.agents = [{ id: 'a1', status: 'running' }]
+  const edit = { tool: 'Edit', file_path: '/s/docs/plans/smooth.md' }
+  await at.call(edit, () => { at.engine.docs['/s/docs/plans/smooth.md'] = DONE_8 })
+  await at.call(edit, () => { at.engine.docs['/s/docs/plans/smooth.md'] = SMOOTH })
+  at.engine.agents = []
+  await at.turn('a1')
+  expect(at.engine.toasts).toEqual([])
+})
+
+for (const [name, camp] of [['a finished shown plan', plan('Camp', ['Task 1', 'x'])], ['no plan at all', undefined]] as const) {
+  test(`an agent launched with ${name} is kept, unidentified`, async ($, on) => {
+    const at = await session([$, on])
+    at.engine.docs = { '/s/docs/plans/camp.md': camp }
+    at.engine.mtimes = camp === undefined ? {} : { 'camp.md': 1 }
+    await at.turn()
+    at.engine.agents = [{ id: 'a1', status: 'running' }]
+    await at.spawn('a1', 'tidy up')
+    at.engine.docs['/s/docs/plans/camp.md'] = CAMP
+    at.engine.mtimes = { 'camp.md': 1 }
+    await at.turn()
+    expect(await at.rows()).toEqual(['▷ 1 agent at work, task not identified'])
+    expect(at.engine.prompts).toEqual([])
+  })
+}
+
+test('an unfinished plan the brief names wins over a finished one with the same task', async ($, on) => {
+  const at = await session([$, on])
+  at.engine.docs['/s/docs/plans/old.md'] = plan('Old', ['Task 6a', 'x'])
+  at.engine.docs[BRIEF] = 'Task 6a. After docs/plans/old.md, follow docs/plans/camp.md.'
+  await at.spawn('a1', `Your brief is ${BRIEF}`)
+  expect(await at.title()).toBe('Camp')
+  expect(await at.rows()).toEqual(['▶ 6a 1/3'])
+})

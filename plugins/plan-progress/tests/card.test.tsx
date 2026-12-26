@@ -87,7 +87,7 @@ test('glyphBar and progressSvg: 1px faded track, 2px fill by done/total, centred
 const task = (title: string, done: number, total: number, solo?: boolean) => ({ title, steps: [], done, total, ...(solo === true ? { solo } : {}) })
 
 /** A task in progress with that many agents on it. */
-const on_ = (title: string, agents = 0, done = 1, total = 3) => ({ task: task(title, done, total), step: `${title} step`, agents })
+const on_ = (title: string, agents = 0, done = 1, total = 3) => ({ task: task(title, done, total), step: `${title} step`, agents, crew: [] })
 
 /** Each line as its kind and its text, dimmed spans in brackets. */
 const drawn = (lines: ReturnType<typeof activeLines>) =>
@@ -97,7 +97,7 @@ test('activeLines gives each task in progress its name and, apart, its count and
   const tents = on_('Task 6a: Tents')
   expect(drawn(activeLines([tents], () => 'steady income', true))).toEqual(['active 6a Tents[ 1/3 › steady income]'])
   expect(drawn(activeLines([tents], () => undefined, true))).toEqual(['active 6a Tents[ 1/3]'])
-  expect(drawn(activeLines([{ task: task('solo', 0, 1, true), agents: 0 }], () => undefined, true))).toEqual(['active solo'])
+  expect(drawn(activeLines([{ task: task('solo', 0, 1, true), agents: 0, crew: [] }], () => undefined, true))).toEqual(['active solo'])
   expect(activeLines([], () => undefined, true)).toEqual([])
   const four = ['Task 1: A', 'Task 2: B', 'Task 3: C', 'Task 4: D'].map(title => on_(title))
   expect(drawn(activeLines(four, () => undefined, true))).toEqual(['active 1 A[ 1/3]', 'active 2 B[ 1/3]', 'active 3 C[ 1/3]', 'active 4 D[ 1/3]'])
@@ -303,7 +303,7 @@ test('on every surface a live link draws the task in progress, and without one t
   on('agent.list', () => ({ value: [{ id: 'a', status: 'running' }] }) as never)
   on('state.get', async (_, e, next) => {
     const read = await next(e)
-    return e.key === 'links' ? { value: { value: { shape: 'links-2', value: links }, version: 1 } } as never : read
+    return e.key === 'links' ? { value: { value: { shape: 'links-3', value: links }, version: 1 } } as never : read
   })
   on('session.start', (_, e) => ({ cwd: e.cwd }))
   on('ui.render', ($, e) => { const { Text } = $.ui.resolve(e); return <Text>engine band</Text> })
