@@ -36,20 +36,21 @@ The first hours, to be played…               9/15 tasks · 64%
 | Plans | A block (title, bar, lines) per plan: the shown one of today's rules (pinned, focus, newest) first, then the others with a live agent, latest link first. At most 3 blocks; agents on further plans stay in `+N agents on other plans: …` |
 | Tree | A task opens when it has two or more agents, counting ended ones, and at least one is live. A branch gives the agent's type (without plugin prefix, with the icon `tool-fold` uses) and the description it was launched with, less a leading `Task 6g:`. No model call. An open task shows its count and no phrase |
 | Hand-over | An agent that ended stays as a dimmed `✓` branch while another is live on the task: the latest two. `✓` says it ended, not that it did well |
-| Height | 6 lines of tasks and branches over all blocks. Every block first gets its task lines, dealt one per block in turn, at most 4 per block, the last of a block that has more tasks standing for the rest as today. What is left opens trees, most live agents first; live branches are all shown or none, `✓` ones only in what remains. A task with several live agents that does not open shows `×3` after its count |
-| Count | Every live agent is in exactly one place: a task of a block, `+N … on other plans`, or `task not identified` |
+| Height | 6 lines of tasks and branches over all blocks. Every block first gets its task lines, dealt one per block in turn, at most 4 per block, the last of a block that has more tasks standing for the rest as today. What is left opens trees in two passes, each by most live agents, ties to the earlier block and task: first the live branches of every task with two or more (all or none; one that does not fit is skipped and the next tried), then the `✓` branches of the open tasks and of those with one live agent. A tree has at least two branches. A task with several live agents that does not open shows `×3` after its count, also in the line that stands for the rest. `▷ next:` and the main conversation's `▶` use the budget; the `+N` lines do not. Blocks have a gap between them only where the bar is drawn, not in the terminal |
+| Count | Every live agent is in exactly one place: a task of a block, `+N … on other plans`, or `task not identified`. A block with a live agent but no known task shows no `▷ next:` |
 
 ## Which agent is on which task
 
-- A task with a live agent is in progress even when all its boxes are ticked, and an agent launched on a task already ticked off is linked to it, also when its plan is finished. Haiku is still offered unfinished tasks only.
+- A task with a live agent is in progress even when all its boxes are ticked, and an agent launched on a task already ticked off is linked to it, also when its plan is finished; an unfinished plan the spawn names wins over a finished one. A live agent always keeps a link, identified or not, whatever plan is shown. Haiku is still offered unfinished tasks only.
 - The toast of a finished task waits until no live agent is on it, and is given up if the task is reopened.
 
 ## Ticks made in worktrees
 
-- A subagent's `Edit`, `Write` or `Bash` call that changes a plan file it names marks that file as a copy of the plan. The rules for finding the file are those of the main conversation. It does not move the focus.
+- A subagent's `Edit`, `Write` or `Bash` call that changes a plan file it names marks that file, by its absolute path, as a copy of the plan. The rules for finding the file are those of the main conversation, a relative path being read in the subagent's own folder. It does not move the focus nor count as a tick of the main conversation.
+- The plans on the card are always read in the session's folder, also when a subagent's call refreshes it (measured 2026-12-26 on 2.1.358: in a hook of an agent with an isolated worktree, `$.session.cwd()` and relative `$.fs` paths are the worktree's).
 - A box counts as ticked when it is in the copy shown or in any marked copy. Copies only add ticks: tasks, steps and texts come from the copy shown. Boxes are paired by task title and step text, repeated ones in order.
 - A copy that cannot be read (its worktree was removed) adds nothing.
-- When the main conversation unticks a box, the marked copies of that plan are forgotten, so its word stands; a copy counts again when a subagent next changes it.
+- When the main conversation unticks a box, in the copy shown or in a worktree's (the way to do it before a merge), the marked copies of that plan are forgotten, so its word stands; a copy counts again when a subagent next changes it.
 
 ## Approaches
 
@@ -62,6 +63,7 @@ The first hours, to be played…               9/15 tasks · 64%
 
 ## Limits
 
+- A box the main conversation unticked only in its own copy shows ticked again once a subagent changes a copy where it still is ticked.
 - Ticks in a worktree arrive in bursts, when the agent ticks, and only if its call names the plan file.
 - A task number that exists in several plans needs the plan's file in the brief.
 - `✓` branches are lost for agents beyond the 50 links kept.
