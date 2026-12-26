@@ -31,7 +31,7 @@ Opt-in mod of the [`mili-ssm` marketplace](https://github.com/Mili-ssm/Agent-Ski
 The first block; the other blocks are the other plans with a running agent.
 
 1. The one pinned with `/plan-progress <path>` (`auto` unpins).
-2. The plan the main conversation edited last or an agent was last linked to, whichever is later. With no running agent on it and some on others, the plan with most running agents (ties: latest link).
+2. The plan the main conversation edited last or an agent was last linked to, whichever is later (Haiku naming the task within that plan afterwards is not a new link). With no running agent on it and some on others, the plan with most running agents (ties: latest link).
 3. The newest file, while the session has given no sign yet or when that plan's file is gone.
 
 - `/plan-progress [path|auto]`: pass a path to pin a plan, or `auto` to follow the work

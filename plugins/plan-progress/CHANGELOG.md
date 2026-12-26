@@ -4,6 +4,8 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-26
+
 ### Added
 
 - Every plan with a running agent has its own block (title, bar, lines), at most three; only agents of further plans are counted as on other plans.

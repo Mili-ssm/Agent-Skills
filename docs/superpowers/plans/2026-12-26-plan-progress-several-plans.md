@@ -1,6 +1,6 @@
 # plan-progress 0.4.0 Implementation Plan
 
-Status: in progress · pre-mortem done 2026-12-26 · Branch `feat/plan-progress-several-plans`
+Status: waiting (released in plan-progress 0.4.0, 2026-12-26; the owner still looks at the card in VS Code)
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -99,5 +99,5 @@ Status: in progress · pre-mortem done 2026-12-26 · Branch `feat/plan-progress-
 ### Task 5: Release 0.4.0
 
 - [x] **Step 1:** README read against the code as a whole; narrow closing reviews.
-- [ ] **Step 2:** Real session: two plans, three agents, one in an isolated worktree that ticks a box. Agents on the card equal those of `$.agent.list()`, and the tick shows. Otherwise no release.
-- [ ] **Step 3:** Version 0.4.0 and changelog heading; pull request to `dev`, release branch to `main` (GitHub deletes merged branches: never `dev` as head), tag, GitHub release, `dev` fast-forward, local update.
+- [x] **Step 2:** (done 2026-12-26, terminal, 2.1.358) Real session: two plans, three agents, one in an isolated worktree that ticks a box. Agents on the card equal those of `$.agent.list()`, and the tick shows. Otherwise no release.
+- [x] **Step 3:** Version 0.4.0 and changelog heading; pull request to `dev`, release branch to `main` (GitHub deletes merged branches: never `dev` as head), tag, GitHub release, `dev` fast-forward, local update.
