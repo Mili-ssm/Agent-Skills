@@ -4,6 +4,8 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-26
+
 ### Fixed
 
 - Agents whose task is not known are counted (`+2 agents, task not identified`) also while others have a line; before, they were left out.
