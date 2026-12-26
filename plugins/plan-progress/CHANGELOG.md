@@ -7,6 +7,7 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 ### Added
 
 - Every plan with a running agent has its own block (title, bar, lines), at most three; only agents of further plans are counted as on other plans.
+- Boxes a subagent ticks in its own worktree show before the merge. Unticking a box from the main conversation drops them.
 - Agents that share a task show as a tree under it, with their type and what they were launched for; one that ended stays as a dimmed `✓` branch while another is on the task. With no room for the tree the task shows their number (`×3`).
 
 ### Changed
@@ -18,6 +19,7 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 
 - A running agent is always counted, also when it was launched while the plan shown was finished or before any plan existed.
 - A plan with two tasks of the same title no longer announces the one finished earlier again.
+- A subagent with its own worktree no longer makes the card read that worktree's plans in place of the session's.
 
 ## [0.3.1] - 2026-12-26
 

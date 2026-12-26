@@ -6,9 +6,10 @@ import type { ActiveTask, TickedTask } from './active'
 import { agentsAside, currentTasks, isUnderWay, lastTickedTask, occurrenceOf, taskAt } from './active'
 import { endAtTurn, endHandedBack, linkAgent, pruneLinks, readLinks, resumeAgent } from './agents'
 import { cardLines, planCards } from './card'
-import { editTargets, localPath } from './edits'
-import { readText, sessionFolder } from './files'
-import { focusEdited, readFocus } from './focus'
+import { hasUnticked, withTicks } from './copies'
+import { absolutePath, editTargets, localPath } from './edits'
+import { callFolder, noteFolder, planFolder, readPlanText, readText } from './files'
+import { focusEdited, forgetMark, forgetWorked, noteWorked, readFocus } from './focus'
 import { layOut } from './layout'
 import { phraseKey, phraseOf, phrasePrompt, PHRASE_TOKENS } from './phrases'
 import { isPlanPath, isSamePlan, isTaskDone, parsePlan, PLAN_DIRS, planName } from './plan'
@@ -33,7 +34,7 @@ async function newestPlan($: EngineInterface): Promise<string | undefined> {
   let best: { path: string; mtimeMs: number } | undefined
   for (const dir of PLAN_DIRS) {
     // A missing folder rejects: treat it as empty.
-    const entries = await $.fs.list(dir).catch(() => [])
+    const entries = await $.fs.list(absolutePath(await planFolder($), dir)).catch(() => [])
     for (const entry of entries) {
       if (entry.kind === 'file' && entry.name.endsWith('.md')) {
         if (best === undefined || entry.mtimeMs > best.mtimeMs) {
@@ -67,8 +68,15 @@ function blockPlans({ shown, others }: Plans): Plan[] {
  * Stores the plans and clears the status line that older versions set.
  * Returns the tasks this write completed, with their plan: judged against the value the update replaces, so two
  * overlapping refreshes never both see the same task as new. `gone` are the plans that lose their block, re-read.
+ * `own` holds each plan as its file reads, before the copies' ticks: only those move `lastTicked`.
  */
-async function publish($: EngineInterface, next: Plans, gone: readonly Plan[], revision: number): Promise<[Plan, PlanTask][]> {
+async function publish(
+  $: EngineInterface,
+  next: Plans,
+  gone: readonly Plan[],
+  own: readonly Plan[],
+  revision: number,
+): Promise<[Plan, PlanTask][]> {
   let finished: [Plan, PlanTask][] = []
   let ticked: TickedTask | undefined
   // The updater may run again on a version miss: it only assigns, so the last run wins.
@@ -81,7 +89,7 @@ async function publish($: EngineInterface, next: Plans, gone: readonly Plan[], r
     for (const plan of [...gone, ...blockPlans(next).reverse()]) {
       const old = before.find(other => isSamePlan(other.path, plan.path)) ?? null
       for (const task of justFinished(old, plan)) finished.push([plan, task])
-      ticked = lastTickedTask(old, plan) ?? ticked
+      ticked = lastTickedTask(old, own.find(other => other.path === plan.path) ?? null) ?? ticked
     }
     return next
   })
@@ -144,8 +152,17 @@ function tasksDone(current: Plan): string {
 
 /** The one read of a plan, shown or not: undefined when the file cannot be read. */
 async function readPlan($: EngineInterface, path: string): Promise<Plan | undefined> {
-  const text = await readText($, path)
+  const text = await readPlanText($, path)
   return text === undefined ? undefined : parsePlan(path, text)
+}
+
+/** The plan with the ticks of the other copies of it that subagents changed and that can be read. */
+async function addCopyTicks($: EngineInterface, plan: Plan): Promise<Plan> {
+  const cwd = await planFolder($)
+  const paths = (await readFocus($)).worked.filter(
+    path => isSamePlan(path, plan.path) && path !== absolutePath(cwd, plan.path),
+  )
+  return paths.length === 0 ? plan : withTicks(plan, await reread($, paths))
 }
 
 /** The first of the paths that can be read. */
@@ -197,7 +214,8 @@ async function giveToasts($: EngineInterface): Promise<void> {
   const stored = blockPlans(await read($, plans))
   // A held toast outlives the block of its plan: that plan is read again.
   const hidden = [...held.values()].filter(({ path }) => !stored.some(plan => isSamePlan(plan.path, path)))
-  const known = [...stored, ...(await reread($, [...new Set(hidden.map(toast => toast.path))]))]
+  const unseen = await reread($, [...new Set(hidden.map(toast => toast.path))])
+  const known = [...stored, ...(await Promise.all(unseen.map(plan => addCopyTicks($, plan))))]
   const links = await readLinks($)
   // No await from here on, so an overlapping refresh cannot give one twice.
   for (const [key, { path, title, occurrence }] of held) {
@@ -210,19 +228,29 @@ async function giveToasts($: EngineInterface): Promise<void> {
   }
 }
 
-/** Re-reads the plans into state; toasts a completed task once no agent is on it. Never throws. */
-async function show($: EngineInterface): Promise<void> {
+/**
+ * Re-reads the plans into state; toasts a completed task once no agent is on it. `theirs` are the files a subagent's
+ * call just changed: their ticks are not the main conversation's. Never throws.
+ */
+async function show($: EngineInterface, theirs: readonly string[] = []): Promise<void> {
   try {
     const revision = ++refreshRevision
     const shown = await readShown($)
-    const next = { shown, others: await readOthers($, shown) }
+    const others = await readOthers($, shown)
+    const cwd = await planFolder($)
+    const next = {
+      shown: shown === null ? null : await addCopyTicks($, shown),
+      others: await Promise.all(others.map(plan => addCopyTicks($, plan))),
+    }
     // A plan that loses its block is read once more: what it finished would go unseen.
     const kept = blockPlans(next)
     const lost = blockPlans(await read($, plans)).filter(old => !kept.some(plan => isSamePlan(plan.path, old.path)))
-    const gone = await reread($, lost.map(plan => plan.path))
+    const left = await reread($, lost.map(plan => plan.path))
+    const gone = await Promise.all(left.map(plan => addCopyTicks($, plan)))
+    const own = [shown, ...others, ...left].filter(plan => plan !== null && !theirs.includes(absolutePath(cwd, plan.path))) as Plan[]
     if (revision !== refreshRevision) return
     // Same file, more steps done: the tasks that just reached their total.
-    for (const [plan, task] of await publish($, next, gone, revision)) holdToast(plan, task)
+    for (const [plan, task] of await publish($, next, gone, own, revision)) holdToast(plan, task)
     await giveToasts($)
     // Fire and forget: each line shows its count until Haiku answers.
     void askPhrases($)
@@ -232,20 +260,24 @@ async function show($: EngineInterface): Promise<void> {
 }
 
 /** Ends the links of agents no longer at work, then re-reads the plan. */
-async function refresh($: EngineInterface): Promise<void> {
+async function refresh($: EngineInterface, theirs?: readonly string[]): Promise<void> {
   await pruneLinks($)
-  await show($)
+  await show($, theirs)
 }
 
-/** The plan files a main conversation's call names, with their text before it runs. Never throws. */
-async function beforeEdit($: EngineInterface, call: { tool: string; file_path?: unknown; command?: unknown }) {
+/**
+ * The plan files a call names, with their text before it runs: a subagent's by absolute path, as the main conversation
+ * must find its copy. `since` marks the moment, for `noteWorked`. Never throws.
+ */
+async function beforeEdit($: EngineInterface, call: { tool: string; file_path?: unknown; command?: unknown; agentId?: string }) {
   try {
     const targets = editTargets(call)
     if (targets.length === 0) return []
-    const cwd = await sessionFolder($)
+    const since = forgetMark()
+    const cwd = await callFolder($)
     return await Promise.all(targets.map(async target => {
-      const path = localPath(cwd, target)
-      return { path, text: await readText($, path) }
+      const path = call.agentId === undefined ? localPath(cwd, target) : absolutePath(cwd, target)
+      return { path, since, text: await readText($, path) }
     }))
   } catch (error) {
     $.ui.log(`plan-progress: ${String(error)}`, { to: 'debug' })
@@ -253,22 +285,36 @@ async function beforeEdit($: EngineInterface, call: { tool: string; file_path?: 
   }
 }
 
-/** Moves the focus to each of those plans whose text the call changed, noting the task it ticked. Never throws. */
-async function noteEdits($: EngineInterface, before: readonly { path: string; text: string | undefined }[]): Promise<boolean> {
-  let isChanged = false
+/**
+ * The paths whose text the call changed. A subagent's are marked as copies with its ticks; the main conversation's move
+ * the focus, note the task they ticked and, unticking a box, forget the plan's copies. Never throws.
+ */
+async function noteEdits(
+  $: EngineInterface,
+  before: readonly { path: string; since: number; text: string | undefined }[],
+  agentId: string | undefined,
+): Promise<string[]> {
+  const changed: string[] = []
   try {
-    for (const { path, text } of before) {
+    for (const { path, since, text } of before) {
       const after = await readText($, path)
       if (after === undefined || after === text) continue
-      isChanged = true
+      changed.push(path)
+      if (agentId !== undefined) {
+        await noteWorked($, path, since)
+        continue
+      }
       await focusEdited($, path)
-      const ticked = text === undefined ? undefined : lastTickedTask(parsePlan(path, text), parsePlan(path, after))
+      if (text === undefined) continue
+      const [old, now] = [parsePlan(path, text), parsePlan(path, after)]
+      if (hasUnticked(old, now)) await forgetWorked($, path)
+      const ticked = lastTickedTask(old, now)
       if (ticked !== undefined) await update($, lastTicked, () => ticked)
     }
   } catch (error) {
     $.ui.log(`plan-progress: ${String(error)}`, { to: 'debug' })
   }
-  return isChanged
+  return changed
 }
 
 export const register: Register = on => {
@@ -278,6 +324,7 @@ export const register: Register = on => {
       name: COMMAND,
       description: 'Show plan progress; pass a path to pin a plan, or "auto" to follow the work',
     })
+    await noteFolder($)
     await refresh($)
 
     return started
@@ -289,6 +336,7 @@ export const register: Register = on => {
     if (arg !== '') {
       await update($, pinned, () => (arg === 'auto' ? null : arg))
     }
+    await noteFolder($)
     await refresh($)
     const current = (await read($, plans)).shown
 
@@ -311,7 +359,8 @@ export const register: Register = on => {
   }).catch(($, e, next) => next(e))
 
   // A subagent's call shows it at work, and its hand-back that it is done.
-  // A plan file edited by the main loop moves the card there; any `Edit` or `Write` of one re-reads it.
+  // A plan file edited by the main loop moves the card there, one edited by a subagent adds its ticks; any `Edit` or
+  // `Write` of one re-reads it.
   on('tool.call', async ($, e, next) => {
     const tool: string = e.tool
     const isHandback = tool === 'SubagentHandback'
@@ -319,12 +368,13 @@ export const register: Register = on => {
     if (e.agentId !== undefined && !isHandback && (await resumeAgent($, e.agentId))) {
       void show($)
     }
-    const before = e.agentId === undefined ? await beforeEdit($, e) : []
+    if (e.agentId === undefined) await noteFolder($)
+    const before = await beforeEdit($, e)
     const ran = await next(e)
     const isEnded = e.agentId !== undefined && isHandback && ran.deny === undefined && (await endHandedBack($, e.agentId))
-    const isEdited = await noteEdits($, before)
-    if (isEnded || isEdited || ((e.tool === 'Edit' || e.tool === 'Write') && isPlanPath(e.file_path))) {
-      await refresh($)
+    const edited = await noteEdits($, before, e.agentId)
+    if (isEnded || edited.length > 0 || ((e.tool === 'Edit' || e.tool === 'Write') && isPlanPath(e.file_path))) {
+      await refresh($, e.agentId === undefined ? [] : edited)
     }
 
     return ran
@@ -334,6 +384,7 @@ export const register: Register = on => {
   on('turn.complete', async ($, e, next) => {
     const completed = await next(e)
     if (e.agentId === undefined) {
+      await noteFolder($)
       await refresh($)
     } else if (await endAtTurn($, e.agentId)) {
       await show($)

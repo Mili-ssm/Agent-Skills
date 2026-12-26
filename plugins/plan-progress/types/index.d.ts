@@ -47,8 +47,11 @@ export type AgentLink = {
   at?: number
 }
 
-/** The plan last worked on, and the copy of each plan the main conversation edited last. */
-export type Focus = { path: string | null; edited: string[] }
+/**
+ * The plan last worked on, the copy of each plan the main conversation edited last, and the copies subagents changed
+ * (absolute paths, latest last), whose ticks count.
+ */
+export type Focus = { path: string | null; edited: string[]; worked: string[] }
 
 /** The task whose box was ticked last; `occurrence` is 0 for the first task with that title, 1 for the second. */
 export type TickedTask = { path: string; task: string; occurrence: number }
@@ -67,6 +70,8 @@ declare module 'claude-code' {
       links: Shaped<AgentLink[]>
       lastTicked: TickedTask | null
       focus: Shaped<Focus>
+      /** The session's own folder: plans are read there, also from a hook of an agent with its own worktree. */
+      folder: string | null
       /** The newest phrases, one per step asked about. */
       phrases: Shaped<Phrase[]>
     }

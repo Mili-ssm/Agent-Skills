@@ -1,10 +1,12 @@
-// Reads of the files a spawn or a tool call names. A file that cannot be read counts as absent.
+// Reads of the plans and of the files a spawn or a tool call names, and the only writer of the `folder` state.
+// A file that cannot be read counts as absent.
+import { atom, read, update } from 'claude-code'
 import type { EngineInterface } from 'claude-code'
 
 import type { Plan } from '../types'
 import { briefPaths, MAX_LATE_PLANS, pathsOf, sourcesOf, taskOf } from './assign'
 import type { Spawn } from './assign'
-import { localPath } from './edits'
+import { absolutePath, localPath } from './edits'
 import { isFinished, isSamePlan, parsePlan } from './plan'
 
 /** Plan paths tried for one spawn, so a prompt that lists many stays a few reads. */
@@ -19,13 +21,31 @@ export async function readText($: EngineInterface, path: string): Promise<string
   }
 }
 
-/** The session's folder, or '' when the engine does not say. */
-export async function sessionFolder($: EngineInterface): Promise<string> {
+const folder = atom({ plugin: 'plan-progress', key: 'folder' } as const, null)
+
+/** The folder of the conversation whose hook runs, an agent's own worktree included, or '' when the engine does not say. */
+export async function callFolder($: EngineInterface): Promise<string> {
   try {
     return await $.session.cwd()
   } catch {
     return ''
   }
+}
+
+/** Keeps the session's folder. Only for `session.start` and hooks of the main conversation. */
+export async function noteFolder($: EngineInterface): Promise<void> {
+  const now = await callFolder($)
+  if (now !== '' && now !== (await read($, folder))) await update($, folder, () => now)
+}
+
+/** The session's own folder, whichever conversation's hook runs. */
+export async function planFolder($: EngineInterface): Promise<string> {
+  return (await read($, folder)) ?? (await callFolder($))
+}
+
+/** The text of a plan, a relative path being read in the session's folder. */
+export async function readPlanText($: EngineInterface, path: string): Promise<string | undefined> {
+  return readText($, absolutePath(await planFolder($), path))
 }
 
 /**
@@ -39,7 +59,7 @@ async function readPlans(
   limit: number,
   isWanted?: (plan: Plan) => boolean,
 ): Promise<Plan[]> {
-  const cwd = await sessionFolder($)
+  const cwd = await callFolder($)
   const plans: Plan[] = []
   let finished: Plan | undefined
   let tried = 0

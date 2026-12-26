@@ -38,6 +38,13 @@ The first block; the other blocks are the other plans with a running agent.
 - An edit is an `Edit`, `Write` or `Bash` call of the main conversation that changes the text of a plan file it names; a Bash path is tried in the session's folder and in each `cd` target. The edited copy is the one shown; if it is removed, the session folder's copy of the same name
 - The same file name in two folders is the same plan
 
+## Ticks made in worktrees
+
+- A subagent's `Edit`, `Write` or `Bash` call that changes a plan file it names marks that file as a copy of the plan. It moves neither the focus nor the last ticked task
+- A box shows ticked when it is in the copy shown or in a marked one, paired by task title and step text. Tasks and texts come from the copy shown; a removed copy adds nothing
+- When the main conversation unticks a box, in any copy, the marked copies of that plan are forgotten until a subagent changes one again
+- Plans are always read in the session's folder, also while a subagent's call refreshes the card
+
 ## Which plan and task an agent gets
 
 1. The first plan file named in its description or the first 300 characters of its prompt, else in its brief (the first `.md` file of the prompt that exists and has `brief` in its name, lies in a `brief` or `briefs` folder, or under `.superpowers/`). A relative path is read in the session's folder, then in the brief's worktree
@@ -47,7 +54,8 @@ The first block; the other blocks are the other plans with a running agent.
 
 ## Limits
 
-- A subagent's ticks in its own worktree show once merged, or once the main conversation edits that copy
+- A subagent's ticks in a worktree show only when its call names the plan file, so they arrive in bursts
+- A box the main conversation unticked only in its own copy shows ticked again once a subagent changes a copy where it is still ticked
 - A Bash edit that does not name the plan file as `…plans/<name>.md` (a `~` path, a `cd` into the folder, `git merge`) does not move the card; neither does a background command still running
 
 ## Plans it reads

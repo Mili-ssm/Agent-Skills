@@ -19,7 +19,9 @@ const BRIEF = '/w/x/.superpowers/sdd/task-6g/brief.md'
 
 /**
  * A session in `/s`, its plans in memory by absolute path; `smooth.md` is the newest file of the session's folder.
- * `edit` is what the next tool call does to the files; Haiku answers `none` unless `reply` picks a line.
+ * `edit` is what the next tool call does to the files, once `gate` resolves; Haiku answers `none` unless `reply` picks
+ * a line. `folders` gives the folder of an agent with its own worktree: while its call runs, `session.cwd` and relative
+ * paths answer that folder.
  */
 async function session([$, on]: Parameters<TestBody>, isWorking = false) {
   const engine = {
@@ -34,11 +36,15 @@ async function session([$, on]: Parameters<TestBody>, isWorking = false) {
     wordings: [] as string[],
     toasts: [] as string[],
     agents: [] as { id: string; status: string }[],
+    folders: {} as Record<string, string | undefined>,
+    cwd: '/s',
+    gate: undefined as Promise<unknown> | undefined,
   }
+  const folderOf = (agentId: unknown) => engine.folders[String(agentId)] ?? '/s'
   // A relative path arrives resolved against the test's own folder: it is one of the session's.
-  const at = (path: string) => (path.startsWith('/w/') ? path : path.replace(/^.*?(?=docs\/)/, '/s/'))
-  on('session.cwd', () => ({ value: '/s' }))
-  on('fs.list', (_, e) => at(e.path).endsWith('/docs/plans')
+  const at = (path: string) => (/^\/[sw]\//.test(path) ? path : path.replace(/^.*?(?=docs\/)/, `${engine.cwd}/`))
+  on('session.cwd', () => ({ value: engine.cwd }))
+  on('fs.list', (_, e) => at(e.path) === '/s/docs/plans'
     ? { value: Object.entries(engine.mtimes).map(([name, mtimeMs]) => ({ name, mtimeMs, kind: 'file' as const, size: 1, isLink: false })) }
     : { value: [] })
   on('fs.read', (_, e) => {
@@ -64,9 +70,13 @@ async function session([$, on]: Parameters<TestBody>, isWorking = false) {
   })
   on('agent.spawn', (_, e) => ({ model: 'm', agentId: e.tool_use_id }))
   on('agent.list', () => ({ value: engine.agents }) as never)
-  on('tool.call', () => {
-    engine.edit?.()
+  on('tool.call', async (_, e) => {
+    const { edit, gate } = engine
     engine.edit = undefined
+    engine.gate = undefined
+    await gate
+    engine.cwd = folderOf(e.agentId)
+    edit?.()
     return { result: 'ok' }
   })
   on('turn.complete', () => ({ text: '' }))
@@ -92,7 +102,9 @@ async function session([$, on]: Parameters<TestBody>, isWorking = false) {
   }
   const call = async (input: Record<string, unknown>, edit?: () => void) => {
     engine.edit = edit
+    engine.cwd = folderOf(input['agentId'])
     await $.tool.call(input as never)
+    engine.cwd = '/s'
     await settle()
   }
   const turn = async (agentId?: string) => {
@@ -106,7 +118,7 @@ async function session([$, on]: Parameters<TestBody>, isWorking = false) {
   const titles = async () => (await texts()).filter(text => ['Camp', 'Smooth', 'River', 'Hills'].includes(text))
   // The task lines with their branches.
   const tree = async () => (await texts()).filter(text => /^([▶▷] |\+|  [├└] )/.test(text))
-  return { engine, spawn, call, turn, title, titles, rows, tree }
+  return { engine, spawn, call, turn, settle, title, titles, rows, tree }
 }
 
 test('a brief names the plan and the task: the card shows that plan, not the newest', async ($, on) => {
@@ -470,3 +482,132 @@ for (const [surface, gapped] of [['terminal', 1], ['desktop', 2]] as const) {
     expect(boxes.filter(box => box.props['flexDirection'] === 'column' && box.props['gap'] === 1).length).toBe(gapped)
   })
 }
+
+const TREE = '/w/tree/docs/plans/camp.md'
+const TICK_TREE = 'cd /w/tree && sed -i s/x/x/ docs/plans/camp.md'
+const CAMP_6C = plan('Camp', ['Task 3a', 'x-'], ['Task 6a', 'x--'], ['Task 6c', 'x-'])
+
+/** Agent `a1` on task 6c of the camp plan, running, after it ticked its first box in a worktree's copy. */
+async function tickedInTree(kit: Parameters<TestBody>) {
+  const at = await session(kit)
+  at.engine.docs[TREE] = CAMP
+  await at.spawn('a1', 'Task 6c of docs/plans/camp.md')
+  at.engine.agents = [{ id: 'a1', status: 'running' }]
+  await at.call({ tool: 'Bash', command: TICK_TREE, agentId: 'a1' }, () => { at.engine.docs[TREE] = CAMP_6C })
+  return at
+}
+
+test('a subagent ticking a box in a worktree shows it, without moving the focus', async ($, on) => {
+  const at = await session([$, on])
+  at.engine.docs[TREE] = CAMP
+  await at.call({ tool: 'Bash', command: TICK_TREE, agentId: 'b1' }, () => { at.engine.docs[TREE] = CAMP_6C })
+  expect(await at.title()).toBe('Smooth')
+  await at.spawn('a1', 'Task 6c of docs/plans/camp.md')
+  expect(await at.rows()).toEqual(['▶ 6c 1/2'])
+})
+
+test('ticks of two worktrees add up, and go with their copy', async ($, on) => {
+  const at = await tickedInTree([$, on])
+  const other = '/w/other/docs/plans/camp.md'
+  at.engine.docs[other] = CAMP
+  await at.spawn('a2', 'Task 6a of docs/plans/camp.md')
+  at.engine.agents = ['a1', 'a2'].map(id => ({ id, status: 'running' }))
+  await at.call({ tool: 'Edit', file_path: other, agentId: 'a2' }, () => {
+    at.engine.docs[other] = plan('Camp', ['Task 3a', 'x-'], ['Task 6a', 'xx-'], ['Task 6c', '--'])
+  })
+  expect(await at.rows()).toEqual(['▶ 6a 2/3', '▶ 6c 1/2'])
+  at.engine.docs[TREE] = undefined
+  await at.turn()
+  expect(await at.rows()).toEqual(['▶ 6a 2/3', '▶ 6c 0/2'])
+})
+
+for (const [name, path] of [['the session copy', CAMP_PATH], ['the worktree copy', TREE]] as const) {
+  test(`the main conversation unticking a box in ${name} forgets the copies, until a subagent changes one`, async ($, on) => {
+    const at = await tickedInTree([$, on])
+    at.engine.docs[path] = CAMP_6C
+    await at.turn()
+    await at.call({ tool: 'Edit', file_path: path }, () => { at.engine.docs[path] = CAMP })
+    expect(await at.rows()).toEqual(['▶ 6c 0/2'])
+    await at.turn()
+    expect(await at.rows()).toEqual(['▶ 6c 0/2'])
+    await at.call({ tool: 'Bash', command: TICK_TREE, agentId: 'a1' }, () => { at.engine.docs[TREE] = CAMP_6C_DONE })
+    expect(await at.rows()).toEqual(['▶ 6c 2/2'])
+  })
+}
+
+test('a subagent call that began before the untick does not mark its copy again', async ($, on) => {
+  const at = await tickedInTree([$, on])
+  let release: (value: unknown) => void = () => {}
+  at.engine.gate = new Promise(resolve => { release = resolve })
+  const running = at.call({ tool: 'Bash', command: TICK_TREE, agentId: 'a1' }, () => { at.engine.docs[TREE] = CAMP_6C_DONE })
+  await at.settle()
+  at.engine.docs[CAMP_PATH] = CAMP_6C
+  await at.call({ tool: 'Edit', file_path: CAMP_PATH }, () => { at.engine.docs[CAMP_PATH] = CAMP })
+  release(undefined)
+  await running
+  expect(await at.rows()).toEqual(['▶ 6c 0/2'])
+})
+
+for (const [name, path] of [['a worktree copy', TREE], ['the session copy', CAMP_PATH]] as const) {
+  test(`a subagent's tick in ${name} leaves the task the main conversation ticked last`, async ($, on) => {
+    const at = await session([$, on], true)
+    at.engine.docs[TREE] = CAMP
+    const ticked = plan('Camp', ['Task 3a', 'x-'], ['Task 6a', 'xx-'], ['Task 6c', '--'])
+    await at.call({ tool: 'Edit', file_path: CAMP_PATH }, () => { at.engine.docs[CAMP_PATH] = ticked })
+    expect(await at.rows()).toEqual(['▶ 6a 2/3'])
+    await at.call({ tool: 'Edit', file_path: path, agentId: 'b1' }, () => {
+      at.engine.docs[path] = plan('Camp', ['Task 3a', 'x-'], ['Task 6a', 'xx-'], ['Task 6c', 'x-'])
+    })
+    expect(await at.rows()).toEqual(['▶ 6a 2/3'])
+  })
+}
+
+for (const [tool, input] of [
+  ['Bash', { command: 'sed -i s/x/x/ docs/plans/camp.md' }],
+  ['Edit', { file_path: 'docs/plans/camp.md' }],
+] as const) {
+  test(`an isolated agent's tick by relative path shows, on the session's plan (${tool})`, async ($, on) => {
+    const at = await session([$, on])
+    const copy = '/w/iso/docs/plans/camp.md'
+    at.engine.docs[copy] = CAMP.replace('# Camp', '# Hills')
+    at.engine.folders['a1'] = '/w/iso'
+    await at.spawn('a1', 'Task 6c of docs/plans/camp.md')
+    at.engine.agents = [{ id: 'a1', status: 'running' }]
+    await at.call({ tool, ...input, agentId: 'a1' }, () => { at.engine.docs[copy] = CAMP_6C.replace('# Camp', '# Hills') })
+    expect(await at.titles()).toEqual(['Camp'])
+    expect(await at.rows()).toEqual(['▶ 6c 1/2'])
+    // A later refresh from the main conversation still reads the worktree's copy.
+    await at.turn()
+    expect(await at.rows()).toEqual(['▶ 6c 1/2'])
+  })
+}
+
+test("the newest plan is the session's also when an isolated agent's call refreshes the card", async ($, on) => {
+  const at = await session([$, on])
+  at.engine.docs['/w/iso/docs/plans/camp.md'] = CAMP
+  at.engine.folders['b1'] = '/w/iso'
+  await at.call({ tool: 'Edit', file_path: 'docs/plans/camp.md', agentId: 'b1' }, () => { at.engine.docs['/w/iso/docs/plans/camp.md'] = CAMP_6C })
+  expect(await at.title()).toBe('Smooth')
+})
+
+test('a task finished by ticks in a worktree gives its toast', async ($, on) => {
+  const at = await tickedInTree([$, on])
+  await at.call({ tool: 'Bash', command: TICK_TREE, agentId: 'a1' }, () => { at.engine.docs[TREE] = CAMP_6C_DONE })
+  at.engine.agents = []
+  await at.turn('a1')
+  expect(at.engine.toasts).toEqual(['✓ Task 6c (1/3)'])
+})
+
+test('a tick seen as its plan loses the block is still the last one', async ($, on) => {
+  const at = await session([$, on], true)
+  at.engine.docs[CAMP_PATH] = CAMP_6C
+  await at.spawn('a1', 'Task 3a of docs/plans/camp.md')
+  await at.spawn('a2', 'Task 8 of docs/plans/smooth.md')
+  at.engine.agents = [{ id: 'a2', status: 'running' }]
+  at.engine.docs[CAMP_PATH] = plan('Camp', ['Task 3a', 'x-'], ['Task 6a', 'xx-'], ['Task 6c', 'x-'])
+  await at.turn('a1')
+  expect(await at.titles()).toEqual(['Smooth'])
+  await $.command.run({ command: 'plan-progress', args: 'docs/plans/camp.md', origin: { kind: 'composer' }, presentation: { isFullscreen: false, columns: 80 } })
+  await at.settle()
+  expect(await at.rows()).toContain('▶ 6a 2/3')
+})
