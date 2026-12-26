@@ -9,6 +9,7 @@ import { activeLines, planCard } from './card'
 import { editTargets, localPath } from './edits'
 import { readText, sessionFolder } from './files'
 import { focusEdited, readFocus } from './focus'
+import { layoutBlocks } from './layout'
 import { phraseKey, phraseOf, phrasePrompt, PHRASE_TOKENS } from './phrases'
 import { isPlanPath, isSamePlan, isTaskDone, parsePlan, PLAN_DIRS, planName } from './plan'
 import { workPaths } from './shown'
@@ -304,7 +305,9 @@ export const register: Register = on => {
 
     const active = currentTasks(current, agents, ticked)
     const underWay = isUnderWay(current, active, ticked, e.props.isWorking)
-    const lines = activeLines(active, ({ task, step }) =>
+    // One block, the shown plan's.
+    const [rows = { own: [], rest: [] }] = layoutBlocks([active])
+    const lines = activeLines(rows, ({ task, step }) =>
       step === undefined ? undefined : stored.find(phrase => phrase.key === phraseKey(current.path, task.title, step))?.text, underWay,
       agentsAside(current, agents))
     const inProgress = new Set(underWay ? active.map(entry => entry.task) : [])

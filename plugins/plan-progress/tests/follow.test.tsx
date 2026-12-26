@@ -79,9 +79,9 @@ async function session([$, on]: Parameters<TestBody>, isWorking = false) {
   const settle = async () => {
     for (let index = 0; index < 5; index += 1) await flush()
   }
-  const spawn = async (id: string, prompt: string, description = 'work') => {
+  const spawn = async (id: string, prompt: string, description = 'work', subagentType = 'implementer') => {
     await $.agent.spawn({
-      tool_use_id: id, prompt, description, subagentType: 'implementer', provider: { plugin: 'engine', tier: 'core' },
+      tool_use_id: id, prompt, description, subagentType, provider: { plugin: 'engine', tier: 'core' },
       parentModel: 'm', background: true, fork: false,
     })
     await settle()
@@ -98,7 +98,9 @@ async function session([$, on]: Parameters<TestBody>, isWorking = false) {
   const texts = async () => (await card.findAll({ type: 'Text' })).map(found => found.text)
   const title = async () => (await texts()).find(text => text === 'Camp' || text === 'Smooth')
   const rows = async () => (await texts()).filter(text => /^([▶▷] |\+)/.test(text))
-  return { engine, spawn, call, turn, title, rows }
+  // The task lines with their branches.
+  const tree = async () => (await texts()).filter(text => /^([▶▷] |\+|  [├└] )/.test(text))
+  return { engine, spawn, call, turn, title, rows, tree }
 }
 
 test('a brief names the plan and the task: the card shows that plan, not the newest', async ($, on) => {
@@ -290,4 +292,15 @@ test('an unfinished plan the brief names wins over a finished one with the same 
   await at.spawn('a1', `Your brief is ${BRIEF}`)
   expect(await at.title()).toBe('Camp')
   expect(await at.rows()).toEqual(['▶ 6a 1/3'])
+})
+
+test('a reviewer on a task keeps the implementer that ended as a branch, until the reviewer ends too', async ($, on) => {
+  const at = await session([$, on])
+  await at.spawn('a1', 'Task 8 of docs/plans/smooth.md', 'Task 8: better store')
+  expect(await at.tree()).toEqual(['▶ 8 0/2'])
+  await at.turn('a1')
+  await at.spawn('a2', 'Task 8 of docs/plans/smooth.md', 'review the store', 'agent-skills:skeptical-reviewer')
+  expect(await at.tree()).toEqual(['▶ 8 0/2', '  ├ ⌕ skeptical-reviewer › review the store', '  └ ✓ implementer › better store'])
+  await at.turn('a2')
+  expect(await at.tree()).toEqual(['▷ next: 8 0/2'])
 })

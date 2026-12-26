@@ -4,6 +4,10 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 
 ## [Unreleased]
 
+### Added
+
+- Agents that share a task show as a tree under it, with their type and what they were launched for; one that ended stays as a dimmed `✓` branch while another is on the task. With no room for the tree the task shows their number (`×3`).
+
 ### Changed
 
 - A task stays in progress while an agent is on it, also with all its boxes ticked, and an agent launched on a ticked-off task is shown on it, not as unidentified. In a finished plan, the prompt or brief must name the plan's file.

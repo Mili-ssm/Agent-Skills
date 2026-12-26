@@ -12,9 +12,6 @@ export type Crew = { kind?: string; work?: string; isLive: boolean }
 export type ActiveTask = { task: PlanTask; step?: string; agents: number; crew: Crew[] }
 export type { TickedTask }
 
-/** Tasks in progress that can have a line of their own on the card. */
-const MAX_LINES = 4
-
 // `Task 6a: Title`, `Phase 2 — Title`, `Stage 1.2: Title`, `Task 12e1: Title`.
 const NUMBERED = /^(?:Task|Phase|Stage)\s+(\d+(?:\.\d+)*(?:[a-z]\d*)?)\b\s*(?:[:.)—–-]\s*)?(.*)$/i
 
@@ -94,17 +91,6 @@ export function agentsAside(plan: Plan, links: readonly AgentLink[]): Aside {
     unidentified: live.filter(link => !elsewhere.includes(link) && linkedTask(plan, link) === undefined).length,
     others: { agents: elsewhere.length, titles: [...titles.values()] },
   }
-}
-
-/**
- * Which tasks in progress get a line of their own: all of up to four; of more, the three with most agents, ties to
- * the earlier in the plan. The rest share the fourth line. Both groups keep plan order.
- */
-export function splitActive(active: readonly ActiveTask[]): { own: ActiveTask[]; rest: ActiveTask[] } {
-  if (active.length <= MAX_LINES) return { own: [...active], rest: [] }
-  // The sort is stable, so equal counts stay in plan order.
-  const busiest = new Set([...active].sort((a, b) => b.agents - a.agents).slice(0, MAX_LINES - 1))
-  return { own: active.filter(entry => busiest.has(entry)), rest: active.filter(entry => !busiest.has(entry)) }
 }
 
 /**

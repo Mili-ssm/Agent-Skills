@@ -2,6 +2,7 @@ import { expect, test } from 'claude-code/testing'
 
 import type { AgentLink, Plan, PlanTask } from '../types'
 import { activeLines, glyphBar, headline, percentOf, playSvg, progressSvg, segmentGlyphs, segmentsSvg } from '../hooks/card'
+import { layoutBlocks } from '../hooks/layout'
 import { parsePlan } from '../hooks/plan'
 
 declare const setTimeout: (handler: (value: unknown) => void, ms: number) => unknown
@@ -87,7 +88,15 @@ test('glyphBar and progressSvg: 1px faded track, 2px fill by done/total, centred
 const task = (title: string, done: number, total: number, solo?: boolean) => ({ title, steps: [], done, total, ...(solo === true ? { solo } : {}) })
 
 /** A task in progress with that many agents on it. */
-const on_ = (title: string, agents = 0, done = 1, total = 3) => ({ task: task(title, done, total), step: `${title} step`, agents, crew: [] })
+const on_ = (title: string, agents = 0, done = 1, total = 3) => ({
+  task: task(title, done, total),
+  step: `${title} step`,
+  agents,
+  crew: Array.from({ length: agents }, () => ({ kind: 'implementer', isLive: true })),
+})
+
+/** The rows of one plan's tasks in progress. */
+const rowsOf = (active: Parameters<typeof layoutBlocks>[0][number]) => layoutBlocks([active])[0]!
 
 /** Each line as its kind and its text, dimmed spans in brackets. */
 const drawn = (lines: ReturnType<typeof activeLines>) =>
@@ -95,28 +104,58 @@ const drawn = (lines: ReturnType<typeof activeLines>) =>
 
 test('activeLines gives each task in progress its name and, apart, its count and phrase', () => {
   const tents = on_('Task 6a: Tents')
-  expect(drawn(activeLines([tents], () => 'steady income', true))).toEqual(['active 6a Tents[ 1/3 › steady income]'])
-  expect(drawn(activeLines([tents], () => undefined, true))).toEqual(['active 6a Tents[ 1/3]'])
-  expect(drawn(activeLines([{ task: task('solo', 0, 1, true), agents: 0, crew: [] }], () => undefined, true))).toEqual(['active solo'])
-  expect(activeLines([], () => undefined, true)).toEqual([])
+  expect(drawn(activeLines(rowsOf([tents]), () => 'steady income', true))).toEqual(['active 6a Tents[ 1/3 › steady income]'])
+  expect(drawn(activeLines(rowsOf([tents]), () => undefined, true))).toEqual(['active 6a Tents[ 1/3]'])
+  expect(drawn(activeLines(rowsOf([{ task: task('solo', 0, 1, true), agents: 0, crew: [] }]), () => undefined, true))).toEqual(['active solo'])
+  expect(activeLines(rowsOf([]), () => undefined, true)).toEqual([])
   const four = ['Task 1: A', 'Task 2: B', 'Task 3: C', 'Task 4: D'].map(title => on_(title))
-  expect(drawn(activeLines(four, () => undefined, true))).toEqual(['active 1 A[ 1/3]', 'active 2 B[ 1/3]', 'active 3 C[ 1/3]', 'active 4 D[ 1/3]'])
+  expect(drawn(activeLines(rowsOf(four), () => undefined, true))).toEqual(['active 1 A[ 1/3]', 'active 2 B[ 1/3]', 'active 3 C[ 1/3]', 'active 4 D[ 1/3]'])
 })
 
 test('activeLines, nobody at work: the task that comes next', () => {
-  expect(drawn(activeLines([on_('Task 6a: Tents')], () => 'steady income', false))).toEqual(['next next: 6a Tents 1/3 › steady income'])
-  expect(activeLines([], () => undefined, false)).toEqual([])
+  expect(drawn(activeLines(rowsOf([on_('Task 6a: Tents')]), () => 'steady income', false))).toEqual(['next next: 6a Tents 1/3 › steady income'])
+  expect(activeLines(rowsOf([]), () => undefined, false)).toEqual([])
 })
 
 test('activeLines, five or more: the three with most agents, ties to the earlier, then the rest by phrase or name', () => {
   const six = [on_('Task 6a: Tents', 1), on_('Task 6b: Texts', 1), on_('Task 6c: Workshop', 2), on_('Task 6d: Patrol', 1), on_('Task 6e: Kitchen', 3), on_('Task 7: Play', 1)]
   const phrases: Record<string, string> = { 'Task 6b: Texts': 'mood shapes work pace', 'Task 7: Play': 'guard the camp' }
-  expect(drawn(activeLines(six, entry => phrases[entry.task.title], true))).toEqual([
+  expect(drawn(activeLines(rowsOf(six), entry => phrases[entry.task.title], true))).toEqual([
     'active 6a Tents[ 1/3]',
     'active 6c Workshop[ 1/3]',
-    'active 6e Kitchen[ 1/3]',
+    'branch   ├ ✎ implementer',
+    'branch   └ ✎ implementer',
+    'active 6e Kitchen[ 1/3 ×3]',
     'rest +3: [mood shapes work pace][ · ]6d Patrol[ · ][guard the camp]',
   ])
+})
+
+test('activeLines draws the agents of a task as its branches, an ended one marked and dimmed', () => {
+  const tents = {
+    task: task('Task 6a: Tents', 1, 3),
+    agents: 2,
+    crew: [
+      { kind: 'agent-skills:implementer', work: 'Task 6a: fishing hut', isLive: true },
+      { kind: 'skeptical-reviewer', isLive: true },
+      { kind: 'implementer', work: 'first pass', isLive: false },
+    ],
+  }
+  expect(drawn(activeLines(rowsOf([tents]), () => 'steady income', true))).toEqual([
+    'active 6a Tents[ 1/3]',
+    'branch   ├ ✎ implementer › fishing hut',
+    'branch   ├ ⌕ skeptical-reviewer',
+    'branch [  └ ✓ implementer › first pass]',
+  ])
+})
+
+test('activeLines, no room for a tree: the task counts its agents, also in the line of the rest', () => {
+  const three = on_('Task 6a: Tents', 3)
+  const others = ['Task 1: A', 'Task 2: B', 'Task 3: C'].map(title => on_(title, 1))
+  expect(drawn(activeLines(rowsOf([three, ...others]), () => 'steady income', true))[0]).toBe('active 6a Tents[ 1/3 ×3 › steady income]')
+  // Two plans of five tasks: three lines each, the last for the rest.
+  const five = [on_('Task 1: A', 3), on_('Task 2: B', 3), on_('Task 3: C', 2), on_('Task 4: D', 2), on_('Task 5: E', 1)]
+  const rows = layoutBlocks([five, five])[0]!
+  expect(drawn(activeLines(rows, entry => (entry.task.title === 'Task 3: C' ? 'guard' : undefined), true)).at(-1)).toBe('rest +3: [guard ×2][ · ]4 D ×2[ · ]5 E')
 })
 
 test('playSvg: a triangle that pulses inside its own drawing when moving, unless motion is reduced', () => {

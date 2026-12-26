@@ -142,7 +142,8 @@ test('each task in progress is asked its phrase, and the line of the rest gives 
   expect(await rows()).toEqual([
     '▶ 1 One 1/2 › Phrase for One',
     '▶ 2 Two 1/2 › Phrase for Two',
-    '▶ 5 Five 1/2 › Phrase for Five',
+    // Two agents on it: its branches stand for the phrase.
+    '▶ 5 Five 1/2',
     '▶ +3: Phrase for Three · 4 Four · Phrase for Six',
   ])
   links = names.slice(0, 4).map((name, index) => link(name, `a${index}`))
