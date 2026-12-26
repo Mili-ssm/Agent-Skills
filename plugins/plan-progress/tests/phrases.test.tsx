@@ -3,6 +3,7 @@ import { expect, test } from 'claude-code/testing'
 import type { AgentLink } from '../types'
 import { cleanPhrase, phraseKey, phraseOf, phrasePrompt, PHRASE_TOKENS } from '../hooks/phrases'
 import { parsePlan } from '../hooks/plan'
+import { joinCounts } from './helpers/counts'
 
 declare const setTimeout: (handler: (value: unknown) => void, ms: number) => unknown
 
@@ -79,13 +80,13 @@ test('the phrase follows the count once Haiku answers, is asked once per step an
   }
   await start()
   const card = await $.ui.mount({ ...BAND, surface: 'terminal' })
-  const line = async () => (await card.find({ type: 'Text', text: /^▷/ }))?.text
+  const line = async () => joinCounts((await card.findAll({ type: 'Text' })).map(found => found.text)).find(text => text.startsWith('▷'))
   expect(await line()).toBe('▷ next: 6a Tents 1/4')
   await start()
   expect(prompts.length).toBe(1)
   expect(prompts[0]).toContain('<step>raw step 2</step>')
   await reply(0, answered('"Give everyone a roof."'))
-  expect(await line()).toBe('▷ next: 6a Tents 1/4 › Give everyone a roof')
+  expect(await line()).toBe('▷ next: 6a Tents › Give everyone a roof 1/4')
 
   // The next step is asked for; the previous phrase does not stay under it.
   text = plan('xx--')
@@ -138,10 +139,10 @@ test('each task in progress is asked its phrase, and the line of the rest gives 
   await start()
   expect(steps).toEqual(['do One', 'do Two', 'do Three', 'do Four', 'do Six'])
   const card = await $.ui.mount({ ...BAND, surface: 'terminal' })
-  const rows = async () => (await card.findAll({ type: 'Text', text: /^▶ / })).map(found => found.text)
+  const rows = async () => joinCounts((await card.findAll({ type: 'Text' })).map(found => found.text)).filter(text => text.startsWith('▶ '))
   expect(await rows()).toEqual([
-    '▶ 1 One 1/2 › Phrase for One',
-    '▶ 2 Two 1/2 › Phrase for Two',
+    '▶ 1 One › Phrase for One 1/2',
+    '▶ 2 Two › Phrase for Two 1/2',
     // Two agents on it: its branches stand for the phrase.
     '▶ 5 Five 1/2',
     '▶ +3: Phrase for Three · 4 Four · Phrase for Six',

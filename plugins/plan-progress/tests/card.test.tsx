@@ -7,6 +7,7 @@ import type { Aside } from '../hooks/active'
 import { layoutBlocks } from '../hooks/layout'
 import type { BlockRows } from '../hooks/layout'
 import { parsePlan } from '../hooks/plan'
+import { joinCounts } from './helpers/counts'
 
 declare const setTimeout: (handler: (value: unknown) => void, ms: number) => unknown
 
@@ -42,8 +43,8 @@ const rects = (svg: string, name: string): [number, number][] =>
 test('percentOf weighs every task the same, adds a started share and keeps 100 for a finished plan', () => {
   // (1 + 1/2 + 1 + 1/2 + 1/3 + 0) / 6
   expect(percentOf(CAMP)).toBe(56)
-  expect(headline(CAMP)).toBe('2/6 tasks · 56%')
-  expect(headline(LIST)).toBe('1/3 tasks · 50%')
+  expect(headline(CAMP)).toBe('56% · 2/6')
+  expect(headline(LIST)).toBe('50% · 1/3')
   // Every subtask ticked but the task itself not: still not finished.
   expect(percentOf(parsePlan(PATH, '- [ ] one\n  - [x] a\n'))).toBe(99)
   expect(percentOf(headed(['1', 'x'], ['2', 'x']))).toBe(100)
@@ -107,22 +108,22 @@ function activeLines(rows: BlockRows, phraseFor: BlockLines['phraseFor'], isUnde
 
 const rowsOf = (active: Parameters<typeof layoutBlocks>[0][number]) => layoutBlocks([active])[0]!
 
-/** Each line as its kind and its text, dimmed spans in brackets. */
+/** Each line as its kind and its text, dimmed spans in brackets, then its count. */
 const drawn = (lines: ReturnType<typeof activeLines>) =>
-  lines.map(line => `${line.kind} ${line.spans.map(span => (span.isDim === true && span.text !== '' ? `[${span.text}]` : span.text)).join('')}`)
+  lines.map(line => `${line.kind} ${line.spans.map(span => (span.isDim === true && span.text !== '' ? `[${span.text}]` : span.text)).join('')}${line.count === undefined ? '' : ` | ${line.count}`}`)
 
-test('activeLines gives each task in progress its name and, apart, its count and phrase', () => {
+test('activeLines gives each task in progress its name, its phrase dimmed, and its count apart', () => {
   const tents = on_('Task 6a: Tents')
-  expect(drawn(activeLines(rowsOf([tents]), () => 'steady income', true))).toEqual(['active 6a Tents[ 1/3 › steady income]'])
-  expect(drawn(activeLines(rowsOf([tents]), () => undefined, true))).toEqual(['active 6a Tents[ 1/3]'])
+  expect(drawn(activeLines(rowsOf([tents]), () => 'steady income', true))).toEqual(['active 6a Tents[ › steady income] | 1/3'])
+  expect(drawn(activeLines(rowsOf([tents]), () => undefined, true))).toEqual(['active 6a Tents | 1/3'])
   expect(drawn(activeLines(rowsOf([{ task: task('solo', 0, 1, true), agents: 0, crew: [] }]), () => undefined, true))).toEqual(['active solo'])
   expect(activeLines(rowsOf([]), () => undefined, true)).toEqual([])
   const four = ['Task 1: A', 'Task 2: B', 'Task 3: C', 'Task 4: D'].map(title => on_(title))
-  expect(drawn(activeLines(rowsOf(four), () => undefined, true))).toEqual(['active 1 A[ 1/3]', 'active 2 B[ 1/3]', 'active 3 C[ 1/3]', 'active 4 D[ 1/3]'])
+  expect(drawn(activeLines(rowsOf(four), () => undefined, true))).toEqual(['active 1 A | 1/3', 'active 2 B | 1/3', 'active 3 C | 1/3', 'active 4 D | 1/3'])
 })
 
 test('activeLines, nobody at work: the task that comes next', () => {
-  expect(drawn(activeLines(rowsOf([on_('Task 6a: Tents')]), () => 'steady income', false))).toEqual(['next next: 6a Tents 1/3 › steady income'])
+  expect(drawn(activeLines(rowsOf([on_('Task 6a: Tents')]), () => 'steady income', false))).toEqual(['next next: 6a Tents › steady income | 1/3'])
   expect(activeLines(rowsOf([]), () => undefined, false)).toEqual([])
 })
 
@@ -130,11 +131,11 @@ test('activeLines, five or more: the three with most agents, ties to the earlier
   const six = [on_('Task 6a: Tents', 1), on_('Task 6b: Texts', 1), on_('Task 6c: Workshop', 2), on_('Task 6d: Patrol', 1), on_('Task 6e: Kitchen', 3), on_('Task 7: Play', 1)]
   const phrases: Record<string, string> = { 'Task 6b: Texts': 'mood shapes work pace', 'Task 7: Play': 'guard the camp' }
   expect(drawn(activeLines(rowsOf(six), entry => phrases[entry.task.title], true))).toEqual([
-    'active 6a Tents[ 1/3]',
-    'active 6c Workshop[ 1/3]',
+    'active 6a Tents | 1/3',
+    'active 6c Workshop | 1/3',
     'branch   ├ ✎ implementer',
     'branch   └ ✎ implementer',
-    'active 6e Kitchen[ 1/3 ×3]',
+    'active 6e Kitchen[ ×3] | 1/3',
     'rest +3: [mood shapes work pace][ · ]6d Patrol[ · ][guard the camp]',
   ])
 })
@@ -150,7 +151,7 @@ test('activeLines draws the agents of a task as its branches, an ended one marke
     ],
   }
   expect(drawn(activeLines(rowsOf([tents]), () => 'steady income', true))).toEqual([
-    'active 6a Tents[ 1/3]',
+    'active 6a Tents | 1/3',
     'branch [  ├ ✓ implementer › first pass]',
     'branch   ├ ✎ implementer › fishing hut',
     'branch   └ ⌕ skeptical-reviewer',
@@ -160,7 +161,7 @@ test('activeLines draws the agents of a task as its branches, an ended one marke
 test('activeLines, no room for a tree: the task counts its agents, also in the line of the rest', () => {
   const three = on_('Task 6a: Tents', 3)
   const others = ['Task 1: A', 'Task 2: B', 'Task 3: C'].map(title => on_(title, 1))
-  expect(drawn(activeLines(rowsOf([three, ...others]), () => 'steady income', true))[0]).toBe('active 6a Tents[ 1/3 ×3 › steady income]')
+  expect(drawn(activeLines(rowsOf([three, ...others]), () => 'steady income', true))[0]).toBe('active 6a Tents[ ×3 › steady income] | 1/3')
   // Two plans of five tasks: three lines each, the last for the rest.
   const five = [on_('Task 1: A', 3), on_('Task 2: B', 3), on_('Task 3: C', 2), on_('Task 4: D', 2), on_('Task 5: E', 1)]
   const rows = layoutBlocks([five, five])[0]!
@@ -214,19 +215,19 @@ test('the mounted card shows title, headline, bar and the next task or the one i
     $.ui.mount({ ...BAND, props: { ...BAND.props, ...props }, surface })
   type Card = Awaited<ReturnType<typeof mount>>
   const texts = async (card: Card) => (await card.findAll({ type: 'Text' })).map(found => found.text)
-  const rows = async (card: Card) => (await card.findAll({ type: 'Text', text: /^([▶▷] |◌)/ })).map(found => found.text)
+  const rows = async (card: Card) => joinCounts(await texts(card)).filter(text => /^[▶▷] /.test(text))
 
   await start()
   const terminal = await mount('terminal')
   expect(await rows(terminal)).toEqual(['▷ next: 6a 1/3'])
   expect(await texts(terminal)).toContain('Camp')
   expect(await texts(terminal)).toContain('▰◐▰◐◐▱')
-  expect(await texts(terminal)).toContain('2/6 tasks · 56%')
+  expect(await texts(terminal)).toContain('56% · 2/6')
   for (const surface of ['desktop', 'vscode'] as const) {
     const card = await mount(surface)
     expect(await rows(card), surface).toEqual(['▷ next: 6a 1/3'])
     expect(await texts(card), surface).toContain('Camp')
-    expect(await texts(card), surface).toContain('2/6 tasks · 56%')
+    expect(await texts(card), surface).toContain('56% · 2/6')
     const svg = await card.find({ type: 'Svg' })
     expect(svg?.props.alt, surface).toBe('2 of 6 tasks done')
     expect(svg?.props.source, surface).toBe(segmentsSvg(CAMP, 4000, '#d97757', IDLE))
@@ -257,7 +258,7 @@ test('the mounted card shows title, headline, bar and the next task or the one i
   await start()
   const finished = await mount('desktop')
   expect(await rows(finished)).toEqual([])
-  expect(await texts(finished)).toContain('✓ 2/2 tasks · 100%')
+  expect(await texts(finished)).toContain('✓ 100% · 2/2')
   await finished.unmount()
   expect(calls).toBe(2)
 
@@ -307,7 +308,7 @@ test('a refresh that starts while the one that saw the tick still writes keeps t
   release?.()
   await older
   const card = await $.ui.mount({ ...BAND, surface: 'terminal' })
-  expect((await card.find({ type: 'Text', text: /^▷/ }))?.text).toBe('▷ next: 3a 2/3')
+  expect(joinCounts((await card.findAll({ type: 'Text' })).map(found => found.text))).toContain('▷ next: 3a 2/3')
   await card.unmount()
 })
 
@@ -362,19 +363,23 @@ test('on every surface a live link draws the task in progress, and without one t
     const texts = await card.findAll({ type: 'Text' })
     const svgs = await card.findAll({ type: 'Svg' })
     const marks = svgs.filter(svg => svg.props.alt === 'in progress')
-    const rows = texts.filter(found => /^([▶▷] |\d[a-z]? )/.test(found.text))
+    const rows = texts.filter(found => /^([▶▷] |\d[a-z]?$)/.test(found.text))
+    // The count drawn right after its row's text.
+    const counts = rows.map(row => texts.slice(texts.indexOf(row)).find(found => found.text !== row.text && found.text !== '▶' && found.text !== '')).filter(found => found !== undefined)
     const glyph = texts.find(found => found.text === '▶')
     await card.unmount()
-    return { rows: rows.map(row => row.text), dim: rows.map(row => row.props.dimColor === true), marks, glyph, bar: svgs.find(svg => svg.props.alt !== 'in progress') }
+    return { rows: rows.map(row => row.text), dim: rows.map(row => row.props.dimColor === true), counts: counts.map(count => [count.text, count.props.dimColor]), marks, glyph, bar: svgs.find(svg => svg.props.alt !== 'in progress') }
   }
 
   const terminal = await look('terminal')
-  expect(terminal.rows).toEqual(['▶ 6c 0/2'])
+  expect(terminal.rows).toEqual(['▶ 6c'])
+  expect(terminal.counts).toEqual([['0/2', true]])
   expect(terminal.glyph?.props.color).toBe('claude')
   expect(terminal.marks).toEqual([])
   for (const surface of ['desktop', 'vscode'] as const) {
     const card = await look(surface)
-    expect(card.rows, surface).toEqual(['6c 0/2'])
+    expect(card.rows, surface).toEqual(['6c'])
+    expect(card.counts, surface).toEqual([['0/2', true]])
     expect(card.marks.map(mark => [mark.props.source, mark.props.height]), surface).toEqual([[playSvg('#d97757', true), 10]])
     expect(card.bar?.props.source, surface).toBe(segmentsSvg(CAMP, 4000, '#d97757', tasks(CAMP, 'Task 6c')))
   }
@@ -382,7 +387,8 @@ test('on every surface a live link draws the task in progress, and without one t
   links = []
   for (const surface of ['terminal', 'desktop', 'vscode'] as const) {
     const card = await look(surface)
-    expect(card.rows, surface).toEqual(['▷ next: 6a 1/3'])
+    expect(card.rows, surface).toEqual(['▷ next: 6a'])
+    expect(card.counts, surface).toEqual([['1/3', true]])
     expect(card.dim, surface).toEqual([true])
     expect(card.marks, surface).toEqual([])
     expect(card.glyph, surface).toBeUndefined()

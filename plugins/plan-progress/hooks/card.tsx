@@ -113,16 +113,19 @@ export function segmentGlyphs(plan: Plan, inProgress: ReadonlySet<PlanTask>): st
   return plan.tasks.map(task => (inProgress.has(task) ? '▶' : isTaskDone(task) ? '▰' : task.done > 0 ? '◐' : '▱')).join('')
 }
 
-/** Tasks done of all tasks, and the percent. */
+/** The percent, and tasks done of all tasks. */
 export function headline(plan: Plan): string {
-  return `${plan.tasks.filter(isTaskDone).length}/${plan.tasks.length} tasks · ${percentOf(plan)}%`
+  return `${percentOf(plan)}% · ${plan.tasks.filter(isTaskDone).length}/${plan.tasks.length}`
 }
 
 /** A piece of a line's text; a dimmed one is detail. */
 export type Span = { text: string; isDim?: boolean }
 
-/** A line under the bar: a task in progress or one of its agents, the rest of those in progress, or the next one. */
-export type ActiveLine = { kind: 'active' | 'branch' | 'rest' | 'next' | 'other'; spans: Span[] }
+/**
+ * A line under the bar: a task in progress or one of its agents, the rest of those in progress, or the next one.
+ * `count`: a task's steps done, for the right edge.
+ */
+export type ActiveLine = { kind: 'active' | 'branch' | 'rest' | 'next' | 'other'; spans: Span[]; count?: string }
 
 /** What the lines of one plan are drawn from. */
 export type BlockLines = {
@@ -168,15 +171,15 @@ function crowd(agents: number): string {
   return agents > 1 ? ` ×${agents}` : ''
 }
 
-/** A task's line: its count, then its phrase, unless its branches already say the work. */
+/** A task's line: its name and its count, with its phrase unless its branches already say the work. */
 function taskLine({ entry, branches, isCollapsed }: TaskRow, phraseFor: (entry: ActiveTask) => string | undefined, isUnderWay: boolean): ActiveLine {
   const { task, agents } = entry
-  const count = task.solo === true ? '' : ` ${task.done}/${task.total}`
+  const count = task.solo === true ? {} : { count: `${task.done}/${task.total}` }
   const phrase = branches.length > 0 ? undefined : phraseFor(entry)
-  const detail = `${count}${isCollapsed ? crowd(agents) : ''}${phrase === undefined ? '' : ` › ${phrase}`}`
+  const detail = `${isCollapsed ? crowd(agents) : ''}${phrase === undefined ? '' : ` › ${phrase}`}`
   return isUnderWay
-    ? { kind: 'active', spans: [{ text: shortTitle(task.title) }, { text: detail, isDim: true }] }
-    : { kind: 'next', spans: [{ text: `next: ${shortTitle(task.title)}${detail}` }] }
+    ? { kind: 'active', spans: [{ text: shortTitle(task.title) }, { text: detail, isDim: true }], ...count }
+    : { kind: 'next', spans: [{ text: `next: ${shortTitle(task.title)}${detail}` }], ...count }
 }
 
 /** `✎ implementer › better store`: an agent's icon, type and what it was launched for. */
@@ -214,6 +217,18 @@ export type Elements = {
   Svg: ElementConstructor<SvgProps> | undefined
 }
 
+/** A row with its number at the right edge: a long text is cut, the number never is. */
+function numbered({ Box }: Elements, text: RenderElement, number: RenderElement): RenderElement {
+  // A spacer and a single Text after it, as in tool-fold's agent card: VS Code wraps several (docs/mods-surfaces.md).
+  return (
+    <Box flexDirection="row" gap={1} minWidth={0}>
+      {text}
+      <Box flexGrow={1} />
+      <Box flexShrink={0}>{number}</Box>
+    </Box>
+  )
+}
+
 /** The card: title and headline, bar, then the lines. The surface cuts each line, the detail first. */
 export function planCard(ui: Elements, plan: Plan, lines: readonly ActiveLine[], inProgress: ReadonlySet<PlanTask>, bodyColumns: number): RenderElement {
   const { Box, Text, Svg } = ui
@@ -222,7 +237,7 @@ export function planCard(ui: Elements, plan: Plan, lines: readonly ActiveLine[],
   // The same colors for the drawings, which take no theme names.
   const hex = finished ? '#3fb950' : '#d97757'
   const counts = `${finished ? '✓ ' : ''}${headline(plan)}`
-  const rows = lines.map(({ kind, spans }) => {
+  const lineOf = ({ kind, spans }: ActiveLine): RenderElement => {
     const words = spans.map(({ text, isDim }) => (isDim === true && text !== '' ? <Text dimColor>{text}</Text> : text))
     if (kind === 'branch') {
       const isDim = spans.every(span => span.isDim === true)
@@ -254,26 +269,32 @@ export function planCard(ui: Elements, plan: Plan, lines: readonly ActiveLine[],
       )
     }
     return (
-      <Box gap={1} alignItems="center">
+      <Box gap={1} alignItems="center" minWidth={0}>
         <Box flexShrink={0}>
           <Svg source={playSvg(hex, kind === 'active')} alt="in progress" width={MARK_SIZE} height={MARK_SIZE} />
         </Box>
         <Text wrap="truncate-end">{words}</Text>
       </Box>
     )
-  })
+  }
+  const rows = lines.map(line =>
+    line.count === undefined ? lineOf(line) : numbered(ui, lineOf(line), <Text dimColor tabular>{line.count}</Text>))
+  const total = <Text color={color} tabular>{counts}</Text>
 
   if (Svg === undefined) {
     const glyphs = segmentGlyphs(plan, inProgress)
-    // The two gaps of the title row.
-    const room = Math.max(8, bodyColumns - glyphs.length - counts.length - 2)
+    // The gaps of the title row: glyphs, title, spacer, counts.
+    const room = Math.max(8, bodyColumns - glyphs.length - counts.length - 3)
     return (
       <Box flexDirection="column">
-        <Box gap={1}>
-          <Text color={color}>{glyphs}</Text>
-          <Text weight="bold">{truncate(plan.title, room)}</Text>
-          <Text color={color}>{counts}</Text>
-        </Box>
+        {numbered(
+          ui,
+          <Box gap={1} minWidth={0}>
+            <Text color={color}>{glyphs}</Text>
+            <Text weight="bold">{truncate(plan.title, room)}</Text>
+          </Box>,
+          total,
+        )}
         {rows}
       </Box>
     )
@@ -282,12 +303,7 @@ export function planCard(ui: Elements, plan: Plan, lines: readonly ActiveLine[],
   // A wider markup than any slot, stretched (preserveAspectRatio none) with no width prop: the line fills the card.
   return (
     <Box flexDirection="column">
-      <Box gap={1}>
-        <Text weight="bold" wrap="truncate-end">
-          {plan.title}
-        </Text>
-        <Text color={color}>{counts}</Text>
-      </Box>
+      {numbered(ui, <Text weight="bold" wrap="truncate-end">{plan.title}</Text>, total)}
       <Svg
         source={segmentsSvg(plan, 4000, hex, inProgress)}
         alt={`${plan.tasks.filter(isTaskDone).length} of ${plan.tasks.length} tasks done`}
