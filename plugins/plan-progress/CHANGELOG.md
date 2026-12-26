@@ -6,6 +6,7 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 
 ### Added
 
+- Every plan with a running agent has its own block (title, bar, lines), at most three; only agents of further plans are counted as on other plans.
 - Agents that share a task show as a tree under it, with their type and what they were launched for; one that ended stays as a dimmed `✓` branch while another is on the task. With no room for the tree the task shows their number (`×3`).
 
 ### Changed

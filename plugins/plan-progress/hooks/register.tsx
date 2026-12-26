@@ -2,22 +2,25 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register } from 'claude-code'
 
 import type { Plan, PlanTask } from '../types'
-import type { TickedTask } from './active'
+import type { ActiveTask, TickedTask } from './active'
 import { agentsAside, currentTasks, isUnderWay, lastTickedTask } from './active'
 import { endAtTurn, endHandedBack, linkAgent, pruneLinks, readLinks, resumeAgent } from './agents'
-import { activeLines, planCard } from './card'
+import { cardLines, planCards } from './card'
 import { editTargets, localPath } from './edits'
 import { readText, sessionFolder } from './files'
 import { focusEdited, readFocus } from './focus'
-import { layoutBlocks } from './layout'
+import { layOut } from './layout'
 import { phraseKey, phraseOf, phrasePrompt, PHRASE_TOKENS } from './phrases'
 import { isPlanPath, isSamePlan, isTaskDone, parsePlan, PLAN_DIRS, planName } from './plan'
-import { workPaths } from './shown'
+import { copyPaths, otherPaths, workPaths } from './shown'
 
 // Slash command name.
 const COMMAND = 'plan-progress'
-// Bump the shape tag when Plan's fields change: an older stored plan is then read as absent.
-const plan = atom({ plugin: 'plan-progress', key: 'plan' } as const, null, { shape: 'plan-3' })
+// One atom, so a plan that moves between `shown` and `others` is never drawn twice or not at all.
+// Bump the shape tag when Plan's fields change: older stored plans are then read as absent.
+const plans = atom({ plugin: 'plan-progress', key: 'plans' } as const, { shown: null, others: [] }, { shape: 'plans-1' })
+// Plans drawn besides the one shown.
+const MAX_OTHERS = 2
 const pinned = atom({ plugin: 'plan-progress', key: 'pinned' } as const, null)
 // The task whose box was ticked last in this session.
 const lastTicked = atom({ plugin: 'plan-progress', key: 'lastTicked' } as const, null)
@@ -53,19 +56,33 @@ function justFinished(previous: Plan | null, next: Plan | null): PlanTask[] {
   })
 }
 
+type Plans = { shown: Plan | null; others: Plan[] }
+
+/** The plans that get a block: the shown one first. A file without checkboxes gets none. */
+function blockPlans({ shown, others }: Plans): Plan[] {
+  return [shown, ...others].filter(plan => plan !== null && plan.total > 0) as Plan[]
+}
+
 /**
- * Stores the plan (or null) and clears the status line that older versions set.
- * Returns the tasks this write completed: judged against the value the update replaces, so two
- * overlapping refreshes never both see the same task as new.
+ * Stores the plans and clears the status line that older versions set.
+ * Returns the tasks this write completed, with their plan: judged against the value the update replaces, so two
+ * overlapping refreshes never both see the same task as new. `gone` are the plans that lose their block, re-read.
  */
-async function publish($: EngineInterface, next: Plan | null, revision: number): Promise<PlanTask[]> {
-  let finished: PlanTask[] = []
+async function publish($: EngineInterface, next: Plans, gone: readonly Plan[], revision: number): Promise<[Plan, PlanTask][]> {
+  let finished: [Plan, PlanTask][] = []
   let ticked: TickedTask | undefined
   // The updater may run again on a version miss: it only assigns, so the last run wins.
-  await update($, plan, previous => {
+  await update($, plans, previous => {
+    finished = []
+    ticked = undefined
     if (revision !== refreshRevision) return previous
-    finished = justFinished(previous, next)
-    ticked = lastTickedTask(previous, next)
+    const before = blockPlans(previous)
+    // The shown plan last, so its tick wins.
+    for (const plan of [...gone, ...blockPlans(next).reverse()]) {
+      const old = before.find(other => isSamePlan(other.path, plan.path)) ?? null
+      for (const task of justFinished(old, plan)) finished.push([plan, task])
+      ticked = lastTickedTask(old, plan) ?? ticked
+    }
     return next
   })
   // No revision check: only the write that saw the tick knows of it, a newer refresh cannot.
@@ -99,19 +116,21 @@ async function askPhrase($: EngineInterface, current: Plan, task: string, step: 
   }
 }
 
-/** Asks for the missing phrase of every task in progress, or of the next one. Never throws. */
+/** Asks for the missing phrase of every task line that shows one, in any block: an open tree shows none. Never throws. */
 async function askPhrases($: EngineInterface): Promise<void> {
   try {
-    const current = await read($, plan)
-    if (current === null) return
-    const active = currentTasks(current, await readLinks($), await read($, lastTicked))
+    const blocks = layOut(blockPlans(await read($, plans)), await readLinks($), await read($, lastTicked))
     const stored = await read($, phrases)
-    await Promise.all(active.map(({ task, step }) => {
+    const wanted = blocks.flatMap(({ plan, active, rows }) => {
+      const drawn = new Set([...rows.own.filter(row => row.branches.length === 0).map(row => row.entry), ...rows.rest])
+      return active.filter(entry => drawn.has(entry)).map(entry => ({ plan, ...entry }))
+    })
+    await Promise.all(wanted.map(({ plan, task, step }) => {
       if (step === undefined) return undefined
-      const key = phraseKey(current.path, task.title, step)
+      const key = phraseKey(plan.path, task.title, step)
       if (asked.has(key) || stored.some(phrase => phrase.key === key)) return undefined
       asked.add(key)
-      return askPhrase($, current, task.title, step, key)
+      return askPhrase($, plan, task.title, step, key)
     }))
   } catch (error) {
     $.ui.log(`plan-progress: ${String(error)}`, { to: 'debug' })
@@ -123,17 +142,46 @@ function tasksDone(current: Plan): string {
   return `${current.tasks.filter(isTaskDone).length}/${current.tasks.length}`
 }
 
-/** The path and text of the plan to show: the pinned one, else the one being worked on, else the newest. */
-async function readShown($: EngineInterface): Promise<{ path: string; text: string } | undefined> {
-  const pin = await read($, pinned)
-  const paths = pin === null ? workPaths(await readFocus($), await readLinks($)) : [pin]
+/** The one read of a plan, shown or not: undefined when the file cannot be read. */
+async function readPlan($: EngineInterface, path: string): Promise<Plan | undefined> {
+  const text = await readText($, path)
+  return text === undefined ? undefined : parsePlan(path, text)
+}
+
+/** The first of the paths that can be read. */
+async function readFirst($: EngineInterface, paths: readonly string[]): Promise<Plan | undefined> {
   for (const path of paths) {
-    const text = await readText($, path)
-    if (text !== undefined) return { path, text }
+    const plan = await readPlan($, path)
+    if (plan !== undefined) return plan
   }
+  return undefined
+}
+
+/** The plan to show first: the pinned one, else the one being worked on, else the newest. */
+async function readShown($: EngineInterface): Promise<Plan | null> {
+  const pin = await read($, pinned)
+  const found = await readFirst($, pin === null ? workPaths(await readFocus($), await readLinks($)) : [pin])
+  if (found !== undefined) return found
   const newest = pin === null ? await newestPlan($) : undefined
-  const text = newest === undefined ? undefined : await readText($, newest)
-  return newest === undefined || text === undefined ? undefined : { path: newest, text }
+  return (newest === undefined ? undefined : await readPlan($, newest)) ?? null
+}
+
+/** The other plans with a running agent that get a block. */
+async function readOthers($: EngineInterface, shown: Plan | null): Promise<Plan[]> {
+  const focus = await readFocus($)
+  const others: Plan[] = []
+  for (const path of otherPaths(shown?.path ?? '', await readLinks($))) {
+    if (others.length === MAX_OTHERS) break
+    const plan = await readFirst($, copyPaths(focus, path))
+    if (plan !== undefined && plan.total > 0) others.push(plan)
+  }
+  return others
+}
+
+/** Re-reads the plans at these paths, leaving out those that cannot be read. */
+async function reread($: EngineInterface, paths: readonly string[]): Promise<Plan[]> {
+  const found = await Promise.all(paths.map(path => readPlan($, path)))
+  return found.filter(plan => plan !== undefined)
 }
 
 // Finished tasks whose toast is not given yet, by plan, title and occurrence; a reload forgets them.
@@ -144,35 +192,37 @@ function holdToast(next: Plan, task: PlanTask): void {
   held.set(`${planName(next.path)}\n${task.title}\n${occurrence}`, { path: next.path, title: task.title, occurrence })
 }
 
-/** Gives the held toasts of the stored plan's tasks no live agent is on; drops those of tasks reopened or gone. */
+/** Gives the held toasts of tasks no live agent is on; drops those of tasks reopened or gone. */
 async function giveToasts($: EngineInterface): Promise<void> {
-  const current = await read($, plan)
+  const stored = blockPlans(await read($, plans))
+  // A held toast outlives the block of its plan: that plan is read again.
+  const hidden = [...held.values()].filter(({ path }) => !stored.some(plan => isSamePlan(plan.path, path)))
+  const known = [...stored, ...(await reread($, [...new Set(hidden.map(toast => toast.path))]))]
   const links = await readLinks($)
-  if (current === null) return
-  const busy = new Set(currentTasks(current, links, null).filter(entry => entry.agents > 0).map(entry => entry.task))
   // No await from here on, so an overlapping refresh cannot give one twice.
   for (const [key, { path, title, occurrence }] of held) {
-    if (!isSamePlan(path, current.path)) continue
+    const current = known.find(plan => isSamePlan(plan.path, path))
+    if (current === undefined) continue
     const task = current.tasks.filter(other => other.title === title)[occurrence]
-    if (task !== undefined && busy.has(task)) continue
+    if (task !== undefined && currentTasks(current, links, null).some(entry => entry.task === task && entry.agents > 0)) continue
     held.delete(key)
     if (task !== undefined && isTaskDone(task)) $.ui.toast(`✓ ${title} (${tasksDone(current)})`)
   }
 }
 
-/** Re-reads the plan to show into state; toasts a completed task once no agent is on it. Never throws. */
+/** Re-reads the plans into state; toasts a completed task once no agent is on it. Never throws. */
 async function show($: EngineInterface): Promise<void> {
   try {
     const revision = ++refreshRevision
-    const found = await readShown($)
+    const shown = await readShown($)
+    const next = { shown, others: await readOthers($, shown) }
+    // A plan that loses its block is read once more: what it finished would go unseen.
+    const kept = blockPlans(next)
+    const lost = blockPlans(await read($, plans)).filter(old => !kept.some(plan => isSamePlan(plan.path, old.path)))
+    const gone = await reread($, lost.map(plan => plan.path))
     if (revision !== refreshRevision) return
-    if (found === undefined) {
-      await publish($, null, revision)
-      return
-    }
-    const next = parsePlan(found.path, found.text)
     // Same file, more steps done: the tasks that just reached their total.
-    for (const task of await publish($, next, revision)) holdToast(next, task)
+    for (const [plan, task] of await publish($, next, gone, revision)) holdToast(plan, task)
     await giveToasts($)
     // Fire and forget: each line shows its count until Haiku answers.
     void askPhrases($)
@@ -240,7 +290,7 @@ export const register: Register = on => {
       await update($, pinned, () => (arg === 'auto' ? null : arg))
     }
     await refresh($)
-    const current = await read($, plan)
+    const current = (await read($, plans)).shown
 
     return {
       text:
@@ -254,7 +304,7 @@ export const register: Register = on => {
   on('agent.spawn', async ($, e, next) => {
     const started = await next(e)
     if (started.agentId !== undefined && e.workflow === undefined) {
-      await linkAgent($, await read($, plan), started.agentId, e, () => show($))
+      await linkAgent($, (await read($, plans)).shown, started.agentId, e, () => show($))
     }
 
     return started
@@ -295,22 +345,26 @@ export const register: Register = on => {
   // The card next to the prompt (no border). The band is shared:
   // other mods' cards (tool-fold's agents) stack below this one, from `next(e)`.
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
-    const current = await read($, plan)
+    const shown = blockPlans(await read($, plans))
     const agents = await readLinks($)
     const ticked = await read($, lastTicked)
     const stored = await read($, phrases)
-    if (e.props.hasSurvey || current === null || current.total === 0) {
+    if (e.props.hasSurvey || shown.length === 0) {
       return next(e)
     }
 
-    const active = currentTasks(current, agents, ticked)
-    const underWay = isUnderWay(current, active, ticked, e.props.isWorking)
-    // One block, the shown plan's.
-    const [rows = { own: [], rest: [] }] = layoutBlocks([active])
-    const lines = activeLines(rows, ({ task, step }) =>
-      step === undefined ? undefined : stored.find(phrase => phrase.key === phraseKey(current.path, task.title, step))?.text, underWay,
-      agentsAside(current, agents))
-    const inProgress = new Set(underWay ? active.map(entry => entry.task) : [])
+    const blocks = layOut(shown, agents, ticked).map(block => ({
+      ...block,
+      isUnderWay: isUnderWay(block.plan, block.active, ticked, e.props.isWorking),
+      phraseFor: ({ task, step }: ActiveTask) =>
+        step === undefined ? undefined : stored.find(phrase => phrase.key === phraseKey(block.plan.path, task.title, step))?.text,
+    }))
+    const lines = cardLines(blocks, agentsAside(shown, agents))
+    const cards = blocks.map((block, index) => ({
+      plan: block.plan,
+      lines: lines[index] ?? [],
+      inProgress: new Set(block.isUnderWay ? block.active.map(entry => entry.task) : []),
+    }))
     const { Box, Text } = $.ui.resolve(e)
     // The terminal has no Svg: its card draws the bar with glyphs.
     const Svg = e.surface === 'terminal' ? undefined : $.ui.resolve(e).Svg
@@ -320,7 +374,7 @@ export const register: Register = on => {
     return (
       <Box flexDirection="column" gap={1}>
         {rest}
-        {planCard({ Box, Text, Svg }, current, lines, inProgress, e.props.bodyColumns)}
+        {planCards({ Box, Text, Svg }, cards, e.props.bodyColumns)}
       </Box>
     )
   })

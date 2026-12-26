@@ -80,15 +80,20 @@ export function currentTasks(plan: Plan, links: readonly AgentLink[], lastTicked
   return task === undefined ? [] : [activeOf(task)]
 }
 
-/** Live agents without a line of their own: on no task of the plan shown (none known, or gone since), or on other plans. */
+/** Live agents without a line of their own: on no task of their block (none known, or gone since), or on plans without one. */
 export type Aside = { unidentified: number; others: { agents: number; titles: string[] } }
 
-export function agentsAside(plan: Plan, links: readonly AgentLink[]): Aside {
+export function agentsAside(plans: readonly Plan[], links: readonly AgentLink[]): Aside {
   const live = links.filter(link => link.isLive)
-  const elsewhere = live.filter(link => link.path !== undefined && !isSamePlan(link.path, plan.path))
+  const blockOf = (link: AgentLink): Plan | undefined => plans.find(plan => isSamePlan(link.path, plan.path))
+  const elsewhere = live.filter(link => link.path !== undefined && blockOf(link) === undefined)
+  const isPlaced = (link: AgentLink): boolean => {
+    const plan = blockOf(link)
+    return plan !== undefined && linkedTask(plan, link) !== undefined
+  }
   const titles = new Map(elsewhere.map(link => [planName(link.path ?? ''), link.title ?? planName(link.path ?? '')]))
   return {
-    unidentified: live.filter(link => !elsewhere.includes(link) && linkedTask(plan, link) === undefined).length,
+    unidentified: live.filter(link => !elsewhere.includes(link) && !isPlaced(link)).length,
     others: { agents: elsewhere.length, titles: [...titles.values()] },
   }
 }

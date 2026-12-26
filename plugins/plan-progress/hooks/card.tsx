@@ -124,27 +124,49 @@ export type Span = { text: string; isDim?: boolean }
 /** A line under the bar: a task in progress or one of its agents, the rest of those in progress, or the next one. */
 export type ActiveLine = { kind: 'active' | 'branch' | 'rest' | 'next' | 'other'; spans: Span[] }
 
+/** What the lines of one plan are drawn from. */
+export type BlockLines = {
+  rows: BlockRows
+  active: readonly ActiveTask[]
+  phraseFor: (entry: ActiveTask) => string | undefined
+  isUnderWay: boolean
+  /** Running agents are on the plan, none on a task of it. */
+  isUnplaced: boolean
+}
+
 /**
- * One line per task in progress with a line of its own, then its agents' branches; the last line gives, for each of
- * the rest, its phrase, or its name while it has none. When nobody is at work, the line of the next task. `aside` adds
- * the agents no task line stands for.
+ * The lines of each plan: one per task in progress with a line of its own, then its agents' branches, and one for the
+ * rest, which gives each one's phrase, or its name while it has none. When nobody is at work on a plan, the line of its
+ * next task. The last plan's lines end with the agents no task line stands for, from `aside`.
  */
+export function cardLines(blocks: readonly BlockLines[], aside?: Aside): ActiveLine[][] {
+  const unidentified = aside?.unidentified ?? 0
+  const hasAgentLine = (block: BlockLines): boolean => block.active.some(entry => entry.agents > 0)
+  // No agent has a line of its own: say that some run, instead of the next task or after the main conversation's.
+  const isCounted = unidentified > 0 && !blocks.some(hasAgentLine) && blocks.some(block => block.active.length > 0)
+  const summary: ActiveLine[] = []
+  if (isCounted) summary.push({ kind: 'next', spans: [{ text: `${agentCount(unidentified)} at work, task not identified` }] })
+  else if (unidentified > 0) summary.push({ kind: 'other', spans: [{ text: `+${agentCount(unidentified)}, task not identified` }] })
+  if (aside !== undefined && aside.others.agents > 0) {
+    const { agents, titles } = aside.others
+    summary.push({ kind: 'other', spans: [{ text: `+${agentCount(agents)} on other plans: ${titles.join(' · ')}` }] })
+  }
+  return blocks.map((block, index) => {
+    const isSilent = !block.isUnderWay && !hasAgentLine(block) && (block.isUnplaced || isCounted)
+    const lines = isSilent ? [] : taskLines(block.rows, block.phraseFor, block.isUnderWay)
+    return index === blocks.length - 1 ? [...lines, ...summary] : lines
+  })
+}
+
+/** The lines of a card with one plan. */
 export function activeLines(
   rows: BlockRows,
   phraseFor: (entry: ActiveTask) => string | undefined,
   isUnderWay: boolean,
   aside?: Aside,
 ): ActiveLine[] {
-  const unidentified = aside?.unidentified ?? 0
   const active = [...rows.own.map(row => row.entry), ...rows.rest]
-  // No agent has a line of its own: say that some run, instead of the next task or after the main conversation's.
-  const isCounted = unidentified > 0 && active.length > 0 && active.every(entry => entry.agents === 0)
-  const lines = isCounted && !isUnderWay ? [] : taskLines(rows, phraseFor, isUnderWay)
-  if (isCounted) lines.push({ kind: 'next', spans: [{ text: `${agentCount(unidentified)} at work, task not identified` }] })
-  else if (unidentified > 0) lines.push({ kind: 'other', spans: [{ text: `+${agentCount(unidentified)}, task not identified` }] })
-  if (aside === undefined || aside.others.agents === 0) return lines
-  const { agents, titles } = aside.others
-  return [...lines, { kind: 'other', spans: [{ text: `+${agentCount(agents)} on other plans: ${titles.join(' · ')}` }] }]
+  return cardLines([{ rows, active, phraseFor, isUnderWay, isUnplaced: false }], aside)[0] ?? []
 }
 
 function agentCount(count: number): string {
@@ -278,6 +300,23 @@ export function planCard(ui: Elements, plan: Plan, lines: readonly ActiveLine[],
         height={BAR_HEIGHT}
       />
       {rows}
+    </Box>
+  )
+}
+
+/** One card per plan, stacked: apart by a gap where the bar is drawn; a terminal row is too much to spend on one. */
+export function planCards(
+  ui: Elements,
+  blocks: readonly { plan: Plan; lines: readonly ActiveLine[]; inProgress: ReadonlySet<PlanTask> }[],
+  bodyColumns: number,
+): RenderElement {
+  const { Box, Svg } = ui
+  const cards = blocks.map(({ plan, lines, inProgress }) => planCard(ui, plan, lines, inProgress, bodyColumns))
+  const [only, ...more] = cards
+  if (only !== undefined && more.length === 0) return only
+  return (
+    <Box flexDirection="column" gap={Svg === undefined ? 0 : 1}>
+      {cards}
     </Box>
   )
 }

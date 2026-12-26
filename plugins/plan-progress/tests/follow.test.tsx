@@ -31,6 +31,7 @@ async function session([$, on]: Parameters<TestBody>, isWorking = false) {
     edit: undefined as (() => void) | undefined,
     reply: undefined as string | undefined,
     prompts: [] as string[],
+    wordings: [] as string[],
     toasts: [] as string[],
     agents: [] as { id: string; status: string }[],
   }
@@ -53,7 +54,10 @@ async function session([$, on]: Parameters<TestBody>, isWorking = false) {
   on('ui.log', () => ({ value: undefined }))
   on('model.complete', (_, e) => {
     const asked = String(e.prompt)
-    if (!asked.startsWith("This is a plan's unfinished work")) return { value: { isAnswered: false, reason: 'aborted' } } as never
+    if (!asked.startsWith("This is a plan's unfinished work")) {
+      engine.wordings.push(asked)
+      return { value: { isAnswered: false, reason: 'aborted' } } as never
+    }
     engine.prompts.push(asked)
     const number = engine.reply === undefined ? undefined : new RegExp(`^\\s*(\\d+)\\. ${engine.reply}$`, 'm').exec(asked)?.[1]
     return { value: { isAnswered: true, text: number ?? 'none', usage } } as never
@@ -98,9 +102,11 @@ async function session([$, on]: Parameters<TestBody>, isWorking = false) {
   const texts = async () => (await card.findAll({ type: 'Text' })).map(found => found.text)
   const title = async () => (await texts()).find(text => text === 'Camp' || text === 'Smooth')
   const rows = async () => (await texts()).filter(text => /^([▶▷] |\+)/.test(text))
+  // The titles of the blocks, in card order.
+  const titles = async () => (await texts()).filter(text => ['Camp', 'Smooth', 'River', 'Hills'].includes(text))
   // The task lines with their branches.
   const tree = async () => (await texts()).filter(text => /^([▶▷] |\+|  [├└] )/.test(text))
-  return { engine, spawn, call, turn, title, rows, tree }
+  return { engine, spawn, call, turn, title, titles, rows, tree }
 }
 
 test('a brief names the plan and the task: the card shows that plan, not the newest', async ($, on) => {
@@ -191,7 +197,7 @@ test('unidentified agents and agents on other plans give their lines and go when
   await at.spawn('a6', 'Task 6c of docs/plans/camp.md')
   // The latest link moves the focus, and it stays while an agent is on it.
   expect(await at.title()).toBe('Camp')
-  expect(await at.rows()).toEqual(['▶ 6a 1/3', '▶ 6c 0/2', '+2 agents, task not identified', '+1 agent on other plans: Smooth'])
+  expect(await at.rows()).toEqual(['▶ 6a 1/3', '▶ 6c 0/2', '▶ 8 0/2', '+2 agents, task not identified'])
   await at.turn('a5')
   expect(await at.title()).toBe('Camp')
   await at.turn('a6')
@@ -201,7 +207,7 @@ test('unidentified agents and agents on other plans give their lines and go when
   await at.spawn('a10', 'Task 9 of docs/plans/smooth.md')
   await at.spawn('a11', 'Task 9 of docs/plans/smooth.md')
   await at.spawn('a12', 'Task 6a of docs/plans/camp.md')
-  expect((await at.rows()).at(-1)).toBe('+3 agents on other plans: Smooth')
+  expect(await at.rows()).toEqual(['▶ 6a 1/3', '▶ 6c 0/2', '▶ 8 0/2', '▶ 9 0/2 ×2', '+2 agents, task not identified'])
   await at.turn('a10')
   await at.turn('a11')
   await at.turn('a12')
@@ -304,3 +310,152 @@ test('a reviewer on a task keeps the implementer that ended as a branch, until t
   await at.turn('a2')
   expect(await at.tree()).toEqual(['▷ next: 8 0/2'])
 })
+
+const SMOOTH_PATH = '/s/docs/plans/smooth.md'
+const CAMP_PATH = '/s/docs/plans/camp.md'
+
+test('every plan with a running agent has a block, which goes when its agents end', async ($, on) => {
+  const at = await session([$, on])
+  await at.spawn('a1', 'Task 8 of docs/plans/smooth.md')
+  await at.spawn('a2', 'Task 6a of docs/plans/camp.md')
+  expect(await at.titles()).toEqual(['Camp', 'Smooth'])
+  expect(await at.rows()).toEqual(['▶ 6a 1/3', '▶ 8 0/2'])
+  await at.turn('a1')
+  expect(await at.titles()).toEqual(['Camp'])
+  expect(await at.rows()).toEqual(['▶ 6a 1/3'])
+})
+
+test('at most three blocks: the agents of a fourth plan are counted as on other plans', async ($, on) => {
+  const at = await session([$, on])
+  at.engine.docs['/s/docs/plans/river.md'] = plan('River', ['Task 1', '-'], ['Task 4', '-'])
+  at.engine.docs['/s/docs/plans/hills.md'] = plan('Hills', ['Task 2', '-'], ['Task 5', '-'])
+  await at.spawn('a1', 'Task 6a of docs/plans/camp.md')
+  await at.spawn('a2', 'Task 8 of docs/plans/smooth.md')
+  await at.spawn('a3', 'Task 1 of docs/plans/river.md')
+  await at.spawn('a4', 'Task 2 of docs/plans/hills.md')
+  expect(await at.titles()).toEqual(['Hills', 'River', 'Smooth'])
+  expect(await at.rows()).toEqual(['▶ 2 0/1', '▶ 1 0/1', '▶ 8 0/2', '+1 agent on other plans: Camp'])
+})
+
+test('a pinned plan without agents comes first with its next task, then the plan at work', async ($, on) => {
+  const at = await session([$, on])
+  await at.spawn('a1', 'Task 8 of docs/plans/smooth.md')
+  at.engine.agents = [{ id: 'a1', status: 'running' }]
+  await $.command.run({ command: 'plan-progress', args: 'docs/plans/camp.md', origin: { kind: 'composer' }, presentation: { isFullscreen: false, columns: 80 } })
+  await flush()
+  expect(await at.titles()).toEqual(['Camp', 'Smooth'])
+  expect(await at.rows()).toEqual(['▷ next: 6a 1/3', '▶ 8 0/2'])
+})
+
+test('briefs that name their plan: every running agent is in exactly one place', async ($, on) => {
+  const at = await session([$, on])
+  for (const [name, text] of [
+    ['camp-6a', 'Task 6a: a store. Plan: docs/plans/camp.md.'],
+    ['camp-6c', 'Task 6c: a hut. Plan: docs/plans/camp.md.'],
+    ['smooth-8', 'Task 8: paths. Plan: docs/plans/smooth.md.'],
+  ] as const) {
+    at.engine.docs[`/w/work/briefs/${name}.md`] = text
+  }
+  await at.spawn('a1', 'Your brief is /w/work/briefs/camp-6a.md')
+  await at.spawn('a2', 'Your brief is /w/work/briefs/camp-6c.md')
+  await at.spawn('a3', 'Your brief is /w/work/briefs/smooth-8.md')
+  await at.spawn('a4', 'Look around')
+  expect(await at.titles()).toEqual(['Smooth', 'Camp'])
+  expect(await at.rows()).toEqual(['▶ 8 0/2', '▶ 6a 1/3', '▶ 6c 0/2', '+1 agent, task not identified'])
+})
+
+test('an edit of the second plan updates its block', async ($, on) => {
+  const at = await session([$, on])
+  await at.spawn('a1', 'Task 6a of docs/plans/camp.md')
+  await at.spawn('a2', 'Task 8 of docs/plans/smooth.md')
+  at.engine.agents = [{ id: 'a1', status: 'running' }, { id: 'a2', status: 'running' }]
+  await at.call({ tool: 'Edit', file_path: CAMP_PATH, agentId: 'a1' }, () => {
+    at.engine.docs[CAMP_PATH] = plan('Camp', ['Task 3a', 'x-'], ['Task 6a', 'xx-'], ['Task 6c', '--'])
+  })
+  expect(await at.titles()).toEqual(['Smooth', 'Camp'])
+  expect(await at.rows()).toEqual(['▶ 8 0/2', '▶ 6a 2/3'])
+})
+
+const CAMP_6C_DONE = plan('Camp', ['Task 3a', 'x-'], ['Task 6a', 'x--'], ['Task 6c', 'xx'])
+
+for (const [name, isSeen] of [['at the same refresh', false], ['while it still ran', true]] as const) {
+  test(`the toast is given though the block goes: the task ticked off ${name}`, async ($, on) => {
+    const at = await session([$, on])
+    await at.spawn('a1', 'Task 6c of docs/plans/camp.md')
+    await at.spawn('a2', 'Task 8 of docs/plans/smooth.md')
+    at.engine.agents = [{ id: 'a1', status: 'running' }, { id: 'a2', status: 'running' }]
+    at.engine.docs[CAMP_PATH] = CAMP_6C_DONE
+    if (isSeen) await at.turn()
+    expect(at.engine.toasts).toEqual([])
+    at.engine.agents = [{ id: 'a2', status: 'running' }]
+    await at.turn('a1')
+    expect(await at.titles()).toEqual(['Smooth'])
+    expect(at.engine.toasts).toEqual(['✓ Task 6c (1/3)'])
+    await at.turn()
+    expect(at.engine.toasts).toEqual(['✓ Task 6c (1/3)'])
+  })
+}
+
+test('a plan whose only agent is unidentified shows no next task while another block has lines', async ($, on) => {
+  const at = await session([$, on])
+  await at.spawn('a1', 'Task 8 of docs/plans/smooth.md')
+  await at.spawn('a2', 'Work through docs/plans/camp.md')
+  expect(await at.titles()).toEqual(['Camp', 'Smooth'])
+  expect(await at.rows()).toEqual(['▶ 8 0/2', '+1 agent, task not identified'])
+})
+
+test('the tasks of every block are asked their phrase', async ($, on) => {
+  const at = await session([$, on])
+  await at.spawn('a1', 'Task 8 of docs/plans/smooth.md')
+  await at.spawn('a3', 'Task 6a of docs/plans/camp.md')
+  const asked = at.engine.wordings.join('\n')
+  expect(asked).toContain('<step>Task 6a s2</step>')
+  expect(asked).toContain('<step>Task 8 s1</step>')
+})
+
+test('a task whose tree is open asks no phrase until the tree closes: the agent moved away', async ($, on) => {
+  const at = await session([$, on])
+  const asked = () => at.engine.wordings.join('\n')
+  await at.spawn('a1', 'Task 8 of docs/plans/smooth.md')
+  await at.spawn('a2', 'Task 8 of docs/plans/smooth.md')
+  at.engine.agents = [{ id: 'a1', status: 'running' }, { id: 'a2', status: 'running' }]
+  at.engine.docs[SMOOTH_PATH] = plan('Smooth', ['Task 8', 'x-'], ['Task 9', '--'])
+  await at.turn()
+  expect(await at.rows()).toEqual(['▶ 8 1/2'])
+  expect(asked()).not.toContain('<step>Task 8 s2</step>')
+  await at.spawn('a2', 'Task 9 of docs/plans/smooth.md')
+  expect(asked()).toContain('<step>Task 8 s2</step>')
+})
+
+test('a tree that no longer fits closes, and its task is asked its phrase', async ($, on) => {
+  const at = await session([$, on])
+  const asked = () => at.engine.wordings.join('\n')
+  await at.spawn('a1', 'Task 8 of docs/plans/smooth.md')
+  await at.spawn('a2', 'Task 8 of docs/plans/smooth.md')
+  at.engine.agents = ['a1', 'a2'].map(id => ({ id, status: 'running' }))
+  at.engine.docs[SMOOTH_PATH] = plan('Smooth', ['Task 8', 'x-'], ['Task 9', '--'])
+  await at.turn()
+  expect(asked()).not.toContain('<step>Task 8 s2</step>')
+  for (const [id, prompt] of [['b1', 'Task 9 of docs/plans/smooth.md'], ['b2', 'Task 3a of docs/plans/camp.md'], ['b3', 'Task 6a of docs/plans/camp.md'], ['b4', 'Task 6c of docs/plans/camp.md']] as const) {
+    await at.spawn(id, prompt)
+  }
+  expect(await at.rows()).toContain('▶ 8 1/2 ×2')
+  expect(asked()).toContain('<step>Task 8 s2</step>')
+})
+
+for (const [surface, gapped] of [['terminal', 1], ['desktop', 2]] as const) {
+  test(`blocks have a gap between them only where the bar is drawn (${surface})`, async ($, on) => {
+    const at = await session([$, on])
+    await at.spawn('a1', 'Task 6a of docs/plans/camp.md')
+    await at.spawn('a2', 'Task 8 of docs/plans/smooth.md')
+    const card = await $.ui.mount({
+      plugin: 'plan-progress',
+      component: 'AbovePrompt',
+      surface,
+      props: { hasSurvey: false, isCollapsed: false, isWorking: false, maxRows: 8, bodyColumns: 80, scroll: { offset: 0, bodyRows: 8 }, view: {} },
+    })
+    // The band itself has one gap; the stack of blocks has another only on a drawn surface.
+    const boxes = await card.findAll({ type: 'Box' })
+    expect(boxes.filter(box => box.props['flexDirection'] === 'column' && box.props['gap'] === 1).length).toBe(gapped)
+  })
+}

@@ -8,24 +8,27 @@ Opt-in mod of the [`mili-ssm` marketplace](https://github.com/Mili-ssm/Agent-Ski
 
 | Card line | Shows |
 |---|---|
+| Block | A title, bar and task lines per plan at work: the one [shown first](#which-plan-is-shown), then up to 2 others with a running agent, the latest link first. A gap between blocks where the bar is drawn, none in the terminal |
 | Title and headline | The plan's title; `2/6 tasks · 56%`. Every task weighs the same, and a started one adds its share of steps |
 | Bar | One segment per task, filled by its progress; a task in progress is drawn thicker (`▶` in the terminal). A single bar over 20 tasks. Glyphs in the terminal, SVG elsewhere |
 | `▶ 6a Tents 1/3 › …` | A task in progress: name, steps done, and a few plain words for its current step. At most 4 `▶` lines; with more tasks, the three with most agents keep their own and the fourth counts the rest and gives each one's phrase, or its name while it has none |
 | `  ├ ✎ implementer › better store` | Under its `▶` line, a tree of the task's agents, when it has two or more counting ended ones and at least one runs: the type (without plugin prefix, with `tool-fold`'s icon) and the launch description, less a leading `Task 6g:`. The open task shows its count and no phrase |
 | `  ├ ✓ implementer › …` | Dimmed: an agent that ended (not that it did well) while another still runs on the task; the latest two |
 | `▶ 6a Tents 1/3 ×3 › …` | A task with several running agents and no room for their tree; also marked ` ×3` in the line of the rest |
-| `▷ next: 6a Tents 1/3 › …` | Instead of `▶` while nobody is at work on the plan: the task that comes next, dimmed |
-| `▷ 3 agents at work, task not identified` | Instead of `▷ next:`, or after the main conversation's `▶` line, when no agent has a line: running agents that match no task |
+| `▷ next: 6a Tents 1/3 › …` | Instead of `▶` while nobody is at work on the plan: the task that comes next, dimmed. A plan whose running agents match no task shows none |
+| `▷ 3 agents at work, task not identified` | Instead of `▷ next:`, or after the main conversation's `▶` line, when no agent has a line in any block: running agents that match no task |
 | `+2 agents, task not identified` | The same agents, dimmed, when others do have a `▶` line |
-| `+2 agents on other plans: <title> · <title>` | Last line, dimmed: running agents of plans not shown |
+| `+2 agents on other plans: <title> · <title>` | Last line, dimmed: running agents of plans without a block |
 
 - A task is **in progress** while a running agent was given it, also when all its boxes are ticked (`▶ 8 2/2`), or, with no such agent, while the main conversation works after ticking a box of the plan. The task is then the one the ticked boxes point at: the last ticked, else the last started, else the next unfinished; it is also the one `▷ next:` names
-- Tasks and branches take at most 6 lines: task lines first, then whole trees of running agents, busiest task first, then `✓` branches
+- Tasks and branches take at most 6 lines over all blocks: task lines first, dealt one per block in turn, then whole trees of running agents, busiest task first, then `✓` branches
 - The `▶` pulses in the desktop app and VS Code, unless the system asks for reduced motion; in the terminal it is still
 - A running agent is always accounted for, identified or not, whatever plan is shown. Its line goes when it hands back or ends, and returns if it works again. Workflow agents mark nothing
 - Haiku does two things: picks the task or step of each started agent, and words each current step (the line shows without words until it answers, or if it fails)
 
 ## Which plan is shown
+
+The first block; the other blocks are the other plans with a running agent.
 
 1. The one pinned with `/plan-progress <path>` (`auto` unpins).
 2. The plan the main conversation edited last or an agent was last linked to, whichever is later. With no running agent on it and some on others, the plan with most running agents (ties: latest link).

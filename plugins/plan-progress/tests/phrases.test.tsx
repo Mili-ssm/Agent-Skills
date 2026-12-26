@@ -136,7 +136,7 @@ test('each task in progress is asked its phrase, and the line of the rest gives 
   links = names.map((name, index) => link(name, `a${index}`))
   links.push(link('5: Five', 'b'))
   await start()
-  expect(steps).toEqual(['do One', 'do Two', 'do Three', 'do Four', 'do Five', 'do Six'])
+  expect(steps).toEqual(['do One', 'do Two', 'do Three', 'do Four', 'do Six'])
   const card = await $.ui.mount({ ...BAND, surface: 'terminal' })
   const rows = async () => (await card.findAll({ type: 'Text', text: /^▶ / })).map(found => found.text)
   expect(await rows()).toEqual([
@@ -149,7 +149,7 @@ test('each task in progress is asked its phrase, and the line of the rest gives 
   links = names.slice(0, 4).map((name, index) => link(name, `a${index}`))
   await start()
   // Already asked, answered or not: none is asked again.
-  expect(steps.length).toBe(6)
+  expect(steps.length).toBe(5)
   expect((await rows()).length).toBe(4)
   await card.unmount()
 })

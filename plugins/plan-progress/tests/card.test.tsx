@@ -279,7 +279,7 @@ test('a refresh that starts while the one that saw the tick still writes keeps t
   on('model.complete', () => ({ value: { isAnswered: false, reason: 'aborted' } }) as never)
   on('state.set', async (_, e, next) => {
     const written = await next(e)
-    if (hold && e.key === 'plan') {
+    if (hold && e.key === 'plans') {
       hold = false
       await new Promise<void>(resolve => { release = resolve })
     }

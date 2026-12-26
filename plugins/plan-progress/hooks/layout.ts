@@ -1,5 +1,8 @@
 // Chooses which lines of the card the tasks and their agents get. Pure: everything arrives as a parameter.
+import type { AgentLink, Plan, TickedTask } from '../types'
+import { currentTasks } from './active'
 import type { ActiveTask, Crew } from './active'
+import { isSamePlan } from './plan'
 
 /** A task's own line and the agents drawn under it; collapsed: several live agents, not drawn. */
 export type TaskRow = { entry: ActiveTask; branches: Crew[]; isCollapsed: boolean }
@@ -66,6 +69,24 @@ export function layoutBlocks(blocks: readonly (readonly ActiveTask[])[], budget 
     left -= live.length + ended.length
   }
   return rows
+}
+
+/** A plan's part of the card. `isUnplaced`: running agents are on the plan, none on a task of it. */
+export type Block = { plan: Plan; active: ActiveTask[]; rows: BlockRows; isUnplaced: boolean }
+
+/**
+ * The blocks of the plans, in order. An unplaced plan takes no lines, unless the last tick is its own: then the main
+ * conversation may be at work on it. Nothing here depends on that work, so phrases and card take the same lines.
+ */
+export function layOut(plans: readonly Plan[], links: readonly AgentLink[], lastTicked: TickedTask | null): Block[] {
+  const blocks = plans.map(plan => {
+    const active = currentTasks(plan, links, lastTicked)
+    const isUnplaced =
+      !active.some(entry => entry.agents > 0) && links.some(link => link.isLive && isSamePlan(link.path, plan.path))
+    return { plan, active, isUnplaced }
+  })
+  const rows = layoutBlocks(blocks.map(block => (block.isUnplaced && !isSamePlan(lastTicked?.path, block.plan.path) ? [] : block.active)))
+  return blocks.map((block, index) => ({ ...block, rows: rows[index] ?? { own: [], rest: [] } }))
 }
 
 // The task a description may open with: `Task 6g:`, `Task 12e1 —`.

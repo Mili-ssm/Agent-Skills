@@ -59,7 +59,8 @@ export type Phrase = { key: string; text: string }
 declare module 'claude-code' {
   interface PluginState {
     'plan-progress': {
-      plan: Shaped<Plan | null>
+      /** The plan shown first and the other plans with a running agent, latest link first. */
+      plans: Shaped<{ shown: Plan | null; others: Plan[] }>
       /** Path set with `/plan-progress <path>`; null follows the work. */
       pinned: string | null
       /** Agents and the part of the plan each was given. */
