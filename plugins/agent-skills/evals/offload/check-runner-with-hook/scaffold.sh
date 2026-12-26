@@ -1,6 +1,6 @@
 #!/bin/bash
-# Small Python project with one failing test and a suite that takes over a minute (the policy delegates
-# a check expected to run that long), so the run has a real wait to offload.
+# Small Python project with one failing test and a suite that takes over a minute: a long check with a
+# short result, which the policy keeps in the main conversation (ADR 0069).
 set -e
 mkdir -p tests
 cat > cart.py <<'PY'

@@ -21,3 +21,7 @@ A calibrated data source (e.g. historical decision outcomes) becomes available.
 ## Review 2026-10-27
 
 "Same pattern for risk" means ordinal levels with written criteria and the evidence for each rating; domain scales (Nielsen 0–4, security critical…info) are allowed when declared in the skill.
+
+## Review 2026-12-11
+
+This ADR has no `## Alternatives` section: the alternatives considered were not recorded when the decision was taken, and none is reconstructed here. The Decision stands as written; the Status line needs no change.

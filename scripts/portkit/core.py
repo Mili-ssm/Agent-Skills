@@ -9,8 +9,8 @@ from pathlib import Path
 from typing import TYPE_CHECKING, TypedDict, Unpack
 
 from promptkit.fragments import strip_markers
+from promptkit.frontmatter import GENERAL_WORKER_TOOLS, as_list, inherits_worker_tools
 from promptkit.models import CATALOG, load_catalog
-from validate import as_list
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
@@ -156,6 +156,12 @@ class Target:
     command_prefix: str  # prepended to every command description before quoting
     policy_preamble: str  # written before the banner of the generated policy and routing files
 
+    fragment_overrides: Mapping[str, str] = field(default_factory=dict)
+    # Files only this tool ships, relative to the plugin folder: (destination, source file, executable) copied as
+    # they are, and the destination of the policy text as pasted (no banner), "" for none.
+    copied_files: tuple[tuple[str, Path, bool], ...] = ()
+    policy_copy: str = ""
+
     def __post_init__(self) -> None:
         # `prune` deletes every non-generated file under each role dir: an empty one would resolve to the plugin root.
         if bool(self.source_plugins) != bool(self.roles_dir):
@@ -205,10 +211,76 @@ class Blob:
     executable: bool = False
 
 
+# These targets expose local tools, not native MCP operations to this worker.
+LOCAL_WORKER_SCOPE = ("permitted tools or MCP operations", "permitted local tools")
+OPERATOR_OFFLOAD = ("multi-step CLI or authorized read-only MCP", "multi-step CLI")
+LOCAL_WORKER_OFFLOAD = (
+    OPERATOR_OFFLOAD,
+    LOCAL_WORKER_SCOPE,
+    (
+        "Judgment, writes or other multi-step CLI or browser work",
+        "Judgment, writes or other multi-step local CLI or CLI-driven browser work",
+    ),
+)
+OPERATOR_REWRITES = (
+    ("CLI and read-only MCP lookups", "CLI lookups"),
+    (
+        "Choose relevant assigned knowledge skills and proactively use authorized available read-only MCP operations.",
+        "Choose relevant assigned knowledge skills.",
+    ),
+    (
+        "Set the Bash `timeout` parameter (milliseconds) to the same limit, because its default is 2 minutes and its maximum 10; a command that cannot finish within that maximum goes under `Not run:`.",
+        "Put the limit in the command itself; a command that cannot finish within 10 minutes goes under `Not run:`.",
+    ),
+)
+
+# Fragments whose text names Claude Code mechanics (the 3-minute move to the background, `SendMessage`).
+HOST_FRAGMENTS = {
+    "wait-long-command": (
+        "- Wait for a long command with one blocking call at a time, as long as the tool allows, on the "
+        "session or output it left, without restarting it. Do not check on it in between, because each "
+        "look costs one of your turns."
+    ),
+    "message-caller": (
+        "Only your final message reaches the caller on this host: a doubt or a wrong premise that blocks "
+        "the whole task ends the run with a report at once; any other goes in the final report with the "
+        "option you took."
+    ),
+}
+
+LOCAL_WORKER_REWRITES = {
+    "agents/operator.md:description": (OPERATOR_REWRITES[0],),
+    "agents/operator.md": (
+        *OPERATOR_REWRITES[1:],
+        (
+            "Use only named MCP servers, operations and targets. Send only minimal public queries or identifiers the brief authorizes for that server. Never upload private content.",
+            "Use only authorized local tools and targets.",
+        ),
+    ),
+    "agents/general-worker.md:description": (
+        (
+            "multi-step MCP, CLI and browser tasks, including Playwright",
+            "multi-step local CLI and browser tasks using an authorized installed CLI",
+        ),
+    ),
+    "agents/general-worker.md": (
+        (
+            "Use only named MCP servers and operations.",
+            "Use only authorized local tools and operations; do not assume native MCP access.",
+        ),
+        (
+            "For browser work, use an isolated session;",
+            "For browser work, use an authorized installed CLI and an isolated session;",
+        ),
+    ),
+}
+
+
 def agent_tools(fm: dict) -> list[str]:
     """Claude tools an agent holds: `tools` minus `disallowedTools`, in source order."""
+    available = GENERAL_WORKER_TOOLS if inherits_worker_tools(fm) else as_list(fm.get("tools"))
     blocked = set(as_list(fm.get("disallowedTools")))
-    return [tool for tool in as_list(fm.get("tools")) if tool not in blocked]
+    return [tool for tool in available if tool not in blocked]
 
 
 def rename_agents(text: str, agents: set[str]) -> str:
@@ -261,7 +333,7 @@ def swap_all(text: str, swaps: list[tuple[str, str]]) -> str:
 
 def transform(text: str, target: Target, agents: set[str], **kind: Unpack[FileKind]) -> str:
     """All text transforms for one tool; `command` and `agent` add the ones only those files need."""
-    text = strip_markers(text)
+    text = strip_markers(text, target.fragment_overrides)
     text = rewrite(text, target, kind.get("rewrites"))
     text = _resolve_paths(text, target, kind.get("skill"))
     text = swap_all(text, list(target.invocation_swaps))
@@ -290,12 +362,12 @@ def source_files(folder: Path) -> list[Path]:
     ]
 
 
-def skill_file_bytes(path: Path) -> bytes:
+def skill_file_bytes(path: Path, target: Target) -> bytes:
     """A skill file as the ports carry it: Markdown loses its shared-block markers, other files stay byte-exact."""
     data = path.read_bytes()
     if path.suffix != ".md":
         return data
-    return strip_markers(data.decode("utf-8")).encode("utf-8")
+    return strip_markers(data.decode("utf-8"), target.fragment_overrides).encode("utf-8")
 
 
 def is_executable(path: Path) -> bool:
@@ -318,5 +390,5 @@ def catalog_plugins(target: Target) -> list[tuple[str, str]]:
 def vendor_table(catalog: Catalog, vendor: str, label: str) -> str:
     """One vendor's models with level and relative cost."""
     rows = [f"| {label} model | Level | Relative cost per token |", "|---|---|---|"]
-    rows += [f"| `{m.key}` | {m.level:g} | {m.cost:g} |" for m in catalog.models(vendor)]
+    rows += [f"| {m.label} | {m.level:g} | {m.cost:g} |" for m in catalog.models(vendor)]
     return "\n".join(rows)

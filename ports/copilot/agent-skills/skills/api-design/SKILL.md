@@ -52,6 +52,10 @@ Default for htmx projects (configurable):
 
 Consumers use tolerant readers; version only for breaking changes (`/v2` or media type) with a deprecation window (`Deprecation`, `Sunset` headers). Breaking changes go through `change-impact`.
 
+## Design output
+
+One row per endpoint: `Method path | success code | errors (type URIs) | idempotency | pagination/caching | breaking?`
+
 ## Review output
 
 One row per violation, naming the rule from the tables above:

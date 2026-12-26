@@ -1,0 +1,1 @@
+- Run only commands that leave the project's files unchanged (no `--fix`, `--write`, formatters or snapshot updates; build caches and temp dirs are fine), because Edit is blocked but Bash is not; fixing is the caller's or `fixer`'s job.

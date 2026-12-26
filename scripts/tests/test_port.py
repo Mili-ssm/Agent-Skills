@@ -6,6 +6,7 @@ import json
 import re
 import shutil
 import tomllib
+from dataclasses import replace
 from types import SimpleNamespace
 from typing import cast
 
@@ -13,7 +14,7 @@ import port
 import pytest
 from portkit import codex, copilot, core, generate, verify
 from portkit.targets import TARGETS
-from validate import as_list
+from promptkit.frontmatter import as_list
 
 AGENTS = {"implementer", "fixer", "check-runner"}
 
@@ -261,7 +262,7 @@ def test_models_block_is_regenerated_and_requires_markers():
         f"{core.MODELS_END}\noutro\n"
     )
     assert "stale" not in out
-    assert "| `fable` | `gpt-6.2-astra` low |" in out
+    assert "| Fable 5.2 (`fable`) | `gpt-6.3-astra` low |" in out
     assert generate.models_block("no markers", core.CATALOG_DATA) is None
 
 
@@ -273,8 +274,8 @@ def test_ports_doc_block_is_current():
 def test_unused_max_cells_follow_the_effort_policy():
     assert codex.CODEX_PAIRS["haiku", "max"] == ("gpt-6.1-terra", "low")
     assert codex.CODEX_PAIRS["sonnet", "max"] == ("gpt-6.2-sol", "low")
-    assert codex.CODEX_PAIRS["opus", "max"] == ("gpt-6.2-astra", "low")
-    assert codex.CODEX_PAIRS["fable", "max"] == ("gpt-6.2-astra", "xhigh")
+    assert codex.CODEX_PAIRS["opus", "max"] == ("gpt-6.3-astra", "low")
+    assert codex.CODEX_PAIRS["fable", "max"] == ("gpt-6.3-astra", "xhigh")
     assert copilot.COPILOT_MODELS["fable"] == "claude-fable-5.2"
 
 
@@ -301,6 +302,35 @@ def test_generated_catalogs_list_memory_for_codex_only():
     assert [p["name"] for p in codex_data["plugins"]] == ["agent-skills", "memory"]
     assert codex_data["plugins"][1]["source"] == {"source": "local", "path": "./plugins/memory"}
     assert [p["name"] for p in copilot_data["plugins"]] == ["agent-skills"]
+
+
+def test_codex_port_ships_the_offload_hook(sources):
+    files, errors = generate.generate(sources)
+    assert errors == []
+    hooks = codex.CODEX.dir + "/hooks"
+    assert sorted(f for f in files if f.startswith(hooks)) == [
+        f"{hooks}/codex.json",
+        f"{hooks}/offload-policy.md",
+        f"{hooks}/offload-policy.sh",
+    ]
+    assert files[f"{hooks}/offload-policy.sh"].executable
+    assert not files[f"{hooks}/codex.json"].executable
+    for name in ("offload-policy.sh", "codex.json"):
+        assert files[f"{hooks}/{name}"].data == (codex.HOOK_SOURCES / name).read_bytes()
+    manifest = json.loads(files[f"{codex.CODEX.dir}/.codex-plugin/plugin.json"].data)
+    assert manifest["hooks"] == "./hooks/codex.json"
+
+
+def test_codex_hook_policy_is_the_pasted_text_without_banner(sources):
+    files, _ = generate.generate(sources)
+    hook = files[f"{codex.CODEX.dir}/hooks/offload-policy.md"].data.decode()
+    generated = (core.ROOT / codex.CODEX.policy).read_text(encoding="utf-8")
+    banner_line, blank, pasted = generated.split("\n", 2)
+    assert banner_line == core.POLICY_BANNER
+    assert hook == pasted
+    assert hook.startswith("## Offload policy (main conversation only)\n")
+    assert core.POLICY_BANNER not in hook
+    assert not blank
 
 
 @pytest.mark.parametrize(
@@ -460,3 +490,239 @@ def test_check_fails_when_a_memory_role_is_stale(tmp_path, monkeypatch, capsys, 
         )
     assert port.main(["--check"]) == 1
     assert "memory-curator.toml" in capsys.readouterr().out
+
+
+def test_fragment_variant_in_agent_skill_preload_and_references(tmp_path, sources):
+    marker = (
+        '<!-- shared:bash-leaves-files-unchanged allowed="temporary files" -->\n'
+        "original text\n<!-- /shared:bash-leaves-files-unchanged -->"
+    )
+    expected = (
+        "- Run only commands that leave the project's files unchanged (no `--fix`, formatters, "
+        "`sed -i`, redirects into the repo; temporary files are fine)."
+    )
+    skill_dir = tmp_path / "sample"
+    skill_dir.mkdir()
+    skill_path = skill_dir / "SKILL.md"
+    skill_path.write_text(marker, encoding="utf-8")
+    for name in ("ordinary.md", "rewritten.md"):
+        (skill_dir / name).write_text(marker + "\nrewrite me", encoding="utf-8")
+    skill = core.Doc("sample", skill_path, marker, {}, marker)
+    agent = replace(
+        sources.agents["fixer"],
+        body=marker,
+        fm={**sources.agents["fixer"].fm, "skills": ["sample"]},
+    )
+    src = replace(sources, skills={"sample": skill}, agents={"fixer": agent})
+    target = replace(
+        codex.CODEX, rewrites={"skills/sample/rewritten.md": (("rewrite me", "rewritten"),)}
+    )
+    gen = generate.Generator(src)
+    gen.skills(target)
+    instructions = gen.instructions(agent, target)
+    assert instructions.count(expected) == 2
+    assert "original text" not in instructions
+    prefix = f"{target.dir}/skills/sample/"
+    for name in ("SKILL.md", "ordinary.md", "rewritten.md"):
+        assert expected in gen.files[prefix + name].data.decode()
+    assert "rewritten" in gen.files[prefix + "rewritten.md"].data.decode()
+    assert core.transform(marker, copilot.COPILOT, set()) == "original text"
+    assert not gen.errors
+
+
+def test_codex_environment_in_real_prompts(sources):
+    files, errors = generate.generate(sources)
+    assert not errors
+    root = codex.CODEX.dir
+    roles = {
+        name: tomllib.loads(files[f"{root}/agents/{name}.toml"].data.decode())[
+            "developer_instructions"
+        ]
+        for name in sources.agents
+    }
+    for body in roles.values():
+        for assumption in (
+            "Edit is blocked",
+            "open it with Read",
+            "Read with offset",
+            "`sleep` (blocked)",
+        ):
+            assert assumption not in body
+    assert "sandbox permissions" in roles["implementer"]
+    assert "## Read-only" not in roles["implementer"]
+    assert "## Read-only" in roles["operator"]
+    assert "Monitor" not in roles["operator"]
+    assert "sed -n" in roles["prompt-engineer"]
+    assert "explicitly asks to use them" in files["user-config/routing.codex.md"].data.decode()
+
+
+def test_general_worker_generated_ports(sources):
+    files, errors = generate.generate(sources)
+    assert errors == []
+    copilot_doc = files[
+        "ports/copilot/agent-skills/com.github.copilot/agents/general-worker.agent.md"
+    ].data.decode()
+    agy_doc = files["ports/antigravity/agent-skills/agents/general-worker.md"].data.decode()
+    codex_doc = files["ports/codex/agent-skills/agents/general-worker.toml"].data.decode()
+    assert 'tools: ["read", "search", "execute", "edit"]' in copilot_doc
+    assert 'tools: ["read_file", "run_command", "edit_file", "write_file"]' in agy_doc
+    assert "authorized available MCP tools" in codex_doc
+    assert "Claude Code enforces this list" not in codex_doc
+    for doc in (copilot_doc, agy_doc):
+        assert "authorized installed CLI" in doc
+        assert "named MCP servers and operations" not in doc
+        assert "multi-step MCP, CLI and browser tasks" not in doc
+    for doc in (sources.agents["general-worker"].text, codex_doc):
+        assert "named MCP servers and operations" in doc
+        assert "multi-step MCP, CLI and browser tasks" in doc
+    for doc in (sources.agents["general-worker"].text, copilot_doc, agy_doc, codex_doc):
+        assert "If an effect is unspecified, limit work to authorized reads" in doc
+        assert "knowledge skills explicitly assigned by the caller" in doc
+        assert "within 200 words" in doc
+
+    assert (
+        "${COPILOT_HOME:-$HOME/.copilot}/installed-plugins/mili-ssm/agent-skills/skills/<name>/SKILL.md"
+        in copilot_doc
+    )
+    assert (
+        "${CODEX_HOME:-$HOME/.codex}/plugins/cache/mili-ssm/agent-skills/local/skills/<name>/SKILL.md"
+        in codex_doc
+    )
+    assert "~/.gemini/config/plugins/agent-skills/skills/<name>/SKILL.md" in agy_doc
+    fixer = files["ports/codex/agent-skills/agents/fixer.toml"].data.decode()
+    assert (
+        "Use only these tools: read files, search file contents, find files by name, shell commands, edit files. Claude Code enforces this list; Codex does not, so it is your rule."
+        in fixer
+    )
+
+
+def test_general_worker_knowledge_skill_port_parity(sources):
+    files, errors = generate.generate(sources)
+    assert errors == []
+    copilot_doc = files[
+        "ports/copilot/agent-skills/com.github.copilot/agents/general-worker.agent.md"
+    ].data.decode()
+    agy_doc = files["ports/antigravity/agent-skills/agents/general-worker.md"].data.decode()
+    codex_doc = files["ports/codex/agent-skills/agents/general-worker.toml"].data.decode()
+    for worker, impl_path in (
+        (codex_doc, "ports/codex/agent-skills/agents/implementer.toml"),
+        (agy_doc, "ports/antigravity/agent-skills/agents/implementer.md"),
+        (copilot_doc, "ports/copilot/agent-skills/com.github.copilot/agents/implementer.agent.md"),
+    ):
+        impl = files[impl_path].data.decode()
+        rules = [
+            rule
+            for rule in worker.splitlines()
+            if "skills/<name>/SKILL.md" in rule or "A skill grants no extra permissions" in rule
+        ]
+        assert len(rules) == 2
+        for rule in rules:
+            assert rule in impl
+
+
+def test_ports_carry_no_claude_waiting_or_messaging_mechanics(sources):
+    """The 3-minute move, its output marker and `SendMessage` exist only in Claude Code (ADR 0069)."""
+    files, errors = generate.generate(sources)
+    assert errors == []
+    conduct = {path: file for path, file in files.items() if "subagent-conduct/SKILL.md" in path}
+    implementers = {path: file for path, file in files.items() if "/agents/implementer" in path}
+    assert len(conduct) == len(implementers) == 3
+    for path, file in files.items():
+        if not path.endswith((".md", ".toml")):
+            continue
+        text = file.data.decode()
+        for mechanic in ("exited with code", "SendMessage", "after 3 minutes"):
+            assert mechanic not in text, f"{path} names {mechanic!r}"
+    for file in (*conduct.values(), *implementers.values()):
+        text = file.data.decode()
+        assert "one blocking call at a time" in text
+        assert "Only your final message reaches the caller" in text
+
+
+def test_operator_generated_ports(sources):
+    files, errors = generate.generate(sources)
+    assert errors == []
+    paths = (
+        "ports/codex/agent-skills/agents/operator.toml",
+        "ports/antigravity/agent-skills/agents/operator.md",
+        "ports/copilot/agent-skills/com.github.copilot/agents/operator.agent.md",
+    )
+    for path in paths:
+        doc = files[path].data.decode()
+        assert "Monitor" not in doc
+        assert "FFF" not in doc
+        assert "skills/<name>/SKILL.md" in doc
+        assert "timeout 300" in doc
+    for target in ("codex", "antigravity", "copilot"):
+        assert "FFF" not in files[f"user-config/offload-policy.{target}.md"].data.decode()
+    assert "## Read-only" in files[paths[0]].data.decode()
+    assert "## Read-only" in files[paths[1]].data.decode()
+    assert '"edit"' not in files[paths[2]].data.decode().split("---", 2)[1]
+    role = tomllib.loads(files[paths[0]].data.decode())
+    assert (role["model"], role["model_reasoning_effort"]) == codex.CODEX_PAIRS["haiku", "medium"]
+
+
+def test_implementer_mcp_generated_ports(sources):
+    files, errors = generate.generate(sources)
+    assert errors == []
+    source = sources.agents["implementer"]
+    assert "tools" not in source.fm
+    assert set(source.fm["disallowedTools"].split(", ")) == {"Agent", "AskUserQuestion", "Skill"}
+    codex_doc = files["ports/codex/agent-skills/agents/implementer.toml"].data.decode()
+    assert "authorized available MCP tools" in codex_doc
+    for path in (
+        "ports/copilot/agent-skills/com.github.copilot/agents/implementer.agent.md",
+        "ports/antigravity/agent-skills/agents/implementer.md",
+    ):
+        doc = files[path].data.decode()
+        assert "Discover relevant host-provided MCP" not in doc
+        assert "MCP tools are unavailable" in doc
+        assert (
+            'tools: ["read", "search", "execute", "edit"]' in doc
+            or 'tools: ["read_file", "run_command", "edit_file", "write_file"]' in doc
+        )
+    for doc in (source.text, codex_doc):
+        assert "Discover relevant host-provided MCP" in doc
+        assert "Never disclose private data" in doc
+        assert "Any state change needs explicit authorization for that operation and target" in doc
+
+
+def test_operator_inherits_mcp_with_read_only_boundaries(sources):
+    operator = sources.agents["operator"]
+    assert "tools" not in operator.fm
+    assert set(operator.fm["disallowedTools"].split(", ")) == {
+        "Agent",
+        "AskUserQuestion",
+        "Skill",
+        "Edit",
+        "Write",
+        "NotebookEdit",
+    }
+    files, errors = generate.generate(sources)
+    assert not errors
+    codex_doc = files["ports/codex/agent-skills/agents/operator.toml"].data.decode()
+    assert (
+        b'tools: ["read", "search", "execute"]'
+        in files["ports/copilot/agent-skills/com.github.copilot/agents/operator.agent.md"].data
+    )
+    assert (
+        b'tools: ["read_file", "run_command"]'
+        in files["ports/antigravity/agent-skills/agents/operator.md"].data
+    )
+    assert "read-only MCP lookups" in codex_doc
+    assert "authorized available read-only MCP operations" in codex_doc
+    assert (
+        "authorized read-only MCP"
+        in files["ports/codex/agent-skills/skills/offload/SKILL.md"].data.decode()
+    )
+    for doc in (operator.text, codex_doc):
+        assert "named MCP servers, operations and targets" in doc
+        assert "minimal public queries or identifiers" in doc
+        assert "Never upload private content" in doc
+        assert "Never bypass a denial" in doc
+        assert "Decline all" in doc
+    for target in ("copilot", "antigravity"):
+        assert (
+            "authorized read-only MCP"
+            not in files[f"user-config/offload-policy.{target}.md"].data.decode()
+        )

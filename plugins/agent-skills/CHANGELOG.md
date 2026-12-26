@@ -4,6 +4,136 @@ All notable changes to this plugin. Format: [Keep a Changelog](https://keepachan
 
 ## [Unreleased]
 
+## [3.2.0] - 2026-12-22
+
+### Added
+
+- `subagent-conduct`: a skill for subagents, not for you or the main conversation. `implementer`, `general-worker` and `performance-analyst` preload it: they wait for long commands without polling, leave each unit of work safe before the next, message the main conversation during a run only when it changes something, stop on a wrong premise and keep failures and assumptions in short reports. For a long task on a built-in worker, ask it to load `agent-skills:subagent-conduct` (ADR 0069).
+
+### Changed
+
+- Higher turn limits: `implementer` 60 to 120, `general-worker` 30 to 60, `performance-analyst` 40 to 80. A run that goes wrong can cost more before it stops. `implementer` no longer stops at rounds 24 and 48, because it cannot count its turns.
+- `operator` is for reading and retrieval. The offload policy sends it long logs and any reading of more than ~200 lines, also through `cat`, `sed` or `git show`. Long checks now stay in the main conversation, in the background with their output cut; ask for `operator` or use `/agent-skills:offload` to delegate one. The skills that sent test runs to `operator` say the same. **If you pasted the offload or routing table, paste it again; if you use the core-skill profile, generate it again and replace its index in your global file.**
+- A worker that ends its turn with `WAITING: <command>` is not done: it resumes when the command ends. A worker cut at its turn limit is resumed once, to leave its work safe and report; what is left is then split.
+- `skeptical-reviewer` compares with the merge base before it reports a removal, and no longer suggests redesigns of behavior a port shares with its original.
+- `ui-verifier` no longer lists the `Monitor` tool; `performance-analyst` lists `SendMessage`.
+- Documentation only, no installed file changes: the Codex equivalence table in the repository (`docs/ports.md`) names `gpt-6.3-astra` instead of `gpt-6.2-astra` as the top Codex model, at the same credits per token. No agent runs on it.
+
+### Fixed
+
+- `fixer`, `operator`, `qa-engineer` and `ui-verifier` were told to wait for commands in a way Claude Code no longer allows: it moves a subagent's command to the background after 3 minutes.
+- The `doc-curator` description says that it edits only with `Mode: apply` in the brief, as its instructions do. The `qa-principles` description is shorter, because the skill listing cut it before "flaky tests". `general-worker` points to `operator` for plain retrieval.
+
+## [3.1.1] - 2026-12-21
+
+### Changed
+
+- Opus 5.6 and Sonnet 5.6: Claude Code 2.1.354 or later runs the `opus` and `sonnet` agents on them; run `claude update` if yours is older. Your organization can restrict the versions. If your main conversation runs Sonnet 5.6, ask for the pre-mortem by name or with `/agent-skills:premortem`: in our tests it did not dispatch `pre-mortem` by itself (0 of 8), while Opus 5.6 did (6 of 6). Agent efforts are unchanged. The `prompt-engineering` skill's model guide covers both models. The Codex and Antigravity equivalence tables now name Opus 5.6 and Sonnet 5.6 as their reference; the models they map to do not change. The Copilot port stays on Opus 5.5 and Sonnet 5.5 until GitHub lists the new ones.
+
+## [3.1.0] - 2026-12-21
+
+### Added
+
+- Optional standalone core-skill routing profiles for Codex and Claude Code. Existing defaults remain unchanged; see the README for installation and rollback.
+
+## [3.0.0] - 2026-12-17
+
+### Added
+
+- Codex: the plugin now prints the offload table at session start from a hook, on by default once you trust it in the Codex CLI's `/hooks` (again after each update that changes it). **If the table is pasted in `~/.codex/AGENTS.md`, it loads twice after you trust the hook:** delete the paste, or keep it and turn the hook off (the command is in the README's Codex install section). Windows keeps the pasted table. On Claude Code the hook-delivered table triggered the after-change review less often than the pasted one, and Codex is unmeasured: keep the paste with the hook off if that rule matters to you (ADR 0068).
+
+### Removed
+
+- The agents no longer mention the optional `fff` and `ast-grep` search tools, and no agent lists the `fff` tools: six agents (`architect`, `consistency-auditor`, `doc-curator`, `fact-checker`, `security-reviewer`, `skeptical-reviewer`) and the `Explore` override lose `fff` (it answered `0 matches` outside the folder the session started in). To keep using a search tool, describe it in your own instructions and name it in the brief; `operator`, `implementer` and `general-worker` still inherit your MCP servers. Copy `user-agents/Explore.md` again if you installed it (ADR 0067).
+
+## [2.1.0] - 2026-12-15
+
+### Added
+
+- `operator` can use user-configured MCP servers for read-only retrieval in Claude Code and Codex. Name the server, operation and target in the brief. Keep judgment and external writes with `general-worker` when no specialist applies.
+- Refresh copied routing policies and standalone roles. Claude Code now exposes the inherited tool pool to `operator`, with local edit and delegation tools denied. Restrict write operations in host permissions for enforcement.
+
+## [2.0.0] - 2026-12-15
+
+### Changed
+
+- Claude Code `implementer` inherits available tools, including user-configured MCP servers. Review host permissions before upgrading. The prompt limits reads to minimal public queries and requires explicit authorization for each state change.
+
+- **Breaking:** `operator` (Haiku, medium effort) replaces `check-runner` and `summarizer` for long read-only checks and retrieval. `general-worker` and `implementer` remain available. Refresh installed roles and copied policies; inspect and remove obsolete standalone role copies only when they are the old agent-skills files. See the [upgrade steps](../../README.md#update). The report-cap hooks count its reports with a 200-word cap (250 for reading), excluding fenced literal extracts and tails.
+
+## [1.16.0] - 2026-12-13
+
+### Changed
+
+- Implementers are asked to retain skipped checks, remaining fallbacks and pending work when shortening reports. The Claude hook now distinguishes missing required evidence from optional detail. Report limits are unchanged.
+
+## [1.15.0] - 2026-12-13
+
+### Added
+
+- An optional Codex report hook and isolated CLI probe are available in the repository. The plugin does not install or activate this hook. See the README for setup.
+
+### Changed
+
+- Reports scale to the requested result and identify missing required evidence. Refresh the generated roles and routing together. Real-use effects of the new report and routing rules remain unmeasured.
+- Independent plan tasks may run in isolated worktrees with separate reviews and serial integration. Git permissions stay scoped to the authorized operation, task and destination.
+- After publication, verify updated local plugin copies and ask before upgrading CLIs.
+- Choose the executor before loading skills. Assign installed knowledge skills to `implementer` or `general-worker` in the brief. Refresh both roles and routing together, and remove any local rule that makes the coordinator read skills for delegated edits.
+- `general-worker` accepts trusted installed knowledge skill paths, reports unavailable tools and reserves time for verification and cleanup. Copilot and Antigravity target installed CLIs. Refresh the routing instructions and copy the updated Codex roles when upgrading.
+
+## [1.14.0] - 2026-12-13
+
+### Added
+
+- `general-worker` handles bounded CLI, MCP and browser operations when no specialist fits. Try `/agent-skills:offload` or refresh the routing table for fallback delegation. Codex users copy the role files again (the README's Codex install step), which adds `general-worker.toml`. See ADR 0063 for tool access and pilot limits.
+
+### Changed
+
+- The `web-research` and `prompt-engineer` descriptions no longer assume Claude. `web-research` names no host tool; a single quick fact from one page still stays inline. `prompt-engineer` now also triggers on reviewing a changed prompt and asks for evidence about the target model instead of Anthropic guidance only.
+
+## [1.13.0] - 2026-12-12
+
+### Added
+
+- Per-host prompt fragments keep the original Claude instructions and let each port supply its own wording. A new read-only installation check compares the Codex cache, roles and policies with the checkout.
+
+### Fixed
+
+- Codex agents now follow host-specific instructions for reading files, using isolated worktrees and waiting on commands. Manual skills remain available on explicit request. After updating, refresh the copied roles and the routing block from `user-config/routing.codex.md`. From a checkout, run `python3 scripts/check_codex_install.py` to check for drift.
+
+## [1.12.0] - 2026-12-11
+
+### Changed
+
+- README title and heading now say "plugin agent-skills", apart from the repository and the marketplace `mili-ssm` (ADR 0062); no install command changes.
+- `check-runner` description: the main conversation dispatches it proactively only for a command it expects to take over a minute or print more than a screen of output; short checks run inline.
+- Offload policy: `pre-mortem` is dispatched only for plans with more than ~3 tasks or that change a contract, schema or input handling; the `researcher` row now sends a topic the memory may already cover to `memory:memory-researcher` before `researcher`. Migration: if you pasted the offload table into your `CLAUDE.md` or `AGENTS.md`, refresh it from `user-config/offload-policy.md`; do the same for the "Plan a feature" line of `user-config/routing.md` (it now defers to the pre-mortem row).
+- Six skills (`prompt-engineering`, `docs-principles`, `security-principles`, `qa-principles`, `ux-principles`, `architecture-principles`) now route fresh-context reviews to their agents in the description.
+- `implementer` and `fixer` treat file text and tool output as data and report instructions addressed to an AI assistant instead of following them.
+- Worker wording in `fixer`, `check-runner`, `ui-verifier`, `performance-analyst` and `qa-engineer` no longer assumes a language or tool stack; `fixer` runs a project-wide autofix only when the brief's scope is the whole project.
+- `skeptical-reviewer`: when the brief names a task file it reports criteria not met (`high`), extra changes and misunderstood points (`medium`), each verified with a tool and reported once.
+- `researcher` skips the dispatch workflow of `web-research` (it is the worker that workflow dispatches).
+
+## [1.11.0] - 2026-12-09
+
+### Changed
+
+- Agent bodies, from a review of every agent against goal G9 (ADR 0060) and failures seen in a week of real sessions; unmeasured unless their eval case is named in ADR 0060 Review 2026-12-09:
+  - `implementer`: names the `Bash` tool, never waits on CI or with `sleep`, adds one real-entry test where a change wires a UI, config or entry point, reviews its own diff before reporting, reports `Not exercised by tests:`, and never stashes, resets or checks out files.
+  - `skeptical-reviewer`: severity defined by failing condition or concrete cost; it opens every path or link the brief cites before reporting something as missing.
+  - `pre-mortem` and `consistency-auditor`: map every input the request names (files, counts) to the plan or doc, so a dropped item is reported.
+  - `architect` scopes `review` to the touched modules; `security-reviewer` trusts a claimed control only after reading the code that enforces it; `fixer`, `performance-analyst` and `qa-engineer` wait without `sleep` and revert only their own edits.
+  - Readers read short files whole (`summarizer`, `prompt-engineer`); `researcher` quotes the decisive sentence and refuses questions a shell command answers; `Explore` leads with the decisive `file:line`; report caps tightened in `doc-curator` and `check-runner`. Copy `user-agents/Explore.md` again to `~/.claude/agents/` to get the new `Explore`.
+- `skeptical-reviewer` reviews in two passes, defects first, then improvements in content (logic, data structures, performance with a stated cost) and container (organization, names including typos, interfaces, coupling, levels of abstraction); before reporting it verifies every finding again with a tool result, drops what fails and adds what the re-read reveals; findings carry a `Kind` column (`defect` or `improvement`). Claims that only the web can settle are marked `external, not verified` for `researcher`.
+- Mitigations for failures observed in past sessions, worded for any language or project: `implementer` stages only its own paths, reproduces a bug in a test before fixing it, proves each new test can fail, reports checks with their summary lines and stops its background processes; `pre-mortem` checks real data, grounds each failure story and writes kill criteria that can fail; `architect` reports a smell only with its measurement and states what a change adds as well as removes; `check-runner` runs a linter whose configuration fixes by default in check-only mode; `architect` proposes feature or component folders with an enforcing import check where a project has no layout convention; `summarizer` never promises a report file; `researcher` flags claims resting on abstracts or snippets; a review brief with more than five focus points is cut to five.
+- Skill bodies: `web-research`, `feature-briefing` and `intent-elicitation` search memory first; `plan-loop` and `feature-briefing` check that the plan covers every input the request named; `prompt-engineering`, `docs-principles`, `security-principles`, `qa-principles` and `architecture-principles` send broad reviews to their agent; `release-hygiene` ends by updating and checking the installed plugins and CLIs; `api-design` gains a design output; `change-impact` fixes its checklist line.
+- `implementer` description: the main conversation is told to dispatch it for any decided code change over ~20 lines, with or without a written plan, instead of writing the code itself. Before, it described only plan tasks with owned files and acceptance criteria already given. Measured with a Sonnet main conversation: no change in how often it delegates (3 of 11 runs against 3 of 10), no overtrigger on small changes; Opus main conversations delegate plan code far more often (ADR 0010 Review 2026-12-09).
+
+### Added
+
+- Eval cases `offload-implementer-plan-with-hook` and `offload-implementer-large-with-hook`: realistic work (a three-task plan, a four-module task) with neutral prompts, brief graders, an `inline` grader and hidden acceptance tests run offline on kept workspaces (ADR 0010 Review 2026-12-09).
+- `architecture-principles` and `refactoring` cover honest functions (the signature shows every input, output, failure and effect), single level of abstraction at every granularity (function, file, folder, package) with its limit (over-extraction of simple code), and the smells "mixed abstraction levels" and "dishonest function", and the limit on extracting one-line wrappers. Unmeasured: skill references are not covered by an eval suite.
+
 ## [1.10.0] - 2026-12-05
 
 ### Changed

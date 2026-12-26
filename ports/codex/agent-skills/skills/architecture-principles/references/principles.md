@@ -41,8 +41,9 @@ REP/CCP/CRP: release, change and reuse together. ADP: no cycles. SDP: depend tow
 | Least astonishment (POLA) | Names and behavior match what a reader expects |
 | Make illegal states unrepresentable | Types encode invariants (enums, newtypes, typestate) |
 | Parse, don't validate | Convert raw input to trusted types once, at the boundary |
-| Functional core, imperative shell | Decision logic stays pure; I/O happens at the edges, so logic is testable without I/O |
-| Single level of abstraction (SLAP) | A function mixes no high-level steps with low-level detail |
+| Functional core, imperative shell | Decision logic stays pure; I/O happens at the edges (read → decide → write), so logic is testable without I/O. Not always possible: purity, completeness and performance trade off (Khorikov 2020; Seemann 2020) |
+| Honest functions | The signature states every input, output, failure and effect: no hidden clock, environment, globals or I/O; expected failures in the return type. Khorikov (2016) lists an honest signature and referential transparency as two conditions of a mathematical function; an impure function can still be honest (inference). Hidden mutation behind a read-only interface only where callers cannot observe it (caching, reference counts), which also keeps command-query separation; Rust calls interior mutability "something of a last resort" |
+| Single level of abstraction (SLAP), at every granularity | A function mixes no high-level steps with low-level detail; our extension applies it to the functions of a file, the files of a folder and the modules of a package: detail moves into a child, orchestration into the parent, dependencies point down. Dijkstra (1968) and Parnas (1972) support only the level-ordered uses hierarchy; homogeneous levels per grouping is expert tradition, unmeasured. Limit: no split of simple code into wrappers or tiny files (see Shallow module, File size in smells.md) |
 | Command-query separation | A function changes state or returns data, not both |
 | Design by contract (Meyer) | Explicit pre/postconditions and invariants; assert them in debug |
 | Errors as values | `Result`/explicit errors for expected failures; exceptions/panics for bugs |

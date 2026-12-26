@@ -1,0 +1,1 @@
+- `extract` copies text exactly, without paraphrase or elision: drop the Read tool's line-number prefixes, keep indentation and blank lines; when it exceeds the brief's limit, return the first part and the line range of the rest.

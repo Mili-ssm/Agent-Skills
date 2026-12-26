@@ -1,20 +1,24 @@
 # Privacy
 
-What each plugin of this repository reads, stores and sends. Updated: 2026-12-04.
+What each plugin of this repository reads, stores and sends. Updated: 2026-12-26.
 
 **For every plugin**: the author runs no server and receives no data, and the code holds no telemetry or analytics. Model calls go through your own Claude Code (or Codex) and fall under the terms of that account. Questions: [issues](https://github.com/Mili-ssm/Agent-Skills/issues).
 
 | Plugin | Sends to a model by default | Other network | Stored on your machine |
 |---|---|---|---|
 | `agent-skills` | Nothing from its hooks; its agents run as normal subagents of your session | None from its hooks; agents may search the web when dispatched (`researcher`) | With the option `report_cap` on (default): in the plugin's data folder, `report-cap/log.jsonl`, one line per worker report (time, path, agent type, a 12-character hash of the agent id, word count, cap, action; no report text), kept until you delete it, and empty marker files deleted after a day |
-| `plan-progress` | Yes, Haiku | None | Plan state, in the plugin state of Claude Code |
+| `plan-progress` | Yes, Haiku | None | Plan state and paths, agent-to-task links and step phrases, in the plugin state of Claude Code |
 | `tool-fold` | Yes, Haiku | None | Names and durations of finished work, command first lines included |
 | `memory` | No (every background pass is off) | Only when asked | Your notes and memories |
 
 ## plan-progress
 
-- **Reads**: Markdown plans in `docs/superpowers/plans/`, `docs/plans/` and `plans/`, or the plan you pin.
-- **Sends to Haiku**: the plan's title and the titles and progress of its unfinished tasks, when they change. No option turns it off; uninstall the mod to stop it.
+- **Reads**: Markdown plans in `docs/superpowers/plans/`, `docs/plans/` and `plans/`, or the plan you pin; the plan files named in agents' prompts and briefs and in the `Edit`, `Write` and `Bash` calls of the main conversation and of subagents, also outside the session's folder; the brief a prompt names (the first of up to four `.md` files whose file name contains `brief`, in a `brief` or `briefs` folder, or under `.superpowers/`).
+- **Sends to Haiku**:
+  - for each agent started while there is an unfinished plan it could work on: the unfinished tasks and unticked steps of up to three plans, the agent's description, the first 300 characters of its prompt and up to 600 characters of its brief;
+  - for each step that becomes current: the plan's title, the task's title and the step.
+- No option turns these calls off; uninstall the mod to stop them.
+- **Keeps**, in the plugin state of Claude Code: the plan, the session's folder, the paths of the plan in focus, of edited plan copies and of the copies subagents changed, the links between agents and tasks, with each agent's type and launch description, and the step phrases.
 
 ## tool-fold
 

@@ -5,6 +5,7 @@
 | Cyclic dependency | Modules import each other (directly or transitively) | ADP | Extract shared abstraction; invert one edge (DIP) |
 | God module | Huge file, high fan-in and fan-out, many reasons to change | SRP, cohesion | Split by responsibility/actor |
 | Hub-like dependency | Everything depends on it and it depends on everything | SDP | Separate stable core from volatile parts |
+| Mixed abstraction levels | A file or folder holds orchestration beside low-level helpers; a module imports a sibling's internals | SLAP, cohesion | Move the detail into a child module or the orchestration into the parent |
 | Leaky abstraction | Callers handle implementation details (SQL errors in UI) | Information hiding | Translate at the boundary; own error types |
 | Shallow module | Interface as complex as implementation; pass-through layers | Deep modules | Merge layers; hide more |
 | Anemic domain | Entities are data bags; logic in services | Information expert | Move behavior next to data |

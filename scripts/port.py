@@ -23,7 +23,7 @@ from portkit.core import PortError
 from portkit.generate import generate, load_sources, sync
 from portkit.targets import TARGETS
 from portkit.verify import check
-from validate import is_true
+from promptkit.frontmatter import is_true
 
 if TYPE_CHECKING:
     from portkit.core import Blob, Sources

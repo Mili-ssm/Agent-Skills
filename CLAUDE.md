@@ -1,6 +1,6 @@
 # Agent-Skills: maintainer notes
 
-Marketplace `mili-ssm`: the `agent-skills` plugin, the `memory` plugin, two UI mods and generated Copilot/Codex ports. Developed mostly by Claude sessions; this file holds only what the code does not show. The routing text belongs in the user-level `~/.claude/CLAUDE.md`, and so does the offload table for a user who turns the plugin hooks off (sources: `user-config/routing.md` and `user-config/offload-policy.md`, ADR 0012, 0021); the plugins' session start hooks load the offload tables (ADR 0032). Neither text goes here, because a second copy loads twice.
+Repository `Mili-ssm/Agent-Skills` and its marketplace `mili-ssm` (names: README, ADR 0062): the `agent-skills` plugin, the `memory` plugin, two UI mods and generated Copilot/Codex/Antigravity ports. Developed mostly by Claude sessions; this file holds only what the code does not show. The routing text belongs in the user-level `~/.claude/CLAUDE.md`, and so does the offload table for a user who turns the plugin hooks off (sources: `user-config/routing.md` and `user-config/offload-policy.md`, ADR 0012, 0021); the plugins' session start hooks load the offload tables (ADR 0032). Neither text goes here, because a second copy loads twice.
 
 ## Commands
 
@@ -14,12 +14,12 @@ Marketplace `mili-ssm`: the `agent-skills` plugin, the `memory` plugin, two UI m
 | Opening a pull request | `gh pr create --base dev` (GitHub's default branch is `main`, which only releases may reach); a release: `gh pr create --base main --head dev` |
 | Before a release pull request (`dev` → `main`) | `python3 scripts/validate.py --release` (a changed plugin without a bump, or a tag that disagrees with its `plugin.json`, fails); fix before opening the pull request |
 | After changing agents, skills, commands, `user-config/offload-policy.md` or `user-config/routing.md` | `python3 scripts/port.py` (`--report` prints the mapping; the code lives in `scripts/portkit/`, one module per target) |
-| After changing a mod | `claude plugin validate plugins/<mod>`, `claude plugin test plugins/<mod>`; type-check with `tsc -p plugins/<mod>` after one `claude --plugin-dir plugins/<mod>` |
+| After changing a mod | `claude plugin validate plugins/<mod>`, `claude plugin test plugins/<mod>`; type-check with `tsc -p plugins/<mod>` after one `claude --plugin-dir plugins/<mod>`. Exercise the changed behavior live on each affected surface. Delegate browser checks to `ui-verifier`. Record observed results and name any unavailable surface as unverified |
 | Measuring a description or prompt change | `claude plugin eval plugins/agent-skills --ablation none --model sonnet -j 4 --runs 2 --max-cost-usd 5 --case '<glob>'` (cases from § Eval protocol; one glob per invocation, `{a,b}` is not supported); offload cases add `--scaffold --allow-tools Bash Edit Write` and a sandbox; `trigger/plan-loop` adds `--scaffold` (without it the case runs with no plan file) |
 
 ## Generated files: never edit by hand
 
-`ports/**`, `plugins/memory/codex-agents/**`, `.github/plugin/marketplace.json`, `.agents/plugins/marketplace.json`, `user-config/{offload-policy,routing}.{copilot,codex}.md`, `plugins/agent-skills/hooks/offload-policy.md`, the README block between the `recommended-prompt` markers, the rendered `<!-- shared:… -->` blocks in plugin files (edit the fragment, not the block), the `docs/ports.md` block between the `models` markers. Edit the Claude source, then run `scripts/port.py` (code in `scripts/portkit/`).
+`ports/**`, `plugins/memory/codex-agents/**`, `.github/plugin/marketplace.json`, `.agents/plugins/marketplace.json`, `user-config/{offload-policy,routing}.{copilot,codex,antigravity}.md`, `plugins/agent-skills/hooks/offload-policy.md`, the README block between the `recommended-prompt` markers, the rendered `<!-- shared:… -->` blocks in plugin files (edit the fragment, not the block), the `docs/ports.md` block between the `models` markers. Edit the Claude source, then run `scripts/port.py` (code in `scripts/portkit/`).
 
 ## Where a change goes
 
@@ -45,7 +45,7 @@ Marketplace `mili-ssm`: the `agent-skills` plugin, the `memory` plugin, two UI m
 - Any change under `plugins/<name>/` (for agent-skills also `ports/`, `user-config/`, `user-agents/`), except a pure refactor, adds a line under `## [Unreleased]` in that plugin's `CHANGELOG.md`, written for users (impact, migration).
 - The version lives only in `plugins/<name>/.claude-plugin/plugin.json`, never in a marketplace entry; it changes only in a release.
 - Paths in `PUBLIC_PATHS` of `validate.py` (marketplace files, `user-config/*.md`, `user-agents/Explore.md`, README anchors) move only with an ADR, a release note in the plugin's changelog and a stub at the old path (ADR 0026).
-- Only the seven workers (`WORKERS` in `validate.py`) say "Use proactively" (ADR 0007, 0010).
+- Only the workers (`WORKERS` in `validate.py`) say "Use proactively" (ADR 0007, 0010).
 - Vocabulary (ADR 0007): "owner" for the human, "subagent" for the mechanism, "quality attribute" in full, "findings" for defects, "risks" for plans; ratings `low | medium | high` unless a domain scale is declared.
 - Dense English, tables over prose, one home per fact with links elsewhere (ADR 0002). Cite ADRs by number.
 - Read-only agents set `omitClaudeMd: true` and never see this file: a rule they need goes into their agent or skill prompt.

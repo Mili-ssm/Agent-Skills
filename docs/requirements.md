@@ -1,6 +1,6 @@
 # Requirements
 
-Current as of 2026-11-25. Source: owner conversations and `intent-elicitation` interviews (2026-10-27, 2026-11-15). Goals are hard: one changes only by the owner's decision, with a PR and an ADR. A row marked hard restates a goal and changes with it; every other row is a means and is soft: its "Reopen when" column names what would reopen it (ADR 0020).
+Current as of 2026-12-09. Source: owner conversations and `intent-elicitation` interviews (2026-10-27, 2026-11-15). Goals are hard: one changes only by the owner's decision, with a PR and an ADR. A row marked hard restates a goal and changes with it; every other row is a means and is soft: its "Reopen when" column names what would reopen it (ADR 0020).
 
 ## Context
 
@@ -8,7 +8,7 @@ Current as of 2026-11-25. Source: owner conversations and `intent-elicitation` i
 |---|---|
 | Owner stack | Python, Rust; fullstack FastAPI + htmx, minimal JS |
 | Runtime | Claude Code (local and cloud) with Superpowers and Playwright (CLI/MCP plugin and Python library) |
-| Repo role | Marketplace: a plugin of generic skills and agents that works with both, a memory plugin (ADR 0023), opt-in UI mods (ADR 0011) and generated Copilot/Codex ports of the skills-and-agents plugin (ADR 0015) |
+| Repo role | Marketplace: a plugin of generic skills and agents that works with both, a memory plugin (ADR 0023), opt-in UI mods (ADR 0011) and generated Copilot/Codex/Antigravity ports of the skills-and-agents plugin (ADR 0015, 0044) |
 | Audience | Public: the owner and fewer than ten other users (2026-11-19); MIT license; releases from `main` with a version and changelog per plugin (ADR 0027); paths users rely on are a contract (ADR 0026) |
 
 ## Goals (functional, hard)
@@ -23,6 +23,7 @@ Current as of 2026-11-25. Source: owner conversations and `intent-elicitation` i
 | G6 | Documentation keeps rationale, constraints and gotchas, and drops what is derivable or duplicated. |
 | G7 | For one task, this plugin and Superpowers give one instruction, never two that contradict. |
 | G8 | A change to the plugin does not make the owner's current results worse. |
+| G9 | Subagents are used for the quality of the result (independent verification, a clean context, a prompt written for the role) as well as for the main context and cost (owner, 2026-12-09: the weights vary by subagent, from about 30% cost, 30% context, 40% quality to 40%, 40%, 20%); a subagent keeps its value when it runs on the same model as the main conversation (ADR 0060). |
 
 ## Functional
 
@@ -49,9 +50,9 @@ Kind: functional (states a goal) or technical (a chosen means); hard or soft as 
 | N6 | Changes to a skill or agent `description` and to `user-config/offload-policy.md` are measured with `claude plugin eval` (trigger and no-trigger cases) against the previous version. Any other prompt change may ship labeled unmeasured, with a kill criterion in its ADR. | G8 | technical, soft | An unmeasured change is reverted for regressing in use |
 | N7 | Agents whose description says "Read-only" block Edit, Write and NotebookEdit via `disallowedTools`, not via prompt text. | G2 | technical, soft | The platform offers a stronger read-only mode |
 | N8 | Every specialist agent and the UX design workflow have an explicit user-only command; workers are forced with `/agent-skills:offload` (ADR 0012); auto-triggering is a bonus. | G8 | technical, soft | A command needs maintenance, or the owner starts typing them (kept unused, owner 2026-11-15, ADR 0022) |
-| N9 | Reading, checks, browser verification and bounded implementation shall be offloadable to Haiku/Sonnet workers; delegation is measured with `evals/offload`. | G1 | functional, hard; the model names are technical, soft | Model tiers or prices change |
+| N9 | Reading, checks, browser verification, bounded implementation and multi-step tool operations without a specialist shall be offloadable to Haiku/Sonnet workers; delegation is measured with `evals/offload`. | G1 | functional, hard; the model names are technical, soft | Model tiers or prices change |
 | N10 | A worker's brief carries what only the main conversation knows: goal and acceptance, scope and what not to touch, decisions with their reasons, checks, a stop rule, report bounds; tasks with open design are not delegated (ADR 0013). Measured on the `implementer` offload case. | G1, G8 | technical, soft | Subagents can see the conversation or ask the owner |
-| N11 | Navigation of long files costs no model tokens to compute: `outline.py` prints line ranges on demand and nothing stores line numbers; `summarizer` returns answers, outlines or verbatim extracts and `check-runner` runs any long read-only command, so raw text stays out of the main context (ADR 0014). | G1 | technical, soft | The harness provides outlines natively |
+| N11 | Navigation of long files costs no model tokens to compute: `outline.py` prints line ranges on demand and nothing stores line numbers; `operator` returns answers, outlines or verbatim extracts, so raw text stays out of the main context (ADR 0014). | G1 | technical, soft | The harness provides outlines natively |
 | N12 | Quality attributes rank, in order: maintainability by LLM agents; correctness and safety of background `claude -p` jobs; portability across tools; install size. A trade-off between them follows this order. | G8 | technical, hard (owner confirmed the project review's decision 6, 2026-11-25) | The owner reorders them |
 
 ## Superpowers boundary
@@ -62,9 +63,9 @@ Decided 2026-11-15 (ADR 0019); it applies R5. Evidence, the seams still open and
 |---|---|---|
 | New design | `brainstorming` | `intent-elicitation` + `consistency-auditor` for existing code and docs; `feature-briefing` for evidence, options and the decision |
 | Plan | `writing-plans`, the only plan writer | `change-impact` before the plan, `pre-mortem` after it, `plan-progress` to show it |
-| Plan execution | `subagent-driven-development` as the loop: order, ledger, one task at a time | `implementer` and `skeptical-reviewer` in its two subagent roles; `check-runner` |
+| Plan execution | `subagent-driven-development` as the loop: order, ledger, one task at a time | `implementer` and `skeptical-reviewer` in its two subagent roles; `operator` |
 | Review | `receiving-code-review` (how to treat findings) | `skeptical-reviewer` after every change; `architect`, `security-reviewer`, `ux-reviewer`, `qa-engineer`, `doc-curator` as specialist lenses; `fact-checker` |
-| Proof of done | `verification-before-completion` (the principle) | `check-runner` and `ui-verifier` produce the evidence; a PASS that names its command and result counts |
+| Proof of done | `verification-before-completion` (the principle) | `operator` and `ui-verifier` produce the evidence; a PASS that names its command and result counts |
 | Defects | `systematic-debugging` (root cause) | `fixer` for mechanical errors; `performance-analyst` for measured optimization |
 | Tests | `test-driven-development` (when to test) | `qa-engineer` / `qa-principles` (what to test, test quality) |
 | Branch work | `using-git-worktrees`, `finishing-a-development-branch` | `release-hygiene` |

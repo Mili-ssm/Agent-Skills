@@ -62,6 +62,21 @@ test('Agent calls and the ctrl+o view keep the engine row', async ($, on) => {
   await expanded.unmount()
 })
 
+test('SendUserFile keeps its native call and result visible by default', async ($, on) => {
+  on('ui.render', ($, e) => $.ui.resolve(e).Text({ children: 'native file delivery' }))
+  for (const component of ['ToolUse', 'ToolResult'] as const) {
+    const ui = await $.ui.mount({
+      ...ROW,
+      component,
+      surface: 'vscode',
+      props: { ...ROW.props, tool: 'SendUserFile' },
+    })
+    expect(await ui.find({ type: 'Text', text: 'native file delivery' })).toBeDefined()
+    expect(await ui.find({ type: 'Button' })).toBeUndefined()
+    await ui.unmount()
+  }
+})
+
 test('the result block hides while its call is folded', async ($, on) => {
   on('ui.render', ($, e) => $.ui.resolve(e).Text({ children: 'OUT 3 lines' }))
   const RESULT = {
@@ -111,6 +126,15 @@ test('a reply groups its calls until text or an Agent call', () => {
   expect(groupCounts([call('Agent', 'general-purpose'), call('Bash'), call('Bash'), call('Read')])).toBe(
     '1 agent · 2 commands · 1 search',
   )
+})
+
+test('file delivery separates consecutive runs of foldable calls', () => {
+  const steps = runSteps([
+    { type: 'tool_use', id: 't1', name: 'Bash', input: {} },
+    { type: 'tool_use', id: 'file', name: 'SendUserFile', input: {} },
+    { type: 'tool_use', id: 't2', name: 'Bash', input: {} },
+  ])
+  expect(steps.map(step => ('join' in step ? step.join.id : 'close'))).toEqual(['t1', 'close', 't2'])
 })
 
 test('a group draws on its first row; the rest show only once it is unfolded', async ($, on) => {

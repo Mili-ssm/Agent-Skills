@@ -1,6 +1,6 @@
 ---
 name: architecture-principles
-description: Catalog of design principles, software laws, architectural styles, patterns, smells and evaluation methods (ISO 25010, ATAM, C4, fitness functions) for trade-off-aware recommendations. Use when evaluating or restructuring a codebase's architecture, module boundaries, layering or coupling, choosing between styles, or when one change ripples across many files; load it before recommending so each option names its quality attribute, trade-off and migration path.
+description: Catalog of design principles, software laws, architectural styles, patterns, smells and evaluation methods (ISO 25010, ATAM, C4, fitness functions) for trade-off-aware recommendations. Use when evaluating or restructuring a codebase's architecture, module boundaries, layering or coupling, choosing between styles, or when one change ripples across many files; load it before recommending so each option names its quality attribute, trade-off and migration path. This skill is for work the main conversation does itself (writing, designing, deciding); an assessment of a codebase, design or plan structure that needs a fresh context goes to the `agent-skills:architect` subagent.
 ---
 
 # Architecture Principles
@@ -28,7 +28,9 @@ Architecture = the decisions that are expensive to change. Every recommendation 
 
 Further principles (cohesion and coupling, deep modules, rule of three, functional core) are in `principles.md`; further laws (boring technology, Lehman, Postel…) in `laws.md`.
 
-## Assessment workflow (the `architect` agent runs it in full; inline for a small scope)
+## Assessment workflow (the `architect` agent runs it in full)
+
+In the main conversation, several modules, a whole codebase or a style choice goes to `agent-skills:architect`; one module stays inline on the light path.
 
 1. **Context**: purpose, users, constraints, scale, team size (requirements, ADRs, manifests).
 2. **Rank 3–5 quality attributes** (ISO 25010); trade-offs are only decidable against a ranking. Main conversation: confirm steps 1–2 with the owner. Agent run (no owner available): mark the ranking `assumed` and list it, with other context gaps, as decisions for the owner.

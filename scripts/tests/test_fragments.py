@@ -56,6 +56,11 @@ def test_params_fill_placeholders() -> None:
         pytest.param(block("", "greet"), "name", id="test_missing_param_fails"),
         pytest.param(block("", "rule", ' extra="x"'), "extra", id="test_unused_param_fails"),
         pytest.param(block("", "nope"), "nope", id="test_unknown_id_fails"),
+        pytest.param(
+            "<!-- shared:rule -->\n<!-- shared:greet -->\n",
+            "line 2: marker 'greet' opens inside unclosed 'rule'",
+            id="test_block_opening_inside_unclosed_block_fails",
+        ),
     ],
 )
 def test_render_raises_fragment_error(text: str, match: str) -> None:
@@ -219,6 +224,14 @@ def test_missing_folder_still_scans_markers(
     assert "b.md" not in out
 
 
+def test_render_mode_fails_on_unknown_fragment_id(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    make_root(tmp_path, f"{block('x', 'nope')}\n")
+    assert fr.main(["--root", str(tmp_path)]) == 1
+    assert "plugins/p/agents/a.md: unknown fragment id 'nope'" in capsys.readouterr().out
+
+
 def test_unchanged_render_does_not_write(tmp_path: Path) -> None:
     make_root(tmp_path, f"{block('Never guess.')}\n")
     path = tmp_path / "plugins/p/agents/a.md"
@@ -280,3 +293,16 @@ def test_check_reports_a_bad_fragment_without_traceback(tmp_path: Path) -> None:
     make_root(tmp_path, "")
     write(tmp_path / "shared/fragments/bad.md", "```\nx\n")
     assert fr.check(tmp_path) == ["shared/fragments: fragment 'bad' leaves a code fence open"]
+
+
+def test_strip_markers_expands_only_selected_variants() -> None:
+    text = block("original", "greet", ' name="Ana"') + "\n" + block("default")
+    assert strip_markers(text, {"greet": "Hi {{name}}."}) == "Hi Ana.\ndefault"
+    fenced = "```\n" + block("original", "greet", ' name="Ana"') + "\n```"
+    assert strip_markers(fenced, {"greet": "Hi {{name}}."}) == fenced
+
+
+@pytest.mark.parametrize("variant", ["Hi {{missing}}.", "Hi."])
+def test_strip_markers_rejects_invalid_variant_parameters(variant: str) -> None:
+    with pytest.raises(FragmentError):
+        strip_markers(block("original", "greet", ' name="Ana"'), {"greet": variant})

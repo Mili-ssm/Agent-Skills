@@ -109,7 +109,7 @@ Kind: **conflict** (contradictory instructions), **double** (the same work done 
 | Commit | "Commit your work" | "Commit only when the brief asks" |
 | Questions | Asks; the controller answers and provides context | Cannot ask: stops and returns what is missing |
 | Self-review | Checklist before reporting | None; runs the given checks until green |
-| Stop | `BLOCKED` or `NEEDS_CONTEXT` | `BLOCKED — checkpoint` near round 24, `BLOCKED — turn budget` near round 48 |
+| Stop | `BLOCKED` or `NEEDS_CONTEXT` | `BLOCKED` when no independent part is left to do; no round counts (ADR 0069) |
 | Report | Full report in a file, a short reply | At most 25 lines in the reply |
 
 ## Review and verification seams

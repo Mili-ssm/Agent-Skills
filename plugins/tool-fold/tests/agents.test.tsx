@@ -45,6 +45,7 @@ test('icons follow the agent type, with or without the plugin prefix', () => {
   expect(iconOf('doc-curator')).toBe('✎')
   expect(iconOf('agent-skills:check-runner')).toBe('▶')
   expect(iconOf('performance-analyst')).toBe('▶')
+  expect(iconOf('agent-skills:general-worker')).toBe('▶')
   expect(iconOf('general-purpose')).toBe('◇')
   expect(Object.keys(AGENT_ICONS)).toContain('summarizer')
 })

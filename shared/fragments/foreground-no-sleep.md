@@ -1,0 +1,1 @@
+- Run {{commands}} in the foreground with the shell timeout; never a bare `sleep` (blocked). A {{item}} whose end you never saw goes {{destination}}.

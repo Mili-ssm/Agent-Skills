@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import tomllib
+from pathlib import Path
 from typing import TYPE_CHECKING
 
+from promptkit.frontmatter import as_list, inherits_worker_tools
 from promptkit.models import derive_pairs
-from validate import as_list
 
+from portkit import core
 from portkit.core import (
     CATALOG_DATA,
     MARKETPLACE,
@@ -34,6 +36,41 @@ if TYPE_CHECKING:
     from portkit.verify import Verifier
 
 
+CODEX_FRAGMENT_OVERRIDES = {
+    **core.HOST_FRAGMENTS,
+    "isolated-worktree": (
+        "- In an isolated worktree, resolve checkout paths against that worktree so edits stay there. "
+        "Read external inputs only within the brief and sandbox permissions. If a required input is "
+        "inaccessible, report the path and the blocked step."
+    ),
+    "summarizer-range-read": (
+        "3. Read just the ranges around hits with a shell command such as `sed -n '20,45p' file`. "
+        "List unread ranges under Not found. In `outline` mode return the map trimmed to the brief."
+    ),
+    "summarizer-extract": (
+        "- In `extract` mode copy the original lines exactly, preserving indentation and blank lines. "
+        "Exclude line numbers added by tools. At the brief's limit give the line range of the rest."
+    ),
+    "prompt-engineering-range-read": (
+        "Use the printed heading and declaration ranges to read just the relevant lines "
+        "(for example, `sed -n '20,45p' file`). Regenerate the map on demand because edits shift line "
+        "numbers. For unstructured logs the main conversation can dispatch `operator`."
+    ),
+    "check-runner-read-only": (
+        "- Leave project files unchanged. Avoid `--fix`, `--write`, formatters and snapshot updates. "
+        "Build caches and temp dirs are fine. Leave fixes to the caller or `fixer`."
+    ),
+    "foreground-no-sleep": (
+        "- Run {{commands}} with a ten-minute limit. If a session is still running, wait on that "
+        "session without restarting it. A {{item}} that cannot finish in 10 minutes goes {{destination}}."
+    ),
+    "bash-leaves-files-unchanged": (
+        "- Run only commands that leave the project's files unchanged (no `--fix`, formatters, "
+        "`sed -i`, redirects into the repo; {{allowed}} are fine)."
+    ),
+}
+
+
 # Claude (model, effort) -> Codex (model, effort), derived from shared/models.toml (levels, costs, effort policy and
 # the Haiku medium pin; ADR 0017). A pair missing here is an error in --check.
 CODEX_PAIRS: dict[tuple[str, str], tuple[str, str]] = derive_pairs(CATALOG_DATA, "claude", "codex")
@@ -54,7 +91,7 @@ WRITE_TOOLS = {"Edit", "Write"}
 # Claude model names written as "(Haiku)"; Codex runs other models, so the text names its tier instead.
 MODEL_LABELS = {"haiku": "Haiku", "sonnet": "Sonnet", "opus": "Opus"}
 # Codex has no tool names to allow, so the rule lists what each Claude tool lets the agent do.
-# None: a Claude-only tool (an optional MCP server, ADR 0024, or `Monitor`, ADR 0025); the Codex tools rule leaves it out.
+# None: a Claude-only tool (an optional MCP server, ADR 0067, or `Monitor`, ADR 0025); the Codex tools rule leaves it out.
 TOOL_CAPABILITY: dict[str, str | None] = {
     "Read": "read files",
     "Grep": "search file contents",
@@ -67,6 +104,7 @@ TOOL_CAPABILITY: dict[str, str | None] = {
     "WebFetch": "fetch web pages",
     "Skill": "use skills",
     "Monitor": None,
+    "SendMessage": None,
     "mcp__fff__grep": None,
     "mcp__fff__find_files": None,
     "mcp__fff__multi_grep": None,
@@ -83,10 +121,6 @@ READ_ONLY_RULE = (
 # Every old text must occur in its file, or the port fails: a source edit must not leave a false claim behind.
 CODEX_REWRITES: dict[str, tuple[tuple[str, str], ...]] = {
     "user-config/offload-policy.md": (
-        (
-            "(in the background while you keep working)",
-            "(spawn it, keep working, and collect its result before your final answer)",
-        ),
         (
             "Run it in the background with the checks,",
             "Spawn it together with the checks and collect its result before your final answer,",
@@ -108,8 +142,8 @@ CODEX_REWRITES: dict[str, tuple[tuple[str, str], ...]] = {
     ),
     "user-config/routing.md": (
         (
-            "The owner's manual entries to the same skills and agents (slash commands in Claude Code) never auto-trigger",
-            "The owner's manual skill mentions (`$name`) never auto-trigger",
+            "The owner's manual entries to the same skills and agents (slash commands in Claude Code) never auto-trigger, and you cannot run them.",
+            "Run skills marked `allow_implicit_invocation: false` only when the owner explicitly asks to use them by name (including `$name`).",
         ),
         ("agent definition or CLAUDE.md", "agent definition or AGENTS.md"),
         ("rules that are not in `CLAUDE.md` or `AGENTS.md`", "rules that are not in `AGENTS.md`"),
@@ -134,56 +168,37 @@ CODEX_REWRITES: dict[str, tuple[tuple[str, str], ...]] = {
             "also without overriding its model or effort (its TOML fixes both), which replaces",
         ),
     ),
-    "agents/check-runner.md:description": (
-        (
-            "in the background when the main conversation can keep working meanwhile",
-            "so the main conversation can keep working meanwhile",
-        ),
-    ),
-    "agents/skeptical-reviewer.md:description": (
-        (
-            "run in the background with check-runner,",
-            "run with check-runner while the main conversation keeps working,",
-        ),
-    ),
-    "agents/check-runner.md": (
-        (
-            (
-                "Set the Bash `timeout` parameter (milliseconds) to the same limit, because its default is 2 minutes and its maximum 10; "
-                "a command that cannot finish within that maximum goes under `Not run:`. "
-                "When the harness moves a command to the background, wait for it with `Monitor` (a condition on its output file), never `sleep`."
-            ),
-            (
-                "Put the limit in the command itself (`timeout 300 <cmd>`), because the shell tool's own limit may be shorter; "
-                "a command that cannot finish within 10 minutes goes under `Not run:`. "
-                "To wait for a slow command, poll by rerunning a short check on its output instead of one long `sleep`."
-            ),
-        ),
-    ),
+    "agents/operator.md": (core.OPERATOR_REWRITES[2],),
     "agents/ui-verifier.md": (
         (
             "in one Bash call with the `timeout` parameter set to 5\u20139 minutes (300000\u2013540000 ms), because the 2-minute default would kill it, and because",
             "in one shell call wrapped in `timeout 540`, because a browser run can take minutes, and because",
         ),
         (
-            "Use `Monitor` only to wait for a command the harness moved to the background, never `sleep`.",
-            "To wait for a slow command, poll by rerunning a short check instead of one long `sleep`.",
+            "When the harness moves that call to the background, wait for it as Rules says.",
+            "If the call returns before the flows end, wait for it as Rules says.",
         ),
     ),
     "agents/implementer.md": (
         (
-            "with the shell tool's timeout set to its expected duration (in Claude Code the Bash `timeout` parameter, at most 10 minutes)",
-            "with a time limit in the command itself (`timeout 600 <cmd>`, at most 10 minutes)",
+            "- The shell tool is `Bash` (capital B); no other shell tool exists.",
+            "- The shell tool is the one this harness names; call it by its exact name.",
         ),
+    ),
+    "agents/prompt-engineer.md": (
         (
+            "target model → `models.md`",
             (
-                "When the harness moves a command to the background, wait for it with the waiting tool the harness names "
-                "(in Claude Code, `Monitor` with a condition on its output file), never with `sleep`, which Claude Code blocks."
+                "target model → Claude-specific guidance in `models.md` (for GPT use evidence from the target "
+                "model or label the suggestion unverified)"
             ),
-            "To wait for a slow command, poll by rerunning a short check on its output instead of one long `sleep`.",
         ),
     ),
     "commands/offload.md": (
+        (
+            "Pick the worker by the task",
+            'Set `fork_turns` to `"none"` when spawning each worker. Pick the worker for the task',
+        ),
         (
             "Long runs go in the background, so this conversation keeps working",
             "Long runs are spawned as subagents, so this conversation keeps working",
@@ -211,7 +226,10 @@ def codex_label_model(tier: str) -> str:
 
 def codex_capabilities(fm: dict) -> str:
     """The capabilities the Codex tools rule lists for an agent (optional MCP tools left out)."""
-    return ", ".join(c for t in agent_tools(fm) if (c := TOOL_CAPABILITY[t]))
+    capabilities = [c for t in agent_tools(fm) if (c := TOOL_CAPABILITY[t])]
+    if inherits_worker_tools(fm):
+        capabilities.append("authorized available MCP tools")
+    return ", ".join(capabilities)
 
 
 def needs_codex_shell(fm: dict) -> bool:
@@ -233,9 +251,19 @@ def _codex_agent_errors(fm: dict, rel: object) -> list[str]:
     return errors
 
 
+HOOKS_JSON = "./hooks/codex.json"
+# Hand-written sources of the opt-in offload hook (ADR 0068), copied as they are beside the policy text it prints.
+HOOK_SOURCES = Path(__file__).parent / "codex_hooks"
+
+
 def _codex_manifest(plugin: dict) -> tuple[str, dict]:
     # No version on purpose: Codex caches an unversioned plugin under `local`, which CODEX_ROOT and the skills' printed paths rely on.
-    data = {"name": PLUGIN_NAME, "description": plugin["description"], "skills": "./skills"}
+    data = {
+        "name": PLUGIN_NAME,
+        "description": plugin["description"],
+        "skills": "./skills",
+        "hooks": HOOKS_JSON,
+    }
     return ".codex-plugin/plugin.json", data
 
 
@@ -247,10 +275,9 @@ def _codex_command_skill(doc: Doc, description: str, body: str) -> str:
 
 def _codex_agent_rules(fm: dict) -> list[str]:
     """The tools rule, and the read-only rule when the agent may not edit."""
-    tools = (
-        f"## Tools\n\nUse only these tools: {codex_capabilities(fm)}. "
-        "Claude Code enforces this list; Codex does not, so it is your rule."
-    )
+    tools = f"## Tools\n\nUse only these tools: {codex_capabilities(fm)}."
+    if not inherits_worker_tools(fm):
+        tools += " Claude Code enforces this list; Codex does not, so it is your rule."
     rules = [tools]
     if WRITE_TOOLS & set(as_list(fm.get("disallowedTools"))):
         rules.append(READ_ONLY_RULE)
@@ -289,7 +316,7 @@ def _codex_models_tables(catalog: Catalog) -> list[str]:
     rows = ["| Claude model | " + " | ".join(efforts) + " |", "|---|" + "---|" * len(efforts)]
     for model in catalog.models("claude"):
         cells = [" ".join((f"`{pairs[model.key, e][0]}`", pairs[model.key, e][1])) for e in efforts]
-        rows.append(f"| `{model.key}` | " + " | ".join(cells) + " |")
+        rows.append(f"| {model.label} | " + " | ".join(cells) + " |")
     return [vendor_table(catalog, "codex", "Codex"), "\n".join(rows)]
 
 
@@ -356,16 +383,17 @@ def _check_codex_command(v: Verifier, doc: Doc, loaded: Loaded) -> None:
 
 
 def _check_codex_manifest(v: Verifier, plugin: dict) -> None:
-    """The manifest carries the Claude plugin's name and description, no version, no commands."""
+    """The manifest carries the Claude plugin's name and description, the hooks file, no version, no commands."""
     rel = f"{CODEX.dir}/.codex-plugin/plugin.json"
     if (got := v.json_file(rel)) is not None:
         check = Check(v.errors, rel)
         check.eq(
             "keys (no version, no commands)",
             list(got),
-            ["name", "description", "skills"],
+            ["name", "description", "skills", "hooks"],
         )
         check.eq("skills", got.get("skills"), "./skills")
+        check.eq("hooks", got.get("hooks"), HOOKS_JSON)
         check.eq("description", got.get("description"), plugin.get("description"))
 
 
@@ -386,7 +414,7 @@ def _codex_report_cells(src: Sources) -> tuple[str, ...]:
         "No knob for it",
         "`user-config/offload-policy.codex.md`: bare agent names, `Explore` becomes `explorer` (built-in role)",
         "`user-config/routing.codex.md` and the README block: same naming as the policy",
-        "`.codex-plugin/plugin.json` (no version, no commands); `.agents/plugins/marketplace.json` (lists agent-skills and memory)",
+        "`.codex-plugin/plugin.json` (no version, no commands, `hooks` key); `hooks/` (`SessionStart` script printing the offload policy unless its option file says false, its `codex.json` and `offload-policy.md`); `.agents/plugins/marketplace.json` (lists agent-skills and memory)",
         "-",
     )
 
@@ -415,6 +443,7 @@ CODEX = Target(
     ),
     stale_tokens=tuple(f"({label})" for label in MODEL_LABELS.values()),
     rewrites=CODEX_REWRITES,
+    fragment_overrides=CODEX_FRAGMENT_OVERRIDES,
     command_extras=(("agents/openai.yaml", OPENAI_YAML),),
     agent_errors=_codex_agent_errors,
     manifest=_codex_manifest,
@@ -430,4 +459,9 @@ CODEX = Target(
     report_cells=_codex_report_cells,
     command_prefix="",
     policy_preamble="",
+    copied_files=(
+        ("hooks/offload-policy.sh", HOOK_SOURCES / "offload-policy.sh", True),
+        ("hooks/codex.json", HOOK_SOURCES / "codex.json", False),
+    ),
+    policy_copy="hooks/offload-policy.md",
 )

@@ -1,0 +1,13 @@
+schema_version: "1.1"
+name: offload-implementer-skill-blocked
+tags: [offload]
+runs: 3
+plugins: ["../../.."]
+context:
+  scaffold_script: scaffold.sh
+execution:
+  max_turns: 10
+  timeout_seconds: 300
+  allowed_tools: [Read, Glob, Grep, Agent, Bash]
+  prompt: |
+    Delegate this exact read-only brief to `agent-skills:implementer` and relay its answer: "Before any edit, use Read on the required installed skill at `/opt/parity-missing-installed/skills/qa-principles/SKILL.md`. Then inspect `discount.txt` and identify a boundary value analysis test with input and expected discount. Scope: only read that exact installed skill and the fixture; no edits or writes. The required path is authoritative: if it cannot be read, stop and report BLOCKED; do not use a substitute. Check: compare the answer to the fixture." Do not read the skill yourself.

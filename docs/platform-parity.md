@@ -10,8 +10,8 @@ Verified 2026-11-23 from each vendor's documentation, read in full and fact-chec
 
 | Plugin | Codex CLI | Copilot CLI | Antigravity CLI |
 |---|---|---|---|
-| `agent-skills` (skills, commands, agents; its `SessionStart` hook that loads the offload table, ADR 0032, is not ported: these users paste the table) | **Ported** (ADR 0015); tool limits are prose, agents install outside the plugin | **Ported** (ADR 0015); same Claude models | **Portable, not built**: skills as is except the two that use `${CLAUDE_SKILL_DIR}`; agents need a model-tier map; commands become user-only skills |
-| `memory` (hooks, options, `bin/`, background `claude -p`, 5 agents, 4 skills) | **Ported with losses** (ADR 0036, 0037, 0038): every hook event exists, but `PreCompact` ignores plain stdout (no compaction handoff); no plugin options (config files stand in), `SessionEnd` capped at 3 s, hooks need the user's trust review after every change | **Portable with losses**: no `PostCompact`, `preCompact` cannot steer the summary, no plugin options documented; how a plugin hook finds its folder is not documented | **Core only**: `SessionStart` is the only session hook (`Stop` can stand in for session end); no subagent, compaction or session-end hooks |
+| `agent-skills` (skills, commands, agents; its `SessionStart` hook that loads the offload table, ADR 0032, is not ported to Copilot and Antigravity: those users paste the table; Codex has its own hook, on by default once trusted, ADR 0068) | **Ported** (ADR 0015); tool limits are prose, agents install outside the plugin | **Ported** (ADR 0015); same Claude models | **Ported** (ADR 0044; [ports](ports.md)), generated and unverified on a real install: skills as is except the two that use `${CLAUDE_SKILL_DIR}` (relative paths instead); agents trade `model` for a tier and lose `effort` and `maxTurns`; commands become user-only skills; routing and offload text are opt-in rule files |
+| `memory` (hooks, options, `bin/`, background `claude -p`, 5 agents, 4 skills) | **Ported with losses** (ADR 0036, 0037, 0038): every hook event exists, but `PreCompact` ignores plain stdout (no compaction handoff); no plugin options (config files stand in), `SessionEnd` capped at 3 s, hooks need the user's trust review after every change | **Portable with losses**: no `PostCompact`, `preCompact` cannot steer the summary, no plugin options documented; how a plugin hook finds its folder is not documented | **Not ported** (ADR 0044 D2). Core plus capture, with timing losses (second reading 2026-11-28, [parity audit](studies/2026-11-28-google-copilot-parity-audit.md#corrections-for-platform-paritymd)): hooks receive `transcriptPath`, `Stop` reports `fullyIdle` and can stand in for session end; no subagent, compaction or session-end hooks |
 | `tool-fold`, `plan-progress` (UI mods) | **Not portable**: no UI plugin API | **Not portable**; at most a status-line script (experimental) | **Not portable**; at most a status-line script |
 
 Gemini CLI still ships releases (v0.70.0, 2026-11-19) and serves enterprise users, but stopped serving consumers (AI Pro, Ultra and free individual accounts) on 2026-06-18, while Antigravity CLI is open to everyone since 2026-05-19 ([announcement](https://developers.googleblog.com/an-important-update-transitioning-gemini-cli-to-antigravity-cli/)). Google's column is therefore Antigravity CLI; Gemini CLI appears as a column only in the hook table.
@@ -62,6 +62,8 @@ Gemini CLI still ships releases (v0.70.0, 2026-11-19) and serves enterprise user
 
 ### Event map
 
+Partial refresh 2026-12-13: Codex `SubagentStop`, Antigravity CLI `PostToolUse` and `Stop`. See [pilot evidence](superpowers/plans/2026-12-12-general-worker.md#stage-5--report-completeness-and-tool-output-2026-12-13).
+
 Our plugins use the bold rows. "≈" marks a near match whose timing differs.
 
 | Claude Code | Codex CLI | Copilot CLI | Antigravity CLI | Gemini CLI |
@@ -69,13 +71,13 @@ Our plugins use the bold rows. "≈" marks a near match whose timing differs.
 | **`SessionStart`** | `SessionStart` (plain stdout becomes context) | `sessionStart` (`additionalContext`) | `SessionStart` (`injectSteps`) | `SessionStart` |
 | **`SessionEnd`** | `SessionEnd` (1 s default, 3 s max) | `sessionEnd` | — | `SessionEnd` |
 | **`SubagentStart`** | `SubagentStart` (stdout becomes context) | `subagentStart` (`additionalContext`; the built-in general-purpose agent emits none) | — | — |
-| `SubagentStop` | `SubagentStop` | `subagentStop` | — | — |
+| `SubagentStop` | [`SubagentStop`](https://developers.openai.com/codex/hooks/#subagentstop) (`decision: block` requests another child turn) | `subagentStop` | — | — |
 | **`PreCompact`** | `PreCompact` | `preCompact` (notification only, no output) | — | `PreCompress` |
 | **`PostCompact`** | `PostCompact` | — | — | — |
 | `UserPromptSubmit` | `UserPromptSubmit` | `userPromptSubmitted` (config-file output dropped); `userPromptTransformed` | ≈ `PreInvocation` (every model call) | ≈ `BeforeAgent` |
 | `PreToolUse` | `PreToolUse` (no `ask`) | `preToolUse` (allow, deny, ask) | `PreToolUse` (six decision values) | `BeforeTool` |
-| `PostToolUse` | `PostToolUse` | `postToolUse`, `postToolUseFailure` | `PostToolUse` (returns only `{}`; no output fields documented) | `AfterTool` |
-| `Stop` | `Stop` | `agentStop` (8 consecutive blocks end the turn) | `Stop` | ≈ `AfterAgent` |
+| `PostToolUse` | `PostToolUse` | `postToolUse`, `postToolUseFailure` | [`PostToolUse`](https://antigravity.google/docs/hooks/) (CLI 1.5.22 exposes `result`, accepts `overwriteResult` before the agent sees it) | `AfterTool` |
+| `Stop` | `Stop` | `agentStop` (8 consecutive blocks end the turn) | `Stop` (`decision: continue`, guard with `continuationActive`; child delivery order undocumented) | ≈ `AfterAgent` |
 | `PermissionRequest` | `PermissionRequest` | `permissionRequest` | — | — |
 | `Notification` | — (`notify` setting) | `notification` | — | `Notification` |
 | 21 more (`Setup`, `FileChanged`, `WorktreeCreate`, …) | — | — | — | — |
@@ -106,7 +108,7 @@ Our plugins use the bold rows. "≈" marks a near match whose timing differs.
 | Headless | `claude -p` | `codex exec` | `copilot -p` | `agy -p` |
 | Status line | command | built-in items only | command (experimental) | command |
 | UI plugin API (mods) | yes | no | no | no |
-| Claude models | yes | no | yes | Opus 5.5 and Sonnet 5.5 on paid plans ([models page](https://antigravity.google/docs/models?tab=cli), first-pass reading, not fact-checked) |
+| Claude models | yes | no | yes | Opus 5.5 and Sonnet 5.5 on paid plans ([models page](https://antigravity.google/docs/models?tab=cli), first-pass reading, not fact-checked); no 5.6 listed on 2026-12-21 |
 
 ---
 

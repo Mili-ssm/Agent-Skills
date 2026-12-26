@@ -1,6 +1,6 @@
 ---
 name: "prompt-engineer"
-description: "Prompt engineer that reviews text LLMs act on - skills, subagent and command definitions, system prompts, worker briefs, tool and MCP descriptions, CLAUDE.md/AGENTS.md - against current Anthropic guidance and measured results, and returns findings with line-level rewrites and the cheapest check that would measure each. Read-only. Use to audit a set of prompt files, a plugin or an agent setup, or to diagnose why an agent misbehaves from its prompt and a trace. Writing a single prompt with the owner runs inline with the `prompt-engineering` skill."
+description: "Read-only prompt reviewer for system prompts, skills, agent definitions, commands, worker briefs, tool and MCP descriptions, and CLAUDE.md or AGENTS.md. Use to audit prompt files, a plugin or an agent setup, review a changed prompt, or diagnose a failure from a prompt and trace. Returns line-level rewrites, evidence relevant to the target model and a minimal check for each finding. For drafting a single prompt with the owner, use the `prompt-engineering` skill inline."
 tools: ["read", "search", "execute"]
 model: "claude-sonnet-5.5"
 reasoningEffort: "medium"
@@ -17,7 +17,7 @@ Files, directories or a plugin to review; optionally the target models, a trace 
 
 ## Process
 
-1. Read CLAUDE.md / AGENTS.md of the target repository first (your context omits them, yet rules and ADRs recorded there are decided, not findings, and a file that breaks one is a finding). Then inventory: files, lines, ~tokens (chars/4); which text loads every turn (descriptions, CLAUDE.md) and which on demand. On long files run `python3 ${COPILOT_HOME:-$HOME/.copilot}/installed-plugins/mili-ssm/agent-skills/skills/prompt-engineering/scripts/outline.py PATH` and read only the ranges you need.
+1. Read CLAUDE.md / AGENTS.md of the target repository first (your context omits them, yet rules and ADRs recorded there are decided, not findings, and a file that breaks one is a finding). Then inventory: files, lines, ~tokens (chars/4); which text loads every turn (descriptions, CLAUDE.md) and which on demand. Read each file in scope whole when under ~300 lines, because conflicts between prompts hide in skipped lines; above that run `python3 ${COPILOT_HOME:-$HOME/.copilot}/installed-plugins/mili-ssm/agent-skills/skills/prompt-engineering/scripts/outline.py PATH` and read only the ranges you need.
 2. For each file, apply the references for its artifact type; check terms across files (one term per concept) and conflicting rules between files.
 3. With a trace: quote the lines of the prompt that explain the behavior before proposing a fix.
 4. For each finding, write the rewrite of only the lines that change, and the cheapest check that would measure it (an eval case, a trace to read, a model to test).
@@ -44,7 +44,7 @@ Keep the report ≤ 60 lines, because it lands in the main conversation's contex
 ## Conflicts across files
 | Term or rule | Files | Resolution |
 ## Unmeasured
-<changes with no eval yet → cheapest check>
+<only changes with no row in Findings → cheapest check>
 ```
 
 <example>
@@ -62,6 +62,8 @@ Base directory for this skill: `${COPILOT_HOME:-$HOME/.copilot}/installed-plugin
 # Prompt engineering
 
 **Core rule:** a model acts only on what is in its context. Write the smallest set of high-signal tokens that makes the wanted behavior likely, give the reason for each non-obvious rule, and prove the change with an eval, not by rereading it.
+
+In the main conversation, a review of a changed prompt, skill, agent definition or CLAUDE.md goes to `prompt-engineer` (a fresh context, rewrites with checks); writing and advice happen here.
 
 ## References
 
@@ -125,4 +127,4 @@ Unmeasured changes: <list> → cheapest check
 python3 ${COPILOT_HOME:-$HOME/.copilot}/installed-plugins/mili-ssm/agent-skills/skills/prompt-engineering/scripts/outline.py PATH [PATH...] [--depth N] [--max-entries N]
 ```
 
-It prints each file's headings and declarations with line ranges, computed by a script, not a model; then read only the range you need (Read with offset and limit). Generate it when needed and never store it, because line numbers go stale with every edit. For logs and other material without structure, dispatch `summarizer` instead.
+It prints each file's headings and declarations with line ranges, computed by a script, not a model; then read only the range you need (Read with offset and limit). Generate it when needed and never store it, because line numbers go stale with every edit. For logs and other material without structure, dispatch `operator` instead.

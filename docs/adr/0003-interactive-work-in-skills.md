@@ -24,3 +24,7 @@ Same rule for any future workflow needing owner input.
 ## Revisit if
 
 Subagents gain a supported way to ask the user questions.
+
+## Review 2026-12-11
+
+This ADR has no `## Alternatives` section: the alternatives considered were not recorded when the decision was taken, and none is reconstructed here. The Decision stands as written; the Status line needs no change.

@@ -46,7 +46,10 @@ Entries describe the impact on users and the migration path, not the commit subj
 - [ ] Annotated tag vX.Y.Z (local); build from the tag
 - [ ] Owner confirms; then push the tag and publish
 - [ ] Install from the registry in a clean environment and smoke-test
+- [ ] Update already-installed copies of each published plugin, including separate roles and policies. Verify each host against the released version or tagged files. Ask before updating any CLI.
 - [ ] Open a new [Unreleased]
 ```
+
+Done means the registry install and every local install report the new version. A tool installed from a plugin marketplace or a package index may need that index refreshed before the update, because the update alone can keep a stale copy.
 
 Optional automation: `git-cliff`, `release-please`, `cargo-release`, `commitizen`.

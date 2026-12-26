@@ -6,7 +6,14 @@ import json
 from typing import TYPE_CHECKING, Unpack
 
 from promptkit.fragments import FragmentError
-from validate import FrontmatterError, as_list, check_agent_rules, is_true, parse_frontmatter
+from promptkit.frontmatter import (
+    FrontmatterError,
+    as_list,
+    check_agent_rules,
+    check_agent_tools,
+    is_true,
+    parse_frontmatter,
+)
 
 from portkit import core
 from portkit.core import (
@@ -155,9 +162,11 @@ def load_sources() -> tuple[Sources, list[str]]:
     agents = load_docs(
         "agents/*.md",
         AGENT_FIELDS,
-        ("name", "description", "tools", "model", "effort"),
+        ("name", "description", "model", "effort"),
         errors,
     )
+    for doc in agents.values():
+        check_agent_tools(doc.path.relative_to(core.ROOT), doc.name, doc.fm, True, errors)
     commands = load_docs("commands/*.md", COMMAND_FIELDS, ("description", "argument-hint"), errors)
     for doc in agents.values():
         check_agent(doc, skills, errors)
@@ -234,10 +243,10 @@ class Generator:
                     text = self.t(doc.text, target, f"skills/{name}/SKILL.md", skill=name)
                     self.put_instruction(dest, text, target)
                 elif path.suffix == ".md" and (key := f"skills/{name}/{inside}") in target.rewrites:
-                    text = self.t(skill_file_bytes(path).decode("utf-8"), target, key, skill=name)
+                    text = self.t(path.read_text(encoding="utf-8"), target, key, skill=name)
                     self.put_instruction(dest, text, target)
                 else:
-                    self.put(dest, skill_file_bytes(path), executable=is_executable(path))
+                    self.put(dest, skill_file_bytes(path, target), executable=is_executable(path))
 
     def commands(self, target: Target) -> None:
         """Commands become user-only skills: neither tool runs Claude command files."""
@@ -301,13 +310,20 @@ class Generator:
             self.put(target.catalog, dumps_json(target.catalog_data(plugin, owner)))
 
     def policies(self) -> None:
-        """The offload policy with bare agent names and the tool's own name for the built-in explorer."""
+        """The offload policy with bare agent names and the tool's own name for the built-in explorer, plus the tool's extra files."""
         for target in TARGETS:
             text = self.t(self.src.policy, target, "user-config/offload-policy.md")
-            self.put(
-                target.policy,
-                f"{target.policy_preamble}{POLICY_BANNER}\n\n{text.rstrip(chr(10))}\n",
-            )
+            pasted = f"{text.rstrip(chr(10))}\n"
+            self.put(target.policy, f"{target.policy_preamble}{POLICY_BANNER}\n\n{pasted}")
+            for rel, source, executable in target.copied_files:
+                try:
+                    data = source.read_bytes()
+                except OSError as exc:
+                    self.errors.append(f"{source}: {exc}")
+                    continue
+                self.put(f"{target.dir}/{rel}", data, executable=executable)
+            if target.policy_copy:
+                self.put(f"{target.dir}/{target.policy_copy}", pasted)
             text = self.t(self.src.routing, target, "user-config/routing.md")
             self.put_instruction(
                 target.routing,

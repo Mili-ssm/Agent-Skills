@@ -1,6 +1,6 @@
 ---
 name: web-research
-description: Research protocol that offloads web searching and reading to the cheap researcher subagent (gpt-6-luna) and returns cited lists, comparisons and conclusions on concrete questions - official docs, best practices, library options, version facts. Use when a task needs current external information, official documentation or community practice from several sources, a comparison of options or a version-sensitive answer (a single quick fact can use WebSearch directly); load it before searching so reading stays out of the main context and every claim comes back sourced.
+description: Delegates web research to the researcher subagent (gpt-6-luna) for a cited answer. Use when a task needs several sources, a comparison of options, current best practices or version-sensitive answers. Load before searching. For one quick fact from a single page, look it up directly.
 ---
 
 # Web Research
@@ -9,11 +9,12 @@ The main model reasons; the `researcher` subagent (gpt-6-luna) searches and read
 
 ## Dispatch workflow (main conversation)
 
+0. **Memory first**: search memory (`mem search "<topic in English>"`, the `memory` skill); dispatch researchers only for what it leaves open, and record findings a later session would redo.
 1. **Frame** each question so it has a checkable answer: "Which X does official doc Y recommend for Z, as of version V?" beats "research X".
 2. **Split** broad topics into independent questions (≤ 5) and dispatch one `researcher` per question **in parallel**.
 3. **Brief** each researcher with: question, why it matters (decision it feeds), preferred sources, output shape (list, comparison table, yes/no + evidence), max length.
 4. **Reason** in the main thread over the returned findings: reconcile conflicts, decide, cite.
-5. **Re-dispatch** once, only for gaps or conflicts the findings name (a gap still open after that is reported as open); read a page yourself only when one fact is decisive, because raw pages bloat the main context.
+5. **Re-dispatch** once, only for gaps or conflicts the findings name (a gap still open after that is reported as open); when one fact is decisive, re-dispatch one `researcher` with that URL and a one-line question; read a page yourself only for one quick fact, because raw pages bloat the main context.
 
 ## Source hierarchy (the `researcher` applies it)
 
@@ -27,7 +28,7 @@ The main model reasons; the `researcher` subagent (gpt-6-luna) searches and read
 
 ## Output contract (the `researcher` returns it)
 
-Return this shape in ≤ 300 words (a brief may lower this cap, never raise it):
+Return this shape:
 
 ```markdown
 ## Answer

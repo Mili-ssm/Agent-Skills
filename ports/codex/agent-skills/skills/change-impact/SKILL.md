@@ -9,7 +9,7 @@ Run before writing the implementation plan, because the plan inherits the blast 
 
 ## Workflow
 
-Copy and tick (copy the step names as a checklist, tick each when it completes):
+Make one task per step 1–7 (or tick them in a written list) and mark each when done:
 
 **1. Change**: state the change and its motivation in one sentence each.
 
@@ -53,7 +53,7 @@ Light path: when the step 2 rows show one module, every caller in the repo, cove
 | medium | Internal callers broken, or a coordinated deploy or migration with rollback available |
 | low | Local, covered by tests, trivially reversible |
 
-**6. Verification**: characterization tests before touching legacy code; run suites through `check-runner`; tests to add/adjust; rollout metrics and abort thresholds.
+**6. Verification**: characterization tests before touching legacy code; run suites with their output cut, long ones in the background; tests to add/adjust; rollout metrics and abort thresholds.
 
 **7. Docs and ADRs**: list the docs and ADRs the change makes false and update them in the same change.
 

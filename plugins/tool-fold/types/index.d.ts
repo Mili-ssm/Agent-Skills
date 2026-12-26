@@ -193,7 +193,7 @@ declare module 'claude-code' {
       lingeringWaits: (WaitTask & { endedAt: number })[]
       /** The interaction cycle the main card follows: from the owner's prompt to the next one. */
       cycle: Shaped<Cycle>
-      /** The session so far: busy time and tokens. */
+      /** The session so far: busy time, tokens and compactions. */
       session: Shaped<Usage>
       /** True while the "Agentes" pane is placed: running agents draw there, one line each in the chat. */
       docked: boolean
@@ -227,8 +227,11 @@ export type ModelTokens = { total: number; output: number }
 /** Tokens per model family. */
 export type Tally = Record<string, ModelTokens>
 
-/** The session so far: Claude's busy time over every cycle, main-loop turns and tokens. */
-export type Usage = { durationMs: number; turns: number; byModel: Tally }
+/**
+ * The session so far: Claude's busy time over every cycle, tokens, and the main conversation's compactions
+ * (optional: a value stored before the fields existed reads as none; a stored `turns` is ignored).
+ */
+export type Usage = { durationMs: number; byModel: Tally; compactions?: number; lastCompactionAt?: number }
 
 /**
  * One interaction cycle: from the owner's prompt to the next one. The main card shows it: `startedAt` to `endedAt` is
@@ -269,7 +272,9 @@ export type MainInfo = {
   dots: (string | undefined)[]
   /** The context share first on the stats line: `◔ 13%` and its color (see `formatContext`); null while unknown. */
   ctx: { text: string; color: string } | null
-  /** `Σ 28m 03s · 7.0M`, null before any time. */
+  /** Main-conversation compactions after the context share: `↻2 14m`; `↻0` above 80% context with none; null otherwise. */
+  compactions: string | null
+  /** `Σ 28m 03s` (busy time), null before any time. */
   session: string | null
 }
 

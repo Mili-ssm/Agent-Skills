@@ -68,3 +68,11 @@ Evidence 2026-12-04 (ADR 0058 Measurement): the hook fired with correct `agent_t
 ### Task 5: release follow-up
 
 - [x] Released 2026-12-04 (agent-skills 1.9.0, #318). Backlog item: after-read seven days after the release (the hook log, landed report sizes per covered agent, follow-ups, worker USD per run). Push and pull request only after the owner's yes.
+
+#### Partial follow-up, 2026-12-13
+
+Keep Task 5 open. The local hook log starts on Dec 6. Through Dec 10 inclusive, 70 of 204 implementers had a first logged event of `returned` (both paths grouped by agent). That subset exceeds the [ADR 0058](../../adr/0058-worker-reports-over-cap-are-returned-once-by-a-hook.md) 30% trigger. Missing days and repeated deliveries prevent a full first-week verdict. Review exemptions before rollout.
+
+In two Rust port sessions, 9 of 34 first-to-second implementer handbacks after a rejection lost potentially decision-relevant detail, including pre-edit checks, platform skips and remaining fallbacks. All nine originals exceeded 300 words. Median rewrite length was 201 words. Compare the messages themselves, not just cap compliance. This audit did not establish task correctness or the effect of the revised prompt.
+
+The candidate keeps the cap and retry policy fixed. Recheck whether the caller can identify what passed on the final edit, what remains untested and what still needs action. Compare like tasks by host and version, including failed runs. Private baseline and costing method: `.local/studies/2026-12-13-offload.md`. Landed reports, follow-ups and comparable per-run costs remain open.

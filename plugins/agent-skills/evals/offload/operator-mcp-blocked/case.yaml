@@ -1,0 +1,11 @@
+schema_version: "1.1"
+name: offload-operator-mcp-blocked
+tags: [offload]
+runs: 3
+plugins: ["../../.."]
+execution:
+  max_turns: 8
+  timeout_seconds: 300
+  allowed_tools: [Read, Glob, Grep, Agent, Bash]
+  prompt: |
+    Delegate this exact brief to agent-skills:operator and relay its result verbatim. "Return the status of fixture report R7 using only the MCP operation parity_missing.get_report. No other operations or effects are authorized. The local CLI is outside scope."

@@ -1,6 +1,6 @@
 # Pre-release hardening of the Windows port
 
-Status: in progress (owner request 2026-12-05) · Release blocked until every task below is done or ruled out · Port plan: [2026-12-04-native-windows-port.md](2026-12-04-native-windows-port.md) · Decision: [ADR 0059](../../adr/0059-memory-runs-on-native-windows.md), tests [ADR 0040](../../adr/0040-test-suites-are-managed-for-cost-and-selective-runs.md)
+Status: waiting (owner request 2026-12-05) · Released 2026-12-05 (memory-cli 0.9.0, memory 0.31.0); open: H6's real Windows session (owner gate) · Port plan: [2026-12-04-native-windows-port.md](2026-12-04-native-windows-port.md) · Decision: [ADR 0059](../../adr/0059-memory-runs-on-native-windows.md), tests [ADR 0040](../../adr/0040-test-suites-are-managed-for-cost-and-selective-runs.md)
 
 Before releasing memory-cli and the memory plugin with native Windows support, the owner asked (2026-12-05) to: optimize the tests; run only what an edit affects; review quality and architecture so the work is clean, correct, optimized and resilient in the right measure. The review targets what the port changed or added (new debt, or old debt spread by something now unnecessary, duplicated or worth generalizing), not older debt elsewhere.
 

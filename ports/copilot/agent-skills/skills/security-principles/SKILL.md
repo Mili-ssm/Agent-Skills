@@ -1,6 +1,6 @@
 ---
 name: security-principles
-description: Security review checklist that traces attacker input to dangerous sinks and rates exploitability - STRIDE, OWASP Top 10 and ASVS themes, and Python, Rust and htmx sinks with safe fixes. Use when asked whether code, an endpoint or a design is safe, or to check for vulnerabilities (injection, XSS, CSRF, SSRF, auth flaws), secrets, uploads or redirects; load it before answering so findings follow its source-sink format and severity scale.
+description: Security review checklist that traces attacker input to dangerous sinks and rates exploitability - STRIDE, OWASP Top 10 and ASVS themes, and Python, Rust and htmx sinks with safe fixes. Use when asked whether code, an endpoint or a design is safe, or to check for vulnerabilities (injection, XSS, CSRF, SSRF, auth flaws), secrets, uploads or redirects; load it before answering so findings follow its source-sink format and severity scale. This skill is for work the main conversation does itself (writing, designing, deciding); a security review of a design or code surface that needs a fresh context goes to the `security-reviewer` subagent.
 ---
 
 # Security Principles
@@ -38,7 +38,9 @@ Least privilege, defense in depth, fail closed and secure defaults are assumed k
 
 Rate by exploitability × impact and state the attacker's preconditions.
 
-## Review workflow (the `security-reviewer` agent runs it in full; inline for a snippet or endpoint)
+## Review workflow (the `security-reviewer` agent runs it in full)
+
+In the main conversation, a whole diff, several endpoints or a design goes to `security-reviewer` (scope, known assets, mode); a snippet or one endpoint stays inline.
 
 1. Context: assets, actors, trust boundaries (threat model if none exists).
 2. Entry points: routes, forms, uploads, webhooks, CLI args, env, queues, deserialization, templates rendering user data.

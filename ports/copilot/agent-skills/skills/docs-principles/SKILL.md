@@ -1,6 +1,6 @@
 ---
 name: docs-principles
-description: Checklists for accurate, dense repository documentation - Diátaxis, a density checklist and a compression workflow with before/after metrics. Use when writing, tightening, reviewing or updating a README, docs, ADRs, docstrings or a CLAUDE.md/AGENTS.md, including requests like "make this shorter", "tighten this section" or "this feels bloated" (not for general prose such as emails; how wording steers an LLM - prompts, skills, agents - belongs to `prompt-engineering`); load it before editing so cuts follow the density checklist and keep rationale and gotchas.
+description: Checklists for accurate, dense repository documentation - Diátaxis, a density checklist and a compression workflow with before/after metrics. Use when writing, tightening, reviewing or updating a README, docs, ADRs, docstrings or a CLAUDE.md/AGENTS.md, including requests like "make this shorter", "tighten this section" or "this feels bloated" (not for general prose such as emails; how wording steers an LLM - prompts, skills, agents - belongs to `prompt-engineering`); load it before editing so cuts follow the density checklist and keep rationale and gotchas. This skill is for work the main conversation does itself (writing, designing, deciding); an audit of a docs set that needs a fresh context goes to the `doc-curator` subagent.
 ---
 
 # Documentation Principles
@@ -20,7 +20,7 @@ description: Checklists for accurate, dense repository documentation - Diátaxis
 
 | Open when | Reference |
 |---|---|
-| Cutting or tightening any text (workflow step 4) | [density-checklist.md](references/density-checklist.md) |
+| Before writing new text, or before the first cut or tightening (workflow step 4) | [density-checklist.md](references/density-checklist.md) |
 | Sorting sections by reader need or splitting a mixed section (step 2) | [diataxis.md](references/diataxis.md) |
 
 ## Writing rules
@@ -30,7 +30,6 @@ description: Checklists for accurate, dense repository documentation - Diátaxis
 - Prefer one concrete example to an abstract explanation.
 - Date time-sensitive facts ("as of 2026-10") so readers can judge staleness.
 - Decisions go to ADRs (`decision-records`).
-- Open [density-checklist.md](references/density-checklist.md) and apply it to every paragraph you write or cut.
 
 ## Compression workflow
 
@@ -44,6 +43,8 @@ Copy and tick:
 - [ ] 5 Prove nothing lost: each removed fact → where it still lives, or why it was worthless
 - [ ] 6 Measure before/after; repeat 3–5 until no item fires
 ```
+
+In the main conversation, an audit of several files or a whole docs folder goes to `doc-curator`; this skill is for edits you make.
 
 ## Review output (default; a format in the caller's task or agent definition replaces it)
 
